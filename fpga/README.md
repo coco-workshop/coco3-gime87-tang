@@ -1,9 +1,9 @@
 # FPGA core (Rev A, HDMI only)
 
-Status 2026-12-07: simulated and compiled (open-source tools, video-only HDMI, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
+Status 2026-12-08: simulated and compiled (open-source tools, video-only HDMI, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
 Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which has no overall license: keep private until he agrees.
 
-## Wiring (socket IC6 to Tang Nano 20K, all 34 header GPIO)
+## Wiring (GIME socket IC6 signals to Tang Nano 20K, all 34 header GPIO)
 
 | IC6 pins | Signal | Tang FPGA pin | Through |
 |---|---|---|---|
@@ -17,9 +17,10 @@ Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which has no overall licens
 | 56 / 55 | /HSYNC /VSYNC | 73 / 74 | 74HCT or AHCT at 5 V |
 | 21 / 20 | /IRQ /FIRQ | 19 / 75 | NPN, open collector; pin high = line low |
 | 9 | /RESET hold | 42 | NPN, open collector; base pulled UP so it holds until configured |
-| 4 5 10 11 | /RAS /CAS /WE0 /WE1 | none | tie to 5 V (through resistors) |
-| 35 / 1 | 5 V / GND | 5V / GND | diode against USB backfeed |
-| rest | Z0-8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
+| - | /RAS /CAS /WE0 /WE1 | none | pulled up to 5 V at CN4-CN6 |
+| - | 5 V | 5V | from CN6 pin 11, diode against USB backfeed |
+| 32-34, 36-38, 40, 41 | Z0-Z7 | - | carry the slow signals from the socket to CN4 (map in `hardware/alloc.json`) |
+| rest | Z8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
 
 Pull all three /OE lines up to 3.3 V, and pull S0-S2 HIGH at the buffer inputs (code 7 = nothing selected).
 Do not fit a TF card (pins 80 and 85 are shared with the slot).
@@ -53,4 +54,4 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - Compile: `YOSYS=yowasp-yosys YFLAGS="-family gw2a" syn.sh`, then `pnr.sh`, then `gowin_pack`. Work under /home, not /tmp.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-08, current source: clk108 144 MHz (114.6 needed).
+Last compile 2026-12-08, current source: clk108 145 MHz (114.6 needed).

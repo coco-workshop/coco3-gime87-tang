@@ -2,6 +2,12 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.3.2 (2026-12-08)
+
+- Slow-signal simulation added: HSYNC and VSYNC need 220 ohms in series (not on the board yet).
+- Independent review's findings recorded in `docs/STATUS.md`; notes corrected; FPGA core recompiled.
+- CoCo3FPGA licence text (Gary Becker) added.
+
 ## v0.3.1 (2026-12-08)
 
 - Board labels cleaned up; no routing changes.

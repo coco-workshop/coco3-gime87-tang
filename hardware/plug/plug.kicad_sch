@@ -187,5 +187,5 @@
 (wire (pts (xy 228.6 130.81) (xy 231.14 130.81)) (stroke (width 0) (type default)) (uuid "e3855888-700b-5ecf-8e50-63f2c9b32aa3"))
 (label "GND" (at 231.14 130.81 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "a3fd8462-6f23-5f1c-a276-58f641953cc3"))
 (text "GIME-TANG plug board, Rev A DRAFT: not reviewed, not built" (exclude_from_sim no) (at 20 12 0) (effects (font (size 3 3) (bold yes)) (justify left top)) (uuid "6395ef34-7927-59cc-b572-efd7ceeff1c6"))
-(text "The eight slow signals go out on Z0-Z8, the memory-address traces to CN4: the RAM must be held off by the main board.\nNever fit a RAM board with this plug in place." (exclude_from_sim no) (at 20 19 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "a67ee113-cb8f-54ce-aa69-8cbc4c8a2dff"))
+(text "The eight slow signals go out on Z0-Z7, the memory-address traces to CN4: the RAM must be held off by the main board.\nNever fit a RAM board with this plug in place." (exclude_from_sim no) (at 20 19 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "a67ee113-cb8f-54ce-aa69-8cbc4c8a2dff"))
 (sheet_instances (path "/" (page "1"))))

@@ -158,5 +158,5 @@ for sig,z in Z.items(): G2[str(IC6Z[z])]=sig
 place('GIME_PLUG','J1','68-pin PLCC plug: printed body, 47 pins fitted, 1.27 mm',100,120,G2,'GT:PLCC68_Plug_THT')
 for ref,l,y in(('J3',J3,60),('J4',J4,120)): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',220,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
 text('GIME-TANG plug board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
-text('The eight slow signals go out on Z0-Z8, the memory-address traces to CN4: the RAM must be held off by the main board.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
+text('The eight slow signals go out on Z0-Z7, the memory-address traces to CN4: the RAM must be held off by the main board.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
 finish('plug','GIME-TANG plug board')

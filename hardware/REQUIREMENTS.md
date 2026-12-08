@@ -14,7 +14,7 @@
 | Block | Parts | Requirement |
 |---|---|---|
 | Address in, two halves | U2 U3 | 34 FPGA pins only, 5 V bus |
-| Data bus | U4 R1-R8 | 5 V bus; resistors tame ringing through the socket's single ground pin |
+| Data bus | U4 R1-R8 | 5 V bus; resistors tame ringing on the cable |
 | Control in | U5 | R/W, /RESET, /IL0-2 are 5 V |
 | Outputs | U6 | E and Q need 3.0 V or more (HD63C09E), more on a 68B09E |
 | Open-collector | Q1-Q3 R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA runs |
@@ -32,6 +32,6 @@
 
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
-- Tang supply current: ASSUMED 0.3 A from the socket's 5 V pin. Measure; check FB5's rating.
+- Tang supply current: ASSUMED 0.3 A from CN6 pin 11. Measure.
 - That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
 - Tang header rows centred on its board: ASSUMED. Plug pin rows at 12.35 mm: ASSUMED until the test print.
