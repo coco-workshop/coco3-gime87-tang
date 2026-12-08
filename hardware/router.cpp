@@ -1,11 +1,11 @@
 // Negotiated-congestion grid router, 2 signal layers (F,B) + planes for nets flagged "plane". mm, 0.1 grid.
 #include <bits/stdc++.h>
 using namespace std; typedef vector<float> VF; typedef vector<int> VI;
-const double G=0.1, CLR=0.2, HV=0.3; const double HW[2]={0.1,0.2};
+const double G=0.1; double CLR=0.2, HV=0.3; double HW[2]={0.1,0.3};   // signal 0.2, power 0.6, via 0.6
 double X1,Y1,X2,Y2; int W,H; struct Pad{int n,l;double a,b,c,d;}; vector<Pad> P; vector<string> nm; VI wide,plane;
 inline int id(int x,int y){return y*W+x;}
 double dr(const Pad&p,double x,double y){double dx=max({p.a-x,0.0,x-p.c}),dy=max({p.b-y,0.0,y-p.d});return hypot(dx,dy);}
-const int NL=3; VI ft[2][3],fv; // owner: -1 free, -2 blocked, else net
+const int NL=2; VI ft[2][3],fv; // owner: -1 free, -2 blocked, else net
 VF oT[2][3],oV,hT[3],hV; // occupancy counts (by class, layer), via
 vector<pair<int,int>> D[40]; // disks
 const vector<pair<int,int>>& disk(double r){static map<int,vector<pair<int,int>>> m;int k=lround(r*1000);auto&v=m[k];if(v.empty()){int R=ceil(r/G);for(int y=-R;y<=R;y++)for(int x=-R;x<=R;x++)if(hypot(x,y)*G<r-1e-6)v.push_back({x,y});}return v;}
@@ -21,7 +21,7 @@ void apply(Route&r,int net,float sg){
   for(int l=0;l<NL;l++)ad(oV,t[l],HV+HW[cl]+CLR); ad(oV,v,2*HV+CLR);
 }
 int main(int argc,char**argv){
-  int seed=argc>1?atoi(argv[1]):1, iters=argc>2?atoi(argv[2]):80; mt19937 rng(seed);
+  int seed=argc>1?atoi(argv[1]):1, iters=argc>2?atoi(argv[2]):80; mt19937 rng(seed); if(argc>3)CLR=atof(argv[3]); if(argc>4)HW[1]=atof(argv[4]);
   int n; cin>>X1>>Y1>>X2>>Y2>>n; wide.resize(n);plane.resize(n);nm.resize(n); for(int i=0;i<n;i++)cin>>wide[i]>>plane[i]>>nm[i];
   int m;cin>>m;P.resize(m);for(auto&p:P)cin>>p.n>>p.l>>p.a>>p.b>>p.c>>p.d;
   W=lround((X2-X1)/G)+1;H=lround((Y2-Y1)/G)+1;int N=W*H;
@@ -80,11 +80,11 @@ int main(int argc,char**argv){
       if(ok){R[ji]=r;has[ji]=1;apply(R[ji],j.net,1);}
     }
     // conflicts & history
-    bad=0; for(size_t ji=0;ji<J.size();ji++)if(has[ji]){int c=wide[J[ji].net];apply(R[ji],J[ji].net,-1);bool cf=false;for(auto&q:R[ji].cells){int i=id(q[1],q[2]);if(oT[c][q[0]][i]>0){cf=true;hT[q[0]][i]+=1.0;}}for(int v:R[ji].vias)if(oV[v]>0){cf=true;hV[v]+=6;}apply(R[ji],J[ji].net,1);bad+=cf;if(cf&&it==iters-1)cerr<<"CONFLICT "<<nm[J[ji].net]<<"\n";}
-    if(it%50==0)cerr<<"it "<<it<<" rerouted "<<rer<<" fail "<<fail<<" conflicts "<<bad<<"\n"; pres=min(pres*1.05,12.0);
+    bad=0; for(size_t ji=0;ji<J.size();ji++)if(has[ji]){int c=wide[J[ji].net];apply(R[ji],J[ji].net,-1);bool cf=false;for(auto&q:R[ji].cells){int i=id(q[1],q[2]);if(oT[c][q[0]][i]>0){cf=true;hT[q[0]][i]+=0.6;}}for(int v:R[ji].vias)if(oV[v]>0){cf=true;hV[v]+=6;}apply(R[ji],J[ji].net,1);bad+=cf;if(cf&&it==iters-1)cerr<<"CONFLICT "<<nm[J[ji].net]<<"\n";}
+    if(it%50==0)cerr<<"it "<<it<<" rerouted "<<rer<<" fail "<<fail<<" conflicts "<<bad<<"\n"; pres=min(pres*1.03,8.0);
     if(!bad&&!fail){cerr<<"DONE at "<<it<<"\n";break;}
   }
   for(size_t ji=0;ji<J.size();ji++)if(has[ji]){int net=J[ji].net;for(auto&p:R[ji].paths){size_t k=0;while(k+1<p.size()){if(p[k+1][0]!=p[k][0]){k++;continue;}size_t e=k+1;int ax=p[e][1]-p[k][1],ay=p[e][2]-p[k][2];while(e+1<p.size()&&p[e+1][0]==p[e][0]&&p[e+1][1]-p[e][1]==ax&&p[e+1][2]-p[e][2]==ay)e++;
-      printf("T %d %d %.2f %.2f %.2f %.2f %.2f\n",net,p[k][0],X1+p[k][1]*G,Y1+p[k][2]*G,X1+p[e][1]*G,Y1+p[e][2]*G,HW[wide[net]]*2);k=e;}}
-    set<int> vs(R[ji].vias.begin(),R[ji].vias.end());for(int v:vs)printf("V %d %.2f %.2f\n",net,X1+(v%W)*G,Y1+(v/W)*G);}
+      printf("T %s %d %.2f %.2f %.2f %.2f %.2f\n",nm[net].c_str(),p[k][0],X1+p[k][1]*G,Y1+p[k][2]*G,X1+p[e][1]*G,Y1+p[e][2]*G,HW[wide[net]]*2);k=e;}}
+    set<int> vs(R[ji].vias.begin(),R[ji].vias.end());for(int v:vs)printf("V %s %.2f %.2f\n",nm[net].c_str(),X1+(v%W)*G,Y1+(v/W)*G);}
 }

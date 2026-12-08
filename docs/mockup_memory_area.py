@@ -37,4 +37,4 @@ ax.annotate('HDMI to the rear',(-70,-86.6),(-70,-101),color='#1b4fa0',ha='center
 ax.add_patch(Pg([(-41.4,-50.7),(-11,-43.7),(-11,-18.3),(-41.4,-25.3)],fc='#8064a2',alpha=.2,ec='none')); ax.add_patch(Pg([(-49.4,-50.7),(-3.2,-43.7),(-3.2,-18.3),(-49.4,-25.3)],fc='#8064a2',alpha=.15,ec='none'))
 ax.text(-25.5,-34,'two 20-wire\nribbons',ha='center',fontsize=10,color='#5b3f8c')
 ax.set_xlim(-124,32); ax.set_ylim(26,-112); ax.set_aspect('equal'); ax.set_xlabel('mm from the GIME socket centre (rear of the computer is up)'); ax.set_title('GIME-TANG mock-up: main board on the memory connectors, thin board in the GIME socket (Athena, from above)')
-fig.tight_layout(); fig.savefig('../docs/img/mockup-memory-area.png',dpi=110)
+fig.tight_layout(); fig.savefig('img/mockup-memory-area.png',dpi=110)

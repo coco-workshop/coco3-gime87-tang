@@ -13,4 +13,4 @@ A replacement for the CoCo 3's GIME chip: a Tang Nano 20K FPGA board on an adapt
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter board: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
 | `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
 
-![Routed draft, top and underside](docs/img/gime-tang-routed.png)
+![Main board draft, top and underside](docs/img/main-board.png)

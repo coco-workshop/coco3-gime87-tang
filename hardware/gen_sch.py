@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generates gime_tang.kicad_sch (GIME-TANG Rev A adapter). Edit here, not in KiCad."""
+"""Generates main/ and plug/ schematics (GIME-TANG Rev A, two boards, through-hole). Edit here, not in KiCad.
+alloc.json (from place_opt.py) says which signal uses which ribbon wire, memory-address trace and buffer channel."""
 import uuid,sys,re
 NS=uuid.UUID('6f0f7c1e-1d2b-4e8e-9b3a-0c0c03741014'); seq=[0]
 def U():
     seq[0]+=1; return str(uuid.uuid5(NS,str(seq[0])))
-ROOT=U(); G=2.54
+ROOT=U(); PROJ='main'; G=2.54
 F='(effects (font (size 1.27 1.27))%s)'
 syms={}; out=[]; parts=[]
 def pin(num,name,x,y,ang,typ='passive',ln=2.54,hide=False):
@@ -30,7 +31,7 @@ def place(name,ref,value,x,y,nets,fp='',props={},rv=None):
     if rv is None: rx,ry=0,-(t+5.5)
     o=f'(symbol (lib_id "GT:{name}") (at {x} {y} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "{U()}") (property "Reference" "{ref}" (at {x+rx} {round(y+ry,2)} 0) {F%""}) (property "Value" "{value}" (at {x+rx} {round(y+ry+2,2)} 0) {F%""}) (property "Footprint" "{fp}" (at {x} {y} 0) (effects (font (size 1.27 1.27)) (hide yes)))'
     for k,v in props.items(): o+=f' (property "{k}" "{v}" (at {x} {y} 0) (effects (font (size 1.27 1.27)) (hide yes)))'
-    o+=f' (instances (project "gime_tang" (path "/{ROOT}" (reference "{ref}") (unit 1)))))'
+    o+=f' (instances (project "{PROJ}" (path "/{ROOT}" (reference "{ref}") (unit 1)))))'
     out.append(o); parts.append((ref,value,fp,props))
     for n,p in ps.items():
         assert n in nets,(ref,n,p[1]); net=nets[n]; px,py=round(x+p[2],3),round(y-p[3],3)
@@ -44,7 +45,7 @@ def text(s,x,y,sz=1.5,bold=False): out.append(f'(text "{s}" (exclude_from_sim no
 defsym('R','R',rect(-2.54,1,2.54,-1),[('1','~',-5.08,0,0,'passive'),('2','~',5.08,0,180,'passive')],True)
 defsym('C','C',line((-0.5,2),(-0.5,-2))+line((0.5,2),(0.5,-2)),[('1','~',-5.08,0,0,'passive',4.58),('2','~',5.08,0,180,'passive',4.58)],True)
 defsym('D','D',line((-1.5,1.5),(-1.5,-1.5),(1.5,0),(-1.5,1.5))+line((1.5,1.5),(1.5,-1.5)),[('2','A',-5.08,0,0,'passive',3.58),('1','K',5.08,0,180,'passive',3.58)],True)
-box('NPN','Q',[('1','B')],[('3','C'),('2','E')],7.62)
+box('NPN','Q',[('2','B')],[('3','C'),('1','E')],7.62)
 box('X245','U',[('1','DIR','input'),('19','~{OE}','input'),None]+[(str(2+i),f'A{i}','passive') for i in range(8)],[('20','VCC','power_in'),('10','GND','power_in'),None]+[(str(18-i),f'B{i}','passive') for i in range(8)],15.24)
 box('CONN2','J',[('1','1'),('2','2')],[],7.62)
 # Tang Nano 20K: header position -> FPGA pin (CoCoTANG symbol, Sipeed pinout)
@@ -60,8 +61,20 @@ for p in (32,33,34,36,37,38,40,41)+tuple(range(57,65)): GIME[p]=None
 NM={2:'EXTAL',3:'XTAL',32:'Z0',33:'Z1',34:'Z2',36:'Z3',37:'Z4',38:'Z5',39:'TEST',40:'Z6',41:'Z7',42:'Z8',65:'CVIDEO',66:'B',67:'G',68:'R'}
 for i in range(8): NM[57+i]=f'RAMD{7-i}'
 def gp(n):
-    nm=GIME[n] or NM[n]; nm={'GND':'VSS','+5V':'VDD'}.get(nm,nm); return (str(n),nm,'power_out' if n in(1,35) else 'passive')
+    nm=GIME[n] or NM[n]; nm={'GND':'VSS','+5V':'VDD'}.get(nm,nm); return (str(n),nm,'power_out' if n==1 else 'passive')
 box('GIME_PLUG','J',[gp(n) for n in range(1,35)],[gp(n) for n in range(68,34,-1)],22.86)
+from layout import PLUGPINS
+box('GIME_PLUG','J',[gp(n) for n in PLUGPINS if n<35],[gp(n) for n in reversed(PLUGPINS) if n>34],22.86)
+box('CONN12','J',[(str(i),str(i)) for i in range(1,13)],[],10.16)
+box('CONN12P','J',[(str(i),str(i),'power_out' if i in(11,12) else 'passive') for i in range(1,13)],[],10.16)
+box('CONN20','J',[(str(i),str(i)) for i in range(1,21,2)],[(str(i),str(i)) for i in range(2,21,2)],12.7)
+import json,os
+ALLOC=json.load(open('alloc.json')) if os.path.exists('alloc.json') else {}
+J3=ALLOC.get('J3') or ['GND']+[f'A{i}' for i in range(5)]+['GND']+[f'A{i}' for i in range(5,11)]+['GND']+[f'A{i}' for i in range(11,16)]+['GND']
+J4=ALLOC.get('J4') or ['GND','E','GND','Q','GND','S0','S1','S2','RW','GND']+[f'D{i}' for i in range(4)]+['GND']+[f'D{i}' for i in range(4,8)]+['GND']
+Z=ALLOC.get('Z') or dict(zip(['~{HSYNC}','~{VSYNC}','~{IRQ}','~{FIRQ}','~{RESET}','~{IL0}','~{IL1}','~{IL2}'],range(8)))  # signal -> Zn
+CN4Z={0:3,1:4,2:5,3:6,6:7,5:8,4:9,7:10,8:11}; IC6Z={0:32,1:33,2:34,3:36,4:37,5:38,6:40,7:41,8:42}  # Athena netlist
+PERM=ALLOC.get('perm',{})
 # ---- FPGA pin -> net, read from the constraint file so the two cannot drift apart
 cst={}
 for m in re.finditer(r'IO_LOC "([^"]+)" (\d+);',open('../fpga/gime_tang.cst').read()): cst[m[1]]=int(m[2])
@@ -72,25 +85,47 @@ f2n={cst[k]:v for k,v in NET.items()}
 tn={}
 for i,v in enumerate(HL): tn[str(i+1)]=f2n[v] if isinstance(v,int) else {'3V3':'+3V3','GND':'GND'}[v]
 for i,v in enumerate(HR): tn[str(21+i)]=f2n[v] if isinstance(v,int) else {'3V3':'+3V3','GND':'GND','5V':'TANG_5V'}[v]
-S20='Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm'; R8='Resistor_SMD:R_0805_2012Metric'; C8='Capacitor_SMD:C_0805_2012Metric'
-place('GIME_PLUG','J1','Winslow W9327 68-pin PLCC plug',58,120,{str(n):v for n,v in GIME.items()},'GT:PLCC68_Plug_W9327')
-place('TANG','U1','Tang Nano 20K on 2 x 1x20 SMD sockets',355,66,tn,'GT:TangNano20K_SMD_Sockets')
+
+def finish(proj,title):
+    global out,parts
+    os.makedirs(proj,exist_ok=True)
+    doc=f'(kicad_sch (version 20231120) (generator "gen_sch") (generator_version "8.0") (uuid "{ROOT}") (paper "A3") (title_block (title "{title}") (date "2026-12-08") (rev "A draft") (company "coco-workshop")) (lib_symbols '+'\n'.join(s for s,_ in syms.values())+')\n'+'\n'.join(out)+f'\n(sheet_instances (path "/" (page "1"))))\n'
+    open(f'{proj}/{proj}.kicad_sch','w').write(doc)
+    if not os.path.exists(f'{proj}/{proj}.kicad_pro'): open(f'{proj}/{proj}.kicad_pro','w').write('{"meta":{"filename":"%s.kicad_pro","version":1}}'%proj)
+    open('GT.kicad_sym','w').write('(kicad_symbol_lib (version 20231120) (generator "gen_sch") '+'\n'.join(s.replace('(symbol "GT:','(symbol "') for s,_ in syms.values())+')\n')
+    open(f'{proj}/sym-lib-table','w').write('(sym_lib_table (version 7) (lib (name "GT")(type "KiCad")(uri "${KIPRJMOD}/../GT.kicad_sym")(options "")(descr "")))\n')
+    fl=sorted({f.split(':')[0] for _,_,f,_ in parts if f}-{'GT'})
+    open(f'{proj}/fp-lib-table','w').write('(fp_lib_table (version 7) (lib (name "GT")(type "KiCad")(uri "${KIPRJMOD}/../GT.pretty")(options "")(descr "")) '+' '.join(f'(lib (name "{n}")(type "KiCad")(uri "${{KICAD10_FOOTPRINT_DIR}}/{n}.pretty")(options "")(descr ""))' for n in fl)+')\n')
+    open(f'{proj}/bom.csv','w').write('Reference,Value,Footprint\n'+''.join(f'{r},"{v}",{f}\n' for r,v,f,_ in parts))
+    out=[];parts=[]
+HDR='Connector_PinHeader_2.54mm:PinHeader_'
+# ================= main board
+DIP='Package_DIP:DIP-20_W7.62mm'; RH='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal'; RV='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'
+place('TANG','U1','Tang Nano 20K on 2 x 1x20 sockets',355,66,tn,'GT:TangNano20K_Sockets')
+def c20(ref,l,x,y): place('CONN20',ref,'2x10 pin header, ribbon',x,y,{str(i+1):l[i] for i in range(20)},HDR+'2x10_P2.54mm_Vertical')
+c20('J3',J3,60,45); c20('J4',J4,60,90)
+n4={str(i):None for i in range(1,13)}; n4['1']=n4['12']='GND'; n4['2']='~{RAS}'
+for sig,z in Z.items(): n4[str(CN4Z[z])]=sig
+place('CONN12','J5','1x12 pins to CN4 (underside)',60,145,n4,HDR+'1x12_P2.54mm_Vertical')
+n5={str(i):None for i in range(1,13)}; n5['1']=n5['12']='GND'; n5['6']='~{CAS}'; n5['8']='~{WE0}'
+place('CONN12','J6','1x12 pins to CN5 (underside)',60,195,n5,HDR+'1x12_P2.54mm_Vertical')
+n6={str(i):None for i in range(1,13)}; n6['1']=n6['12']='GND'; n6['2']='~{WE1}'; n6['11']='+5V'
+place('CONN12P','J7','1x12 pins to CN6 (underside)',60,245,n6,HDR+'1x12_P2.54mm_Vertical')
+text('Ribbons to the plug board',35,24,1.6,True); text('Memory connectors: power, grounds, RAM held off,\\nand eight slow signals on the memory-address traces',30,112,1.5,True)
 def x245(ref,val,x,y,dirn,oe,a,b,vcc):
     n={'1':dirn,'19':oe,'20':vcc,'10':'GND'}
     for i in range(8): k=PERM.get(ref,list(range(8)))[i]; n[str(2+i)]=a[k]; n[str(18-i)]=b[k]
-    place('X245',ref,val,x,y,n,S20)
-import json,os
-PERM=json.load(open('perm.json')) if os.path.exists('perm.json') else {}  # which signal uses which buffer channel (set by place_opt.py)
-LV='SN74LVC245A'
+    place('X245',ref,val,x,y,n,DIP)
+LV='SN74LVC245AN'
 x245('U2',LV,150,50,'GND','~{MP_LO_OE}',[f'MP{i}' for i in range(8)],[f'A{i}' for i in range(8)],'+3V3')
 x245('U3',LV,150,95,'GND','~{MP_HI_OE}',[f'MP{i}' for i in range(8)],[f'A{8+i}' for i in range(8)],'+3V3')
 x245('U4',LV,150,140,'RW','~{DATA_OE}',[f'FD{i}' for i in range(8)],[f'DX{i}' for i in range(8)],'+3V3')
 x245('U5',LV,150,185,'GND','GND',['RW_3V','RESET_3V','IL0_3V','IL1_3V','IL2_3V',None,None,None],['RW','~{RESET}','~{IL0}','~{IL1}','~{IL2}','GND','GND','GND'],'+3V3')
-x245('U6','SN74AHCT245',150,230,'+5V','GND',['E_3V','Q_3V','S0_3V','S1_3V','S2_3V','HS_3V','VS_3V','GND'],['E','Q','S0','S1','S2','~{HSYNC}','~{VSYNC}',None],'+5V')
+x245('U6','SN74AHCT245N',150,230,'+5V','GND',['E_3V','Q_3V','S0_3V','S1_3V','S2_3V','HS_3V','VS_3V','GND'],['E','Q','S0','S1','S2','~{HSYNC}','~{VSYNC}',None],'+5V')
 text('Address, low half (read at rest)',132,28); text('Address, high half',132,73); text('CPU data; direction is the CPU R/W line',132,118); text('Inputs, 5 V to 3.3 V',132,163); text('Outputs, 3.3 V to 5 V',132,208)
 rn=[1]
 def R(val,a,b,x,y):
-    place('R',f'R{rn[0]}',val,x,y,{'1':a,'2':b},R8,rv=(0,-3.4) if 0 else (-0.0,-4.6)); rn[0]+=1
+    place('R',f'R{rn[0]}',val,x,y,{'1':a,'2':b},RV if rn[0]<=8 else RH,rv=(0,-3.4) if 0 else (-0.0,-4.6)); rn[0]+=1
 text('Data-bus series resistors',215,30,1.6,True)
 for i in range(8): R('33',f'DX{i}',f'D{i}',230,40+i*9)
 text('Power-up defaults while the FPGA loads',215,117,1.6,True)
@@ -102,25 +137,26 @@ for n in('~{RAS}','~{CAS}','~{WE0}','~{WE1}'): R('4.7k','+5V',n,230,y); y+=9
 text('Open-collector drivers (pin high = line low). RESET_DRV is pulled up,\\nso the CPU stays in reset until the FPGA is running.',290,117,1.5)
 y=134
 for k,(q,drv,ln) in enumerate((('Q1','IRQ_DRV','~{IRQ}'),('Q2','FIRQ_DRV','~{FIRQ}'),('Q3','RESET_DRV','~{RESET}'))):
-    R('4.7k',drv,f'{q}_B',300,y); place('NPN',q,'MMBT3904',345,y,{'1':f'{q}_B','3':ln,'2':'GND'},'Package_TO_SOT_SMD:SOT-23'); y+=16
+    R('4.7k',drv,f'{q}_B',300,y); place('NPN',q,'2N3904',345,y,{'2':f'{q}_B','3':ln,'1':'GND'},'Package_TO_SOT_THT:TO-92_Inline_Wide'); y+=16
     if k<2: R('10k',f'{q}_B','GND',390,y-16)
     else: R('4.7k','+3V3','RESET_DRV',390,y-16)
 text('Power',290,186,1.6,True)
-place('D','D1','SS14',305,198,{'2':'+5V','1':'TANG_5V'},'Diode_SMD:D_SMA',rv=(0,-5))
-place('CONN2','J2','Extra 5 V / GND lead',360,200,{'1':'+5V','2':'GND'},'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical')
-text('J2: the socket has ONE ground pin. Wire J2 to the\\nmotherboard 5 V and GND for a solid return.',330,206,1.3)
+place('D','D1','1N5817',305,198,{'2':'+5V','1':'TANG_5V'},'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal',rv=(0,-5))
 cn=1
 for i,(val,a) in enumerate((('47uF 10V','+5V'),('22uF 10V','TANG_5V'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+5V'),('10uF 10V','+3V3'))):
-    place('C',f'C{cn}',val,305+(i%2)*55,215+(i//2)*11,{'1':a,'2':'GND'},'Capacitor_SMD:C_1210_3225Metric' if 'uF' in val else C8,rv=(0,-5)); cn+=1
-text('GIME-TANG Rev A DRAFT: not reviewed, not built',20,12,3,True)
-text('Remove the GIME and the RAM board (Triad) before fitting. HDMI only: R, G, B and CVIDEO are not driven.\\nNo card in the Tang TF slot (IO80 and IO85 are shared with it).',20,19,1.6)
-doc=f'(kicad_sch (version 20231120) (generator "gen_sch") (generator_version "8.0") (uuid "{ROOT}") (paper "A3") (title_block (title "GIME-TANG adapter") (date "2026-12-08") (rev "A draft") (company "coco-workshop")) (lib_symbols '+'\n'.join(s for s,_ in syms.values())+')\n'+'\n'.join(out)+f'\n(sheet_instances (path "/" (page "1"))))\n'
-open('gime_tang.kicad_sch','w').write(doc)
-json_pro='{"meta":{"filename":"gime_tang.kicad_pro","version":1}}'
-if not os.path.exists('gime_tang.kicad_pro'): open('gime_tang.kicad_pro','w').write(json_pro)
-lib='(kicad_symbol_lib (version 20231120) (generator "gen_sch") '+'\n'.join(s.replace('(symbol "GT:','(symbol "') for s,_ in syms.values())+')\n'
-open('GT.kicad_sym','w').write(lib)
-open('sym-lib-table','w').write('(sym_lib_table (version 7) (lib (name "GT")(type "KiCad")(uri "${KIPRJMOD}/GT.kicad_sym")(options "")(descr "")))\n')
-fl=sorted({"MountingHole"}|{f.split(':')[0] for _,_,f,_ in parts if f})
-open('fp-lib-table','w').write('(fp_lib_table (version 7) (lib (name "GT")(type "KiCad")(uri "${KIPRJMOD}/GT.pretty")(options "")(descr "")) '+' '.join(f'(lib (name "{n}")(type "KiCad")(uri "${{KICAD10_FOOTPRINT_DIR}}/{n}.pretty")(options "")(descr ""))' for n in fl if n!='GT')+')\n')
-open('bom.csv','w').write('Reference,Value,Footprint\n'+''.join(f'{r},"{v}",{f}\n' for r,v,f,_ in parts))
+    place('C',f'C{cn}',val,305+(i%2)*55,215+(i//2)*11,{'1':a,'2':'GND'},'Capacitor_THT:CP_Radial_D5.0mm_P2.00mm' if 'uF' in val else 'Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm',rv=(0,-5)); cn+=1
+text('GIME-TANG main board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
+text('Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\\nNo card in the Tang TF slot (IO80 and IO85 are shared with it).',20,19,1.6)
+
+finish('main','GIME-TANG main board')
+# ================= plug board
+ROOT=U(); PROJ='plug'
+G2={str(n):None for n in PLUGPINS}
+for n,v in GIME.items():
+    if n in PLUGPINS and v and v not in('+5V','~{RAS}','~{CAS}','~{WE0}','~{WE1}'): G2[str(n)]=v
+for sig,z in Z.items(): G2[str(IC6Z[z])]=sig
+place('GIME_PLUG','J1','68-pin PLCC plug: printed body, 47 pins fitted, 1.27 mm',100,120,G2,'GT:PLCC68_Plug_THT')
+c20('J3',J3,220,60); c20('J4',J4,220,120)
+text('GIME-TANG plug board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
+text('The eight slow signals go out on Z0-Z8, the memory-address traces to CN4: the RAM must be held off by the main board.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
+finish('plug','GIME-TANG plug board')

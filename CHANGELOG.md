@@ -2,6 +2,11 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.2.0 (2026-12-08)
+
+- Redesigned as two through-hole boards: a main board on the memory connectors and a plug board in the GIME socket.
+- Ribbon simulations; the turbo clock can no longer stall on a late signal.
+
 ## v0.1.0 (2026-12-08)
 
 First import. Design stage, nothing tested on hardware.

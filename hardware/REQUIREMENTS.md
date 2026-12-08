@@ -20,15 +20,16 @@
 | Open-collector | Q1-Q3 R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA runs |
 | Power-up defaults | R9-R18 | no chip selected, clocks low, buffers off while the FPGA loads |
 | RAM off | R19-R22 | stock DRAM must not respond |
-| Power | D1 C1-C8 J2 | no back-feed from USB; J2 gives a second ground path |
+| Power | D1 C1-C8 | 5 V from CN6 pin 11; D1 stops back-feed from USB |
+| Cables | J3 J4 (both boards) | address, data, E, Q, S0-S2, R/W, 10 grounds; no power on the cables |
+| Memory connectors | J5 J6 J7 | support, power, grounds; eight slow signals on Z0-Z7 |
 
 ## Confirmed
 - SN74LVC245A: inputs and outputs tolerate 5 V with a 3.3 V supply, partial-power-down safe, 6.3 ns max (TI SCAS218).
 - SN74AHCT245: 3.8 V or more out at 8 mA, 8.5 ns max at 15 pF (TI SCLS233). Through-hole versions of both exist.
-- W9327 plug pads: 31.5 mm outer, 22.4 mm inner span (Winslow PLCC Plug Range Datasheet, as read from its pad table).
 
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
 - Tang supply current: ASSUMED 0.3 A from the socket's 5 V pin. Measure; check FB5's rating.
 - That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
-- Tang header rows centred on its board: ASSUMED. Plug pad width 0.8 mm: ASSUMED.
+- Tang header rows centred on its board: ASSUMED. Plug pin rows at 12.35 mm: ASSUMED until the test print.

@@ -3,8 +3,11 @@
 ## Where things stand
 - **Core:** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its screenshots pixel for pixel.
   Compiles with open-source tools. Untested: real hardware, sound, disks, HEXMAP, whether a monitor accepts the 59.92 Hz timing.
-- **Schematic:** complete. ERC 0 violations, 51 netlist checks pass.
-- **Board:** first draft (one board, Tang over the GIME) superseded: it would not have fitted under the keyboard. Being redone as two boards.
+- **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
+  main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 252 connection and position
+  checks pass. The main board has 87 cosmetic warnings (silkscreen, part outlines touching). **Not reviewed; not for ordering.**
+- **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
+- The earlier one-board design is in `hardware/old-one-board`.
 - **Tang Nano 20K:** ordered by the owner, due January 2027.
 
 ## Decisions (owner)
@@ -22,7 +25,7 @@
 - 68-pin plug: 3D-printed body with 1.27 mm headers first; Winslow plug as the fallback.
 
 ## Next
-1. Schematic for two boards, routing, checks.
+1. Independent review of both boards.
 2. Owner: space above the GIME in the original case (cable connectors may reach about 25 mm).
 3. Test print of the plug.
 4. When the Tang arrives: HDMI test alone, set its clock chip, measure its current and dimensions.

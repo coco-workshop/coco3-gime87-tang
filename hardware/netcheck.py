@@ -1,53 +1,82 @@
 #!/usr/bin/env python3
-"""Traces every FPGA pin through the buffers to the GIME socket and compares the signal with
-the Athena netlist (IC6) and the constraint file. Independent of gen_sch.py's tables."""
-import xml.etree.ElementTree as ET,re,sys,subprocess
-net={};pins={}
-for n in ET.parse('n.xml').getroot().find('nets'):
-    for x in n: net[(x.get('ref'),x.get('pin'))]=n.get('name').strip('/'); pins.setdefault(n.get('name').strip('/'),[]).append((x.get('ref'),x.get('pin')))
-import os
-brd=os.environ.get('ATHENA','/home/claude/src/coco_motherboards/26-3334/coco3/coco3.kicad_pcb')
-t=open(brd).read(); fp=[p for p in re.split(r'\n\s*\(footprint ',t) if re.search(r'reference "?IC6"?[\s")]|"Reference" "IC6"',p)][0]
-ic6={}
-for q in re.split(r'\(pad ',fp)[1:]:
-    f=re.search(r'pinfunction "([^"]+)',q); ic6[q.split()[0].strip('"')]=f.group(1).replace('CPUD','D') if f else ''
-# Tang header position -> FPGA pin, from CoCoTANG's own KiCad symbol
-k=open(os.environ.get('COCOTANG_REPO','/home/claude/src/CoCoTANG')+'/kicad/CoCoTANG.kicad_sch').read(); m=re.search(r'\(symbol "Tang20K:Tang_Nano_20k_Audio"',k); s=k[m.start():m.start()+60000]
-hdr={}
-for nm,nu in re.findall(r'\(name "([^"]+)".*?\(number "([^"]+)"',s,re.S)[:40]: hdr[nu]=nm
+"""Follows every FPGA pin: Tang -> buffer/resistor/transistor -> ribbon wire or memory trace -> GIME socket pin, and compares the
+socket pin's function with the Athena netlist and the FPGA constraint file. Independent of gen_sch.py's tables."""
+import xml.etree.ElementTree as ET,re,sys,os
+def load(b):
+    net,pins={},{}
+    for n in ET.parse(f'{b}/n.xml').getroot().find('nets'):
+        for x in n: k=(x.get('ref'),x.get('pin')); net[k]=n.get('name').strip('/'); pins.setdefault(net[k],[]).append(k)
+    return net,pins
+M,MP=load('main'); P,PP=load('plug')
+t=open(os.environ.get('ATHENA','/home/claude/src/coco_motherboards/26-3334/coco3/coco3.kicad_pcb')).read(); A={}
+for p in re.split(r'\n\s*\(footprint ',t)[1:]:
+    r=re.search(r'(?:fp_text reference "?|"Reference" ")(\w+)',p)
+    if r and r[1] in('IC6','CN4','CN5','CN6'):
+        for q in re.split(r'\(pad ',p)[1:]:
+            f=re.search(r'pinfunction "([^"]+)',q); n=re.search(r'\(net \d+ "([^"]+)"',q); A[(r[1],q.split()[0].strip('"'))]=((f[1] if f else '').replace('CPUD','D'),n[1] if n else '')
+CN={'J5':'CN4','J6':'CN5','J7':'CN6'}
+def sock(netname):
+    """GIME socket functions reached from a main-board net"""
+    o=set()
+    for r,p in MP.get(netname,[]):
+        pn=None
+        if r in('J3','J4'): pn=P.get((r,p))
+        elif r=='J5':
+            tr=A[('CN4',p)][1]; j=[k[1] for k,v in A.items() if k[0]=='IC6' and v[1]==tr]
+            if j and ('J1',j[0]) in P: pn=P[('J1',j[0])]
+        if pn and 'unconn' not in pn:
+            o|={A[('IC6',q)][0] for rr,q in PP[pn] if rr=='J1' and not A[('IC6',q)][0].startswith('Z')}
+    return o
+k=open(os.environ.get('COCOTANG_REPO','/home/claude/src/CoCoTANG')+'/kicad/CoCoTANG.kicad_sch').read(); m=re.search(r'\(symbol "Tang20K:Tang_Nano_20k_Audio"',k)
+hdr={nu:nm for nm,nu in re.findall(r'\(name "([^"]+)".*?\(number "([^"]+)"',k[m.start():m.start()+60000],re.S)[:40]}
 cst={int(p):n for n,p in re.findall(r'IO_LOC "([^"]+)" (\d+);',open('../fpga/gime_tang.cst').read())}
-bad=0;ok=0
-def J(netname): return [p for r,p in pins.get(netname,[]) if r=='J1']
-def thru(netname):
-    """follow buffers / series resistors one hop from a Tang-side net; yields (how, far net)"""
-    for r,p in pins[netname]:
+ok=bad=0
+def chk(g,s):
+    global ok,bad
+    ok+=bool(g); bad+=not g
+    if not g: print('BAD',s)
+for pos,nm in hdr.items():
+    n=M.get(('U1',pos)); mm=re.match(r'(\d+)_',nm)
+    if not mm: chk(n=={'3V3':'+3V3','GND':'GND','5V':'TANG_5V'}[nm],(pos,nm,n)); continue
+    s=cst[int(mm[1])]; got=set(); oe=set()
+    for r,p in MP[n]:
         p=int(p)
-        if r in('U2','U3','U4','U5','U6') and 2<=p<=9: yield r,net.get((r,str(20-p)))
-        if r in('U2','U3','U4','U5','U6') and p==19: yield r+' /OE',None
-        if r.startswith('R') and len(pins)>0:
-            o=net.get((r,'2' if p==1 else '1'))
-            if o and o.endswith('_B'): yield r,o
-for pos,nm in sorted(hdr.items(),key=lambda a:int(a[0])):
-    n=net.get(('U1',pos)); mm=re.match(r'(\d+)_',nm)
-    if not mm:
-        exp={'3V3':'+3V3','GND':'GND','5V':'TANG_5V'}[nm]; good=n==exp; 
-        print(f'{"ok " if good else "BAD"} Tang {pos:>2} {nm:4} -> {n}'); bad+=not good; ok+=good; continue
-    sig=cst[int(mm[1])]; res=[]
-    for how,far in thru(n):
-        if far is None: res.append((how,'')); continue
-        if far.startswith('DX'): far=[net[(r,'2' if p=='1' else '1')] for r,p in pins[far] if r.startswith('R')][0]
-        if far.endswith('_B'):
-            q=[r for r,p in pins[far] if r.startswith('Q')][0]; c=net[(q,'3')]; assert net[(q,'2')]=='GND'; far=c; how+='/'+q
-        for j in J(far): res.append((how,ic6[j]))
-    got={x for _,x in res}
-    b=re.match(r'(\w+?)\[(\d)\]',sig)
-    want={'mp':lambda i:{f'A{i}',f'A{i+8}'},'cpu_data':lambda i:{f'D{i}'},'sam_s':lambda i:{f'S{i}'},'il_n':lambda i:{f'~{{IL{i}}}'}}.get(b and b[1])
-    want=want(int(b[2])) if want else {'mp_lo_oe_n':{''},'mp_hi_oe_n':{''},'data_oe_n':{''},'rw_pin':{'R~{W}'},'reset_pin':{'~{RESET}'},'e_out':{'E'},'q_out':{'Q'},'hs_n':{'~{HSYNC}'},'fs_n':{'~{VSYNC}'},'irq_drive':{'~{IRQ}'},'firq_drive':{'~{FIRQ}'},'reset_drive':{'~{RESET}'}}[sig]
-    good=got==want; bad+=not good; ok+=good
-    print(f'{"ok " if good else "BAD"} Tang {pos:>2} FPGA {mm[1]:>2} {sig:12} -> {sorted(got)} via {[h for h,_ in res]}')
-for u,d,o in(('U2','GND','~{MP_LO_OE}'),('U3','GND','~{MP_HI_OE}'),('U4','RW','~{DATA_OE}'),('U5','GND','GND'),('U6','+5V','GND')):
-    v='+5V' if u=='U6' else '+3V3'; good=(net[(u,'1')],net[(u,'19')],net[(u,'20')],net[(u,'10')])==(d,o,v,'GND'); bad+=not good; ok+=good; print('ok ' if good else 'BAD',u,'DIR',net[(u,'1')],'/OE',net[(u,'19')],'VCC',net[(u,'20')])
-for p,w in((1,'GND'),(35,'+5V')): good=net[('J1',str(p))]==w; bad+=not good; ok+=good
-for p in(4,5,10,11):
-    r=[x for x,_ in pins[net[('J1',str(p))]] if x.startswith('R')]; good=len(r)==1 and '+5V' in (net[(r[0],'1')],net[(r[0],'2')]); bad+=not good; ok+=good; print('ok ' if good else 'BAD',ic6[str(p)],'pulled up')
-print(f'{ok} checks passed, {bad} failed'); sys.exit(bad>0)
+        if r in('U2','U3','U4','U5','U6'):
+            if p==19: oe.add(r)
+            elif 2<=p<=9:
+                far=M.get((r,str(20-p)))
+                if far and far.startswith('DX'): far=[M[(a,'3' if 0 else ('2' if b=='1' else '1'))] for a,b in MP[far] if a[0]=='R'][0]
+                got|=sock(far)
+        if r[0]=='R':
+            far=M[(r,'2' if p==1 else '1')]
+            if far.endswith('_B'):
+                q=[a for a,b in MP[far] if a[0]=='Q'][0]; chk(M[(q,'2')]==far and M[(q,'1')]=='GND',q); got|=sock(M[(q,'3')])
+    b=re.match(r'(\w+?)\[(\d)\]',s); i=int(b[2]) if b else 0
+    want={'mp':{f'A{i}',f'A{i+8}'},'cpu_data':{f'D{i}'},'sam_s':{f'S{i}'},'il_n':{f'~{{IL{i}}}'}}[b[1]] if b else {'mp_lo_oe_n':set(),'mp_hi_oe_n':set(),'data_oe_n':set(),'rw_pin':{'R~{W}'},'reset_pin':{'~{RESET}'},'e_out':{'E'},'q_out':{'Q'},'hs_n':{'~{HSYNC}'},'fs_n':{'~{VSYNC}'},'irq_drive':{'~{IRQ}'},'firq_drive':{'~{FIRQ}'},'reset_drive':{'~{RESET}'}}[s]
+    chk(got==want,(pos,s,got,want))
+    if s.endswith('oe_n'): chk(oe=={{'mp_lo_oe_n':'U2','mp_hi_oe_n':'U3','data_oe_n':'U4'}[s]},(s,oe))
+for u,d,v in(('U2','GND','+3V3'),('U3','GND','+3V3'),('U4','RW','+3V3'),('U5','GND','+3V3'),('U6','+5V','+5V')): chk((M[(u,'1')],M[(u,'20')],M[(u,'10')])==(d,v,'GND'),u)
+for j in('J3','J4'):
+    for i in range(1,21): chk(M[(j,str(i))]==P[(j,str(i))],(j,i)); chk((P[(j,str(i))]=='GND') or len(sock(M[(j,str(i))]))==1,(j,i,'socket'))
+for j,c in CN.items():
+    for i in range(1,13):
+        n=M.get((j,str(i)),'unconn'); a=A[(c,str(i))][1].split('/')[-1]
+        if a=='GNDS': chk(n=='GND',(j,i,n,a))
+        elif a=='+5V': chk(n=='+5V',(j,i,n,a))
+        elif a.startswith('~{'): # RAS CAS WE0 WE1: pulled up to +5V
+            chk(n==a and any(r[0]=='R' and M[(r,'2' if p=='1' else '1')]=='+5V' for r,p in MP[n]),(j,i,n,a))
+        elif a.startswith('D'): chk('unconn' in n,(j,i,n,a))
+        else: chk(a.startswith('Z') and (n=='unconn' or 'unconn' in n or n in MP),(j,i,n,a))
+chk(A[('IC6','1')][1]=='GNDS' and P[('J1','1')]=='GND','pin 1'); chk(('J1','35') not in P,'no 5 V on the plug')
+# geometry: every plug pad on the same side and order as the Athena socket pad
+import pcbnew
+ab=pcbnew.LoadBoard(os.environ.get('ATHENA','/home/claude/src/coco_motherboards/26-3334/coco3/coco3.kicad_pcb')); mb=pcbnew.LoadBoard('main/main.kicad_pcb'); pb=pcbnew.LoadBoard('plug/plug.kicad_pcb')
+g=lambda b,r,x,y:{p.GetNumber():(p.GetPosition().x/1e6-x,p.GetPosition().y/1e6-y) for p in b.FindFootprintByReference(r).Pads()}
+s=g(ab,'IC6',222.105,127.475); q=g(pb,'J1',100,100)
+import math
+for n,(x,y) in q.items():
+    d=abs((math.atan2(y,x)-math.atan2(s[n][1],s[n][0])+math.pi)%(2*math.pi)-math.pi); chk(d<0.25,('plug pin place',n,x,y,s[n]))
+for j,c in CN.items():
+    a=g(ab,c,222.105,127.475); m=g(mb,j,180,150)
+    for n in m: chk(math.dist(a[n],m[n])<0.06,(j,n,a[n],m[n]))
+print(f'{ok} checks passed, {bad} failed'); sys.stdout.flush(); os._exit(bad>0)

@@ -8,3 +8,4 @@ n.xml
 *.hex
 *.json.tmp
 fpga/out/
+__pycache__/
