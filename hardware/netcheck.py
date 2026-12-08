@@ -79,4 +79,7 @@ for n,(x,y) in q.items():
 for j,c in CN.items():
     a=g(ab,c,222.105,127.475); m=g(mb,j,180,150)
     for n in m: chk(math.dist(a[n],m[n])<0.06,(j,n,a[n],m[n]))
+# flat cables: one 45-degree fold maps plug (x,y) to main (.., y=x-c). Contact n must meet contact n, every pair at the same offset.
+for j in('J3','J4'):
+    u=g(pb,j,100,100); v=g(mb,j,180,150); off={round(v[str(n)][1]-u[str(n)][0],2) for n in range(1,21)}; chk(len(off)==1,(j,'cable order',off))
 print(f'{ok} checks passed, {bad} failed'); sys.stdout.flush(); os._exit(bad>0)

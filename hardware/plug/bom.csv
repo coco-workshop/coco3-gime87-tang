@@ -1,4 +1,4 @@
 Reference,Value,Footprint
 J1,"68-pin PLCC plug: printed body, 47 pins fitted, 1.27 mm",GT:PLCC68_Plug_THT
-J3,"2x10 pin header, ribbon",Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical
-J4,"2x10 pin header, ribbon",Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical
+J3,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
+J4,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF

@@ -13,7 +13,7 @@ for n in root.find('nets'):
     for x in n: pn[(x.get('ref'),x.get('pin'))]=ni
 # ref -> position of pad 1 (or the footprint origin), rotation
 if B=='main':
-    P={'U1':(*TANG,0),'J3':(*J3M,0),'J4':(*J4M,0),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-78.6,-29.6,0),'C1':(-76.5,-24.6,0),'C2':(-71,-24.6,0),'C8':(-84,-24.6,0)}
+    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-78.6,-29.6,0),'C1':(-76.5,-24.6,0),'C2':(-71,-24.6,0),'C8':(-84,-24.6,0)}
     for u,(x,y,r) in pl['U'].items(): P[u]=(*dip((x,y),r,1),r)
     for k,(x,y,f) in pl['R'].items():
         h=1.27 if int(k[1:])<=8 else 5.08; P[k]=(x+h if f else x-h,y,180 if f else 0)
@@ -22,7 +22,7 @@ if B=='main':
         x,y,r=pl['U'][u]; px,py=dip((x,y),r,20); left=x<-95
         cx={(-101.6,0):-95,(-101.6,180):-107.2,(-88.4,0):-82.35,(-88.4,180):-95,(-45.6,0):-39.8,(-45.6,180):-51.6}[(x,r)]
         P[c]=(cx,py,270 if r==0 else 90)   # pad 1 (supply) level with pin 20
-else: P={'J1':(0,0,0),'J3':(*J3P,0),'J4':(*J4P,0)}
+else: P={'J1':(0,0,0),'J3':(*J3P,180),'J4':(*J4P,180)}
 for c in root.find('components'):
     ref=c.get('ref'); lib,name=c.find('footprint').text.split(':')
     f=pcbnew.FootprintLoad('GT.pretty' if lib=='GT' else f'{FP}/{lib}.pretty',name); f.SetFPID(pcbnew.LIB_ID(lib,name)); f.SetReference(ref); f.SetValue(c.find('value').text); b.Add(f)
@@ -33,11 +33,11 @@ for c in root.find('components'):
     k=ref[0]; n=int(ref[1:]); c=f.GetBoundingBox(False).GetCenter(); at=None
     if k=='U' and n>1 or k=='R' and n>8 or ref=='D1': at=(c.x,c.y)
     elif k=='R': at=(int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif k=='Q': at=(int(W(-53.1,0).x),c.y)
+    elif k=='Q': at=(int(W(-53.9,0).x),c.y)
     elif k=='C' and n in(1,2,8): at=(c.x+MM(3.6),c.y)
     else: t.SetVisible(False)
     if at: t.SetPosition(pcbnew.VECTOR2I(*at)); t.SetTextAngleDegrees(90 if k=='U' else 0); t.SetKeepUpright(True)
-    if k=='J' or ref=='U1':
+    if ref in('J5','J6','J7','U1'):
         for gi in list(f.GraphicalItems()):
             if gi.GetLayer()==pcbnew.F_SilkS: f.Delete(gi)
 for a,c in zip(OUT,OUT[1:]+OUT[:1]):
@@ -81,9 +81,9 @@ if routes:
     if B=='main':
         txt('GIME-TANG main board  Rev A DRAFT  2026-12-08',-85,-58,pcbnew.B_SilkS,1.2,90); txt('coco-workshop',-87.5,-58,pcbnew.B_SilkS,1.2,90)
         txt('HDMI',-74.5,-85.2,sz=.8); txt('USB',-70,-32.6,sz=.9)
-        txt('J4',-41.43,-51.6); txt('J3',-49.43,-51.6); txt('J5 J6 J7: pins on the underside',-95,-21.6,sz=.8)
+        txt('J4',-41.6,-48.6,sz=.9); txt('J3',-50.6,-48.6,sz=.9); txt('J5 J6 J7: pins on the underside',-95,-21.6,sz=.8)
     else:
-        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-08',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-9.2,0,sz=.7); txt('J4',-11,-44.2,sz=.8); txt('J3',-3.1,-44.2,sz=.8); txt('plug pins on the underside',0,4,sz=.8); txt('rear of computer ^',0,7,sz=.8)
+        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-08',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-9.2,0,sz=.7); txt('plug pins on the underside',0,4,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.5,-15,sz=.9); txt('J4',10.2,16,sz=.9)
 json.dump(names,open(f'build/{B}.names','w')); b.BuildConnectivity(); b.Save(f'{B}/{B}.kicad_pcb')
 if routes: b=pcbnew.LoadBoard(f'{B}/{B}.kicad_pcb'); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(f'{B}/{B}.kicad_pcb')
 os._exit(0)

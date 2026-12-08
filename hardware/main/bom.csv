@@ -1,7 +1,7 @@
 Reference,Value,Footprint
 U1,"Tang Nano 20K on 2 x 1x20 sockets",GT:TangNano20K_Sockets
-J3,"2x10 pin header, ribbon",Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical
-J4,"2x10 pin header, ribbon",Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical
+J3,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
+J4,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J5,"1x12 pins to CN4 (underside)",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
 J6,"1x12 pins to CN5 (underside)",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
 J7,"1x12 pins to CN6 (underside)",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical

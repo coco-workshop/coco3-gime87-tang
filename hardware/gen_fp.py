@@ -19,3 +19,10 @@ for n in range(1,41):
 for x in(-10.16,10.16): o+=[rc(x-1.27,-25.4,x+1.27,25.4,'F.Fab',.1),rc(x-1.5,-25.7,x+1.5,25.7,'F.CrtYd'),rc(x-1.4,-25.5,x+1.4,25.5,'F.SilkS',.12)]
 o.append(rc(-11.275,-27.02,11.275,27.02,'F.Fab',.1))
 open('GT.pretty/TangNano20K_Sockets.kicad_mod','w').write('\n'.join(o)+')\n')
+# Amphenol HLW20R-2C7LF: 1.0 mm FFC, right angle, top contact, non-ZIF. Geometry from the HLW16R footprint in neo-wireless-kb, four
+# contacts longer (body 22.6 mm, Arrow). Opening at +y 3.525.
+o=[H%('HLW20R-2C7LF',0)]
+for n in range(1,21): o.append(f'(pad "{n}" thru_hole {"rect" if n==1 else "circle"} (at {-9.5+n-1} {0 if n%2 else -2}) (size 1.2 1.2) (drill 0.7) (layers "*.Cu" "*.Mask"))')
+o+=[rc(-11.55,-2.8,11.55,3.775,'F.CrtYd'),rc(-11.3,-2.375,11.3,3.525,'F.Fab',.1)]
+for x in(-11.3,11.3): o.append(f'(fp_line (start {x} -2.375) (end {x} 3.525) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))')
+open('GT.pretty/HLW20R-2C7LF.kicad_mod','w').write('\n'.join(o)+')\n')

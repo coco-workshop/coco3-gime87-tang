@@ -53,7 +53,7 @@ def cost():
     h={}
     for n,p in pfix: h.setdefault(n,[]).append(p)
     for i in range(20):
-        for l,a,b in((J3,J3M,J3P),(J4,J4M,J4P)): g.setdefault(l[i],[]).append(hdr20(a,i+1)); h.setdefault(l[i],[]).append(hdr20(b,i+1))
+        for l,a,b in((J3,J3M,J3P),(J4,J4M,J4P)): g.setdefault(l[i],[]).append(ffcM(a,i+1)); h.setdefault(l[i],[]).append(ffcP(b,i+1))
     for z,s in enumerate(Z):
         if s: g.setdefault(s,[]).append((J5[0]+2.54*(CN4Z[z]-1),J5[1])); h[s]=[gm[s],plug(IC6Z[z])]
     return mst(g)+1.3*mst(h)

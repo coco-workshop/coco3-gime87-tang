@@ -102,7 +102,7 @@ HDR='Connector_PinHeader_2.54mm:PinHeader_'
 # ================= main board
 DIP='Package_DIP:DIP-20_W7.62mm'; RH='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal'; RV='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'
 place('TANG','U1','Tang Nano 20K on 2 x 1x20 sockets',355,66,tn,'GT:TangNano20K_Sockets')
-def c20(ref,l,x,y): place('CONN20',ref,'2x10 pin header, ribbon',x,y,{str(i+1):l[i] for i in range(20)},HDR+'2x10_P2.54mm_Vertical')
+def c20(ref,l,x,y): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',x,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
 c20('J3',J3,60,45); c20('J4',J4,60,90)
 n4={str(i):None for i in range(1,13)}; n4['1']=n4['12']='GND'; n4['2']='~{RAS}'
 for sig,z in Z.items(): n4[str(CN4Z[z])]=sig
@@ -111,7 +111,7 @@ n5={str(i):None for i in range(1,13)}; n5['1']=n5['12']='GND'; n5['6']='~{CAS}';
 place('CONN12','J6','1x12 pins to CN5 (underside)',60,195,n5,HDR+'1x12_P2.54mm_Vertical')
 n6={str(i):None for i in range(1,13)}; n6['1']=n6['12']='GND'; n6['2']='~{WE1}'; n6['11']='+5V'
 place('CONN12P','J7','1x12 pins to CN6 (underside)',60,245,n6,HDR+'1x12_P2.54mm_Vertical')
-text('Ribbons to the plug board',35,24,1.6,True); text('Memory connectors: power, grounds, RAM held off,\\nand eight slow signals on the memory-address traces',30,112,1.5,True)
+text('Flat cables to the plug board',35,24,1.6,True); text('Memory connectors: power, grounds, RAM held off,\\nand eight slow signals on the memory-address traces',30,112,1.5,True)
 def x245(ref,val,x,y,dirn,oe,a,b,vcc):
     n={'1':dirn,'19':oe,'20':vcc,'10':'GND'}
     for i in range(8): k=PERM.get(ref,list(range(8)))[i]; n[str(2+i)]=a[k]; n[str(18-i)]=b[k]
@@ -156,7 +156,7 @@ for n,v in GIME.items():
     if n in PLUGPINS and v and v not in('+5V','~{RAS}','~{CAS}','~{WE0}','~{WE1}'): G2[str(n)]=v
 for sig,z in Z.items(): G2[str(IC6Z[z])]=sig
 place('GIME_PLUG','J1','68-pin PLCC plug: printed body, 47 pins fitted, 1.27 mm',100,120,G2,'GT:PLCC68_Plug_THT')
-c20('J3',J3,220,60); c20('J4',J4,220,120)
+for ref,l,y in(('J3',J3,60),('J4',J4,120)): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',220,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
 text('GIME-TANG plug board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
 text('The eight slow signals go out on Z0-Z8, the memory-address traces to CN4: the RAM must be held off by the main board.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
 finish('plug','GIME-TANG plug board')
