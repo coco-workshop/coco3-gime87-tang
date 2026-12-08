@@ -9,15 +9,17 @@ module tb_boot;
  parameter real T_DQ=110;    // write data after Q rise (max)
  parameter real T_138=30, T_ROMCE=200, T_ROMOFF=50; // LS138, ROM /CE access, ROM float  ASSUMED
  parameter real T_245=10, T_LVCOE=8;
+ parameter real T_RIB=0;      // one-way delay added by a ribbon between the socket and the Tang board
  parameter integer MAXMS=1500; parameter integer FASTPOKE=0;
  reg ck27=0; always #18.5 ck27=~ck27;
  integer badaddr=0;
  wire e_o,q_o; wire [2:0] s_o; wire hs_n,fs_n,irqd,firqd,rstd; wire lo_n,hi_n,doe_n;
  wire [7:0] fd; wire [7:0] mp; wire [31:0] dq; wire [10:0] sa; wire [1:0] sba; wire [3:0] sdqm; wire sck,ras,cas,we;
- wire Ep,Qp; assign #(T_E) Ep=e_o; assign #(T_E) Qp=q_o;
+ wire Ep,Qp; assign #(T_E+T_RIB) Ep=e_o; assign #(T_E+T_RIB) Qp=q_o;
  reg [15:0] A=16'hffff; reg RW=1; reg [7:0] WD=8'hxx;
  wire [15:0] ca; wire crw; wire [7:0] cdo; reg rst_n=0;
  wire [7:0] D;
+ wire [15:0] Af; wire RWf; wire [7:0] Df,fdr; assign #(T_RIB) Af=A; assign #(T_RIB) RWf=RW;
  // ---- CPU
  reg pia_irq=0; wire nirq=!(irqd|pia_irq);
  wire nres=rst_n & ~rstd;
@@ -29,14 +31,14 @@ module tb_boot;
  always @(posedge Qp) begin WD=8'hxx; WD<= #(T_DQ) cdo; end
  // ---- address mux 74LVC245s
  wire lo_d,hi_d; assign #(T_LVCOE) lo_d=lo_n; assign #(T_LVCOE) hi_d=hi_n;
- assign mp = !lo_d ? A[7:0] : 8'hzz; assign mp = !hi_d ? A[15:8] : 8'hzz;
+ assign mp = !lo_d ? Af[7:0] : 8'hzz; assign mp = !hi_d ? Af[15:8] : 8'hzz;
  // ---- data transceiver, direction from R/W
  wire doe_d; assign #(T_LVCOE) doe_d=doe_n;
- wire rw_d; assign #(5) rw_d=RW;
- assign fd = (!doe_d && !rw_d) ? D : 8'hzz;
- wire drv_fpga = !doe_d && rw_d;
+ wire rw_d; assign #(5) rw_d=RWf; assign #(T_RIB) Df=D;
+ assign fd = (!doe_d && !rw_d) ? Df : 8'hzz;
+ wire drv_fpga; assign #(T_RIB) drv_fpga = !doe_d && rw_d; assign #(T_RIB) fdr=fd;
  // ---- IC9, IC2 ROM
- wire [2:0] sd; assign #(T_138) sd=s_o;
+ wire [2:0] sd; assign #(T_138+T_RIB) sd=s_o;
  reg [7:0] rom[0:32767]; reg drv_rom=0;
  always @(sd) if(sd==0) drv_rom<= #(5) 1; else drv_rom<= #(T_ROMOFF) 0;   // pessimistic: turns on fast, off slowly
  wire rom_ce=(sd==0); wire rom_ok; assign #(T_ROMCE,0) rom_ok=rom_ce; wire [15:0] Ad; assign #(T_ROMCE) Ad=A;
@@ -53,7 +55,7 @@ module tb_boot;
    else begin if(pa==2&&pr[3][2]) fsflag=0; if(pa==0&&pr[1][2]) hsflag=0; end end
  always @* pia_irq=(fsflag&pr[3][0])|(hsflag&pr[1][0]);
  wire drv_cpu; assign #(T_245) drv_cpu=!RW;
- assign D = drv_cpu ? WD : drv_fpga ? fd : drv_rom ? romq : drv_pia ? pqd : 8'hff;
+ assign D = drv_cpu ? WD : drv_fpga ? fdr : drv_rom ? romq : drv_pia ? pqd : 8'hff;
  // ---- checks
  real t0,cont=0,worst=0; integer ncont=0; wire [2:0] nd=drv_cpu+drv_fpga+drv_rom+drv_pia; reg [3:0] who; 
  integer pairs[0:15]; initial for(i=0;i<16;i=i+1) pairs[i]=0;
@@ -68,7 +70,7 @@ module tb_boot;
  // read data setup at the CPU-side bus
  real tD,dsmin=1e9; always @(D) tD=$realtime; always @(negedge Ep) if(nres&&crw&&cyc>20&&$realtime-tD<dsmin) dsmin=$realtime-tD;
  real hld,hmin=1e9; real tE; always @(negedge Ep) tE=$realtime; always @(negedge drv_fpga) if(nres&&Ep==0) begin hld=$realtime-tE; if(hld<hmin) hmin=hld; end else if(nres&&Ep==1&&RW) hmin=-1;
- gime_tang_top #(.RESET_HOLD_CYCLES(2000)) dut(.clkin(ck27),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RW),.reset_pin(nres),.il_n(3'b111),.e_out(e_o),.q_out(q_o),.sam_s(s_o),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),
+ gime_tang_top #(.RESET_HOLD_CYCLES(2000)) dut(.clkin(ck27),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RWf),.reset_pin(nres),.il_n(3'b111),.e_out(e_o),.q_out(q_o),.sam_s(s_o),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),
   .O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(sdqm));
  initial if(FASTPOKE) begin if(FASTPOKE==2) force dut.machine.registers.turbo=1; force dut.machine.registers.selected_fast_mode=1; force dut.machine.registers.speed_explicit=1; end
  sdram_model ram(sck,ras,cas,we,sa,sba,sdqm,dq);

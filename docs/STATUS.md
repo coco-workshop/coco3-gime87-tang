@@ -4,23 +4,26 @@
 - **Core:** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its screenshots pixel for pixel.
   Compiles with open-source tools. Untested: real hardware, sound, disks, HEXMAP, whether a monitor accepts the 59.92 Hz timing.
 - **Schematic:** complete. ERC 0 violations, 51 netlist checks pass.
-- **Board:** routed draft, 35 x 57 mm, 4 layers, 0 unconnected, 0 errors, 3 silkscreen warnings. **Not for ordering:** it probably
-  will not fit an original case, because the Tang sits under the keyboard. The layout will be redone.
+- **Board:** first draft (one board, Tang over the GIME) superseded: it would not have fitted under the keyboard. Being redone as two boards.
 - **Tang Nano 20K:** ordered by the owner, due January 2027.
 
 ## Decisions (owner)
 - HDMI only first. No Gowin software on the owner's PC.
-- Must suit both the Neo case and an original CoCo 3 case.
-- The Tang turned 90 degrees, with a cutout or notch for C9 as needed (owner's idea).
+- Must suit both the Neo case and an original CoCo 3 case (about 40 mm headroom, owner's earlier measurement, approximate).
+- **Two boards (approved 2026-12-08):** a main board on the memory connectors CN4-CN6 with the Tang and all chips, and a thin
+  board in the GIME socket, joined by two 20-wire ribbons of about 60 mm. All through-hole. Mock-up: `img/mockup-memory-area.png`.
 
-## Open choices
-- **Where the Tang goes:** moved back behind the keyboard on one board, or on a second board joined by a short ribbon cable.
-  The ribbon would allow all through-hole but must be simulated at turbo speed first.
-- **68-pin plug:** 3D-printed body with 1.27 mm headers, or the Winslow W9327. Through-hole if the layout allows.
+## Ribbon simulation (2026-12-08)
+- Turbo boot with 2 ns added each way: no bad reads, no address errors. 5 ns passes, 6 ns fails (address reaches the FPGA too late).
+  The ribbon should add about 0.5 ns (`hardware/sim/ribbon_e_clock.cir`).
+- E noise with 8 data lines switching: 0.1-0.3 V, 0.5 V at 15 nH of ground (`hardware/sim/ribbon_ssn.py`, cable values ASSUMED).
+
+## Open
+- 68-pin plug: 3D-printed body with 1.27 mm headers first; Winslow plug as the fallback.
 
 ## Next
-1. Owner: measure the original case (space above the GIME, keyboard rear edge, RF modulator height); photo of the motherboard.
-2. Simulate the ribbon cable; choose the layout; show a placement mock-up before routing.
+1. Schematic for two boards, routing, checks.
+2. Owner: space above the GIME in the original case (cable connectors may reach about 25 mm).
 3. Test print of the plug.
 4. When the Tang arrives: HDMI test alone, set its clock chip, measure its current and dimensions.
 5. Independent review, then ordering. Nothing is ordered before the Tang tests pass.

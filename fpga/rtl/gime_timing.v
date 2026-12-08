@@ -43,10 +43,10 @@ module gime_timing #(
             if (may_switch) turbo_active<=turbo;
             if (turbo_active) begin
                 if (acc_known) slow<=acc_slow;
-                if (t==T_Q && !e) qs;
+                if (t>=T_Q && !e && !q) qs;
                 if (t==T_SCAN && !e) scan_go<=1;
-                if (!e && q && t==(slow?S_E:T_E)) es;
-                if (e && q && t==(slow?S_QF:T_QF)) qc;
+                if (!e && q && t>=(slow?S_E:T_E)) es;   // >=, so a late change of slow cannot stall E
+                if (e && q && t>=(slow?S_QF:T_QF)) qc;
                 if (e && !q && t>=(slow?S_EF:T_EF)-1 && (acc_ready || t>=T_LIMIT)) ec;
             end else if (master) begin
                 if (q_set && !e && !q) begin qs; scan_go<=1; end

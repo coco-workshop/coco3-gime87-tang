@@ -1,0 +1,28 @@
+* E clock: AHCT245 -> main board -> ribbon -> plug board -> R9 + C10 -> motherboard -> CPU. len=0: no ribbon
+.param td=0.33n z=105
+Vs s 0 PULSE(0 4.8 10n 2.5n 2.5n 150n 350n)
+Rd s a 25
+Cd a 0 8p
+T0 a 0 b 0 Z0=70 TD=0.25n
+Crib1 b 0 3p
+T1 b 0 c 0 Z0={z} TD={td}
+Cr2 c 0 3p
+T2 c 0 d 0 Z0=70 TD=0.15n
+Lp d e 6n
+Cs e 0 5p
+T3 e 0 f 0 Z0=90 TD=0.1n
+R9 f g 47
+C10 g 0 39p
+T4 g 0 h 0 Z0=90 TD=1.1n
+Cl h 0 45p
+.tran 0.2n 360n
+.control
+run
+meas tran up TRIG v(s) VAL=2.4 RISE=1 TARG v(h) VAL=3.0 RISE=1
+meas tran dn TRIG v(s) VAL=2.4 FALL=1 TARG v(h) VAL=0.8 FALL=1
+meas tran hi MAX v(h)
+meas tran lo MIN v(h)
+meas tran hib MIN v(h) FROM=60n TO=150n
+meas tran lob MAX v(h) FROM=220n TO=350n
+.endc
+.end
