@@ -33,11 +33,12 @@ for c in root.find('components'):
     k=ref[0]; n=int(ref[1:]); c=f.GetBoundingBox(False).GetCenter(); at=None
     if k=='U' and n>1 or k=='R' and n>8 or ref=='D1': at=(c.x,c.y)
     elif k=='R': at=(int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif k=='Q': at=(int(W(-53.9,0).x),c.y)
-    elif k=='C' and n in(1,2,8): at=(c.x+MM(3.6),c.y)
+    elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif k=='C' and n in(1,2,8): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7))); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     else: t.SetVisible(False)
     if at: t.SetPosition(pcbnew.VECTOR2I(*at)); t.SetTextAngleDegrees(90 if k=='U' else 0); t.SetKeepUpright(True)
-    if ref in('J5','J6','J7','U1'):
+    if ref in('J5','J6','J7','U1') or k=='R':   # R: bodies touch, the name alone is clearer
         for gi in list(f.GraphicalItems()):
             if gi.GetLayer()==pcbnew.F_SilkS: f.Delete(gi)
 for a,c in zip(OUT,OUT[1:]+OUT[:1]):
@@ -79,11 +80,14 @@ if routes:
     for l in LY: zone(l,'/GND')
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='main':
-        txt('GIME-TANG main board  Rev A DRAFT  2026-12-08',-85,-58,pcbnew.B_SilkS,1.2,90); txt('coco-workshop',-87.5,-58,pcbnew.B_SilkS,1.2,90)
-        txt('HDMI',-74.5,-85.2,sz=.8); txt('USB',-70,-32.6,sz=.9)
-        txt('J4',-41.6,-48.6,sz=.9); txt('J3',-50.6,-48.6,sz=.9); txt('J5 J6 J7: pins on the underside',-95,-21.6,sz=.8)
+        txt('GIME-TANG main board  Rev A DRAFT  2026-12-08',-70,-59,pcbnew.B_SilkS,1.2,90); txt('coco-workshop',-72.5,-59,pcbnew.B_SilkS,1.2,90)
+        txt('HDMI END',-70,-85.1,sz=.7); txt('USB END',-70,-34.0,sz=.7)
+        txt('J4',-41.6,-48.6,sz=.9); txt('J3',-50.6,-48.6,sz=.9); txt('J5 to CN4',-60.3,-24.9,sz=.8); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-98,-21.5,sz=.8); txt('TANG NANO 20K (U1)',-70,-32.6,sz=.8)
+        txt('1',-62.3,-34.9,sz=.8)
+        for x in(-78.7,-61.3,-58.4):
+            s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(x,-82.3 if x>-60 else -84.3)); s.SetEnd(W(x,-33.7)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.12)); b.Add(s)
     else:
-        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-08',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-9.2,0,sz=.7); txt('plug pins on the underside',0,4,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.5,-15,sz=.9); txt('J4',10.2,16,sz=.9)
+        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-08',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-9.2,0,sz=.7); txt('plug pins on the underside',0,4,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
 json.dump(names,open(f'build/{B}.names','w')); b.BuildConnectivity(); b.Save(f'{B}/{B}.kicad_pcb')
 if routes: b=pcbnew.LoadBoard(f'{B}/{B}.kicad_pcb'); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(f'{B}/{B}.kicad_pcb')
 os._exit(0)

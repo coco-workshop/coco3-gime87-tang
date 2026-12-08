@@ -19,6 +19,7 @@ for n in range(1,41):
 for x in(-10.16,10.16): o+=[rc(x-1.27,-25.4,x+1.27,25.4,'F.Fab',.1),rc(x-1.5,-25.7,x+1.5,25.7,'F.CrtYd'),rc(x-1.4,-25.5,x+1.4,25.5,'F.SilkS',.12)]
 o.append(rc(-11.275,-27.02,11.275,27.02,'F.Fab',.1))
 open('GT.pretty/TangNano20K_Sockets.kicad_mod','w').write('\n'.join(o)+')\n')
+# Checked against FCI drawing JSA 96405.
 # Amphenol HLW20R-2C7LF: 1.0 mm FFC, right angle, top contact, non-ZIF. Geometry from the HLW16R footprint in neo-wireless-kb, four
 # contacts longer (body 22.6 mm, Arrow). Opening at +y 3.525.
 o=[H%('HLW20R-2C7LF',0)]

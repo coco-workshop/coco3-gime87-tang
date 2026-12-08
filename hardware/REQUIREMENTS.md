@@ -25,6 +25,8 @@
 | Memory connectors | J5 J6 J7 | support, power, grounds; eight slow signals on Z0-Z7 |
 
 ## Confirmed
+- HLW20R-2C7LF footprint: matches FCI drawing JSA 96405 (2026-12-08): 0.7 +/- 0.05 mm holes, 1.0 mm contact pitch, rows 2.0 mm
+  apart, 19.0 mm from contact 1 to contact 20, front pin row to the opening face 3.525 mm, contact 1 in the row nearest the opening.
 - SN74LVC245A: inputs and outputs tolerate 5 V with a 3.3 V supply, partial-power-down safe, 6.3 ns max (TI SCAS218).
 - SN74AHCT245: 3.8 V or more out at 8 mA, 8.5 ns max at 15 pF (TI SCLS233). Through-hole versions of both exist.
 

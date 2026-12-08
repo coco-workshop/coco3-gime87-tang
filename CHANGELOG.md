@@ -2,6 +2,11 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.3.1 (2026-12-08)
+
+- Board labels cleaned up; no routing changes.
+- HLW20R-2C7LF footprint confirmed against the manufacturer's drawing.
+
 ## v0.3.0 (2026-12-08)
 
 - Plug board made compact (about 30 x 40 mm, no tail) and centred on the socket.

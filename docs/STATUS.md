@@ -5,7 +5,7 @@
   Compiles with open-source tools. Untested: real hardware, sound, disks, HEXMAP, whether a monitor accepts the 59.92 Hz timing.
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 254 connection and position
-  checks pass. The main board has 86 cosmetic warnings (silkscreen, part outlines touching). **Not reviewed; not for ordering.**
+  checks pass. Cosmetic warnings: main 33, plug 3 (almost all part outlines touching). **Not reviewed; not for ordering.**
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
 - **Tang Nano 20K:** ordered by the owner, due January 2027.
@@ -25,7 +25,7 @@
 - E noise with 8 data lines switching: 0.1-0.3 V, 0.5 V at 15 nH of ground (`hardware/sim/ribbon_ssn.py`, cable values ASSUMED).
 
 ## Open
-- HLW20R hole pattern: extended from the 16-way footprint in neo-wireless-kb; check against the Amphenol drawing before ordering.
+- Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
 - J4 cable: confirm the 4 in part (Molex 0151670362?) has opposite-side contacts, and its stock.
 - 68-pin plug: 3D-printed body with 1.27 mm headers first; Winslow plug as the fallback.
 
