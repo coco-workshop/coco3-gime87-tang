@@ -1,0 +1,49 @@
+Reference,Value,Footprint
+J1,"Winslow W9327 68-pin PLCC plug",GT:PLCC68_Plug_W9327
+U1,"Tang Nano 20K on 2 x 1x20 SMD sockets",GT:TangNano20K_SMD_Sockets
+U2,"SN74LVC245A",Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm
+U3,"SN74LVC245A",Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm
+U4,"SN74LVC245A",Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm
+U5,"SN74LVC245A",Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm
+U6,"SN74AHCT245",Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm
+R1,"33",Resistor_SMD:R_0805_2012Metric
+R2,"33",Resistor_SMD:R_0805_2012Metric
+R3,"33",Resistor_SMD:R_0805_2012Metric
+R4,"33",Resistor_SMD:R_0805_2012Metric
+R5,"33",Resistor_SMD:R_0805_2012Metric
+R6,"33",Resistor_SMD:R_0805_2012Metric
+R7,"33",Resistor_SMD:R_0805_2012Metric
+R8,"33",Resistor_SMD:R_0805_2012Metric
+R9,"10k",Resistor_SMD:R_0805_2012Metric
+R10,"10k",Resistor_SMD:R_0805_2012Metric
+R11,"10k",Resistor_SMD:R_0805_2012Metric
+R12,"4.7k",Resistor_SMD:R_0805_2012Metric
+R13,"4.7k",Resistor_SMD:R_0805_2012Metric
+R14,"10k",Resistor_SMD:R_0805_2012Metric
+R15,"10k",Resistor_SMD:R_0805_2012Metric
+R16,"10k",Resistor_SMD:R_0805_2012Metric
+R17,"10k",Resistor_SMD:R_0805_2012Metric
+R18,"10k",Resistor_SMD:R_0805_2012Metric
+R19,"4.7k",Resistor_SMD:R_0805_2012Metric
+R20,"4.7k",Resistor_SMD:R_0805_2012Metric
+R21,"4.7k",Resistor_SMD:R_0805_2012Metric
+R22,"4.7k",Resistor_SMD:R_0805_2012Metric
+R23,"4.7k",Resistor_SMD:R_0805_2012Metric
+Q1,"MMBT3904",Package_TO_SOT_SMD:SOT-23
+R24,"10k",Resistor_SMD:R_0805_2012Metric
+R25,"4.7k",Resistor_SMD:R_0805_2012Metric
+Q2,"MMBT3904",Package_TO_SOT_SMD:SOT-23
+R26,"10k",Resistor_SMD:R_0805_2012Metric
+R27,"4.7k",Resistor_SMD:R_0805_2012Metric
+Q3,"MMBT3904",Package_TO_SOT_SMD:SOT-23
+R28,"4.7k",Resistor_SMD:R_0805_2012Metric
+D1,"SS14",Diode_SMD:D_SMA
+J2,"Extra 5 V / GND lead",Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical
+C1,"47uF 10V",Capacitor_SMD:C_1210_3225Metric
+C2,"22uF 10V",Capacitor_SMD:C_1210_3225Metric
+C3,"100nF",Capacitor_SMD:C_0805_2012Metric
+C4,"100nF",Capacitor_SMD:C_0805_2012Metric
+C5,"100nF",Capacitor_SMD:C_0805_2012Metric
+C6,"100nF",Capacitor_SMD:C_0805_2012Metric
+C7,"100nF",Capacitor_SMD:C_0805_2012Metric
+C8,"10uF 10V",Capacitor_SMD:C_1210_3225Metric

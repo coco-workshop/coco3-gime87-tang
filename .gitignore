@@ -1,0 +1,10 @@
+build/
+*.lck
+*.kicad_prl
+*-backups/
+n.xml
+*.fs
+*.rom
+*.hex
+*.json.tmp
+fpga/out/

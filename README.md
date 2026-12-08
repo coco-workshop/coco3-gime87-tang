@@ -1,0 +1,16 @@
+# coco3-gime87-tang (GIME-TANG)
+
+A replacement for the CoCo 3's GIME chip: a Tang Nano 20K FPGA board on an adapter that plugs into the 68-pin GIME socket.
+1987 GIME behaviour, 8 MB of memory, 2.86 MHz turbo, HDMI video.
+
+**Early design. Nothing has run on real hardware. Do not plug anything into a CoCo yet.**
+**Keep this repository private** until the CoCoTANG licence question is settled: see [LICENSING.md](LICENSING.md).
+
+| Path | What |
+|---|---|
+| [docs/STATUS.md](docs/STATUS.md) | Where the project stands, decisions, what is next |
+| [fpga/](fpga/README.md) | The FPGA core, pin wiring, simulation, compiling |
+| [hardware/](hardware/REQUIREMENTS.md) | Adapter board: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
+| `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
+
+![Routed draft, top and underside](docs/img/gime-tang-routed.png)

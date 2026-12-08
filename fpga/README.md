@@ -1,0 +1,56 @@
+# FPGA core (Rev A, HDMI only)
+
+Status 2026-12-07: simulated and compiled (open-source tools, video-only HDMI, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
+Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which has no overall license: keep private until he agrees.
+
+## Wiring (socket IC6 to Tang Nano 20K, all 34 header GPIO)
+
+| IC6 pins | Signal | Tang FPGA pin | Through |
+|---|---|---|---|
+| 25-28, 43-46 | A0-A7 | mp0-7: 77 27 28 25 26 29 30 31 | 74LVC245, /OE = 17 |
+| 47-54 | A8-A15 | same mp0-7 (A8 on mp0) | 74LVC245, /OE = 20 |
+| 12-19 | D0-D7 | 48 49 86 79 72 71 53 52 | 74LVC245, /OE = 18, direction = R/W |
+| 8 / 9 | R/W, /RESET | 56 / 54 | 5 V-tolerant LVC buffer |
+| 22 23 24 | /IL0 /IL1 /IL2 | 55 80 85 | 5 V-tolerant LVC buffer |
+| 6 / 7 | E, Q | 51 / 76 | 74HCT or AHCT at 5 V |
+| 31 30 29 | S0 S1 S2 | 15 41 16 | 74HCT or AHCT at 5 V |
+| 56 / 55 | /HSYNC /VSYNC | 73 / 74 | 74HCT or AHCT at 5 V |
+| 21 / 20 | /IRQ /FIRQ | 19 / 75 | NPN, open collector; pin high = line low |
+| 9 | /RESET hold | 42 | NPN, open collector; base pulled UP so it holds until configured |
+| 4 5 10 11 | /RAS /CAS /WE0 /WE1 | none | tie to 5 V (through resistors) |
+| 35 / 1 | 5 V / GND | 5V / GND | diode against USB backfeed |
+| rest | Z0-8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
+
+Pull all three /OE lines up to 3.3 V, and pull S0-S2 HIGH at the buffer inputs (code 7 = nothing selected).
+Do not fit a TF card (pins 80 and 85 are shared with the slot).
+
+## Clock
+FPGA pin 10 takes 28.63636 MHz from the module's MS5351 (25 MHz x (34 + 4/11) / 30 = 315/11 MHz exactly). Console
+command, NOT YET TRIED: `pll P0:34,4,11 D0@P0:30,0,1 O0@D0` then `pll_clk -s`. Core x4 = 114.545 MHz; HDMI pixels x1,
+720x480 in 912x524 (59.92 Hz). Every mode: 57 slow E cycles a line, 262 lines, 14,934 E cycles a field.
+Display runs one or two GIME lines behind the raster.
+
+## Changes from CoCoTANG
+- One raster in all modes; the PIA field sync is 18 lines earlier, relative to the picture, in CoCo 3 modes.
+- S0-S2 recoded for the CoCo 3's 74LS138; ROM codes on reads only; released to 7 after each cycle.
+- BASIC ROM and vectors come from the motherboard; the internal ROM and flash loader are gone.
+- 1987 timer (n+1). Border-interrupt positions are still 1986.
+- /RESET also resets the GIME registers; resets to 0.89 MHz.
+- Address read in two banks (CoCoTANG: three, through a 74HC139); R/W has its own pin.
+- Read data is held after E falls. Analog video, IDE, speech and Orchestra-90 removed.
+
+## Assumptions to confirm by measurement
+E/Q buffer delay 18 ns; LS138 30 ns; ROM 200 ns access, 50 ns turn-off; cartridge ROM select on reads only;
+a real GIME clearing its registers on /RESET.
+
+## Simulate / build
+Not in this repo, get separately: [CoCoTANG](https://github.com/lfantoniosi/CoCoTANG/tree/5ae5314) at commit 5ae5314 (files the
+core uses unchanged), the cavnex mc6809 core (`mc6809i.v`, with NMILatched, NMISample and NMISample2 initialised to 1), and the
+CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
+
+- `sim/run_boot.sh 600` boots BASIC in Verilator (set `COCOTANG` to CoCoTANG/fpga/src and `MC6809I` to the CPU core).
+- `sim/build_pic.sh` builds the simulator that renders HDMI frames. `sim/tb_boot.sv` is the nanosecond-timing version (Icarus).
+- Compile: `YOSYS=yowasp-yosys YFLAGS="-family gw2a" syn.sh`, then `pnr.sh`, then `gowin_pack`. Work under /home, not /tmp.
+- Some scripts still default to paths from the workspace they were written in; the variables above override them.
+
+Last compile 2026-12-08, current source: clk108 144 MHz (114.6 needed).
