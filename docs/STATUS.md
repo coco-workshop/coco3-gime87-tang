@@ -5,7 +5,7 @@
   Compiles with open-source tools. Untested: real hardware, sound, disks, HEXMAP, whether a monitor accepts the 59.92 Hz timing.
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 252 connection and position
-  checks pass. The main board has 87 cosmetic warnings (silkscreen, part outlines touching). **Not reviewed; not for ordering.**
+  checks pass. The main board has 83 cosmetic warnings (silkscreen, part outlines touching). **Not reviewed; not for ordering.**
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
 - **Tang Nano 20K:** ordered by the owner, due January 2027.

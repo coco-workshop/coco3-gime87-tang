@@ -2,6 +2,10 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.2.1 (2026-12-08)
+
+- 45-degree chamfers on both board outlines; Tang moved 0.6 mm to clear the cut; main board rerouted.
+
 ## v0.2.0 (2026-12-08)
 
 - Redesigned as two through-hole boards: a main board on the memory connectors and a plug board in the GIME socket.

@@ -37,7 +37,7 @@ for c in root.find('components'):
     elif k=='C' and n in(1,2,8): at=(c.x+MM(3.6),c.y)
     else: t.SetVisible(False)
     if at: t.SetPosition(pcbnew.VECTOR2I(*at)); t.SetTextAngleDegrees(90 if k=='U' else 0); t.SetKeepUpright(True)
-    if k=='J':
+    if k=='J' or ref=='U1':
         for gi in list(f.GraphicalItems()):
             if gi.GetLayer()==pcbnew.F_SilkS: f.Delete(gi)
 for a,c in zip(OUT,OUT[1:]+OUT[:1]):
@@ -47,9 +47,18 @@ for f in b.GetFootprints():
     for p in f.Pads():
         q=p.GetBoundingBox(); pads.append((nid.get(p.GetNetname(),-9),2,*[round(v/1e6-o,4) for v,o in((q.GetLeft(),OX),(q.GetTop(),OY),(q.GetRight(),OX),(q.GetBottom(),OY))]))
 xs=[p[0] for p in OUT]; ys=[p[1] for p in OUT]; X1,Y1,X2,Y2=min(xs),min(ys),max(xs),max(ys)
-if B=='main': cut=[(-58,-86,-36.1,-80.5),(-38.2,-80.5,-36.1,-44)]
-else: cut=[(-16.5,-45,-14.6,-16.5),(1.2,-45,16.5,-16.5)]
-for a,c,d,e in cut: pads.append((-9,2,a-.3,c-.3 if c>Y1 else c,d+.3 if d<X2 else d,e+.3))
+def inside(x,y):
+    r=False
+    for (a,c),(d,e) in zip(OUT,OUT[1:]+OUT[:1]):
+        if (c>y)!=(e>y) and x<(d-a)*(y-c)/(e-c)+a: r=not r
+    return r
+ny=int((Y2-Y1)/.2); nx=int((X2-X1)/.2)   # everything outside the outline is a keep-out for the router
+for k in range(ny):
+    y=Y1+.1+k*.2; run=None
+    for m in range(nx+1):
+        x=X1+.1+m*.2; o=m<nx and not inside(x,y)
+        if o and run is None: run=x
+        if not o and run is not None: pads.append((-9,2,round(run-.4,3),round(y-.4,3),round(x-.2+.4,3),round(y+.4,3))); run=None
 L2=B=='plug' or bool(os.environ.get('TWO')); PLANE=set() if L2 else {'/GND','/+3V3'}; SKIP={'/GND'} if L2 and B=='main' else set(); WIDE={'/+5V','/TANG_5V'}|({'/+3V3'} if L2 else set())
 os.makedirs('build',exist_ok=True)
 with open(f'build/{B}.in','w') as o:
@@ -71,7 +80,7 @@ if routes:
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='main':
         txt('GIME-TANG main board  Rev A DRAFT  2026-12-08',-85,-58,pcbnew.B_SilkS,1.2,90); txt('coco-workshop',-87.5,-58,pcbnew.B_SilkS,1.2,90)
-        txt('HDMI',-70,-85.0,sz=.9); txt('USB',-70,-33.2,sz=.9)
+        txt('HDMI',-74.5,-85.2,sz=.8); txt('USB',-70,-32.6,sz=.9)
         txt('J4',-41.43,-51.6); txt('J3',-49.43,-51.6); txt('J5 J6 J7: pins on the underside',-95,-21.6,sz=.8)
     else:
         txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-08',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-9.2,0,sz=.7); txt('J4',-11,-44.2,sz=.8); txt('J3',-3.1,-44.2,sz=.8); txt('plug pins on the underside',0,4,sz=.8); txt('rear of computer ^',0,7,sz=.8)
