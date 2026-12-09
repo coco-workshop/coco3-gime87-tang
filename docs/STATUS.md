@@ -24,6 +24,40 @@
   The ribbon should add about 0.5 ns (`hardware/sim/ribbon_e_clock.cir`).
 - E noise with 8 data lines switching: 0.1-0.3 V, 0.5 V at 15 nH of ground (`hardware/sim/ribbon_ssn.py`, cable values ASSUMED).
 
+## Signal list (v0.3.2 boards)
+GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the motherboard's Z traces; none use both.
+
+**Cable J3 (address):** contact 1, 7, 14, 20 = GND
+
+| Signal | A0 | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 | A11 | A12 | A13 | A14 | A15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GIME pin | 25 | 26 | 27 | 28 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 |
+| Contact | 3 | 10 | 6 | 13 | 17 | 16 | 15 | 9 | 2 | 5 | 4 | 11 | 8 | 18 | 19 | 12 |
+
+**Cable J4 (data and timing):** contact 1, 3, 5, 10, 15, 20 = GND
+
+| Signal | D0 | D1 | D2 | D3 | D4 | D5 | D6 | D7 | E | Q | R/W | S0 | S1 | S2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| GIME pin | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 6 | 7 | 8 | 31 | 30 | 29 |
+| Contact | 18 | 16 | 17 | 13 | 19 | 12 | 11 | 14 | 2 | 4 | 8 | 9 | 7 | 6 |
+
+**Z traces:** the plug board joins each GIME signal pin to an unused Z pin; the motherboard trace carries it to CN4.
+
+| Signal | Direction | GIME pin | Z (GIME pin) | CN4 pin |
+|---|---|---|---|---|
+| /IL0 | to CPU | 22 | Z0 (32) | 3 |
+| /IL1 | to CPU | 23 | Z1 (33) | 4 |
+| /FIRQ | to CPU, open collector | 20 | Z2 (34) | 5 |
+| /IRQ | to CPU, open collector | 21 | Z3 (36) | 6 |
+| /HSYNC | to PIA (220 ohm series, next revision) | 56 | Z4 (37) | 9 |
+| /RESET | from motherboard; held low until the FPGA is loaded | 9 | Z5 (38) | 8 |
+| /IL2 | to CPU | 24 | Z6 (40) | 7 |
+| /VSYNC | to PIA (220 ohm series, next revision) | 55 | Z7 (41) | 10 |
+
+**Memory connectors only:** +5 V CN6-11 (through D1); GND pins 1 and 12 of each; /RAS CN4-2, /CAS CN5-6, /WE0 CN5-8, /WE1 CN6-2 pulled high, so the stock RAM stays idle.
+
+**Not used:** Z8, RAMD0-7, EXTAL, XTAL, TEST, R, G, B, CVIDEO, and the GIME's power pin.
+
 ## Slow-signal simulation (2026-12-08)
 - HSYNC and VSYNC ring badly on the Z traces: in the worst case the PIA sees false edges. **220 ohms in series with each fixes it.**
 - With those, IRQ, FIRQ and RESET stay well above 2 V. IRQ takes 0.25 us to rise after release, quick enough for turbo.

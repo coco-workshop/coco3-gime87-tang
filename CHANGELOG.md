@@ -2,6 +2,10 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.3.3 (2026-12-09)
+
+- Current signal list added to `docs/STATUS.md`.
+
 ## v0.3.2 (2026-12-08)
 
 - Slow-signal simulation added: HSYNC and VSYNC need 220 ohms in series (not on the board yet).
