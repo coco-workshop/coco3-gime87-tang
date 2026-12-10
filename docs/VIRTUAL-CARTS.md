@@ -27,6 +27,43 @@ CoCoTANG's own licence is still to be confirmed by lfantoniosi; this branch stay
 
 Each feature gets an on/off setting so a real cartridge at the same addresses still works.
 
+## Device switch ($FFF0), 2026-12-10
+One register for all virtual devices. Write $47 $54 ("GT") to $FFF0, then the setting byte; or after the key, read
+$FFF0: the first read gives the setting, a second read the identification byte $A1 (high nibble A = GIME-TANG, low
+nibble = version 1 of this register). The FPGA answers those reads with S0-S2 at 7, so the ROM is not selected. On a
+stock GIME, GIME-X or GIME-Z the same reads return ROM bytes, so software can detect GIME-TANG safely. A write after
+the setting read starts a new key (or locks), as on the first knock. Only accesses to $FFF0
+move the key along, so a BASIC POKE sequence works: `POKE &HFFF0,71:POKE &HFFF0,84:POKE &HFFF0,3`.
+
+| Bit | Device | At power-up |
+|---|---|---|
+| 0 | Speech/Sound Cartridge | off (a real SSC in the slot would clash on $FF7E reads) |
+| 1 | Orchestra-90 | on (write-only, cannot clash) |
+| 2 | Glenside IDE | reserved (step 4) |
+| 3-7 | reserved, write 0 | 0 |
+
+Kept through CoCo resets; back to the defaults at power-up (`DEVICES_ON` in `gime_tang_top.v`).
+$FFF0 is the 6809's reserved vector: nothing writes it, and only the 6309 reads it (its trap vector); while the key is
+entered and before the read-back, a 6309 trap would read the setting instead of the vector.
+**To settle later:** $FFF0 against GIME-X/GIME-Z documentation ($FF96/$FF97 were the first choice, dropped: Tim Lindner's
+hardware-cursor proposal uses them, and GIME-X may use $FF96 bit 0 for 2.86 MHz turbo, which NitrOS-9 EOU is said to set:
+worth copying with the GIME-X work, after the 2.86 MHz bus-timing check; not verified); a physical toggle (e.g. holding reset about
+2 s) with feedback (a beep over HDMI).
+Test (`fpga/sim/bfm_devsw.v`, whole core, steps separated by ROM reads as in BASIC): locked $FFF0 reads stay ROM reads
+(S=0, FPGA quiet); SSC off leaves $FF7E unanswered; knock and set switches SSC and Orchestra-90 as asked; read-back
+returns the setting, then the ID $A1, with S=7 and the FPGA driving, then locks; a write after the setting read changes
+nothing and a following knock still works; a wrong key changes nothing. 13 of 13 pass. It found
+one real fault on the first run (S0-S2 still selected the ROM during the read-back), now fixed.
+Compiled with it: LUT4 10,545, DFF 5,897, block RAM 31 of 46, core clock 126 MHz (needs 114.6).
+
+## Later (owner 2026-12-10): GIME-X / GIME-Z enhanced modes
+Not started. 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the DMA engine
+($FFE1-$FFE9), the missing semigraphics modes and 2.86 MHz. Rough estimate: all of it plus the cartridges fits
+(about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: confirm the exact registers from
+GIME-Z or GIME-X documentation or a program that uses them (Tim Lindner's CoCo Hardware Reference lists the $FFE0-$FFEF
+registers but not the palette write procedure, and gives 160 bytes as the widest row); simulate 2.86 MHz against the
+motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
+
 ## To check before step 1
 - FPGA room: CoCoTANG fills all 46 block RAMs with everything on; ours uses 21. Each step is compiled and its use recorded here.
 - The HDMI core's licence (upstream), and that the audio clock packets suit our 59.92 Hz video timing.
@@ -58,3 +95,22 @@ Each feature gets an on/off setting so a real cartridge at the same addresses st
   checked at the HDMI encoder's input after the clock crossing against values worked out by hand: 7 of 7 pass.
 - Compiled: LUT4 8449, DFF 4333, block RAM 21; core clock 145 MHz (needs 114.6), pixel clock 84 MHz.
   (Step 1's build gave 8694 LUT4 and 121 MHz: the tools vary from build to build.)
+
+**Step 3, Speech/Sound Cartridge (2026-12-10): simulated and compiled; not run on hardware.**
+- CoCoTANG's SSC: command interface and sound chip (JT49), speech chip (Speech256), text-to-speech (NRL rules), and its
+  mixer. Third-party cores and ROMs used unchanged from CoCoTANG's tree. Copied into `fpga/rtl/` with small changes:
+  `coco_ssc_psg.v` (AY clock: our clk / 64 = 1,789,772.7 Hz exactly), `coco_ssc_speech.v` (2.56 MHz = clk x 176/7875
+  exactly), and in both plus `coco_ssc_tts.v` the buffer writes moved out of the asynchronous-reset blocks, same
+  conditions, so yosys keeps them as block RAM (written inside, it built them from 16,000 flip-flops and the design did
+  not fit). The 48 kHz tick for sound-event timing: clk x 11/26250, exact.
+- Reads of $FF7E (status) are answered by the FPGA: S0-S2 stay at 7, so nothing on the motherboard is selected.
+  **A real SSC in the slot needs this one off**, or both drive the read: see the device switch below. Off at power-up.
+- `syn.sh` builds from copies with the Gowin memory hints translated (`syn_romstyle "block_rom"` to yosys's
+  `rom_style "block"`, `syn_ramstyle` dropped as before); sources unchanged.
+- Test (`fpga/sim/bfm_ssc.v`, whole core): software-style polling of $FF7E; status $FF idle, $1F with a tone playing and
+  speech busy, read through the data bus; S0-S2 = 7 on every $FF7D/$FF7E cycle; direct sound-chip writes give tone A
+  at exactly 260,096 clocks (440.40 Hz); bank loads ($B8, $98) land in the buffers byte for byte; speech enable
+  2,559,978 Hz; text "HI" makes speech busy and its output move. 11 of 11 pass; Orchestra-90 test still 7 of 7.
+  Not checked: that the speech sounds right (needs listening), Sierra's SSC loader and other real software.
+- Compiled: LUT4 10,483 (50 %), DFF 5,892 (37 %), block RAM 31 of 46 (+10: speech and pronunciation ROMs, buffers,
+  filter tables); core clock 129 MHz (needs 114.6).

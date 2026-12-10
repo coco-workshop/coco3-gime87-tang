@@ -10,7 +10,10 @@ module gime_tang_top #(
     parameter integer READ_HOLD=3,           // clocks D0-D7 stay driven after E falls
     parameter integer TURBO_SETUP=7,         // clocks from data ready to E fall in turbo
     parameter integer S_HOLD_ROM=2, S_HOLD_IO=5,
-    parameter integer ENABLE_ORCHESTRA90=1     // virtual Orchestra-90 ($FF7A-$FF7B, write-only, stereo over HDMI)
+    parameter integer ENABLE_ORCHESTRA90=1,    // virtual Orchestra-90 ($FF7A-$FF7B, write-only, stereo over HDMI)
+    parameter integer ENABLE_SSC=1,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E)
+    parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
+    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FFF0 bits): Orchestra-90 on, SSC off
 ) (
     input clkin, input s1,
     input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
@@ -119,10 +122,72 @@ module gime_tang_top #(
         .pcm_sample(pia1_pcm_sample),.audio_clk(pia1_audio_clk));
     // Orchestra-90: two DACs written at $FF7A/$FF7B, mixed at half gain with the CoCo's own sound (CoCoTANG module).
     // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
-    wire [15:0] hdmi_pcm_left,hdmi_pcm_right;
-    coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n),
+    // Virtual-device switch, $FFF0 (the 6809's reserved vector: never written, and only the 6309 reads it, as its trap
+    // vector). Write $47 $54 ("GT") to $FFF0, then the setting: bit 0 SSC, bit 1 Orchestra-90, bit 2 Glenside IDE
+    // (reserved), bits 3-7 reserved (0). Or after the key, read $FFF0: the first read gives the setting, a second read
+    // the identification byte DEV_ID (S0-S2 = 7, the FPGA answers). On other hardware those reads give ROM bytes.
+    // Only accesses to $FFF0 move the key along, so a BASIC POKE sequence works; anything else at $FFF0 drops it.
+    // Kept through CoCo resets; back to DEVICES_ON at power-up. TO SETTLE LATER: check $FFF0 against GIME-X/GIME-Z,
+    // and add a physical toggle (e.g. holding reset) with some feedback.
+    localparam [7:0] DEV_ID=8'hA1;     // GIME-TANG device switch, version 1 (high nibble A = GIME-TANG, low = version)
+    reg [7:0] devices=DEVICES_ON; reg [1:0] dev_key=0;
+    wire dev_access=cpu_release && cycle_open && address==16'hfff0;
+    wire dev_read=dev_access && rw_n && dev_key[1];              // the unlocked read-back (setting, then ID)
+    wire dev_read_s=rw_n && address==16'hfff0 && dev_key[1];       // the same, for S0-S2: decided when the address
+                                                                  // is captured, before the cycle counts as open
+    always @(posedge clk108 or negedge board_reset_n)
+        if (!board_reset_n) begin devices<=DEVICES_ON; dev_key<=0; end
+        else if (e_fall && dev_access) begin
+            if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: setting, read 2: ID, then locked
+            else case (dev_key)
+                2'd0: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;
+                2'd1: dev_key<=(cpu_write_data==8'h54) ? 2'd2 : (cpu_write_data==8'h47) ? 2'd1 : 2'd0;
+                2'd2: begin devices<={5'd0,cpu_write_data[2:0]}; dev_key<=0; end
+                default: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;   // after the setting read: may start a new key
+            endcase
+        end
+    wire orch_on=devices[1];
+    wire [15:0] base_audio_left,base_audio_right,base_audio_mono,hdmi_pcm_left,hdmi_pcm_right;
+    wire [15:0] orch_left,orch_right,orch_mono;
+    coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
-        .mono_pcm(pia1_pcm_sample),.left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_mix_pcm());
+        .mono_pcm(pia1_pcm_sample),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm(orch_mono));
+    assign base_audio_left=orch_on ? orch_left : pia1_pcm_sample;     // off: the CoCo's own sound only
+    assign base_audio_right=orch_on ? orch_right : pia1_pcm_sample;
+    assign base_audio_mono=orch_on ? orch_mono : pia1_pcm_sample;
+
+    // Speech/Sound Cartridge (CoCoTANG modules; the two clock-dependent ones copied into rtl/ with our clock).
+    // $FF7D/$FF7E are not decoded by anything on the motherboard (S0-S2 stay at 7 for $FF60-$FF7F), so the FPGA
+    // answers its reads itself. With a real SSC in the slot this one must be off, or both would drive a read.
+    // 48 kHz timing tick for its sound events and filters: clk108 x 11/26250, exact for 114.545 MHz.
+    reg [14:0] tick48_acc=0; reg tick48=0;
+    always @(posedge clk108) begin
+        tick48<=tick48_acc>=15'd26239;
+        tick48_acc<=(tick48_acc>=15'd26239) ? tick48_acc-15'd26239 : tick48_acc+15'd11;
+    end
+    wire ssc_on=devices[0];
+    wire ssc_reset_n=machine_reset_n && ssc_on;
+    wire ssc_selected=ENABLE_SSC!=0 && ssc_on && cpu_release && cycle_open &&
+                      (address==16'hff7d || address==16'hff7e);
+    wire [7:0] ssc_rdata; wire ssc_data_oe;
+    wire signed [15:0] ssc_psg_pcm,ssc_speech_pcm;
+    reg signed [15:0] ssc_audio_pcm=0;
+    wire signed [16:0] ssc_audio_sum=$signed({ssc_psg_pcm[15],ssc_psg_pcm})+$signed({ssc_speech_pcm[15],ssc_speech_pcm});
+    always @(posedge clk108 or negedge ssc_reset_n)
+        if (!ssc_reset_n) ssc_audio_pcm<=0;
+        else if (ssc_audio_sum[16]!=ssc_audio_sum[15]) ssc_audio_pcm<=ssc_audio_sum[16] ? 16'h8000 : 16'h7fff;
+        else ssc_audio_pcm<=ssc_audio_sum[15:0];
+    generate if (ENABLE_SSC) begin:ssc_hardware
+        coco_ssc_psg #(.ENABLE_SPEECH(ENABLE_SSC_SPEECH),.DECODE_ADDRESS(0)) ssc(.clk(clk108),.reset_n(ssc_reset_n),
+            .cpu_enable(ssc_selected),.e(e_core),.e_fall(e_fall),.cpu_addr(address),.cpu_rw_n(rw_n),
+            .cpu_wdata(cpu_write_data),.audio_clk(tick48),.cpu_rdata(ssc_rdata),.cpu_data_oe(ssc_data_oe),
+            .psg_pcm(ssc_psg_pcm),.speech_pcm(ssc_speech_pcm));
+    end else begin:ssc_absent
+        assign ssc_rdata=8'hff; assign ssc_data_oe=0; assign ssc_psg_pcm=0; assign ssc_speech_pcm=0;
+    end endgenerate
+    coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
+        .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
+        .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
         .CVBS_REGISTERED_READ_ADDRESS(1)) machine(
@@ -307,17 +372,17 @@ module gime_tang_top #(
         else if (e_fall) s_hold<=(sam_s<=3'd1) ? S_HOLD_ROM : S_HOLD_IO;
         else if (s_hold!=0) begin
             s_hold<=s_hold-1'b1; if (s_hold==1) sam_s<=3'd7;
-        end else if (s_load && cpu_release) sam_s<=idle_cycle ? 3'd7 : machine_sam_s;
+        end else if (s_load && cpu_release) sam_s<=(idle_cycle || dev_read_s) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
     wire live=cpu_release && rw_n && cycle_open && e_core &&
-              (core_data_oe || memory_data_oe);
+              (core_data_oe || memory_data_oe || ssc_data_oe || dev_read);
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin read_pipe<=8'hff; live_d<=0; hold<=0; end
         else begin
             live_d<=live;
-            if (live) begin read_pipe<=core_data_oe?core_rdata:memory_rdata; hold<=READ_HOLD; end
+            if (live) begin read_pipe<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ssc_data_oe?ssc_rdata:core_data_oe?core_rdata:memory_rdata; hold<=READ_HOLD; end
             else if (hold!=0) hold<=hold-1'b1;
         end
     wire [7:0] fpga_read_data=read_pipe;
