@@ -48,3 +48,13 @@ Each feature gets an on/off setting so a real cartridge at the same addresses st
 - To test on real TVs (January): whether they take sound with this frame. The AVI InfoFrame says video code 2
   (720x480p, 858 x 525 at 27 MHz) as CoCoTANG does, but our frame is 912 wide at 28.6 MHz (ASSUMED acceptable).
   If a TV refuses, try code 0 (no code). Channel 0 bit 3 in data islands follows the original core (always 1 here).
+
+**Step 2, Orchestra-90 (2026-12-10): simulated and compiled; not run on hardware.**
+- CoCoTANG's `audio/coco_orchestra90.v`, unchanged: two DACs written at $FF7A (left) and $FF7B (right), each at half
+  gain on top of the CoCo's own sound, clipped at the PCM limits. Writes only, so it never answers the bus and a real
+  Orchestra-90 in the slot still works alongside it. `ENABLE_ORCHESTRA90` in `gime_tang_top.v` (on).
+- Test (`fpga/sim/bfm_orch90.v` in place of the CPU in `tb_boot.sv`, the whole core): the writes a program makes
+  (PIA DAC direction, DAC value, sound enable, both Orchestra-90 DACs, neighbouring addresses, a read of $FF7A), each
+  checked at the HDMI encoder's input after the clock crossing against values worked out by hand: 7 of 7 pass.
+- Compiled: LUT4 8449, DFF 4333, block RAM 21; core clock 145 MHz (needs 114.6), pixel clock 84 MHz.
+  (Step 1's build gave 8694 LUT4 and 121 MHz: the tools vary from build to build.)

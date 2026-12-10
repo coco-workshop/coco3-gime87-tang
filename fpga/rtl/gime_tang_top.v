@@ -9,7 +9,8 @@ module gime_tang_top #(
     parameter integer DISTO_2MB=1, NOCAN3_8MB=1,
     parameter integer READ_HOLD=3,           // clocks D0-D7 stay driven after E falls
     parameter integer TURBO_SETUP=7,         // clocks from data ready to E fall in turbo
-    parameter integer S_HOLD_ROM=2, S_HOLD_IO=5
+    parameter integer S_HOLD_ROM=2, S_HOLD_IO=5,
+    parameter integer ENABLE_ORCHESTRA90=1     // virtual Orchestra-90 ($FF7A-$FF7B, write-only, stereo over HDMI)
 ) (
     input clkin, input s1,
     input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
@@ -116,6 +117,12 @@ module gime_tang_top #(
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),
         .cpu_data(cpu_write_data),.dac_level(),.sound_enable(),.pwm_sample(),
         .pcm_sample(pia1_pcm_sample),.audio_clk(pia1_audio_clk));
+    // Orchestra-90: two DACs written at $FF7A/$FF7B, mixed at half gain with the CoCo's own sound (CoCoTANG module).
+    // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
+    wire [15:0] hdmi_pcm_left,hdmi_pcm_right;
+    coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n),
+        .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
+        .mono_pcm(pia1_pcm_sample),.left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_mix_pcm());
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
         .CVBS_REGISTERED_READ_ADDRESS(1)) machine(
@@ -344,8 +351,8 @@ module gime_tang_top #(
     coco3_hdmi #(.ALIGN_SCANLINE_READ(1)) hdmi_output(
         .frame_mark(frame_mark),
         .pixel_clk(clk27),.serial_clk(clk135),.reset(!board_reset_n),
-        .audio_clk(pia1_audio_clk),.audio_pcm_left(pia1_pcm_sample),
-        .audio_pcm_right(pia1_pcm_sample),
+        .audio_clk(pia1_audio_clk),.audio_pcm_left(hdmi_pcm_left),
+        .audio_pcm_right(hdmi_pcm_right),
         .debug_clk(clk108),.log_we(1'b0),.log_addr(12'd0),.log_base(12'd0),
         .log_data(48'd0),.log_count(13'd0),.log_page(6'd0),
         .gime_trace_arm(1'b0),.gime_trace_page(3'd0),.gime_trace_sample(1'b0),
