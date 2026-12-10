@@ -131,3 +131,28 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
   smallest so far) and routing took about 25 minutes against about 7 before. **Watch timing** in any further addition;
   if it gets tighter, look at the read-data path and the IDE's address decode first.
 - Still to do on hardware: a card in the slot with the bus running (DAT1/DAT2 left alone), then HDB-DOS from the card.
+
+### Timing headroom (2026-12-10)
+- The slowest path in the IDE build (8.39 ns) ended at the data-pin register: the choice between the virtual devices'
+  read data (switch, IDE, SSC, core registers) was made in the same clock as the register. That choice is now made one
+  core clock earlier, into its own register (`periph_rdata_r`, `periph_oe_r` in `gime_tang_top.v`). The RAM read path
+  is unchanged.
+- Cost, measured (requirement 8): register read data settles one FPGA clock later. Smallest margin from data settled
+  to the CPU sampling it, $FFxx reads, before -> after: 0.89 MHz 63 -> 62 clocks, 1.79 MHz 31 -> 30, 2.86 MHz turbo
+  16 -> 15 (GIME registers and $FFF0 run at turbo speed; RAM in turbo works to 7). The cycle signature (every bus
+  cycle's address, R/W, data and length) is identical before and after at all three speeds: the CPU runs the same
+  cycles, at the same times, and reads the same data.
+- Compiled: core clock **123.17 MHz** (was 119.18; needs 114.6, margin 4 % -> 7.5 %); LUT4 12,141 (58 %), DFF 6,361.
+- New slowest path (8.1 ns): reset and the SSC text-to-speech translator into the Speech256 control ROM address
+  (third-party code). It only needs to settle at the 2.56 MHz speech rate, so it is the next place to look if margin
+  is needed (a register on the ROM address, or a multicycle note), not changed yet.
+- The 28.6 MHz video clock (clk27) is checked by nextpnr against the core-clock target, so it reports a false FAIL
+  (94.6 MHz achieved, 28.6 needed).
+- Checks with the change: boot simulation at 0.89, 1.79 and 2.86 MHz reaches the BASIC OK prompt with 0 bus contention
+  and 0 capture errors, signatures identical to before (400 ms each); device switch, Orchestra-90, SSC and IDE tests
+  all pass.
+- The boot simulation (`fpga/sim/run_boot.sh`) had not built since the HDMI change; it now uses `sim/hdmi_stub.v` for
+  video and `sim/ide_stub.v` for the IDE (whose sector buffer has no Verilator model; the IDE has its own test).
+  New (requirement 8): `FAST=1` (1.79 MHz) and `TURBO=1` (2.86 MHz); a stub cartridge ROM at $C410 sets the speed and
+  reads the FPGA-driven registers before BASIC starts; every 100,000 cycles it prints the cycle signature and the
+  smallest read-data margins.

@@ -9,6 +9,44 @@
 | 5 | Motherboard RAM and Triad not used; Triad removed | design |
 | 6 | Fits both the Neo case and an original CoCo 3 case | owner 2026-12-08 |
 | 7 | Surface mount allowed; through-hole preferred where it fits | owner 2026-12-08 |
+| 8 | Cycle-exact with a GIME87 at the socket, at 0.89 and 1.79 MHz: software must not be able to tell the difference (see below) | owner 2026-12-10 |
+
+## Requirement 8: cycle-exact at the socket (owner 2026-12-10)
+"Not noticeable" is not the standard. Optimised software must run exactly as on a GIME87, and that is shown by test,
+not argued. With every added feature (virtual carts, turbo, enhanced modes) switched off:
+- **Bus:** the same E/Q timing and the same number of CPU cycles for every access, at 0.89 and 1.79 MHz, for every
+  address range (RAM, ROM, $FF00-$FF5F, cartridge, GIME, SAM). No added wait states; read data on the pins within the
+  CPU's setup time.
+- **Interrupts:** HBORD, VBORD, timer, keyboard and cartridge interrupts reach the CPU on the same cycle as a GIME87;
+  the timer loads n+1 (1987 GIME).
+- **Video:** a register write (palette, scroll, mode, MMU used for video) changes the picture on the same pixel and line
+  as a GIME87. Internal FPGA pipelining is allowed only if every path to the screen is delayed alike.
+- **GIME87 quirks** count as behaviour, including the palette-access glitch some demos rely on.
+- **Virtual cartridges** (Orchestra-90, SSC, IDE): answer on the same cycle as the real card, no wait states; off, the
+  cartridge port behaves as stock.
+- **Our additions** (2.86 MHz turbo, enhanced modes) may change timing only while the program has switched them on.
+
+**References, in order:** (1) a GIME87 measured on the owner's Athena with a logic analyser at the socket (final);
+(2) XRoar and MAME, marked as stand-ins until (1) exists; (3) published GIME87 notes (Sock Master's register reference).
+
+**Test suite, run on every FPGA change** (a change fails if any result moves with the additions off):
+- Boot simulation at 0.89 and 1.79 MHz, cycle traces compared with the last accepted trace.
+- Cycles per access for each address range and speed.
+- Interrupt arrival cycles (HBORD, VBORD, timer at both rates).
+- Raster: palette, scroll and mode written mid-line; the pixel where each change lands.
+- The virtual-cartridge bus tests.
+
+**Known gaps (2026-12-10), to resolve against the references:**
+- $FFD6/$FFD7 (SAM R0) are ignored by our core; what a GIME87 does with them is unconfirmed.
+- Our core starts compatibility-mode software at 0.89 MHz until the first $FFD8/$FFD9 write (from CoCoTANG); confirm
+  against a GIME87 at reset.
+- The palette-access glitch is not modelled.
+- In our 2.86 MHz turbo, motherboard accesses (ROM, $FF00-$FF8F, $FFC0-$FFDF) get a full 1.79 MHz cycle. This is by
+  design and applies only in turbo; at 1.79 MHz every address runs at 1.79 MHz.
+- Nothing yet measured against a GIME87.
+- Suite status (2026-12-10): boot at 0.89 / 1.79 / 2.86 MHz with cycle signature and read-data margins, and the
+  virtual-cartridge bus tests, are built (`fpga/sim/run_boot.sh`, `FAST=1` / `TURBO=1`). Still to build: cycles per
+  access by address range, interrupt arrival cycles, raster tests.
 
 ## Blocks and why each is there
 | Block | Parts | Requirement |

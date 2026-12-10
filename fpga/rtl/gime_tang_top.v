@@ -395,13 +395,24 @@ module gime_tang_top #(
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
-    wire live=cpu_release && rw_n && cycle_open && e_core &&
-              (core_data_oe || memory_data_oe || ssc_data_oe || ide_data_oe || dev_read);
+    // Timing (2026-12-10): the FPGA-internal sources (device switch, IDE, SSC, GIME registers) are registered one clock
+    // before the read path, so their decode and five-way mux are not on the path to the data pins. Qualified with
+    // cycle_open, so a registered value always comes from a fully captured address. Cost: the data reaches the pins one
+    // clock (8.7 ns) later. Measured in sim/boot_sync.sv (smallest clocks from data settled to the CPU sampling it, for
+    // $FFxx reads; before -> after): 0.89 MHz 63 -> 62, 1.79 MHz 31 -> 30, 2.86 MHz turbo 16 -> 15 (GIME registers and
+    // $FFF0 run at turbo speed; the RAM budget there is TURBO_SETUP = 7). Same cycles and data before and after at all
+    // three speeds. RAM reads are unchanged.
+    reg periph_oe_r=0; reg [7:0] periph_rdata_r=8'hff;
+    always @(posedge clk108) begin
+        periph_oe_r<=cycle_open && (core_data_oe || ssc_data_oe || ide_data_oe || dev_read);
+        periph_rdata_r<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_data_oe?ide_rdata:ssc_data_oe?ssc_rdata:core_rdata;
+    end
+    wire live=cpu_release && rw_n && cycle_open && e_core && (periph_oe_r || memory_data_oe);
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin read_pipe<=8'hff; live_d<=0; hold<=0; end
         else begin
             live_d<=live;
-            if (live) begin read_pipe<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_data_oe?ide_rdata:ssc_data_oe?ssc_rdata:core_data_oe?core_rdata:memory_rdata; hold<=READ_HOLD; end
+            if (live) begin read_pipe<=periph_oe_r?periph_rdata_r:memory_rdata; hold<=READ_HOLD; end
             else if (hold!=0) hold<=hold-1'b1;
         end
     wire [7:0] fpga_read_data=read_pipe;
