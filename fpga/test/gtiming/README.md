@@ -11,8 +11,16 @@ logic-analyser markers, then 60 frames counting HBORD and timer (line clock, rel
 `HB` = HBORD interrupts seen in 60 frames, `TM` = timer interrupts, in hex. Nothing lost: HB = 60 x lines per frame
 (262 gives $3D68) and TM = HB / 7 ($08C5), the same every round.
 
-Simulation, GIME-TANG core at virtual-carts bd65f6a (2026-12-10): 0.89 MHz HB=3D68 TM=08C5; 1.79 MHz HB=2941
-TM=05E5 (a third lost: the $FF92 read race, hardware/REQUIREMENTS.md).
+Results (CoCo-compatible mode, 60 frames; HB / TM in hex, same every round):
+
+| Machine | 0.89 MHz | 1.79 MHz | Lines / frame | Timer, reload 6 | Lost |
+|---|---|---|---|---|---|
+| **Stock CoCo 3, GIME87, 68B09E** (owner, 2026-12-10, 17 rounds) | 3DA4 / 08CE | 3DA4 / 08CE | **263** | **7 lines (n+1)** | **none** |
+| XRoar (web build, coco3, 2026-12-10, 43 rounds) | 3DA4 / 07B5 | 3DA4 / 07B4 | 263 | 8 lines (n+2) | none |
+| GIME-TANG core, simulation (virtual-carts 91a99e6) | 3D68 / 08C5 | 2941 / 05E5 | 262 | 7 lines | a third at 1.79 MHz |
+
+The stock CoCo 3 is the reference (requirement 8). The first build of GTIMING (91a99e6) cleared $FF9D and showed the
+wrong memory; use a later build.
 
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |

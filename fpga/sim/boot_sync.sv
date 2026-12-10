@@ -127,6 +127,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E) begin sig<=(sig<<5)+(sig>>59)+{31'd0,len,A,RW,D}; len<=0; end else len<=len+1'b1;
   if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; end
  end
- genvar g; generate for(g=0;g<512;g=g+1) assign scr[8*g+:8]=ram.mem[(21'h70400+g)>>2][8*(g%4)+:8]; endgenerate
+ // The screen as the core displays it: 512 bytes from the core's own video start address (not a fixed $70400, which
+ // hid a wrong $FF9D in GTIMING's first version).
+ wire [20:0] vbase={2'b00,dut.machine.effective_screen_base};
+ genvar g; generate for(g=0;g<512;g=g+1) begin: sc wire [20:0] va=vbase+g; assign scr[8*g+:8]=ram.mem[va>>2][8*va[1:0]+:8]; end endgenerate
  always @(posedge clk) if(cyc==64'd2400000 && Ed && !E) $writememh("/tmp/mem.hex",ram.mem);
 endmodule

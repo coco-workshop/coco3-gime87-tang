@@ -43,10 +43,12 @@ start   orcc    #$50            interrupts off
         sta     $FF99
         sta     $FF9A
         sta     $FF9B
-        sta     $FF9C
-        sta     $FF9D
         sta     $FF9E
         sta     $FF9F
+        lda     #$0F            $FF9C and $FF9D as BASIC sets them (its table at $C22E):
+        sta     $FF9C           vertical scroll $0F, and the CoCo-mode screen in the
+        lda     #$E0            top 64K ($70000), where SAM $0400 points
+        sta     $FF9D
 * MMU: both tasks map $38-$3F, as BASIC does
         ldx     #$FFA0
         ldb     #16

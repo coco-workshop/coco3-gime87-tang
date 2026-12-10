@@ -43,7 +43,11 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 - The palette-access glitch is not modelled.
 - In our 2.86 MHz turbo, motherboard accesses (ROM, $FF00-$FF8F, $FFC0-$FFDF) get a full 1.79 MHz cycle. This is by
   design and applies only in turbo; at 1.79 MHz every address runs at 1.79 MHz.
-- **Lost interrupt on a $FF92/$FF93 read (found 2026-12-10, from CoCoTANG, not yet fixed):** an interrupt that becomes
+- **Measured on a stock CoCo 3 with a GIME87 (GTIMING, owner, 2026-12-10), CoCo-compatible mode:** 263 lines per
+  frame (our core: 262, to fix; HDMI locks to 2 x 262 = 524 lines today, so this also changes the HDMI frame); timer
+  reload n+1 (our core right; XRoar uses n+2); no interrupt lost on $FF92 reads at either speed (our core: defect,
+  below). Native-mode frame lengths (192 / 200 / 225 lines) still to measure.
+- **Lost interrupt on a $FF92/$FF93 read (found 2026-12-10, from CoCoTANG; confirmed a defect: a GIME87 loses none):** an interrupt that becomes
   pending in the last clocks of a $FF92 read is cleared at the end of that read without the CPU having seen it (the
   read had already returned 0). Shown by the timer test at 0.89 MHz (115 expiries, 15 lost when the polling loop lined
   up with the window). Candidate fix: clear only the bits the read returned. What a GIME87 does is unconfirmed; MAME
