@@ -15,7 +15,7 @@ Results (CoCo-compatible mode, 60 frames; HB / TM in hex, same every round):
 
 | Machine | 0.89 MHz | 1.79 MHz | Lines / frame | Timer, reload 6 | Lost |
 |---|---|---|---|---|---|
-| **Stock CoCo 3, GIME87, HD6309 in 6809 mode** (owner, 2026-12-10, 17 rounds; also with $FFD8 poked before EXEC) | 3DA4 / 08CE | 3DA4 / 08CE | **263** | **7 lines (n+1)** | **none** |
+| **Stock CoCo 3, GIME87, HD6309 in 6809 mode** (owner, 2026-12-10, 17 rounds; also with $FFD8 poked before EXEC; Bysontech DAT board, FujiNet cartridge and serial cable attached) | 3DA4 / 08CE | 3DA4 / 08CE | **263** | **7 lines (n+1)** | **none** |
 | XRoar (web build, coco3, 2026-12-10, 43 rounds) | 3DA4 / 07B5 | 3DA4 / 07B4 | 263 | 8 lines (n+2) | none |
 | GIME-TANG core, simulation (virtual-carts 91a99e6) | 3D68 / 08C5 | 2941 / 05E5 | 262 | 7 lines | a third at 1.79 MHz |
 | GIME-TANG core, simulation, $FF92 fix (2026-12-10) | 3D68 / 08C5 | 3D68 / 08C6 | 262 | 7 lines | none |
@@ -45,23 +45,31 @@ marker loop being slower than 27.94 us, not the GIME (the on-screen count shows 
 | `gtrig-089mhz.sr`, `gtrig-179mhz.sr` | 100 ms from marker A rising: HBORD, VBORD and 279 ns timer phases, both speeds |
 | `count-phase-179mhz-vbord.sr` | 10 ms in the counting phase with a VBORD and /FS edge |
 | `count-phase-089mhz.sr`, `count-phase-hs-irq.sr` | 10 ms in the counting phase: HBORD and line-clock timer against /HS |
+| `native-modes-a.sr`, `native-modes-b.sr` | 3.5 s at 16 MHz over the native pass: all four $FF99 LPF settings |
 
-## Native CoCo 3 modes (measured 2026-12-10, stock CoCo 3, GIME87, GTIMING on-screen counts over 10 frames)
+## Native CoCo 3 modes (measured 2026-12-10, stock CoCo 3, GIME87; screen counts over 10 frames and analyser)
 
-| $FF99 LPF | Documented | GIME87 | GIME-TANG core (sim) |
-|---|---|---|---|
-| 00 | 192 lines | $0A46 = 263 lines per frame | 262 |
-| 01 | 200 lines | $0A46 = 263 | 262 |
-| 10 | reserved ("zero/infinite") | **no VBORD at all** (counting stopped at $0FFF) | VBORD every 262 lines |
-| 11 | 225 lines | $0A46 = 263 | 262 |
+| $FF99 LPF | Documented | Frame | VBORD: /IRQ falls before /FS falls | GIME-TANG core (sim) |
+|---|---|---|---|---|
+| 00 | 192 lines | 263 lines | 1783.6 us (28 lines), as CoCo-compatible mode | 262 lines |
+| 01 | 200 lines | 263 | 1465.1 us (5 lines later) | 262 |
+| 10 | reserved ("zero/infinite") | 263: **/HS and /FS keep running** | **none: VBORD never comes** | VBORD every 262 lines |
+| 11 | 225 lines | 263 | 764.4 us (16 lines later) | 262 |
 
-The frame is 263 lines in every working mode, CoCo-compatible and native: the visible line count changes the borders,
-not the frame. LPF 10: the frame never ends. A video of the screen shows the monitor losing the picture for the whole
-LPF 10 pass and re-locking after, so vertical sync very likely stops too (inferred; an analyser capture of /FS in that
-mode would confirm). Sock Master's GIME reference: set during the vertical border it gives zero lines (all border),
-set during graphics infinite lines; "mostly useless", perhaps a vertical overscan trick with careful timing. No
-software, demo or game known to use it (searched 2026-12-10: Sock Master's reference, cococommunity.net, MAME's
-gime.cpp timing-test notes).
+HBORD is 11.2 us before the /HS fall in every mode. The visible line count moves VBORD, not the frame.
+LPF 10: sync continues and the whole screen becomes border (the monitor went black because GTIMING's border is black;
+an earlier note here said vertical sync stops; the analyser shows it does not). Sock Master's GIME reference: set during
+the vertical border it gives zero lines (all border), during graphics infinite lines; "mostly useless". No software,
+demo or game known to use it (searched 2026-12-10: Sock Master's reference, cococommunity.net, MAME gime.cpp notes).
+
+**Open (hypothesis, to test):** in LPF 00, 01 and 10 one extra /IRQ falls about 21-23 us after the last HBORD, when
+GTIMING writes $FF92 to enable VBORD, and is gone by the next $FF92 read (the CPU does not count it); in LPF 11 it is
+absent. Best explanation: the GIME87 latches a VBORD while it is disabled, and enabling it raises /IRQ at once; in
+LPF 11 no VBORD had happened since the last clear. Our core latches only enabled events. To confirm with a targeted
+GTIMING phase (enable a source after its event and read $FF92).
+
+Captures `native-modes-a.sr` / `native-modes-b.sr` (16 MHz, 3.5 s, triggered on marker B with marker A low) hold all
+four modes; `analyse.py` splits them by mode.
 
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |
