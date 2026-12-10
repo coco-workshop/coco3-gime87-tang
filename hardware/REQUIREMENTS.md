@@ -60,8 +60,9 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 - **Native modes, measured on a GIME87 (2026-12-10):** 263 lines per frame in every $FF99 LPF setting (ours 262).
   VBORD 1783.6 / 1465.1 / 764.4 us before /FS for 192 / 200 / 225 lines. LPF 10 (reserved): no VBORD, /HS and /FS
   continue, the screen becomes border (ours treats it as a normal mode: to correct). HDMI needs nothing special there:
-  it shows the border. Open: an extra /IRQ when VBORD is enabled after one has passed (the GIME87 may latch disabled
-  events; ours does not): targeted test to write.
+  it shows the border. HBORD and VBORD act as levels: enabling one while the GIME is in that border raises the
+  interrupt at once (measured 18/32 and 9/32 random trials; timer is an event, 1/32). Ours: edges only, to correct;
+  exact windows being measured (sweep test).
 - Measured OK so far: every bus cycle 128 clocks at 0.89 MHz and 64 at 1.79 MHz in every address class (one 128 at the
   switch to 1.79 MHz); timer interval (n+1) x 32 clocks (279.4 ns), the 1987 count.
 - Nothing yet measured against a GIME87.

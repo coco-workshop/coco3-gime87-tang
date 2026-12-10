@@ -18,6 +18,11 @@
 *  pulses mode+1 times (marker A low), then 64 HBORD + 2 VBORD with marker A high as above, then HBORD
 *  counted over 10 frames, shown in the NATIVE rows (hex; 263 lines a frame gives $0A46; 0FFF = no VBORD,
 *  counting stopped after 4095 lines). Every wait gives up after about 0.7 s, so no mode can hang the test.
+*  Then, at 1.79 MHz, a latch test for HBORD, VBORD and the timer (32 trials each, hex counts on screen):
+*  OFF = source disabled, its event allowed to pass, $FF92 read: bit set?
+*  ON  = source disabled, its event allowed to pass, then enabled and $FF92 read at once: bit set?
+*  ON = 20 means the GIME latches events while they are disabled; ON near 0 means it does not (one or two can be
+*  chance: an event landing in the few cycles between enabling and reading).
 * Logic analyser: E, Q, R/W, /IRQ on the 6809; /HS (PIA0 CA1), /FS (PIA0 CB1); A, B.
 *
 * Interrupts stay masked (ORCC #$50); the CPU only polls $FF92.
@@ -32,6 +37,11 @@ SPD     equ     $2F04           0 = 0.89 MHz, 1 = 1.79 MHz
 RND     equ     $2F05           round counter
 MODE    equ     $2F06           native mode index 0-3 ($FF99 bits 6-5)
 NATC    equ     $2F08           native line counts, 4 x 16 bit
+LBIT    equ     $2F10           latch test: the $FF92 bit under test
+DELX    equ     $2F11           latch test: delay loop count (8 cycles each)
+CNTA    equ     $2F13           latch test: OFF count (read while disabled)
+CNTB    equ     $2F14           latch test: ON count (read right after enabling)
+LRES    equ     $2F15           latch test results: HB OFF, ON, VB OFF, ON, TM OFF, ON
 SCREEN  equ     $0400
 
         org     $3000
@@ -134,6 +144,15 @@ cls     sta     ,x+
         jsr     prstr
         ldx     #SCREEN+352
         ldu     #ln3
+        jsr     prstr
+        ldx     #SCREEN+416
+        ldu     #lla
+        jsr     prstr
+        ldx     #SCREEN+448
+        ldu     #llb
+        jsr     prstr
+        ldx     #SCREEN+480
+        ldu     #llc
         jsr     prstr
         clra
         sta     SPD
@@ -318,6 +337,7 @@ nfin
         sta     $FF9E
         lda     #$E0
         sta     $FF9D
+        jsr     latch
         sta     $FFD8           0.89 MHz, as the round loop expects
         ldx     #SCREEN+256+15
         lda     NATC
@@ -339,6 +359,96 @@ nfin
         jsr     phex
         lda     NATC+7
         jsr     phex
+        ldx     #SCREEN+416+13
+        lda     LRES
+        jsr     phex
+        leax    4,x
+        lda     LRES+1
+        jsr     phex
+        ldx     #SCREEN+448+13
+        lda     LRES+2
+        jsr     phex
+        leax    4,x
+        lda     LRES+3
+        jsr     phex
+        ldx     #SCREEN+480+13
+        lda     LRES+4
+        jsr     phex
+        leax    4,x
+        lda     LRES+5
+        jsr     phex
+        rts
+
+* latch test: HBORD (delay about 2.8 lines), VBORD (about 1.6 frames), timer (279 ns clock, reload 255 = 71.5 us, running)
+latch   lda     #$10
+        sta     LBIT
+        ldx     #40
+        stx     DELX
+        jsr     ltest
+        lda     CNTA
+        sta     LRES
+        lda     CNTB
+        sta     LRES+1
+        lda     #$08
+        sta     LBIT
+        ldx     #6000
+        stx     DELX
+        jsr     ltest
+        lda     CNTA
+        sta     LRES+2
+        lda     CNTB
+        sta     LRES+3
+        lda     #$20            timer: fast clock, reload 255 (71.5 us), running throughout
+        sta     $FF91
+        lda     #$FF
+        sta     $FF95
+        clra
+        sta     $FF94
+        lda     #$20
+        sta     LBIT
+        ldx     #40
+        stx     DELX
+        jsr     ltest
+        lda     CNTA
+        sta     LRES+4
+        lda     CNTB
+        sta     LRES+5
+        clra
+        sta     $FF94
+        sta     $FF95
+        sta     $FF91
+        rts
+
+ltest   clr     CNTA
+        clr     CNTB
+        ldb     #32
+lt1     clra                    OFF: disabled, event passes, read
+        sta     $FF92
+        lda     $FF92
+        ldx     DELX
+ld1     leax    -1,x
+        bne     ld1
+        lda     $FF92
+        anda    LBIT
+        beq     lt2
+        inc     CNTA
+lt2     clra                    ON: disabled, event passes, enable, read
+        sta     $FF92
+        lda     $FF92
+        ldx     DELX
+ld2     leax    -1,x
+        bne     ld2
+        lda     LBIT
+        sta     $FF92
+        lda     $FF92
+        anda    LBIT
+        beq     lt3
+        inc     CNTB
+lt3     decb
+        bne     lt1
+        clra
+        sta     $FF92
+        lda     $FF92
         rts
 
 * wait for B interrupts: poll $FF92, pulse marker B after each one. Gives up after about 65536 polls
@@ -402,5 +512,11 @@ ln1     fcc     "LPF 1 (200) HB="
 ln2     fcc     "LPF 2 (?)   HB="
         fcb     0
 ln3     fcc     "LPF 3 (225) HB="
+        fcb     0
+lla     fcc     "HB LATCH OFF=   ON="
+        fcb     0
+llb     fcc     "VB LATCH OFF=   ON="
+        fcb     0
+llc     fcc     "TM LATCH OFF=   ON="
         fcb     0
         end     start

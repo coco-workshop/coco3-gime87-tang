@@ -62,11 +62,13 @@ an earlier note here said vertical sync stops; the analyser shows it does not). 
 the vertical border it gives zero lines (all border), during graphics infinite lines; "mostly useless". No software,
 demo or game known to use it (searched 2026-12-10: Sock Master's reference, cococommunity.net, MAME gime.cpp notes).
 
-**Open (hypothesis, to test):** in LPF 00, 01 and 10 one extra /IRQ falls about 21-23 us after the last HBORD, when
-GTIMING writes $FF92 to enable VBORD, and is gone by the next $FF92 read (the CPU does not count it); in LPF 11 it is
-absent. Best explanation: the GIME87 latches a VBORD while it is disabled, and enabling it raises /IRQ at once; in
-LPF 11 no VBORD had happened since the last clear. Our core latches only enabled events. To confirm with a targeted
-GTIMING phase (enable a source after its event and read $FF92).
+**Interrupt enable while the source is active (measured 2026-12-10, GTIMING latch test, 32 trials each, 1.79 MHz):**
+a source disabled while its event passes never shows in $FF92 (OFF = 0 for HBORD, VBORD, timer). Enabling it
+afterwards and reading $FF92 at once: HBORD set in 18 of 32, VBORD 9 of 32, timer 1 of 32 (chance). So the timer is an
+event, but HBORD and VBORD act as **levels** ("in the horizontal / vertical border"): enabling one while the level is
+active raises the interrupt at once. This also explains the extra /IRQ seen when GTIMING enabled VBORD about 40 lines
+after /FS in LPF 192/200/zero but not 225. Our core latches only edges while enabled (0-1 of 32): to correct.
+The exact HBORD and VBORD windows are being measured with a sweep test.
 
 Captures `native-modes-a.sr` / `native-modes-b.sr` (16 MHz, 3.5 s, triggered on marker B with marker A low) hold all
 four modes; `analyse.py` splits them by mode.
