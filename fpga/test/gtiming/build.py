@@ -11,13 +11,13 @@ Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-INH = {'clra': [0x4F], 'inca': [0x4C], 'decb': [0x5A], 'lsra': [0x44], 'rts': [0x39]}
+INH = {'clra': [0x4F], 'inca': [0x4C], 'incb': [0x5C], 'decb': [0x5A], 'lsra': [0x44], 'lsla': [0x48], 'rts': [0x39]}
 IMM8 = {'orcc': [0x1A], 'lda': [0x86], 'ldb': [0xC6], 'cmpa': [0x81], 'bita': [0x85], 'eora': [0x88],
         'anda': [0x84], 'adda': [0x8B]}
 IMM16 = {'lds': [0x10, 0xCE], 'ldx': [0x8E], 'ldy': [0x10, 0x8E], 'ldu': [0xCE], 'cmpx': [0x8C]}
-EXT = {'lda': [0xB6], 'sta': [0xB7], 'jsr': [0xBD], 'jmp': [0x7E], 'stx': [0xBF], 'sty': [0x10, 0xBF],
+EXT = {'lda': [0xB6], 'ldb': [0xF6], 'sta': [0xB7], 'jsr': [0xBD], 'jmp': [0x7E], 'stx': [0xBF], 'sty': [0x10, 0xBF],
        'inc': [0x7C]}
-IDX = {'lda': [0xA6], 'sta': [0xA7], 'leax': [0x30], 'leay': [0x31]}
+IDX = {'lda': [0xA6], 'sta': [0xA7], 'stx': [0xAF], 'leax': [0x30], 'leay': [0x31], 'leau': [0x33]}
 BR = {'bra': 0x20, 'bne': 0x26, 'beq': 0x27, 'blo': 0x25, 'bhs': 0x24, 'bsr': 0x8D}
 STACK = {'pshs': 0x34, 'puls': 0x35}
 REGBIT = {'cc': 1, 'a': 2, 'b': 4, 'dp': 8, 'x': 16, 'y': 32, 'u': 64, 's': 64, 'pc': 128}
@@ -89,6 +89,8 @@ def assemble(lines, sym, final):
             o, r = arg.split(',')
             if r.endswith('+'):
                 post = 0x80 | (IREG[r[0].lower()] << 5)
+            elif o == '':
+                post = 0x84 | (IREG[r.lower()] << 5)     # ,R with no offset, as lwasm encodes it
             else:
                 v = V(o) if o else 0
                 assert -16 <= v < 16, f'line {n}: offset'

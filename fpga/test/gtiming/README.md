@@ -46,6 +46,23 @@ marker loop being slower than 27.94 us, not the GIME (the on-screen count shows 
 | `count-phase-179mhz-vbord.sr` | 10 ms in the counting phase with a VBORD and /FS edge |
 | `count-phase-089mhz.sr`, `count-phase-hs-irq.sr` | 10 ms in the counting phase: HBORD and line-clock timer against /HS |
 
+## Native CoCo 3 modes (measured 2026-12-10, stock CoCo 3, GIME87, GTIMING on-screen counts over 10 frames)
+
+| $FF99 LPF | Documented | GIME87 | GIME-TANG core (sim) |
+|---|---|---|---|
+| 00 | 192 lines | $0A46 = 263 lines per frame | 262 |
+| 01 | 200 lines | $0A46 = 263 | 262 |
+| 10 | reserved ("zero/infinite") | **no VBORD at all** (counting stopped at $0FFF) | VBORD every 262 lines |
+| 11 | 225 lines | $0A46 = 263 | 262 |
+
+The frame is 263 lines in every working mode, CoCo-compatible and native: the visible line count changes the borders,
+not the frame. LPF 10: the frame never ends. A video of the screen shows the monitor losing the picture for the whole
+LPF 10 pass and re-locking after, so vertical sync very likely stops too (inferred; an analyser capture of /FS in that
+mode would confirm). Sock Master's GIME reference: set during the vertical border it gives zero lines (all border),
+set during graphics infinite lines; "mostly useless", perhaps a vertical overscan trick with careful timing. No
+software, demo or game known to use it (searched 2026-12-10: Sock Master's reference, cococommunity.net, MAME's
+gime.cpp timing-test notes).
+
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |
 |---|---|---|

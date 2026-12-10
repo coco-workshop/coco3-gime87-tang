@@ -13,6 +13,11 @@
 *     60 frames, polling $FF92 with no markers. Shown on screen as hex counts:
 *     HB = lines in 60 frames, TM = timer interrupts. A GIME that never loses one shows
 *     the same numbers every round, and TM = HB / 7 (one more or less at the ends).
+*  After each pair of speeds, in the native CoCo 3 video mode (graphics, $FF90 COCO=0) at 1.79 MHz, for
+*  each $FF99 lines-per-field setting (bits 6-5 = 00, 01, 10, 11; 192, 200, ?, 225 lines): marker B
+*  pulses mode+1 times (marker A low), then 64 HBORD + 2 VBORD with marker A high as above, then HBORD
+*  counted over 10 frames, shown in the NATIVE rows (hex; 263 lines a frame gives $0A46; 0FFF = no VBORD,
+*  counting stopped after 4095 lines). Every wait gives up after about 0.7 s, so no mode can hang the test.
 * Logic analyser: E, Q, R/W, /IRQ on the 6809; /HS (PIA0 CA1), /FS (PIA0 CB1); A, B.
 *
 * Interrupts stay masked (ORCC #$50); the CPU only polls $FF92.
@@ -25,6 +30,8 @@ HBC     equ     $2F00           counts (16 bit)
 TMC     equ     $2F02
 SPD     equ     $2F04           0 = 0.89 MHz, 1 = 1.79 MHz
 RND     equ     $2F05           round counter
+MODE    equ     $2F06           native mode index 0-3 ($FF99 bits 6-5)
+NATC    equ     $2F08           native line counts, 4 x 16 bit
 SCREEN  equ     $0400
 
         org     $3000
@@ -112,6 +119,21 @@ cls     sta     ,x+
         jsr     prstr
         ldx     #SCREEN+160
         ldu     #lrnd
+        jsr     prstr
+        ldx     #SCREEN+224
+        ldu     #lnat
+        jsr     prstr
+        ldx     #SCREEN+256
+        ldu     #ln0
+        jsr     prstr
+        ldx     #SCREEN+288
+        ldu     #ln1
+        jsr     prstr
+        ldx     #SCREEN+320
+        ldu     #ln2
+        jsr     prstr
+        ldx     #SCREEN+352
+        ldu     #ln3
         jsr     prstr
         clra
         sta     SPD
@@ -205,16 +227,129 @@ row     lda     HBC
         eora    #1
         sta     SPD
         bne     round2
+        jsr     native
         inc     RND
         ldx     #SCREEN+160+6
         lda     RND
         jsr     phex
 round2  jmp     round
 
-* wait for B interrupts: poll $FF92, pulse marker B after each one
-wait    lda     $FF92
-        beq     wait
-        lda     #$C2
+* native CoCo 3 video modes, at 1.79 MHz: HBORD/VBORD phase and a 10-frame line count for each $FF99 LPF
+native  sta     $FFD9           1.79 MHz
+        lda     #$6C            INIT0: COCO=0 (native video), MMU, GIME IRQ, vector RAM, standard SCS
+        sta     $FF90
+        lda     #$80            graphics, one line per row
+        sta     $FF98
+        lda     #$E0            screen at $70400
+        sta     $FF9D
+        lda     #$80
+        sta     $FF9E
+        ldu     #NATC
+        clra
+        sta     MODE
+nmode   lda     MODE
+        lsla
+        lsla
+        lsla
+        lsla
+        lsla
+        sta     $FF99           LPF = MODE, 2-colour 128 pixels
+        ldb     MODE            marker B: MODE+1 pulses, marker A low
+        incb
+nmb     lda     #$42
+        sta     $FF20
+        lda     #$02
+        sta     $FF20
+        decb
+        bne     nmb
+        lda     #$82            marker A high: HBORD then VBORD
+        sta     $FF20
+        lda     #$10
+        sta     $FF92
+        lda     $FF92
+        ldb     #64
+        jsr     wait
+        lda     #$08
+        sta     $FF92
+        lda     $FF92
+        ldb     #2
+        jsr     wait
+        lda     #$02            marker A low
+        sta     $FF20
+        lda     #$18            count HBORD over 10 frames (VBORD to VBORD)
+        sta     $FF92
+        lda     $FF92
+        ldy     #0              start on a VBORD; give up after about 0.7 s
+nsync   lda     $FF92
+        bita    #$08
+        bne     nsok
+        leay    -1,y
+        bne     nsync
+nsok
+        ldx     #0
+        ldb     #10
+ncnt    lda     $FF92
+        beq     ncnt
+        bita    #$10
+        beq     ncnt1
+        leax    1,x
+        cmpx    #$0FFF          no VBORD in about 15 frames: stop and show $0FFF
+        beq     ndone
+ncnt1   bita    #$08
+        beq     ncnt
+        decb
+        bne     ncnt
+ndone   stx     ,u
+        leau    2,u
+        clra
+        sta     $FF92
+        inc     MODE
+        lda     MODE
+        cmpa    #4
+        beq     nfin
+        jmp     nmode
+* back to the CoCo-compatible text screen, as set at start
+nfin
+        lda     #$EC
+        sta     $FF90
+        clra
+        sta     $FF98
+        sta     $FF99
+        sta     $FF9E
+        lda     #$E0
+        sta     $FF9D
+        sta     $FFD8           0.89 MHz, as the round loop expects
+        ldx     #SCREEN+256+15
+        lda     NATC
+        jsr     phex
+        lda     NATC+1
+        jsr     phex
+        ldx     #SCREEN+288+15
+        lda     NATC+2
+        jsr     phex
+        lda     NATC+3
+        jsr     phex
+        ldx     #SCREEN+320+15
+        lda     NATC+4
+        jsr     phex
+        lda     NATC+5
+        jsr     phex
+        ldx     #SCREEN+352+15
+        lda     NATC+6
+        jsr     phex
+        lda     NATC+7
+        jsr     phex
+        rts
+
+* wait for B interrupts: poll $FF92, pulse marker B after each one. Gives up after about 65536 polls
+* (0.7 s at 1.79 MHz) without one, so a mode with no VBORD cannot hang the test.
+wait    ldy     #0
+wait1   lda     $FF92
+        bne     wait2
+        leay    -1,y
+        bne     wait1
+        rts
+wait2   lda     #$C2
         sta     $FF20
         lda     #$82
         sta     $FF20
@@ -257,5 +392,15 @@ lslow   fcc     "0.89MHZ HB=     TM="
 lfast   fcc     "1.79MHZ HB=     TM="
         fcb     0
 lrnd    fcc     "ROUND"
+        fcb     0
+lnat    fcc     "NATIVE, 10 FRAMES:"
+        fcb     0
+ln0     fcc     "LPF 0 (192) HB="
+        fcb     0
+ln1     fcc     "LPF 1 (200) HB="
+        fcb     0
+ln2     fcc     "LPF 2 (?)   HB="
+        fcb     0
+ln3     fcc     "LPF 3 (225) HB="
         fcb     0
         end     start
