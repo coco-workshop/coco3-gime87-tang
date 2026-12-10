@@ -1,16 +1,17 @@
 """Local through-hole footprints.
 PLCC68_Plug_THT: pins in straight rows. Outer pin faces at 12.57 mm from centre = PLCC-68 lead span 25.15 mm (JEDEC MS-018 nominal,
-ASSUMED until a test print is tried); 0.45 mm pins, so rows at 12.35. Pin 1 mid-left seen from above, counting down the left side (Athena IC6).
+ASSUMED until a test print is tried); Samtec TMS 0.46 mm pins in rows at 12.30 (outer faces 25.06 apart), drilled 0.65.
+Every position has a hole, because the TMS strips carry all 17 pins per side; unused ones are unnumbered and unconnected. Pin 1 mid-left seen from above, counting down the left side (Athena IC6).
 TangNano20K_Sockets: component side up, HDMI end up: pin 1 bottom right, pins 21-40 down the left."""
 from layout import PLUGPINS
 H='(footprint "%s" (version 20240108) (generator "gen_fp") (layer "F.Cu") (attr through_hole) (property "Reference" "REF**" (at 0 %s 0) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12)))) (property "Value" "V" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))'
 def rc(x1,y1,x2,y2,l,w=.05): return f'(fp_rect (start {x1} {y1}) (end {x2} {y2}) (stroke (width {w}) (type solid)) (fill no) (layer "{l}"))'
-o=[H%('PLCC68_Plug_THT',0)]; c=12.35
-for n in PLUGPINS:
+o=[H%('PLCC68_Plug_THT',0)]; c=12.30
+for n in range(1,69):
     s,i=divmod((n-1+8)%68,17); d=round((i-8)*1.27,3); x,y={0:(-c,d),1:(d,c),2:(c,-d),3:(-d,-c)}[s]
-    w,h=(1.5,.9) if s in(0,2) else (.9,1.5)
-    o.append(f'(pad "{n}" thru_hole {"rect" if n==1 else "oval"} (at {x} {y}) (size {w} {h}) (drill 0.6) (layers "*.Cu" "*.Mask"))')
-o+=[rc(-13.4,-13.4,13.4,13.4,'F.CrtYd'),rc(-12.1,-12.1,12.1,12.1,'F.Fab',.1),'(fp_poly (pts (xy -13.4 0) (xy -14.1 -0.4) (xy -14.1 0.4)) (stroke (width 0.1) (type solid)) (fill yes) (layer "F.SilkS"))']
+    w,h=(1.6,.97) if s in(0,2) else (.97,1.6)
+    o.append(f'(pad "{n if n in PLUGPINS else ""}" thru_hole {"rect" if n==1 else "oval"} (at {x} {y}) (size {w} {h}) (drill 0.65) (layers "*.Cu" "*.Mask"))')
+o+=[rc(-13.4,-13.4,13.4,13.4,'F.CrtYd'),rc(-12.1,-12.1,12.1,12.1,'F.Fab',.1),'(fp_poly (pts (xy -13.4 0) (xy -14.1 -0.4) (xy -14.1 0.4)) (stroke (width 0.1) (type solid)) (fill yes) (layer "F.SilkS"))','(fp_line (start -13.9 11.4) (end -11.4 13.9) (stroke (width 0.15) (type solid)) (layer "F.SilkS"))']   # the socket's chamfered corner, front left
 open('GT.pretty/PLCC68_Plug_THT.kicad_mod','w').write('\n'.join(o)+')\n')
 o=[H%('TangNano20K_Sockets',0)]
 for n in range(1,41):

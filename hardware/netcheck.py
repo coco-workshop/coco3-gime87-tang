@@ -45,7 +45,7 @@ for pos,nm in hdr.items():
             if p==19: oe.add(r)
             elif 2<=p<=9:
                 far=M.get((r,str(20-p)))
-                if far and far.startswith('DX'): far=[M[(a,'3' if 0 else ('2' if b=='1' else '1'))] for a,b in MP[far] if a[0]=='R'][0]
+                if far and (far.startswith('DX') or far in('HS_5V','VS_5V')): far=[M[(a,'3' if 0 else ('2' if b=='1' else '1'))] for a,b in MP[far] if a[0]=='R'][0]
                 got|=sock(far)
         if r[0]=='R':
             far=M[(r,'2' if p==1 else '1')]
@@ -75,6 +75,7 @@ g=lambda b,r,x,y:{p.GetNumber():(p.GetPosition().x/1e6-x,p.GetPosition().y/1e6-y
 s=g(ab,'IC6',222.105,127.475); q=g(pb,'J1',100,100)
 import math
 for n,(x,y) in q.items():
+    if not n: continue
     d=abs((math.atan2(y,x)-math.atan2(s[n][1],s[n][0])+math.pi)%(2*math.pi)-math.pi); chk(d<0.25,('plug pin place',n,x,y,s[n]))
 for j,c in CN.items():
     a=g(ab,c,222.105,127.475); m=g(mb,j,180,150)

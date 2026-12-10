@@ -89,7 +89,7 @@ for i,v in enumerate(HR): tn[str(21+i)]=f2n[v] if isinstance(v,int) else {'3V3':
 def finish(proj,title):
     global out,parts
     os.makedirs(proj,exist_ok=True)
-    doc=f'(kicad_sch (version 20231120) (generator "gen_sch") (generator_version "8.0") (uuid "{ROOT}") (paper "A3") (title_block (title "{title}") (date "2026-12-08") (rev "A draft") (company "coco-workshop")) (lib_symbols '+'\n'.join(s for s,_ in syms.values())+')\n'+'\n'.join(out)+f'\n(sheet_instances (path "/" (page "1"))))\n'
+    doc=f'(kicad_sch (version 20231120) (generator "gen_sch") (generator_version "8.0") (uuid "{ROOT}") (paper "A3") (title_block (title "{title}") (date "2026-12-09") (rev "A draft") (company "coco-workshop")) (lib_symbols '+'\n'.join(s for s,_ in syms.values())+')\n'+'\n'.join(out)+f'\n(sheet_instances (path "/" (page "1"))))\n'
     open(f'{proj}/{proj}.kicad_sch','w').write(doc)
     if not os.path.exists(f'{proj}/{proj}.kicad_pro'): open(f'{proj}/{proj}.kicad_pro','w').write('{"meta":{"filename":"%s.kicad_pro","version":1}}'%proj)
     open('GT.kicad_sym','w').write('(kicad_symbol_lib (version 20231120) (generator "gen_sch") '+'\n'.join(s.replace('(symbol "GT:','(symbol "') for s,_ in syms.values())+')\n')
@@ -101,7 +101,7 @@ def finish(proj,title):
 HDR='Connector_PinHeader_2.54mm:PinHeader_'
 # ================= main board
 DIP='Package_DIP:DIP-20_W7.62mm'; RH='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal'; RV='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'
-place('TANG','U1','Tang Nano 20K on 2 x 1x20 sockets',355,66,tn,'GT:TangNano20K_Sockets')
+place('TANG','U1','Tang Nano 20K on 2 x SLW-120-01-G-S low-profile sockets',355,66,tn,'GT:TangNano20K_Sockets')
 def c20(ref,l,x,y): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',x,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
 c20('J3',J3,60,45); c20('J4',J4,60,90)
 n4={str(i):None for i in range(1,13)}; n4['1']=n4['12']='GND'; n4['2']='~{RAS}'
@@ -121,11 +121,11 @@ x245('U2',LV,150,50,'GND','~{MP_LO_OE}',[f'MP{i}' for i in range(8)],[f'A{i}' fo
 x245('U3',LV,150,95,'GND','~{MP_HI_OE}',[f'MP{i}' for i in range(8)],[f'A{8+i}' for i in range(8)],'+3V3')
 x245('U4',LV,150,140,'RW','~{DATA_OE}',[f'FD{i}' for i in range(8)],[f'DX{i}' for i in range(8)],'+3V3')
 x245('U5',LV,150,185,'GND','GND',['RW_3V','RESET_3V','IL0_3V','IL1_3V','IL2_3V',None,None,None],['RW','~{RESET}','~{IL0}','~{IL1}','~{IL2}','GND','GND','GND'],'+3V3')
-x245('U6','SN74AHCT245N',150,230,'+5V','GND',['E_3V','Q_3V','S0_3V','S1_3V','S2_3V','HS_3V','VS_3V','GND'],['E','Q','S0','S1','S2','~{HSYNC}','~{VSYNC}',None],'+5V')
+x245('U6','SN74AHCT245N',150,230,'+5V','GND',['E_3V','Q_3V','S0_3V','S1_3V','S2_3V','HS_3V','VS_3V','GND'],['E','Q','S0','S1','S2','HS_5V','VS_5V',None],'+5V')
 text('Address, low half (read at rest)',132,28); text('Address, high half',132,73); text('CPU data; direction is the CPU R/W line',132,118); text('Inputs, 5 V to 3.3 V',132,163); text('Outputs, 3.3 V to 5 V',132,208)
 rn=[1]
-def R(val,a,b,x,y):
-    place('R',f'R{rn[0]}',val,x,y,{'1':a,'2':b},RV if rn[0]<=8 else RH,rv=(0,-3.4) if 0 else (-0.0,-4.6)); rn[0]+=1
+def R(val,a,b,x,y,fp=None):
+    place('R',f'R{rn[0]}',val,x,y,{'1':a,'2':b},fp or (RV if rn[0]<=8 else RH),rv=(0,-3.4) if 0 else (-0.0,-4.6)); rn[0]+=1
 text('Data-bus series resistors',215,30,1.6,True)
 for i in range(8): R('33',f'DX{i}',f'D{i}',230,40+i*9)
 text('Power-up defaults while the FPGA loads',215,117,1.6,True)
@@ -140,6 +140,8 @@ for k,(q,drv,ln) in enumerate((('Q1','IRQ_DRV','~{IRQ}'),('Q2','FIRQ_DRV','~{FIR
     R('4.7k',drv,f'{q}_B',300,y); place('NPN',q,'2N3904',345,y,{'2':f'{q}_B','3':ln,'1':'GND'},'Package_TO_SOT_THT:TO-92_Inline_Wide'); y+=16
     if k<2: R('10k',f'{q}_B','GND',390,y-16)
     else: R('4.7k','+3V3','RESET_DRV',390,y-16)
+text('Sync series resistors (ringing on the memory-address traces)',290,166,1.5)
+R('220','HS_5V','~{HSYNC}',300,175,'Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal'); R('220','VS_5V','~{VSYNC}',345,175,'Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal')
 text('Power',290,186,1.6,True)
 place('D','D1','1N5817',305,198,{'2':'+5V','1':'TANG_5V'},'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal',rv=(0,-5))
 cn=1

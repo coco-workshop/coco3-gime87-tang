@@ -2,6 +2,18 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.4.0 (2026-12-09)
+
+- Main board: R29 and R30 (220 ohms) in series with HSYNC and VSYNC; Q2 and Q3 moved beside Q1; C1, C2, C8 moved clear of the
+  Tang's USB plug; Tang on low-profile sockets; cables now run near-to-near (J3) and far-to-far (J4), each folding on its own.
+- Plug board: Samtec TMS pin strips, every position drilled 0.65 mm, rows at 12.30 mm; chamfer mark.
+- "REMOVE THE GIME FIRST" on both boards. Both boards re-placed and re-routed; all checks pass.
+- Main board: "flow" placement (Tang at the left, buffers in two rows, data resistors at the right) and routed with Freerouting
+  through the shared pipeline (`hardware/fr/`): 35 vias instead of 113. Cable signal order changed to suit; plug board re-routed.
+- Silkscreen moved to the new layout: 0 findings on both boards.
+- Requirements: future virtual cartridges (Orchestra-90, Speech/Sound Cartridge, Glenside IDE on the TF card) and HDMI sound
+  recorded as the direction, not agreed yet; how the CoCo answers their reads checked on the Athena schematic.
+
 ## v0.3.3 (2026-12-09)
 
 - Current signal list added to `docs/STATUS.md`.

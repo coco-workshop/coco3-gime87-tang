@@ -2,6 +2,7 @@
 Writes alloc.json (read by gen_sch.py) and place.json (read by gen_pcb.py)."""
 import json,math,random,os,subprocess,sys,xml.etree.ElementTree as ET
 from layout import *
+KEEPZ=json.load(open(os.environ['KEEPZ']))['Z'] if os.environ.get('KEEPZ') else None   # keep a memory-trace map that has been simulated
 random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 1); N=int(sys.argv[2]) if len(sys.argv)>2 else 200000
 if os.path.exists('alloc.json'): os.remove('alloc.json')
 subprocess.run('python3 gen_sch.py; for p in main plug; do kicad-cli sch export netlist --format kicadxml -o $p/n.xml $p/$p.kicad_sch; done',shell=True,capture_output=True)
@@ -15,6 +16,7 @@ ASL=[i for i in range(20) if i not in(0,6,13,19)]; J3=[M[('J3',i+1)] for i in ra
 DS=[10,11,12,13,15,16,17,18]; SS=[5,6,7,8]
 CN4Z={0:3,1:4,2:5,3:6,6:7,5:8,4:9,7:10,8:11}; IC6Z={0:32,1:33,2:34,3:36,4:37,5:38,6:40,7:41,8:42}
 sig=['~{HSYNC}','~{VSYNC}','~{IRQ}','~{FIRQ}','~{RESET}','~{IL0}','~{IL1}','~{IL2}']; Z=sig+[None]
+if KEEPZ: Z=[None]*9; [Z.__setitem__(z,s) for s,z in KEEPZ.items()]
 perm={u:list(range(8)) for u in('U2','U3','U4','U5','U6')}
 us=['U2','U3','U5','U6','U4']; rot={u:0 for u in us}
 Rb=[f'R{i}' for i in range(9,29)]; Rd=[f'R{i}' for i in range(1,9)]; rb=Rb[:]; rd=Rd[:]; rr={r:0 for r in Rb+Rd}
@@ -22,7 +24,7 @@ base={u:{p:M.get((u,p)) for p in range(1,21)} for u in us}
 fix=[]
 for n in range(1,41): fix.append((M[('U1',n)],tang(n)))
 for q,c in QPOS.items():
-    for p in(1,2,3): fix.append((M[(q,p)],(c[0],c[1]+(p-2)*2.54)))
+    for p in(1,2,3): fix.append((M[(q,p)],qpin(q,p)))
 fix+=[('~{RAS}',(J5[0]+2.54,J5[1])),('~{CAS}',(J6[0],J6[1]-12.7)),('~{WE0}',(J6[0],J6[1]-17.78)),('~{WE1}',(J7[0],J7[1]-2.54)),('+5V',(J7[0],J7[1]-25.4)),('+5V',(-72,-29.3))]
 pfix=[(P[('J1',n)],plug(n)) for n in PLUGPINS if P.get(('J1',n)) and P[('J1',n)] not in sig+['GND'] and 'unconn' not in P[('J1',n)]]
 gm={s:plug(n) for n in range(1,69) for s in[P.get(('J1',n))] if s in sig and n not in IC6Z.values()}
@@ -66,7 +68,7 @@ for it in range(N):
     if m<.15: f=sw(J3,*random.sample(ASL,2))
     elif m<.27: f=sw(J4,*random.sample(DS,2))
     elif m<.31: f=sw(J4,*random.sample(SS,2))
-    elif m<.37: f=sw(Z,*random.sample(range(8),2))
+    elif m<.37 and not KEEPZ: f=sw(Z,*random.sample(range(8),2))
     elif m<.6: f=sw(perm[random.choice(list(perm))],*random.sample(range(8),2))
     elif m<.78: f=sw(rb,*random.sample(range(20),2))
     elif m<.86: f=sw(rd,*random.sample(range(8),2))

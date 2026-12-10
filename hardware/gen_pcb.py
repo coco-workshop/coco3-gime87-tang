@@ -13,14 +13,15 @@ for n in root.find('nets'):
     for x in n: pn[(x.get('ref'),x.get('pin'))]=ni
 # ref -> position of pad 1 (or the footprint origin), rotation
 if B=='main':
-    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-78.6,-29.6,0),'C1':(-76.5,-24.6,0),'C2':(-71,-24.6,0),'C8':(-84,-24.6,0)}
+    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76,-24.6,0),'C8':(-88,-24.6,0)}   # tall capacitors kept out of the Tang's USB plug path
     for u,(x,y,r) in pl['U'].items(): P[u]=(*dip((x,y),r,1),r)
     for k,(x,y,f) in pl['R'].items():
         h=1.27 if int(k[1:])<=8 else 5.08; P[k]=(x+h if f else x-h,y,180 if f else 0)
-    for q,(x,y) in QPOS.items(): P[q]=(x,y-2.54,270)
+    for q,(x,y) in QPOS.items(): P[q]=(x-2.54,y,0) if q in QH else (x,y-2.54,270)
+    P['R29']=(-100,-26.5,0); P['R30']=(-100,-24.0,0)   # HSYNC, VSYNC series; lying low under the Tang's USB plug path
     for c,u in(('C3','U2'),('C4','U3'),('C5','U4'),('C6','U5'),('C7','U6')):
         x,y,r=pl['U'][u]; px,py=dip((x,y),r,20); left=x<-95
-        cx={(-101.6,0):-95,(-101.6,180):-107.2,(-88.4,0):-82.35,(-88.4,180):-95,(-45.6,0):-39.8,(-45.6,180):-51.6}[(x,r)]
+        cx=x+5.75 if r==0 else x-5.75
         P[c]=(cx,py,270 if r==0 else 90)   # pad 1 (supply) level with pin 20
 else: P={'J1':(0,0,0),'J3':(*J3P,180),'J4':(*J4P,180)}
 for c in root.find('components'):
@@ -32,8 +33,8 @@ for c in root.find('components'):
     t=f.Reference(); t.SetTextSize(pcbnew.VECTOR2I(MM(.8),MM(.8))); t.SetTextThickness(MM(.12)); f.Value().SetVisible(False)
     k=ref[0]; n=int(ref[1:]); c=f.GetBoundingBox(False).GetCenter(); at=None
     if k=='U' and n>1 or k=='R' and n>8 or ref=='D1': at=(c.x,c.y)
-    elif k=='R': at=(int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif k=='R': at=(min(p.GetPosition().x for p in f.Pads())-MM(1.9),c.y) if n<=8 else (int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # R1-R8: left of their pads
+    elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y-MM(1.6)) if ref in QH else (p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif k=='C' and n in(1,2,8): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7))); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     else: t.SetVisible(False)
@@ -41,6 +42,27 @@ for c in root.find('components'):
     if ref in('J5','J6','J7','U1') or k=='R':   # R: bodies touch, the name alone is clearer
         for gi in list(f.GraphicalItems()):
             if gi.GetLayer()==pcbnew.F_SilkS: f.Delete(gi)
+    if B=='main' and ref=='J3':   # its rear outline edge runs past the board edge beside the notch: stop it 0.4 mm inside
+        for gi in f.GraphicalItems():
+            if gi.GetLayer()==pcbnew.F_SilkS and gi.GetShape()==pcbnew.SHAPE_T_SEGMENT:
+                for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
+                    p=get()
+                    if p.y<W(0,-46.1).y and p.x>W(-38.6,0).x: put(pcbnew.VECTOR2I(W(-38.6,0).x,p.y))
+    if B=='plug' and ref=='J3':   # its side lines run past the rear edge and the cut corner: stop them inside
+        for gi in f.GraphicalItems():
+            if gi.GetLayer()==pcbnew.F_SilkS and gi.GetShape()==pcbnew.SHAPE_T_SEGMENT:
+                for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
+                    p=get()
+                    if p.y<W(0,-18.6).y: put(pcbnew.VECTOR2I(p.x,W(0,-18.6).y))
+    if ref in('U3','U4'):   # top-row chips: their bottom outline edge would sit on the chip below (U5, U6)
+        yb=max(gi.GetBoundingBox().GetBottom() for gi in f.GraphicalItems() if gi.GetLayer()==pcbnew.F_SilkS)
+        for gi in list(f.GraphicalItems()):
+            if gi.GetLayer()!=pcbnew.F_SilkS: continue
+            if gi.GetBoundingBox().GetTop()>yb-MM(.2): f.Delete(gi)
+            elif gi.GetBoundingBox().GetBottom()>yb-MM(.2) and gi.GetShape()==pcbnew.SHAPE_T_SEGMENT:   # sides stop short of it
+                for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
+                    p=get()
+                    if p.y>yb-MM(.2): put(pcbnew.VECTOR2I(p.x,yb-MM(.3)))
 for a,c in zip(OUT,OUT[1:]+OUT[:1]):
     s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(MM(.1)); b.Add(s)
 names=sorted(nets); nid={n:i for i,n in enumerate(names)}; pads=[]
@@ -77,17 +99,18 @@ if routes:
     def zone(layer,net):
         z=pcbnew.ZONE(b); z.SetLayer(layer); z.SetNet(nets[net]); z.SetLocalClearance(MM(.25)); z.SetMinThickness(MM(.25)); z.SetThermalReliefGap(MM(.25)); z.SetThermalReliefSpokeWidth(MM(.4)); z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         o=z.Outline(); o.NewOutline(); [o.Append(MM(OX+x),MM(OY+y)) for x,y in OUT]; b.Add(z)
-    for l in LY: zone(l,'/GND')
+    if not os.environ.get('PRE'): [zone(l,'/GND') for l in LY]   # PRE: board for Freerouting (outer pours added after routing)
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='main':
-        txt('GIME-TANG main board  Rev A DRAFT  2026-12-08',-70,-59,pcbnew.B_SilkS,1.2,90); txt('coco-workshop',-72.5,-59,pcbnew.B_SilkS,1.2,90)
-        txt('HDMI END',-70,-85.1,sz=.7); txt('USB END',-70,-34.0,sz=.7)
-        txt('J4',-41.6,-48.6,sz=.9); txt('J3',-50.6,-48.6,sz=.9); txt('J5 to CN4',-60.3,-24.9,sz=.8); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-98,-21.5,sz=.8); txt('TANG NANO 20K (U1)',-70,-32.6,sz=.8)
-        txt('1',-62.3,-34.9,sz=.8)
-        for x in(-78.7,-61.3,-58.4):
-            s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(x,-82.3 if x>-60 else -84.3)); s.SetEnd(W(x,-33.7)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.12)); b.Add(s)
+        txt('GIME-TANG main board  Rev A DRAFT  2026-12-09',TANG[0]+7.6,TANG[1],pcbnew.B_SilkS,1.0,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
+        tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
+        txt('HDMI END',tx,-85.3,sz=.7); txt('USB END',tx,-33.0,sz=.7); txt('TANG NANO 20K (U1)',tx+7.6,ty,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
+        txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-41,sz=.8,rot=90)
+        txt('J5 to CN4',-60.3,-24.9,sz=.8); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
+        for a,c in(((tx+11.3,-85.6),(tx+11.3,-32)),((tx-1.5,-32),(tx+11.3,-32))):   # Tang outline: inner long edge and the USB end
+            s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.12)); b.Add(s)
     else:
-        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-08',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-9.2,0,sz=.7); txt('plug pins on the underside',0,4,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-09',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-10.3,1.4,sz=.6); txt('REMOVE THE GIME FIRST',0,6,sz=.8); txt('plug pins on the underside',0,4,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
 json.dump(names,open(f'build/{B}.names','w')); b.BuildConnectivity(); b.Save(f'{B}/{B}.kicad_pcb')
 if routes: b=pcbnew.LoadBoard(f'{B}/{B}.kicad_pcb'); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(f'{B}/{B}.kicad_pcb')
 os._exit(0)

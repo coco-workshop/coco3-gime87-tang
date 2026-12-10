@@ -1,20 +1,12 @@
 ** Drc report for plug.kicad_pcb **
-** Created on 2026-12-08T16:01:58 **
+** Created on 2026-12-09T23:49:30 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 3 DRC violations **
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(85.2000 mm, 81.6000 mm): Segment on Edge.Cuts
-    @(85.7000 mm, 86.0750 mm): Segment of J3 on F.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(108.0000 mm, 80.4000 mm): Segment on Edge.Cuts
-    @(108.3000 mm, 86.0750 mm): Segment of J3 on F.Silkscreen
+** Found 1 DRC violations **
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; warning
-    @(97.0000 mm, 116.9500 mm): Footprint J4
     @(100.0000 mm, 100.0000 mm): Footprint J1
+    @(97.0000 mm, 116.9500 mm): Footprint J4
 
 ** Found 0 unconnected pads **
 
