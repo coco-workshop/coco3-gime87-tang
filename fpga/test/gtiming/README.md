@@ -23,6 +23,29 @@ Results (CoCo-compatible mode, 60 frames; HB / TM in hex, same every round):
 The stock CoCo 3 is the reference (requirement 8). The first build of GTIMING (91a99e6) cleared $FF9D and showed the
 wrong memory; use a later build.
 
+## Measured on the stock CoCo 3 (GIME87, HD6309, owner, 2026-12-10)
+From the captures in `captures/` (`python3 analyse.py captures/*.sr` reproduces every number):
+
+| | GIME87 | GIME-TANG core (sim, 2026-12-10) |
+|---|---|---|
+| Line (/HS period) | 63.71 us | |
+| /HS low | 5.04 us | to measure |
+| Frame (/FS period) | 16 753.3 us = 263 lines | 262 lines |
+| /FS low | 254.8 us = 4 lines | to measure |
+| HBORD: /IRQ fall before the /HS fall | 11.17 us | 10.68 us |
+| VBORD: /IRQ fall before the /FS fall | 1783.6 us (28 lines, 9.6 us after an /HS fall) | 1767.7 us |
+| Timer, line clock: tick | on the /HS fall | on /HS |
+| Timer, 279 ns clock, reload 99 | 27.94 us = 100 x 279.4 ns (n+1) | same |
+
+The same at 0.89 and 1.79 MHz. Sample step 41.7 ns. A few 0.89 MHz timer intervals of two periods are GTIMING's
+marker loop being slower than 27.94 us, not the GIME (the on-screen count shows nothing lost).
+
+| Capture | What |
+|---|---|
+| `gtrig-089mhz.sr`, `gtrig-179mhz.sr` | 100 ms from marker A rising: HBORD, VBORD and 279 ns timer phases, both speeds |
+| `count-phase-179mhz-vbord.sr` | 10 ms in the counting phase with a VBORD and /FS edge |
+| `count-phase-089mhz.sr`, `count-phase-hs-irq.sr` | 10 ms in the counting phase: HBORD and line-clock timer against /HS |
+
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |
 |---|---|---|
@@ -30,12 +53,13 @@ wrong memory; use a later build.
 | 1 | Q | 6809E pin 35 |
 | 2 | R/W | 6809E pin 32 |
 | 3 | /IRQ | 6809E pin 3 |
-| 4 | /HS | PIA0 ($FF00) CA1, 6821 pin 40 |
-| 5 | /FS | PIA0 ($FF00) CB1, 6821 pin 18 |
-| 6 | marker A: high during the HBORD, VBORD and 279 ns timer phases | PIA1 ($FF20) PA7, 6821 pin 9 |
-| 7 | marker B: pulse after each $FF92 read that saw an interrupt | PIA1 ($FF20) PA6, 6821 pin 8 |
+| 4 | /HS | PIA0 ($FF00, IC5) CA1, 6821 pin 40 |
+| 5 | /FS | PIA0 ($FF00, IC5) CB1, 6821 pin 18 |
+| 6 | marker A: high during the HBORD, VBORD and 279 ns timer phases | PIA1 ($FF20, IC4) PA7, 6821 pin 9 |
+| 7 | marker B: pulse after each $FF92 read that saw an interrupt | PIA1 ($FF20, IC4) PA6, 6821 pin 8 |
 
-Ground clip on the board ground. Trigger on marker A rising; capture at least 40 ms. To measure: /HS fall to /IRQ
+IC4/IC5 as on the 26-3334 board (qbancoffee's coco_motherboards). The analyser's header is two rows labelled CH0-CH7 (= sigrok D0-D7) and GND. Ground clip on the board ground.
+Capture: `sigrok-cli -d fx2lafw --config samplerate=24m --samples 2400000 --channels D0=E,D1=Q,D2=RW,D3=IRQ,D4=HS,D5=FS,D6=MA,D7=MB --triggers MA=r --wait-trigger -o gtrig.sr`. Trigger on marker A rising; capture at least 40 ms. To measure: /HS fall to /IRQ
 fall (HBORD), /FS fall to /IRQ fall (VBORD), /IRQ fall to fall in the timer phase ((99+1) x 279.4 ns = 27.9 us on a
 1987 GIME), and E/Q period and duty at each speed.
 

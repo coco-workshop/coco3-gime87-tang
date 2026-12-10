@@ -71,6 +71,13 @@ mmu2    decb
         sta     $FFCE
         sta     $FFD0
         sta     $FFD2
+* PIA0: interrupts off and flags cleared. Its IRQA/IRQB share the CPU's /IRQ line with the GIME,
+* and BASIC leaves the field-sync interrupt on, which would hold /IRQ low and hide the GIME's.
+        lda     #$34            data register, CA2/CB2 out low, CA1/CB1 interrupts off
+        sta     $FF01
+        sta     $FF03
+        lda     $FF00           clear the HS and FS flags
+        lda     $FF02
 * PIA1: port A bits 7-1 out (DAC: markers), port B bits 7-3 out (VDG text, sound off)
         lda     #$30
         sta     $FF21

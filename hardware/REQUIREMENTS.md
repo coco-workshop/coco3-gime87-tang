@@ -53,10 +53,10 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   read had already returned 0). Shown by the timer test at 0.89 MHz (115 expiries, 15 lost when the polling loop lined
   up with the window). Candidate fix: clear only the bits the read returned. What a GIME87 does is unconfirmed; MAME
   returns and clears in one step, so it never loses one.
-- **HBORD and VBORD position (to confirm):** in our core HBORD reaches the IRQ line 1223 FPGA clocks (10.7 us) before
-  /HS falls, and VBORD 202,486 clocks (about 27.8 lines) before /FS falls, at every speed. Sock Master's reference says
-  HBORD and VBORD come on the falling edge of HSYNC / VSYNC; MAME raises VBORD on entering the bottom border and has
-  field sync end after it. Needs XRoar and a GIME87 measurement.
+- **HBORD, VBORD, sync and frame, measured on a GIME87 (logic analyser, 2026-12-10; fpga/test/gtiming/README.md and
+  captures/):** HBORD /IRQ 11.17 us before /HS falls (our core 10.68: 0.49 us late); VBORD 1783.6 us before /FS falls
+  (ours 1767.7: about 16 us late); frame 263 lines (ours 262); /HS low 5.04 us, /FS low 4 lines (ours to measure);
+  timer ticks on /HS (line clock) and every 279.4 ns (fast), both n+1 (ours right). To correct in the core.
 - Measured OK so far: every bus cycle 128 clocks at 0.89 MHz and 64 at 1.79 MHz in every address class (one 128 at the
   switch to 1.79 MHz); timer interval (n+1) x 32 clocks (279.4 ns), the 1987 count.
 - Nothing yet measured against a GIME87.
