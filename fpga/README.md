@@ -25,7 +25,8 @@ Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which has no overall licens
 | rest | Z8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
 
 Pull all three /OE lines up to 3.3 V, and pull S0-S2 HIGH at the buffer inputs (code 7 = nothing selected).
-Do not fit a TF card (pins 80 and 85 are shared with the slot).
+On `main`: do not fit a TF card (pins 80 and 85 are shared with the slot). Branch `virtual-carts` uses the card for
+the Glenside IDE in SPI mode, where the card leaves pins 80 and 85 alone (to confirm on the bench).
 
 ## Clock
 FPGA pin 10 takes 28.63636 MHz from the module's MS5351 (25 MHz x (34 + 4/11) / 30 = 315/11 MHz exactly). Console

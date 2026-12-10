@@ -13,7 +13,8 @@ module gime_tang_top #(
     parameter integer ENABLE_ORCHESTRA90=1,    // virtual Orchestra-90 ($FF7A-$FF7B, write-only, stereo over HDMI)
     parameter integer ENABLE_SSC=1,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E)
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
-    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FFF0 bits): Orchestra-90 on, SSC off
+    parameter integer ENABLE_IDE=1,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card
+    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FFF0 bits): Orchestra-90 on, SSC and IDE off
 ) (
     input clkin, input s1,
     input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
@@ -22,6 +23,7 @@ module gime_tang_top #(
     output e_out, q_out, output reg [2:0] sam_s, output hs_n, fs_n,
     output irq_drive, firq_drive, reset_drive, // high = pull the line low
     output tmds_clk_p, tmds_clk_n, output [2:0] tmds_data_p, tmds_data_n,
+    output sd_sclk, sd_cmd, sd_dat3, input sd_dat0,   // Tang TF card, SPI mode (Glenside IDE); DAT1/DAT2 are /IL1, /IL2
     output O_sdram_clk, O_sdram_cke, O_sdram_cs_n, O_sdram_cas_n,
     output O_sdram_ras_n, O_sdram_wen_n,
     inout [31:0] IO_sdram_dq, output [10:0] O_sdram_addr,
@@ -124,7 +126,7 @@ module gime_tang_top #(
     // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
     // Virtual-device switch, $FFF0 (the 6809's reserved vector: never written, and only the 6309 reads it, as its trap
     // vector). Write $47 $54 ("GT") to $FFF0, then the setting: bit 0 SSC, bit 1 Orchestra-90, bit 2 Glenside IDE
-    // (reserved), bits 3-7 reserved (0). Or after the key, read $FFF0: the first read gives the setting, a second read
+    // (TF card), bits 3-7 reserved (0). Or after the key, read $FFF0: the first read gives the setting, a second read
     // the identification byte DEV_ID (S0-S2 = 7, the FPGA answers). On other hardware those reads give ROM bytes.
     // Only accesses to $FFF0 move the key along, so a BASIC POKE sequence works; anything else at $FFF0 drops it.
     // Kept through CoCo resets; back to DEVICES_ON at power-up. TO SETTLE LATER: check $FFF0 against GIME-X/GIME-Z,
@@ -185,6 +187,23 @@ module gime_tang_top #(
     end else begin:ssc_absent
         assign ssc_rdata=8'hff; assign ssc_data_oe=0; assign ssc_psg_pcm=0; assign ssc_speech_pcm=0;
     end endgenerate
+    // Glenside IDE on the TF card (CoCoTANG's glenside_ata and sd_spi_block in our wrapper). While it is on, $FF50-$FF5F
+    // put out S0-S2 = 7 instead of 6 (/SCS), so no cartridge port is selected and the FPGA answers. A real cartridge
+    // using $FF50-$FF5F needs it off. The card keeps its state through CoCo resets, as in CoCoTANG.
+    wire ide_on=ENABLE_IDE!=0 && devices[2];
+    wire ide_page=address[15:4]==12'hff5;
+    wire ide_s=ide_on && ide_page;                                  // for S0-S2, from the address alone
+    wire ide_selected=ide_on && cpu_release && cycle_open && ide_page;
+    wire [7:0] ide_rdata; wire ide_data_oe; wire ide_mosi, ide_cs_n, ide_sclk;
+    generate if (ENABLE_IDE) begin:ide_hardware
+        gime_tang_ide ide(.clk(clk108),.reset_n(board_reset_n && ide_on),.cpu_enable(ide_selected),.e_fall(e_fall),
+            .cpu_addr(address),.cpu_rw_n(rw_n),.cpu_wdata(cpu_write_data),.cpu_rdata(ide_rdata),.cpu_data_oe(ide_data_oe),
+            .sd_sclk(ide_sclk),.sd_mosi(ide_mosi),.sd_cs_n(ide_cs_n),.sd_miso(sd_dat0));
+    end else begin:ide_absent
+        assign ide_rdata=8'hff; assign ide_data_oe=0; assign ide_sclk=0; assign ide_mosi=1; assign ide_cs_n=1;
+    end endgenerate
+    assign sd_sclk=ide_sclk; assign sd_cmd=ide_mosi; assign sd_dat3=ide_cs_n;
+
     coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
         .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
         .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
@@ -372,17 +391,17 @@ module gime_tang_top #(
         else if (e_fall) s_hold<=(sam_s<=3'd1) ? S_HOLD_ROM : S_HOLD_IO;
         else if (s_hold!=0) begin
             s_hold<=s_hold-1'b1; if (s_hold==1) sam_s<=3'd7;
-        end else if (s_load && cpu_release) sam_s<=(idle_cycle || dev_read_s) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
+        end else if (s_load && cpu_release) sam_s<=(idle_cycle || dev_read_s || ide_s) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
     wire live=cpu_release && rw_n && cycle_open && e_core &&
-              (core_data_oe || memory_data_oe || ssc_data_oe || dev_read);
+              (core_data_oe || memory_data_oe || ssc_data_oe || ide_data_oe || dev_read);
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin read_pipe<=8'hff; live_d<=0; hold<=0; end
         else begin
             live_d<=live;
-            if (live) begin read_pipe<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ssc_data_oe?ssc_rdata:core_data_oe?core_rdata:memory_rdata; hold<=READ_HOLD; end
+            if (live) begin read_pipe<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_data_oe?ide_rdata:ssc_data_oe?ssc_rdata:core_data_oe?core_rdata:memory_rdata; hold<=READ_HOLD; end
             else if (hold!=0) hold<=hold-1'b1;
         end
     wire [7:0] fpga_read_data=read_pipe;

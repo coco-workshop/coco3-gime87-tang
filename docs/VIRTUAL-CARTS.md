@@ -28,7 +28,7 @@ CoCoTANG's own licence is still to be confirmed by lfantoniosi; this branch stay
 Each feature gets an on/off setting so a real cartridge at the same addresses still works.
 
 ## Device switch ($FFF0), 2026-12-10
-One register for all virtual devices. Write $47 $54 ("GT") to $FFF0, then the setting byte; or after the key, read
+Programmer's reference: `docs/REGISTERS.md`. One register for all virtual devices. Write $47 $54 ("GT") to $FFF0, then the setting byte; or after the key, read
 $FFF0: the first read gives the setting, a second read the identification byte $A1 (high nibble A = GIME-TANG, low
 nibble = version 1 of this register). The FPGA answers those reads with S0-S2 at 7, so the ROM is not selected. On a
 stock GIME, GIME-X or GIME-Z the same reads return ROM bytes, so software can detect GIME-TANG safely. A write after
@@ -39,7 +39,7 @@ move the key along, so a BASIC POKE sequence works: `POKE &HFFF0,71:POKE &HFFF0,
 |---|---|---|
 | 0 | Speech/Sound Cartridge | off (a real SSC in the slot would clash on $FF7E reads) |
 | 1 | Orchestra-90 | on (write-only, cannot clash) |
-| 2 | Glenside IDE | reserved (step 4) |
+| 2 | Glenside IDE on the TF card | off (a real card at $FF50-$FF5F would clash) |
 | 3-7 | reserved, write 0 | 0 |
 
 Kept through CoCo resets; back to the defaults at power-up (`DEVICES_ON` in `gime_tang_top.v`).
@@ -114,3 +114,20 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
   Not checked: that the speech sounds right (needs listening), Sierra's SSC loader and other real software.
 - Compiled: LUT4 10,483 (50 %), DFF 5,892 (37 %), block RAM 31 of 46 (+10: speech and pronunciation ROMs, buffers,
   filter tables); core clock 129 MHz (needs 114.6).
+
+**Step 4, Glenside IDE on the TF card (2026-12-10): simulated and compiled; not run on hardware.**
+- CoCoTANG's `glenside_ata` (task file $FF50-$FF57, high-byte latch $FF58) and `sd_spi_block`, unchanged, in our wrapper
+  `fpga/rtl/gime_tang_ide.v`: plain one-way SD signals, and dividers for our clock (start-up 397.7 kHz, under the SD
+  limit of 400 kHz that CoCoTANG's 135 would exceed here at 424 kHz; data 1.005 MHz; 10 s start-up timeout).
+- Card pins IO81 (CS), IO82 (CMD), IO83 (CLK), IO84 (DAT0), added to both constraint files. DAT1/DAT2 (IO85/IO80) stay
+  /IL1 and /IL2: in SPI mode the card does not drive them (ASSUMED until the bench test with a card in).
+- While on, $FF50-$FF5F put out S0-S2 = 7 instead of 6 (/SCS). Device switch bit 2; off at power-up.
+- Test (`fpga/sim/bfm_ide.v` with an SPI-mode SDHC card model, `fpga/sim/sd_card_model.v`, whole core): off: $FF57 left
+  to the cartridge port (S=6, FPGA quiet); on: card start-up, READ SECTORS of sector 5 (512 bytes match), WRITE SECTORS of
+  sector 7 (the card holds all 512 bytes), read back; S0-S2 = 7 and the FPGA driving on every $FF5x cycle; SD clock
+  measured in FPGA clocks: 288 per bit at start-up (397.7 kHz), 114 for data (1.005 MHz). 8 of 8 pass. (The card model's
+  first version sent a dummy CRC, which the reader rightly rejected.) SSC, Orchestra-90 and device-switch tests still pass.
+- Compiled: LUT4 12,388 (59 %), DFF 6,352 (40 %), block RAM 32 of 46; core clock 119 MHz (needs 114.6: 4 % margin, the
+  smallest so far) and routing took about 25 minutes against about 7 before. **Watch timing** in any further addition;
+  if it gets tighter, look at the read-data path and the IDE's address decode first.
+- Still to do on hardware: a card in the slot with the bus running (DAT1/DAT2 left alone), then HDB-DOS from the card.
