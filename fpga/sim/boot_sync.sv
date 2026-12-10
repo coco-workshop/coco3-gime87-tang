@@ -26,14 +26,12 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  wire [2:0] pa={A[5],A[1:0]}; reg [7:0] pq; reg [2:0] sd,sd1,sd2; always @(posedge clk) begin sd1<=s; sd2<=sd1; sd<=sd2; end
  always @* begin pq=8'hff; if(pa[0]) pq=pr[pa]&8'h3f; if(pa==3) pq[7]=fsf; if(pa==1) pq[7]=hsf; if(!pa[0]) pq=pr[{pa[2:1],1'b1}][2]?((pr[pa]&dr[pa])|~dr[pa]):dr[pa]; end
  wire df=!doe_n&&RW; wire drom=sd==0; wire dpia=sd==2&&RW&&(E||Ed);
- // Speed test stub (requirement 8), done the way a program does it: the reset vector points at a cartridge ROM at
- // $C410 (via /CTS; every other cartridge read stays $FF). It sets the speed, reads the FPGA-driven registers ($FFA0-
- // $FFBF, $FF92, then the $FFF0 knock and two reads), and jumps to BASIC's reset code ($8C1B). The CoCo 3's internal
- // ROM has no free bytes. (A Verilator 'force' on the speed register was accepted but not applied.)
- //   C410 86 nn LDA #nn ; C412 B7 FF D8/D9 STA $FFD8/$FFD9 ; C415 8E FF A0 LDX #$FFA0 ; C418 A6 80 LDA ,X+
- //   C41A 8C FF C0 CMPX #$FFC0 ; C41D 26 F9 BNE $C418 ; C41F B6 FF 92 LDA $FF92 ; C422 86 47 LDA #$47
- //   C424 B7 FF F0 STA $FFF0 ; C427 86 54 LDA #$54 ; C429 B7 FF F0 STA $FFF0 ; C42C B6 FF F0 LDA $FFF0 (setting)
- //   C42F B6 FF F0 LDA $FFF0 (ID) ; C432 7E 8C 1B JMP $8C1B
+ // Timing test stub (requirement 8), run the way a program would: the reset vector points at a cartridge ROM at $C410
+ // (via /CTS; every other cartridge read stays $FF). It sets the speed; reads $FFA0-$FFBF, $FF92, the $FFF0 knock and
+ // two reads, $FF22, $FF40, $FF7E; then with GIME IRQs on, waits for 300 HBORD, 4 VBORD and 100 timer interrupts
+ // (reload 99, fast timer clock) by polling $FF92; turns it all off and jumps to BASIC's reset code ($8C1B). Source:
+ // sim/timing_stub.py. The CoCo 3's internal ROM has no free bytes. (A Verilator 'force' on the speed register was
+ // accepted but not applied.)
 `ifdef TURBO
  localparam [7:0] SPD_A=8'h5a, SPD_REG=8'hd9;   // 2.86 MHz turbo
 `elsif FAST
@@ -41,11 +39,18 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `else
  localparam [7:0] SPD_A=8'h00, SPD_REG=8'hd8;   // 0.89 MHz
 `endif
- wire [8*37-1:0] stub={8'h86,SPD_A,8'hb7,8'hff,SPD_REG,8'h8e,8'hff,8'ha0,8'ha6,8'h80,8'h8c,8'hff,8'hc0,8'h26,8'hf9,
-  8'hb6,8'hff,8'h92,8'h86,8'h47,8'hb7,8'hff,8'hf0,8'h86,8'h54,8'hb7,8'hff,8'hf0,8'hb6,8'hff,8'hf0,8'hb6,8'hff,8'hf0,
-  8'h7e,8'h8c,8'h1b};
+ wire [8*136-1:0] stub={8'h86,SPD_A,8'hb7,8'hff,SPD_REG,8'h8e,8'hff,8'ha0,8'ha6,8'h80,8'h8c,8'hff,8'hc0,8'h26,8'hf9,8'hb6,8'hff,8'h92,8'h86,8'h47,8'hb7,8'hff,8'hf0,8'h86,8'h54,8'hb7,8'hff,8'hf0,8'hb6,8'hff,8'hf0,8'hb6,8'hff,8'hf0,8'hb6,8'hff,8'h22,8'hb6,8'hff,8'h40,8'hb6,8'hff,8'h7e,8'h86,8'h20,8'hb7,8'hff,8'h90,8'h86,8'h10,8'hb7,8'hff,8'h92,8'h10,8'h8e,8'h01,8'h2c,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h86,8'h08,8'hb7,8'hff,8'h92,8'h10,8'h8e,8'h00,8'h04,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h86,8'h20,8'hb7,8'hff,8'h91,8'h86,8'h20,8'hb7,8'hff,8'h92,8'h86,8'h63,8'hb7,8'hff,8'h95,8'h86,8'h00,8'hb7,8'hff,8'h94,8'h10,8'h8e,8'h00,8'h64,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h4f,8'hb7,8'hff,8'h92,8'hb7,8'hff,8'h90,8'hb7,8'hff,8'h91,8'hb7,8'hff,8'h95,8'hb7,8'hff,8'h94,8'h7e,8'h8c,8'h1b};
  wire [15:0] co=A-16'hc410;
- wire [7:0] cart=(A>=16'hc410 && A<16'hc435) ? stub[8*(36-co)+:8] : 8'hff;
+`ifdef GTEST
+ // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
+ // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gtiming.hex",gprog);
+ wire [8*21-1:0] loader={8'h8e,8'hc5,8'h00, 8'hce,8'h30,8'h00, 8'h10,8'h8e,8'h10,8'h00, 8'ha6,8'h80, 8'ha7,8'hc0,
+  8'h31,8'h3f, 8'h26,8'hf8, 8'h7e,8'h30,8'h00};
+ wire [7:0] cart=(A>=16'hc410 && A<16'hc425) ? loader[8*(20-co)+:8] : (A>=16'hc500 && A<16'hd500) ? gprog[A-16'hc500] : 8'hff;
+`else
+ wire [7:0] cart=(A>=16'hc410 && A<16'hc410+136) ? stub[8*(135-co)+:8] : 8'hff;
+`endif
  wire dcart=sd==1&&RW;
  always @* D = !RW?WD: df?fd: drom?rom[A[14:0]]: dpia?pq: dcart?cart:8'hff;
  assign fd=(!doe_n&&!RW)?WD:8'hzz;
@@ -62,6 +67,57 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  // Cycle signature (requirement 8): every bus cycle's address, R/W, data and its length in FPGA clocks, folded into
  // one number. Two builds whose signatures match ran the same cycles with the same timing.
  reg [63:0] sig=0; reg [15:0] len=0;
+ // Timing suite monitors (requirement 8). Cycle length (FPGA clocks, E fall to E fall) per access class, smallest and
+ // largest: 0 RAM, 1 ROM, 2 cartridge /CTS, 3 PIA, 4 cartridge /SCS, 5 GIME $FF90-$FFBF, 6 SAM $FFC0-$FFDF,
+ // 7 other $FFxx (virtual devices, $FFE0+), excluding idle $FFFF cycles.
+ // Interrupts: clocks from /HS fall to the IRQ line (HBORD), /FS fall to IRQ (VBORD), and IRQ-to-IRQ (timer).
+ reg [63:0] now=0; always @(posedge clk) now<=now+1;
+ reg [15:0] cmin[0:7], cmax[0:7]; reg [31:0] ccnt[0:7]; initial for(i=0;i<8;i=i+1) begin cmin[i]=16'hffff; cmax[i]=0; ccnt[i]=0; end
+ wire [2:0] cls= (A>=16'hff90&&A<16'hffc0)?3'd5: (A>=16'hffc0&&A<16'hffe0)?3'd6: (sd==0)?3'd1: (sd==1)?3'd2: (sd==2)?3'd3:
+   (sd==6)?3'd4: (A>=16'hff00)?3'd7: 3'd0;
+ always @(posedge clk) if(Ed&!E&nres&&cyc>2&&!(A==16'hffff)) begin
+  if(len+1<cmin[cls]) cmin[cls]<=len+1; if(len+1>cmax[cls]) cmax[cls]<=len+1; ccnt[cls]<=ccnt[cls]+1; end
+ reg [63:0] hsf_t=0, fsf_t=0, irq_t=0; reg irqp=0, hsp=1, fsp=1;
+ reg [31:0] hb_min=~0, hb_max=0, vb_min=~0, vb_max=0, tm_min=~0, tm_max=0, hb_n=0, vb_n=0, tm_n=0;
+ // lead: IRQ to the NEXT sync fall; tm_list: the first timer intervals
+ reg [31:0] hl_min=~0, hl_max=0, vl_min=~0, vl_max=0, tm_list[0:7]; reg hwait=0, vwait=0; reg [63:0] irq_h=0, irq_v=0;
+ always @(posedge clk) begin
+  if(!irqp&irqd&&ien==6'h10) begin hwait<=1; irq_h<=now; end
+  else if(hwait&&hsp&!hs_n) begin hwait<=0; if(now-irq_h<hl_min) hl_min<=now-irq_h; if(now-irq_h>hl_max) hl_max<=now-irq_h; end
+  if(!irqp&irqd&&ien==6'h08) begin vwait<=1; irq_v<=now; end
+  else if(vwait&&fsp&!fs_n) begin vwait<=0; if(now-irq_v<vl_min) vl_min<=now-irq_v; if(now-irq_v>vl_max) vl_max<=now-irq_v; end
+  if(!irqp&irqd&&ien==6'h20&&tm_n!=0&&tm_n<9) tm_list[tm_n-1]<=now-irq_t; end
+ wire [5:0] ien=dut.machine.registers.irq_enable;
+ always @(posedge clk) begin hsp<=hs_n; fsp<=fs_n; irqp<=irqd;
+  if(hsp&!hs_n) hsf_t<=now; if(fsp&!fs_n) fsf_t<=now;
+  if(!irqp&irqd) begin irq_t<=now;
+   if(ien==6'h10) begin hb_n<=hb_n+1; if(now-hsf_t<hb_min) hb_min<=now-hsf_t; if(now-hsf_t>hb_max) hb_max<=now-hsf_t; end
+   if(ien==6'h08) begin vb_n<=vb_n+1; if(now-fsf_t<vb_min) vb_min<=now-fsf_t; if(now-fsf_t>vb_max) vb_max<=now-fsf_t; end
+   if(ien==6'h20 && tm_n!=0) begin if(now-irq_t<tm_min) tm_min<=now-irq_t; if(now-irq_t>tm_max) tm_max<=now-irq_t; end
+   if(ien==6'h20) tm_n<=tm_n+1; end end
+ // timer expiries inside the GIME during the timer phase, to compare with the IRQs the CPU saw
+ reg [31:0] tm_exp=0; always @(posedge clk) if(ien==6'h20 && dut.machine.registers.timer_running &&
+   dut.machine.registers.timer_clock && dut.machine.registers.timer_count<=12'd1) tm_exp<=tm_exp+1;
+ `ifdef GDBG
+ integer gdn=0; reg [5:0] pp=0; always @(posedge clk) begin pp<=dut.machine.registers.irq_pending;
+  if(ien==6'h38 && dut.machine.fast_mode && gdn<80) begin
+   if(!pp[4]&&dut.machine.registers.irq_pending[4]) begin gdn<=gdn+1; $display("%0d HB-SET E=%b A=%h",now,E,A); end
+   if(pp[4]&&!dut.machine.registers.irq_pending[4]) begin gdn<=gdn+1; $display("%0d HB-CLR E=%b A=%h RW=%b",now,E,A,RW); end
+   if(Ed&!E&&A==16'hff92&&RW&&D!=0) begin gdn<=gdn+1; $display("%0d READ $FF92 D=%h",now,D); end end end
+ `endif
+ `ifdef TMRDBG
+ integer tdn=0; always @(posedge clk) if(ien==6'h20 && tdn<60) begin
+  if(dut.machine.registers.timer_running && dut.machine.registers.timer_clock && dut.machine.registers.timer_count<=12'd1) begin
+   tdn<=tdn+1; $display("%0d EXPIRE pend=%h irq=%b E=%b A=%h",now,dut.machine.registers.irq_pending,irqd,E,A); end
+  if(Ed&!E&&A==16'hff92&&RW) begin tdn<=tdn+1; $display("%0d READ  $FF92 D=%h pend=%h",now,D,dut.machine.registers.irq_pending); end end
+ `endif
+ task report_timing; begin
+  for(i=0;i<8;i=i+1) if(ccnt[i]!=0) $display("cycle class %0d: %0d cycles, length %0d-%0d clocks",i,ccnt[i],cmin[i],cmax[i]);
+  $display("HBORD IRQ: %0d, /HS fall to IRQ %0d-%0d clocks, IRQ to next /HS fall %0d-%0d",hb_n,hb_min,hb_max,hl_min,hl_max);
+  $display("VBORD IRQ: %0d, /FS fall to IRQ %0d-%0d clocks, IRQ to next /FS fall %0d-%0d",vb_n,vb_min,vb_max,vl_min,vl_max);
+  $display("timer IRQ: %0d, interval %0d-%0d clocks; first: %0d %0d %0d %0d %0d %0d %0d %0d",tm_n,tm_min,tm_max,
+   tm_list[0],tm_list[1],tm_list[2],tm_list[3],tm_list[4],tm_list[5],tm_list[6],tm_list[7]);
+  $display("timer expiries in the GIME during that phase: %0d",tm_exp); end endtask
  // Read-data margin: FPGA clocks between the data on the CPU side last changing and the CPU sampling it, for FPGA-driven
  // reads; smallest seen, for RAM and for $FFxx (GIME, device switch, virtual carts).
  reg [7:0] Dp=0; reg [15:0] stable=0, min_ram=16'hffff, min_io=16'hffff;
@@ -69,7 +125,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(stable<min_io) min_io<=stable; end else if(stable<min_ram) min_ram<=stable; end end
  always @(posedge clk) if(nres) begin
   if(Ed&!E) begin sig<=(sig<<5)+(sig>>59)+{31'd0,len,A,RW,D}; len<=0; end else len<=len+1'b1;
-  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io);
+  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; end
  end
  genvar g; generate for(g=0;g<512;g=g+1) assign scr[8*g+:8]=ram.mem[(21'h70400+g)>>2][8*(g%4)+:8]; endgenerate
  always @(posedge clk) if(cyc==64'd2400000 && Ed && !E) $writememh("/tmp/mem.hex",ram.mem);

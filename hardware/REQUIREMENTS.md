@@ -43,10 +43,21 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 - The palette-access glitch is not modelled.
 - In our 2.86 MHz turbo, motherboard accesses (ROM, $FF00-$FF8F, $FFC0-$FFDF) get a full 1.79 MHz cycle. This is by
   design and applies only in turbo; at 1.79 MHz every address runs at 1.79 MHz.
+- **Lost interrupt on a $FF92/$FF93 read (found 2026-12-10, from CoCoTANG, not yet fixed):** an interrupt that becomes
+  pending in the last clocks of a $FF92 read is cleared at the end of that read without the CPU having seen it (the
+  read had already returned 0). Shown by the timer test at 0.89 MHz (115 expiries, 15 lost when the polling loop lined
+  up with the window). Candidate fix: clear only the bits the read returned. What a GIME87 does is unconfirmed; MAME
+  returns and clears in one step, so it never loses one.
+- **HBORD and VBORD position (to confirm):** in our core HBORD reaches the IRQ line 1223 FPGA clocks (10.7 us) before
+  /HS falls, and VBORD 202,486 clocks (about 27.8 lines) before /FS falls, at every speed. Sock Master's reference says
+  HBORD and VBORD come on the falling edge of HSYNC / VSYNC; MAME raises VBORD on entering the bottom border and has
+  field sync end after it. Needs XRoar and a GIME87 measurement.
+- Measured OK so far: every bus cycle 128 clocks at 0.89 MHz and 64 at 1.79 MHz in every address class (one 128 at the
+  switch to 1.79 MHz); timer interval (n+1) x 32 clocks (279.4 ns), the 1987 count.
 - Nothing yet measured against a GIME87.
 - Suite status (2026-12-10): boot at 0.89 / 1.79 / 2.86 MHz with cycle signature and read-data margins, and the
-  virtual-cartridge bus tests, are built (`fpga/sim/run_boot.sh`, `FAST=1` / `TURBO=1`). Still to build: cycles per
-  access by address range, interrupt arrival cycles, raster tests.
+  virtual-cartridge bus tests, cycle length per address class, and HBORD / VBORD / timer interrupt timing are built
+  (`fpga/sim/run_boot.sh`, `FAST=1` / `TURBO=1`; stub source `fpga/sim/timing_stub.py`). Still to build: raster tests.
 
 ## Blocks and why each is there
 | Block | Parts | Requirement |
