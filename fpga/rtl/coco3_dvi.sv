@@ -1,4 +1,4 @@
-// 720x480 DVI scanout for the CoCo 3 line cache. Native GIME lines retain
+// 720x480 HDMI (video and sound) scanout for the CoCo 3 line cache. Native GIME lines retain
 // all 640 dots; compatibility modes use the centered 512-dot aperture.
 module coco3_hdmi #(
     parameter integer LOG_ADDR_WIDTH=12,
@@ -294,9 +294,15 @@ module coco3_hdmi #(
 
     assign rgb=debug_rgb;   // GIME-TANG: no status banner
 
+    // Sound into the pixel clock: two stages. The core clock is 4x this one from the same PLL.
+    logic [15:0] audio_l_m=0,audio_l_s=0,audio_r_m=0,audio_r_s=0;
+    always_ff @(posedge pixel_clk) begin
+        audio_l_m<=audio_pcm_left; audio_l_s<=audio_l_m; audio_r_m<=audio_pcm_right; audio_r_s<=audio_r_m;
+    end
     logic [29:0] tmds_words;
-    dvi_encoder encoder(.clk_pixel(pixel_clk),.reset(reset),
-        .frame_mark(frame_mark),.video_50hz(video_50hz_s),.rgb(rgb),.cx(x),.cy(y),
+    hdmi_encoder encoder(.clk_pixel(pixel_clk),.reset(reset),
+        .frame_mark(frame_mark),.video_50hz(video_50hz_s),.rgb(rgb),
+        .audio_left(audio_l_s),.audio_right(audio_r_s),.cx(x),.cy(y),
         .active_video_50hz(active_video_50hz),.tmds_words(tmds_words));
     logic [2:0] tmds;
     genvar ti;
