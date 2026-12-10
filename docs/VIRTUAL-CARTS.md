@@ -156,3 +156,7 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
   New (requirement 8): `FAST=1` (1.79 MHz) and `TURBO=1` (2.86 MHz); a stub cartridge ROM at $C410 sets the speed and
   reads the FPGA-driven registers before BASIC starts; every 100,000 cycles it prints the cycle signature and the
   smallest read-data margins.
+- $FF92/$FF93 lost-interrupt fix (2026-12-10) moved placement: core clock 112.2 MHz (FAIL; the IDE register-read path,
+  8.91 ns). The IDE read data now gets its own register (`ide_rdata_r`): 115.74 MHz (pass, 1 % margin). Builds have
+  varied 112-123 MHz for small changes; seed runs and the next slow path (bus state -> read enable -> hold counter)
+  are next.
