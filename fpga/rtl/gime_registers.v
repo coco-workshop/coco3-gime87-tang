@@ -47,6 +47,11 @@ module gime_registers #(
     reg [7:0] init0, init1;
     reg [5:0] irq_enable, firq_enable;
     reg [5:0] irq_pending, firq_pending;
+    // $FF92/$FF93 reads (requirement 8, measured on a stock CoCo 3 with GIME87: no interrupt is ever lost). The pending
+    // bits are captured when E rises; the read returns that capture, and at E fall only the captured bits are cleared.
+    // An interrupt that arrives later in the read stays pending (and /IRQ asserted) for the next read. Before
+    // 2026-12-10 the whole register was cleared at E fall, losing anything that arrived after the data was sampled.
+    reg [5:0] irq_shown, firq_shown; reg e_prev; integer k;
     reg [11:0] timer_reload;
     reg [12:0] timer_count;
     reg timer_running;
@@ -216,8 +221,8 @@ module gime_registers #(
         case (cpu_addr)
             16'hff90: core_rdata = init0;
             16'hff91: core_rdata = init1;
-            16'hff92: core_rdata = {2'b00,irq_pending};
-            16'hff93: core_rdata = {2'b00,firq_pending};
+            16'hff92: core_rdata = {2'b00,irq_shown};
+            16'hff93: core_rdata = {2'b00,firq_shown};
             16'hff94: core_rdata = {4'b0000,timer_reload[11:8]};
             16'hff95: core_rdata = timer_reload[7:0];
             16'hff98: core_rdata = vmode;
@@ -246,6 +251,9 @@ module gime_registers #(
             firq_enable <= 6'd0;
             irq_pending <= 6'd0;
             firq_pending <= 6'd0;
+            irq_shown <= 6'd0;
+            firq_shown <= 6'd0;
+            e_prev <= 1'b0;
             timer_reload <= 12'd0;
             timer_count <= 12'd0;
             timer_running <= 1'b0;
@@ -341,10 +349,13 @@ module gime_registers #(
                 timer_count <= 12'd0;
             end
 
-            if (e_fall && cpu_rw_n && cpu_addr == 16'hff92)
-                irq_pending <= 6'd0;
-            if (e_fall && cpu_rw_n && cpu_addr == 16'hff93)
-                firq_pending <= 6'd0;
+            e_prev <= e;
+            if (e && !e_prev) begin irq_shown <= irq_pending; firq_shown <= firq_pending; end
+            // Per bit, so a different source becoming pending on this same clock is kept.
+            for (k = 0; k < 6; k = k + 1) begin
+                if (e_fall && cpu_rw_n && cpu_addr == 16'hff92 && irq_shown[k]) irq_pending[k] <= 1'b0;
+                if (e_fall && cpu_rw_n && cpu_addr == 16'hff93 && firq_shown[k]) firq_pending[k] <= 1'b0;
+            end
 
             if (e_fall && !cpu_rw_n) begin
                 // CoCo speed-control POKEs remain available in native mode.

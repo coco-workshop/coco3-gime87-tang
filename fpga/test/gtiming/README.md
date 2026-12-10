@@ -15,9 +15,10 @@ Results (CoCo-compatible mode, 60 frames; HB / TM in hex, same every round):
 
 | Machine | 0.89 MHz | 1.79 MHz | Lines / frame | Timer, reload 6 | Lost |
 |---|---|---|---|---|---|
-| **Stock CoCo 3, GIME87, 68B09E** (owner, 2026-12-10, 17 rounds) | 3DA4 / 08CE | 3DA4 / 08CE | **263** | **7 lines (n+1)** | **none** |
+| **Stock CoCo 3, GIME87, HD6309 in 6809 mode** (owner, 2026-12-10, 17 rounds; also with $FFD8 poked before EXEC) | 3DA4 / 08CE | 3DA4 / 08CE | **263** | **7 lines (n+1)** | **none** |
 | XRoar (web build, coco3, 2026-12-10, 43 rounds) | 3DA4 / 07B5 | 3DA4 / 07B4 | 263 | 8 lines (n+2) | none |
 | GIME-TANG core, simulation (virtual-carts 91a99e6) | 3D68 / 08C5 | 2941 / 05E5 | 262 | 7 lines | a third at 1.79 MHz |
+| GIME-TANG core, simulation, $FF92 fix (2026-12-10) | 3D68 / 08C5 | 3D68 / 08C6 | 262 | 7 lines | none |
 
 The stock CoCo 3 is the reference (requirement 8). The first build of GTIMING (91a99e6) cleared $FF9D and showed the
 wrong memory; use a later build.
