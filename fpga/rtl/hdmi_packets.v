@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2019 Sameer Puri (hdl-util/hdmi); GIME-TANG changes Copyright (c) 2026 Daniel Spears.
+// Full text: fpga/HDMI_CORE_LICENSE.txt
 // HDMI data-island packets: audio clock regeneration, audio samples, AVI, audio and source-product InfoFrames, and the
 // BCH ECC packet assembler. Ported to plain Verilog (packed buses instead of array ports, no real parameters) from
 // Sameer Puri's HDMI core (https://github.com/hdl-util/hdmi, dual-licensed MIT / Apache-2.0) as carried in CoCoTANG

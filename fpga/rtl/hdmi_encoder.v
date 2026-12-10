@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2019 Sameer Puri (hdl-util/hdmi); GIME-TANG changes Copyright (c) 2026 Daniel Spears.
+// Full text: fpga/HDMI_CORE_LICENSE.txt
 // HDMI (video and audio) for the CoCo 3 line cache: 720x480 in a 912x524 frame (50 Hz: 720x576 in 912x624) at
 // 28.63636 MHz, exactly two lines per GIME line, locked to the GIME raster by frame_mark. Replaces dvi_encoder.v:
 // the frame, sync and video timing are unchanged; the blanking now carries HDMI data islands (Sameer Puri's
