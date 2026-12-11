@@ -44,7 +44,15 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
+ `ifdef GRASTER2
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graster2.hex",gprog);
+`elsif GRASTER
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graster.hex",gprog);
+`elsif GPHASE
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gphase.hex",gprog);
+`else
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gtiming.hex",gprog);
+`endif
  wire [8*21-1:0] loader={8'h8e,8'hc5,8'h00, 8'hce,8'h30,8'h00, 8'h10,8'h8e,8'h10,8'h00, 8'ha6,8'h80, 8'ha7,8'hc0,
   8'h31,8'h3f, 8'h26,8'hf8, 8'h7e,8'h30,8'h00};
  wire [7:0] cart=(A>=16'hc410 && A<16'hc425) ? loader[8*(20-co)+:8] : (A>=16'hc500 && A<16'hd500) ? gprog[A-16'hc500] : 8'hff;
@@ -116,6 +124,25 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
      $display("WIDTH %0d: VBORD %0d clocks before /FS fall", phase_id, 64'd1918848-(now-fsf_last)); end
   end
  end
+ `endif
+ `ifdef GPHASE
+ // GPHASE: phase of E against /HS (first E fall after each /HS fall, in clocks) for every video-register write
+ reg [63:0] hsl3=0; reg hsp3=1; reg wantE=0; integer lines3=0; reg [7:0] r98=0,r99=0,r90=0;
+ always @(posedge clk) begin hsp3<=hs_n;
+  if(hsp3&!hs_n) begin hsl3<=now; wantE<=1; lines3<=lines3+1;
+    if(lines3>0 && now-hsl3!=7296) $display("GPH %0d ms line %0d clocks (%0d dots)", now/114545, now-hsl3, (now-hsl3)/8); end
+  if(wantE&&Ed&!E) begin wantE<=0; if(lines3%200==100) $display("GPH %0d ms FF90=%h FF98=%h FF99=%h: E falls %0d clocks after /HS", now/114545, r90,r98,r99, now-hsl3); end
+  if(Ed&!E&nres&&!RW&&A==16'hff98) r98<=WD;
+  if(Ed&!E&nres&&!RW&&A==16'hff99) r99<=WD;
+  if(Ed&!E&nres&&!RW&&A==16'hff90) r90<=WD;
+ end
+ `endif
+ `ifdef GRASTER
+ // GRASTER: when each palette-0 write to white lands, in dots after the last /HS fall (first 600 writes)
+ integer rw_n_=0; reg [63:0] hsl=0; reg hsp2=1;
+ always @(posedge clk) begin hsp2<=hs_n; if(hsp2&!hs_n) hsl<=now;
+  if(Ed&!E&nres&&!RW&&A==16'hffb0&&rw_n_<600) begin rw_n_<=rw_n_+1;
+   $display("PALW %0d dots after /HS fall (%0d clocks) wd=%h", (now-hsl)/8, now-hsl, WD); end end
  `endif
  `ifdef GDBG
  integer gdn=0; reg [5:0] pp=0; always @(posedge clk) begin pp<=dut.machine.registers.irq_pending;

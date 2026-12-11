@@ -95,9 +95,23 @@ module gime_native_video #(
     // hr0, 64 dots later for the 640-dot widths (XRoar's formula gives 66); hr2 and text/graphics change nothing.
     wire [10:0] hb87_position = hb_irq_position - (timing_hr0 ? 11'd9 : 11'd7);
     wire [10:0] hb87_active_start = hb87_position - hb_taa;   // HBORD level ends where the active picture starts
-    // VBORD falls on the /FS dot in every width (measured: 1783.6 us before /FS in all 8 settings).
-    localparam [9:0] FS87_DOT = 10'd137;
-    wire [9:0] vb87_position = FS87_DOT;
+    // GIME87 horizontal phase (measured 2026-12-10, GPHASE / GRASTER2, fpga/test/gtiming): /HS, HBORD and the picture
+    // move together against the CPU clock with the video mode; /FS and VBORD do not. Relative to 128/160-pixel
+    // graphics (HRES 0-1): graphics HRES 2-3 4 dots earlier, 4-5 6 earlier, 6-7 8 later; text (attributes or not,
+    // CoCo mode included) HRES 0-3 4 earlier, 4-7 6 earlier. Same at both CPU speeds, whenever the mode is written;
+    // a mode change makes that one line longer or shorter by the difference. compatibility_x below is the frame dot
+    // (fixed to E); hx is the horizontal dot, 0 where /HS falls, HS87_SHIFT + the mode offset later.
+    // HS87_SHIFT puts E's fall 1.5 dots after /HS at 1.79 MHz (measured 1.64) and 1 dot at 0.89 MHz for HRES 0-1.
+    localparam [9:0] HS87_SHIFT = 10'd14;
+    reg [9:0] hs87_dot = HS87_SHIFT;
+    wire [9:0] hs87_mode_dot = vmode[7] ?
+        (hres[2:1]==2'd0 ? HS87_SHIFT : hres[2:1]==2'd1 ? HS87_SHIFT-10'd4 :
+         hres[2:1]==2'd2 ? HS87_SHIFT-10'd6 : HS87_SHIFT+10'd8) :
+        (hres[2] ? HS87_SHIFT-10'd6 : HS87_SHIFT-10'd4);
+    // /FS falls 133 dots after /HS in HRES 0-1 graphics (125-139 in other modes, as /HS moves); VBORD 2 dots before
+    // the /FS dot, 28 / 23 / 12 lines earlier (measured 1783.6 us before /FS for 192 lines).
+    localparam [9:0] FS87_DOT = HS87_SHIFT + 10'd133;
+    wire [9:0] vb87_position = FS87_DOT - 10'd2;
     // Capture after FF98 writes made early in HBORD (BOINK writes at dot 71),
     // at the same left-border point used by XRoar's field trace.
     assign trace_line_sample=raster_tick && x==10'd200;
@@ -136,6 +150,7 @@ module gime_native_video #(
     reg compatibility_clock_started=0;
     reg [9:0] compatibility_x=0;
     reg [8:0] compatibility_y=0;
+    wire [9:0] hx = compatibility_x>=hs87_dot ? compatibility_x-hs87_dot : compatibility_x+10'd912-hs87_dot;
     reg [3:0] compatibility_sample_phase=0;
     reg compatibility_hs_n=1,compatibility_fs_n=1;
     reg compatibility_vborder_irq_n=1;
@@ -275,33 +290,31 @@ module gime_native_video #(
                 compatibility_vborder_irq_n<=
                     !(active_height!=8'd0 && compatibility_y==compatibility_bottom &&
                       compatibility_x==vb87_position);
-                compatibility_hs_n<=compatibility_x>=10'd72;
+                hs87_dot<=hs87_mode_dot;
+                compatibility_hs_n<=hx>=10'd72;
                 compatibility_fs_n<=!((compatibility_y<9'd4 &&
                                        !(compatibility_y==9'd0 && compatibility_x<FS87_DOT)) ||
                                       (compatibility_y==9'd4 && compatibility_x<FS87_DOT));
-                compatibility_hblank<=compatibility_x<10'd200 ||
-                                      compatibility_x>=10'd840;
+                compatibility_hblank<=hx<10'd200 || hx>=10'd840;
                 compatibility_vblank<=compatibility_y<live_top ||
                                       compatibility_y>=live_top+active_height;
-                if(compatibility_x==hb87_position)
-                    compatibility_hborder_irq_n<=0;
-                else if(compatibility_x==hb87_active_start)
-                    compatibility_hborder_irq_n<=1;
-                compatibility_hborder_level<=compatibility_x>=hb87_position ||
-                                             compatibility_x<hb87_active_start;
+                // HBORD falls at hb87_position and the level ends where the picture starts; as a level, a mode
+                // change that moves hx across the point cannot skip or repeat it.
+                compatibility_hborder_irq_n<=!(hx>=hb87_position || hx<hb87_active_start);
+                compatibility_hborder_level<=hx>=hb87_position || hx<hb87_active_start;
                 compatibility_vborder_level<=active_height!=8'd0 &&
                     (compatibility_y>compatibility_bottom ||
                      (compatibility_y==compatibility_bottom && compatibility_x>=vb87_position) ||
                      compatibility_y<compatibility_top ||
                      (compatibility_y==compatibility_top && compatibility_x<vb87_position));
                 if(compatibility_mode&&
-                   (compatibility_x==10'd200||compatibility_x==10'd840))begin
+                   (hx==10'd200||hx==10'd840))begin
                     compatibility_border_sample<=1;
-                    compatibility_border_right<=compatibility_x==10'd840;
+                    compatibility_border_right<=hx==10'd840;
                     compatibility_border_y<=compatibility_y;
                     compatibility_border_sample_rgb<=compatibility_border_rgb;
                 end
-                if(compatibility_x==COMPATIBILITY_SAMPLE_START)begin
+                if(hx==COMPATIBILITY_SAMPLE_START)begin
                     compatibility_sample_phase<=0;
                     compatibility_sample_byte<=0;
                     if(compatibility_mode&&compatibility_y>=compatibility_top&&
@@ -310,8 +323,8 @@ module gime_native_video #(
                         compatibility_sample_css<=compatibility_css;
                         compatibility_sample_y<=compatibility_y-compatibility_top;
                     end
-                end else if(compatibility_x>COMPATIBILITY_SAMPLE_START&&
-                            compatibility_x<COMPATIBILITY_SAMPLE_END)begin
+                end else if(hx>COMPATIBILITY_SAMPLE_START&&
+                            hx<COMPATIBILITY_SAMPLE_END)begin
                     if(compatibility_sample_phase==4'd15)begin
                         compatibility_sample_phase<=0;
                         compatibility_sample_byte<=

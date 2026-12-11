@@ -102,6 +102,49 @@ corrected 2026-12-10, simulation now 11.17 / 6.70 / 1783.5 us.
 FIRQ (screen row 4, through $FF93): HBORD over 10 frames 0A46 (as IRQ); enable-while-active HB 10 / VB 0C of 20 (IRQ
 gave 12 / 09: same behaviour within the spread of 32 random trials). FIRQ behaves as IRQ.
 
+## Raster and horizontal phase: GRASTER, GPHASE, GRASTER2 (measured 2026-12-10, stock CoCo 3, GIME87)
+Three more programs on the same disk (`build.py` builds all four), each with its own header:
+- `GRASTER`: native 256-pixel 2-colour graphics; every line SYNCs on HBORD, sets palette 0 blue in the border, waits
+  t cycles, sets it white. t steps one cycle every 3 lines, so the boundary is a staircase of 8-dot steps.
+- `GPHASE`: holds every video mode 4 frames (markers name the mode) so the analyser can measure /HS against E; then
+  writes the mode at 16 stepped points in the line; then three modes at 0.89 MHz.
+- `GRASTER2`: GRASTER with the top half of the picture in HRES 2 (256 px) and the bottom half in HRES 0 (128 px).
+
+Results (photos through an RGB2HDMI, which re-locks to every /HS; captures `captures/graster-*.sr`,
+`gphase-*.sr`, `graster2-*.sr`, five of each alike; `phase.py` measures them):
+- GRASTER: clean, equal 8-dot steps, no glitch at the boundary; palette writes 237-694 dots after /HS falls in
+  exact 8-dot steps; E falls 5.6 dots after /HS in this mode.
+- **/HS, HBORD and the picture move against the CPU clock (E) with the mode; /FS and VBORD do not.** E falls this
+  long after /HS (mod one E cycle, the same at 0.89 and 1.79 MHz), and the /HS shift against 128-pixel graphics:
+
+| Mode ($FF98 / $FF99 HRES) | E after /HS | /HS shift | /FS after /HS |
+|---|---|---|---|
+| graphics HRES 0-1 (16 / 20 bytes a row) | 1.6 dots | 0 | 133 dots |
+| graphics HRES 2-3 (32 / 40) | 5.6 | 4 earlier | 137 |
+| graphics HRES 4-5 (64 / 80) | 7.6 | 6 earlier | 139 |
+| graphics HRES 6-7 (128 / 160) | 1.6 | 8 later | 125 |
+| text HRES 0-3, attributes or not; CoCo mode with HRES 0 (BASIC) | 5.6 | 4 earlier | 137 |
+| text HRES 4-7; CoCo mode with those HRES bits | 7.6 | 6 earlier | 139 |
+
+- The shift depends only on the mode: 80 mode writes at stepped points in the line all gave the same phase.
+- A mode change makes one line longer or shorter by the difference (908, 910, 916, 926 dots, ...).
+- HBORD stays 160 dots before /HS in both halves of GRASTER2; on the switch line the rest of the picture is drawn 4
+  dots later (a 4-dot notch past the right edge in the photo); the left edge stays continuous (the RGB2HDMI re-locks).
+- Software sees it: in GRASTER2's HRES 0 half SYNC wakes, and every palette write after it lands, one CPU cycle later
+  than in the HRES 2 half (first write 9.7 vs 5.6 dots after /HS).
+- VBORD falls 2 dots before the /FS dot, 28 lines earlier (192 lines).
+
+## GIME-TANG core after the horizontal-phase change (simulation, 2026-12-11)
+`gime_native_video.v`: a frame dot fixed to E for /FS and VBORD, and a horizontal dot (/HS, HBORD, picture capture)
+shifted per mode by the table above. Simulation: E after /HS 1.5 / 5.5 / 7.5 / 1.5 dots for graphics HRES 0-1 / 2-3 /
+4-5 / 6-7 at 1.79 MHz (5.0 at 0.89 MHz in BASIC's mode, measured 5.6); mode-change lines 916, 908, 910, 926 dots as
+measured; GRASTER2 first writes 5 / 9 dots after /HS and white writes from 237 / 241 dots in the two halves (measured
+5.6 / 9.7 and 237.4 / 241.7); `H:` and `V:` sweep rows and the FIRQ row (0A46, 10 / 0C) still equal to the GIME87; latch ON counts 11 / 08 / 01
+(GIME87 12 / 09 / 01: random-position trials, within their spread). BASIC boots; HBORD 159.9 dots before /HS, VBORD
+25 537.8 dots before /FS (measured 25 537.8-25 538.3). Not yet compared: where
+a mid-line palette write lands in the core's HDMI picture (its renderer latches the palette per line), the "pixel"
+part of requirement 8.
+
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |
 |---|---|---|

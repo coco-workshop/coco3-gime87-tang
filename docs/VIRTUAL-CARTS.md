@@ -164,3 +164,5 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
   121.11 MHz with seed 1 (116.32 with seed 3), LUT4 12,295 (59 %), DFF 6,386. Builds for hardware: try a few seeds and
   keep the fastest; below about 5 % margin at the best seed, add a register stage instead.
 - Width fix (HBORD per hr0, VBORD at the /FS dot), 2026-12-10: compiled 124.56 MHz (seed 1), 123.53 MHz (seed 3).
+- Horizontal phase per video mode (/HS, HBORD and picture capture shifted; /FS and VBORD fixed), 2026-12-11: compiled
+  123.08 MHz (seed 1), 124.98 MHz (seed 3).
