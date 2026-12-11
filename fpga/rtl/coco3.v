@@ -143,6 +143,7 @@ module coco3 #(
     wire [6:0] sam_video_offset;
     wire [95:0] palettes;
     wire hborder_irq_n;
+    wire hborder_level, vborder_level;
     wire vborder_irq_n;
     wire raw_vborder_irq_n;
     wire picture_fetch_complete;
@@ -177,6 +178,7 @@ module coco3 #(
         .cpu_addr(cpu_addr), .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),
+        .line_hs_n(hs_n), .hborder_level(hborder_level), .vborder_level(vborder_level),
         .master_tick(compatibility_clock_tick),
         .irq_assert(irq_assert), .firq_assert(firq_assert),
         .fast_mode(fast_mode),.turbo(turbo),
@@ -474,6 +476,7 @@ module coco3 #(
         .pixel_rgb({hdmi_pixel_data[23:22],hdmi_pixel_data[15:14],
                     hdmi_pixel_data[7:6]}),.hs_n(hs_n),.fs_n(fs_n),
         .hborder_irq_n(hborder_irq_n),
+        .hborder_level(hborder_level), .vborder_level(vborder_level),
         .vborder_irq_n(raw_vborder_irq_n),
         .hblank(hblank),.vblank(vblank),.debug_raster_y(debug_native_y),
         .trace_line_sample(gime_trace_sample),

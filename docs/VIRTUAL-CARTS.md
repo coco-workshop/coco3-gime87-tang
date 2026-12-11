@@ -160,3 +160,6 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
   8.91 ns). The IDE read data now gets its own register (`ide_rdata_r`): 115.74 MHz (pass, 1 % margin). Builds have
   varied 112-123 MHz for small changes; seed runs and the next slow path (bus state -> read enable -> hold counter)
   are next.
+- GIME87 frame-timing corrections (2026-12-10; measured values in hardware/REQUIREMENTS.md requirement 8): compiled
+  121.11 MHz with seed 1 (116.32 with seed 3), LUT4 12,295 (59 %), DFF 6,386. Builds for hardware: try a few seeds and
+  keep the fastest; below about 5 % margin at the best seed, add a register stage instead.

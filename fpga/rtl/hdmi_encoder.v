@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2019 Sameer Puri (hdl-util/hdmi); GIME-TANG changes Copyright (c) 2026 Daniel Spears.
 // Full text: fpga/HDMI_CORE_LICENSE.txt
-// HDMI (video and audio) for the CoCo 3 line cache: 720x480 in a 912x524 frame (50 Hz: 720x576 in 912x624) at
+// HDMI (video and audio) for the CoCo 3 line cache: 720x480 in a 912x526 frame (2026-12-10: was 524; a GIME87 frame
+// is 263 lines, measured) (50 Hz: 720x576 in 912x624) at
 // 28.63636 MHz, exactly two lines per GIME line, locked to the GIME raster by frame_mark. Replaces dvi_encoder.v:
 // the frame, sync and video timing are unchanged; the blanking now carries HDMI data islands (Sameer Puri's
 // scheduling, hdl-util/hdmi, MIT / Apache-2.0, as carried in CoCoTANG) with 48 kHz stereo audio.
@@ -17,7 +18,7 @@ module hdmi_encoder #(
     output reg [9:0] cx, cy, output reg active_video_50hz,
     output [29:0] tmds_words);
     wire p = active_video_50hz;
-    wire [9:0] fw = 10'd912, sw = 10'd720, fh = p ? 10'd624 : 10'd524, sh = p ? 10'd576 : 10'd480;
+    wire [9:0] fw = 10'd912, sw = 10'd720, fh = p ? 10'd624 : 10'd526, sh = p ? 10'd576 : 10'd480;
     wire [9:0] h0 = 10'd752, h1 = 10'd816;
     wire [9:0] v0 = p ? 10'd581 : 10'd489, v1 = p ? 10'd586 : 10'd495;
     wire hsync = !(cx >= h0 && cx < h1);

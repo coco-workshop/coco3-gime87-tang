@@ -21,7 +21,7 @@ module tb;
     initial begin
         f = $fopen("hdmi_dump.txt", "w");
         repeat (5) @(posedge clk); reset = 0;
-        repeat (912*524*2 + 100) @(posedge clk);
+        repeat (912*526*2 + 100) @(posedge clk);
         $fclose(f); $finish;
     end
 endmodule

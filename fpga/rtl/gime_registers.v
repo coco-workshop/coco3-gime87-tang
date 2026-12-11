@@ -17,6 +17,9 @@ module gime_registers #(
     input serint_n, input keyint_n, input cart_n,
     // Border-event inputs; physical HS/FS go separately to the PIAs.
     input hs_n, input fs_n,
+    // GIME87 (measured 2026-12-10): the line-clock timer ticks on the /HS pin's fall, not on HBORD; HBORD and VBORD
+    // are also levels: enabling one in $FF92/$FF93 while its level is true raises it at once.
+    input line_hs_n, input hborder_level, input vborder_level,
     // GIME-TANG: 14.318 MHz tick from the same 28.636 MHz step as E and Q.
     input master_tick,
     output reg [7:0] core_rdata, output core_data_oe,
@@ -58,6 +61,7 @@ module gime_registers #(
     reg [12:0] timer_divider;
     reg prior_serint_n, prior_keyint_n, prior_cart_n;
     reg prior_hs_n, prior_fs_n;
+    reg prior_line_hs_n = 1'b1;
     reg [5:0] palette [0:15];
     reg [5:0] mmu [0:15];
     reg [3:0] disto_mmu [0:15];
@@ -114,7 +118,7 @@ module gime_registers #(
     // effects phase-locked to HBORD and to the displayed scan lines.
     wire timer_clock = init1[5] ?
         (COCO3_SOCKET ? (master_tick && timer_divider == 13'd3) : timer_divider == 13'd29) :
-                                  (prior_hs_n && !hs_n);
+                                  (COCO3_SOCKET ? (prior_line_hs_n && !line_hs_n) : (prior_hs_n && !hs_n));
     // INIT0.MC1:MC0: 0x is 16K internal plus 16K external, 10 is
     // 32K internal, and 11 is 32K external except for vectors.  The FPGA
     // contains the complete internal 32K image; external portions must
@@ -262,6 +266,7 @@ module gime_registers #(
             prior_keyint_n <= 1'b1;
             prior_cart_n <= 1'b1;
             prior_hs_n <= 1'b1;
+            prior_line_hs_n <= 1'b1;
             prior_fs_n <= 1'b1;
             // A CoCo 3 powers up and resets at 0.89 MHz.
             selected_fast_mode <= COCO3_SOCKET ? 1'b0 : 1'b1;
@@ -297,6 +302,7 @@ module gime_registers #(
             prior_keyint_n <= keyint_n;
             prior_cart_n <= cart_n;
             prior_hs_n <= hs_n;
+            prior_line_hs_n <= line_hs_n;
             prior_fs_n <= fs_n;
 
             // External and border sources are edge-latched separately for
@@ -412,12 +418,22 @@ module gime_registers #(
                             // immediate timer request on GIME hardware.
                             if (timer_reload == 0 && cpu_data[5] && !irq_enable[5])
                                 irq_pending[5] <= 1'b1;
+                            // GIME87: newly enabled HBORD / VBORD raise at once if their level is true.
+                            if (COCO3_SOCKET && cpu_data[4] && !irq_enable[4] && hborder_level)
+                                irq_pending[4] <= 1'b1;
+                            if (COCO3_SOCKET && cpu_data[3] && !irq_enable[3] && vborder_level)
+                                irq_pending[3] <= 1'b1;
                         end
                         16'hff93: begin
                             firq_enable <= cpu_data[5:0];
                             firq_pending <= firq_pending & cpu_data[5:0];
                             if (timer_reload == 0 && cpu_data[5] && !firq_enable[5])
                                 firq_pending[5] <= 1'b1;
+                            // As $FF92 (FIRQ assumed to behave like IRQ; not measured).
+                            if (COCO3_SOCKET && cpu_data[4] && !firq_enable[4] && hborder_level)
+                                firq_pending[4] <= 1'b1;
+                            if (COCO3_SOCKET && cpu_data[3] && !firq_enable[3] && vborder_level)
+                                firq_pending[3] <= 1'b1;
                         end
                         16'hff94: begin
                             timer_reload[11:8] <= cpu_data[3:0];

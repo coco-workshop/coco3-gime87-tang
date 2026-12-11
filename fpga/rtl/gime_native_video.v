@@ -15,6 +15,9 @@ module gime_native_video #(
     input [5:0] pixel_rgb,
     output wire hs_n, output wire fs_n, output wire hborder_irq_n,
     output wire vborder_irq_n,
+    // GIME87 (measured 2026-12-10, fpga/test/gtiming): HBORD and VBORD are also levels, true outside the active
+    // picture; enabling the interrupt while its level is true raises it at once (gime_registers).
+    output wire hborder_level, output wire vborder_level,
     output wire hblank, output wire vblank,
     output [8:0] debug_raster_y,
     output reg frame_mark,   // toggles at raster line 18, dot 0: HDMI line 0
@@ -83,6 +86,16 @@ module gime_native_video #(
         (timing_hr0 ? 10'd163 : 10'd227) :
         timing_hr0 ? (timing_graphics ? 10'd157 : 10'd161) :
                      (timing_graphics ? 10'd221 : 10'd225);
+    // GIME87, measured on a stock CoCo 3 (2026-12-10, fpga/test/gtiming, hardware/REQUIREMENTS.md requirement 8), for
+    // the single raster below: HBORD 160 dots before the line end (11.17 us before /HS falls), 7 dots earlier than
+    // XRoar's 1986 formula above (measured in 32-column text and 256-pixel graphics; other widths assume the same
+    // 7-dot difference). /FS falls 137 dots (9.6 us) after /HS falls and stays low 4 lines; VBORD at that dot, 28 / 23 /
+    // 12 lines before /FS for 192 / 200 / 225 lines (measured text and graphics; other widths assume XRoar's spread).
+    // /HS low 72 dots (5.04 us). 263 lines a frame in every mode.
+    wire [10:0] hb87_position = hb_irq_position - 11'd7;
+    wire [10:0] hb87_active_start = hb87_position - hb_taa;   // HBORD level ends where the active picture starts
+    wire [9:0] vb87_position = timing_graphics ? vb_irq_position - 10'd84 : vb_irq_position - 10'd88;
+    localparam [9:0] FS87_DOT = 10'd137;
     // Capture after FF98 writes made early in HBORD (BOINK writes at dot 71),
     // at the same left-border point used by XRoar's field trace.
     assign trace_line_sample=raster_tick && x==10'd200;
@@ -126,23 +139,26 @@ module gime_native_video #(
     reg compatibility_vborder_irq_n=1;
     reg compatibility_hborder_irq_n=1;
     reg compatibility_hblank=1,compatibility_vblank=1;
+    reg compatibility_hborder_level=0,compatibility_vborder_level=0;
     // CSS capture is timed against the CPU-visible compatibility raster,
     // independently of HDMI scanout. Align the corrected Dragonfire raster
     // writes with the picture: two lines and one slow E cycle after the old
     // capture origin (one E cycle = 16 master ticks = eight VDG pixels).
+    // 60 Hz rows: GIME87 VBORD (= picture end) 28 / 23 / 12 lines before /FS (line 0) in a 263-line frame; 192 lines
+    // was one line early (234) before 2026-12-10. 50 Hz not measured: unchanged.
     wire [8:0] compatibility_top=video_50hz ?
         (active_height==8'd225 ? 9'd49 :
          active_height==8'd199 ? 9'd62 : 9'd66) :
         (active_height==8'd225 ? 9'd26 :
-         active_height==8'd199 ? 9'd41 : 9'd42);
+         active_height==8'd199 ? 9'd41 : 9'd43);
     wire [8:0] compatibility_bottom=video_50hz ?
         (active_height==8'd225 ? 9'd274 :
          active_height==8'd199 ? 9'd261 : 9'd66+active_height) :
         (active_height==8'd225 ? 9'd251 :
-         active_height==8'd199 ? 9'd240 : 9'd42+active_height);
+         active_height==8'd199 ? 9'd240 : 9'd43+active_height);
     reg compatibility_field_50hz=0;
     wire [8:0] compatibility_last_line=
-        compatibility_field_50hz?9'd311:9'd261;
+        compatibility_field_50hz?9'd311:9'd262;   // 263 lines (GIME87, measured); 50 Hz not measured
     localparam [9:0] COMPATIBILITY_SAMPLE_START=10'd246;
     localparam [9:0] COMPATIBILITY_SAMPLE_END=COMPATIBILITY_SAMPLE_START+10'd512;
     assign hs_n=(SINGLE_RASTER||compatibility_mode)?compatibility_hs_n:native_hs_n;
@@ -151,6 +167,8 @@ module gime_native_video #(
         compatibility_hborder_irq_n:native_hborder_irq_n;
     assign vborder_irq_n=(SINGLE_RASTER||compatibility_mode)?
         compatibility_vborder_irq_n:native_vborder_irq_n;
+    assign hborder_level=compatibility_hborder_level;   // single raster (GIME-TANG) only
+    assign vborder_level=compatibility_vborder_level;
     assign hblank=(SINGLE_RASTER||compatibility_mode)?compatibility_hblank:native_hblank;
     assign vblank=(SINGLE_RASTER||compatibility_mode)?compatibility_vblank:native_vblank;
     always @(posedge clk or negedge reset_n) begin
@@ -250,19 +268,30 @@ module gime_native_video #(
                 compatibility_raster_tick<=0;
                 if(compatibility_clock_sync)compatibility_clock_started<=1;
             end else if (compatibility_raster_tick) begin
+                // LPF 10 (active_height 0): no VBORD at all; /HS and /FS continue (GIME87, measured). Modelled as the
+                // zero-lines case (all border); the infinite-lines case (set during the picture) is not modelled.
                 compatibility_vborder_irq_n<=
-                    !(compatibility_y==compatibility_bottom &&
-                      compatibility_x==vb_irq_position);
-                compatibility_hs_n<=compatibility_x>=10'd66;
-                compatibility_fs_n<=compatibility_y>=9'd3;
+                    !(active_height!=8'd0 && compatibility_y==compatibility_bottom &&
+                      compatibility_x==vb87_position);
+                compatibility_hs_n<=compatibility_x>=10'd72;
+                compatibility_fs_n<=!((compatibility_y<9'd4 &&
+                                       !(compatibility_y==9'd0 && compatibility_x<FS87_DOT)) ||
+                                      (compatibility_y==9'd4 && compatibility_x<FS87_DOT));
                 compatibility_hblank<=compatibility_x<10'd200 ||
                                       compatibility_x>=10'd840;
                 compatibility_vblank<=compatibility_y<live_top ||
                                       compatibility_y>=live_top+active_height;
-                if(compatibility_x==hb_irq_position)
+                if(compatibility_x==hb87_position)
                     compatibility_hborder_irq_n<=0;
-                else if(compatibility_x==10'd200)
+                else if(compatibility_x==hb87_active_start)
                     compatibility_hborder_irq_n<=1;
+                compatibility_hborder_level<=compatibility_x>=hb87_position ||
+                                             compatibility_x<hb87_active_start;
+                compatibility_vborder_level<=active_height!=8'd0 &&
+                    (compatibility_y>compatibility_bottom ||
+                     (compatibility_y==compatibility_bottom && compatibility_x>=vb87_position) ||
+                     compatibility_y<compatibility_top ||
+                     (compatibility_y==compatibility_top && compatibility_x<vb87_position));
                 if(compatibility_mode&&
                    (compatibility_x==10'd200||compatibility_x==10'd840))begin
                     compatibility_border_sample<=1;

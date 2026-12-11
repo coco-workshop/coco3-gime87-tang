@@ -66,7 +66,12 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   ~71 lines (outside the 192-line picture).
 - Measured OK so far: every bus cycle 128 clocks at 0.89 MHz and 64 at 1.79 MHz in every address class (one 128 at the
   switch to 1.79 MHz); timer interval (n+1) x 32 clocks (279.4 ns), the 1987 count.
-- Nothing yet measured against a GIME87.
+- **Frame-timing corrections done (2026-12-10, gime_native_video.v, gime_registers.v, hdmi_encoder.v):** 263 lines,
+  /HS low 72 dots, /FS falls at dot 137 and stays low 4 lines, HBORD 7 dots earlier than XRoar's 1986 formula, VBORD
+  at the /FS dot and 28 / 23 / 12 lines before /FS, no VBORD in LPF 10, HBORD / VBORD levels (enable-while-active),
+  line-clock timer on the /HS fall (was on HBORD), HDMI 912 x 526. GTIMING in simulation matches the GIME87 on every
+  row. Assumed, not measured: other horizontal resolutions (same offsets), 50 Hz (unchanged), FIRQ ($FF93) as IRQ,
+  LPF 10 infinite-lines case.
 - Suite status (2026-12-10): boot at 0.89 / 1.79 / 2.86 MHz with cycle signature and read-data margins, and the
   virtual-cartridge bus tests, cycle length per address class, and HBORD / VBORD / timer interrupt timing are built
   (`fpga/sim/run_boot.sh`, `FAST=1` / `TURBO=1`; stub source `fpga/sim/timing_stub.py`). Still to build: raster tests.

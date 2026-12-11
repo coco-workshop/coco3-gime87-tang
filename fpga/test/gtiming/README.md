@@ -19,6 +19,7 @@ Results (CoCo-compatible mode, 60 frames; HB / TM in hex, same every round):
 | XRoar (web build, coco3, 2026-12-10, 43 rounds) | 3DA4 / 07B5 | 3DA4 / 07B4 | 263 | 8 lines (n+2) | none |
 | GIME-TANG core, simulation (virtual-carts 91a99e6) | 3D68 / 08C5 | 2941 / 05E5 | 262 | 7 lines | a third at 1.79 MHz |
 | GIME-TANG core, simulation, $FF92 fix (2026-12-10) | 3D68 / 08C5 | 3D68 / 08C6 | 262 | 7 lines | none |
+| GIME-TANG core, simulation, GIME87 frame timing (2026-12-10) | 3DA4 / 08CF | 3DA4 / 08CE | 263 | 7 lines | none |
 
 The stock CoCo 3 is the reference (requirement 8). The first build of GTIMING (91a99e6) cleared $FF9D and showed the
 wrong memory; use a later build.
@@ -69,7 +70,7 @@ event, but HBORD and VBORD act as **levels** ("in the horizontal / vertical bord
 active raises the interrupt at once. This also explains the extra /IRQ seen when GTIMING enabled VBORD about 40 lines
 after /FS in LPF 192/200/zero but not 225. Our core latches only edges while enabled (0-1 of 32): to correct.
 **HBORD / VBORD windows (measured 2026-12-10, GTIMING sweep, CoCo-compatible mode, 1.79 MHz):** SYNC on the event,
-disable, wait, enable, read $FF92. `H:4444000000000000044444444` (24 steps of 5 cycles = 2.8 us, 4 trials each) and
+disable, wait, enable, read $FF92. `H:444400000000000044444444` (24 steps of 5 cycles = 2.8 us, 4 trials each) and
 `V:22222220000000000000000000002` (29 steps of 9.1 lines, 2 trials each). Step 17 of H is one line after the sync
 point (calibrated on our edge-only core, whose only hit is there). HBORD level: active from HBORD to about 28 us
 after it (ends 27-30 us), inactive for the remaining ~35 us = the active picture (512 dots at 14.3 MHz = 35.8 us).
@@ -79,6 +80,11 @@ modes not swept yet (expected to follow their visible line counts).
 
 Captures `native-modes-a.sr` / `native-modes-b.sr` (16 MHz, 3.5 s, triggered on marker B with marker A low) hold all
 four modes; `analyse.py` splits them by mode.
+
+## GIME-TANG core after the frame-timing corrections (simulation, 2026-12-10)
+Every GTIMING row now matches the stock CoCo 3 exactly: 3DA4 / 08CF and 3DA4 / 08CE; native 0A46, 0A46, 0FFF, 0A46;
+`H:444400000000000044444444`; `V:22222220000000000000000000002`; latch 00/12, 00/09, 00/01. Boot-simulation monitors:
+HBORD 11.17 us before /HS, VBORD 1783.5 us before /FS, frame 16 752 us, timer 27.94 us.
 
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |
