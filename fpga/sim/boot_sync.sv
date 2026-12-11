@@ -98,6 +98,25 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  // timer expiries inside the GIME during the timer phase, to compare with the IRQs the CPU saw
  reg [31:0] tm_exp=0; always @(posedge clk) if(ien==6'h20 && dut.machine.registers.timer_running &&
    dut.machine.registers.timer_clock && dut.machine.registers.timer_count<=12'd1) tm_exp<=tm_exp+1;
+ `ifdef WDBG
+ // Width / mode pass monitor (GTIMING): marker B bursts with marker A low name the phase; while marker A is high,
+ // print the first HBORD and VBORD of each phase as time before the next /HS or /FS fall (8 clocks a dot).
+ reg [7:0] pa_prev=0; reg [3:0] burst=0, phase_id=0; reg [63:0] last_mb=0, hsf_last=0, fsf_last=0; reg hb_done=0, vb_seen=0; reg [3:0] hb_k=0;
+ always @(posedge clk) begin
+  pa_prev<=pr[4];   // PIA1 port A ($FF20) is slot 4 here
+  if(hsp&!hs_n) hsf_last<=now; if(fsp&!fs_n) fsf_last<=now;
+  if(!pa_prev[6]&&pr[4][6]&&!pr[4][7]) begin burst<=(now-last_mb>64'd2000)?4'd1:burst+1'b1; last_mb<=now; end
+  if(!pa_prev[7]&&pr[4][7]) begin phase_id<=burst; hb_done<=0; vb_seen<=0; hb_k<=0; end
+  if(pr[4][7]&&!irqp&&irqd) begin
+   if(ien==6'h10&&hb_k<4) hb_k<=hb_k+1'b1;
+   if(ien==6'h10&&!hb_done&&hb_k==3) begin hb_done<=1;   // the 4th: the first may be enable-while-active
+     $display("WIDTH %0d vmode=%h vres=%h: HBORD %0d clocks (%0d dots) before /HS fall", phase_id,
+       dut.machine.registers.vmode, dut.machine.registers.vres, 64'd7296-(now-hsf_last), (64'd7296-(now-hsf_last))/8); end
+   if(ien==6'h08) begin vb_seen<=1;   // both; the first may be enable-while-active
+     $display("WIDTH %0d: VBORD %0d clocks before /FS fall", phase_id, 64'd1918848-(now-fsf_last)); end
+  end
+ end
+ `endif
  `ifdef GDBG
  integer gdn=0; reg [5:0] pp=0; always @(posedge clk) begin pp<=dut.machine.registers.irq_pending;
   if(ien==6'h38 && dut.machine.fast_mode && gdn<80) begin

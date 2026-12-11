@@ -27,6 +27,11 @@
 *  read $FF92 at once. Row "H:" steps the wait 5 cycles (2.8 us) at a time across a line, 24 steps, 4 trials each
 *  (digit = hits 0-4); row "V:" steps it 1041 cycles (9.1 lines) at a time across a frame, 29 steps, 2 trials each.
 *  The digits show where in the line / frame the HBORD / VBORD level is active.
+*  Width pass (first in the native pass, 192 lines, marker A low between): for each video width, marker B pulses
+*  1-8 times, then 64 HBORD + 2 VBORD with marker A high, for the analyser. 1-4: graphics with $FF99 HRES 000, 001,
+*  100, 101 (128/160/256/320 pixels... the GIME's hr2/hr0 pairs); 5-8: text with the same HRES (32/40/64/80 columns).
+*  FIRQ test (CoCo-compatible mode, 1.79 MHz, row 4): HBORD counted through $FF93 over 10 frames (expect as IRQ) and
+*  the ON latch test through $FF93 for HBORD and VBORD (HL / VL, out of 20).
 * Logic analyser: E, Q, R/W, /IRQ on the 6809; /HS (PIA0 CA1), /FS (PIA0 CB1); A, B.
 *
 * Interrupts stay masked (ORCC #$50); the CPU only polls $FF92.
@@ -49,6 +54,8 @@ LRES    equ     $2F15           latch test results: HB OFF, ON, VB OFF, ON, TM O
 SN      equ     $2F1B           sweep: step
 SC      equ     $2F1C           sweep: hits at this step
 SR      equ     $2F1D           sweep: repeats left
+FQHB    equ     $2F1E           FIRQ: HBORD count over 10 frames (16 bit)
+FQL     equ     $2F20           FIRQ: ON latch counts, HBORD then VBORD
 SCREEN  equ     $0400
 
         org     $3000
@@ -136,6 +143,9 @@ cls     sta     ,x+
         jsr     prstr
         ldx     #SCREEN+160
         ldu     #lrnd
+        jsr     prstr
+        ldx     #SCREEN+128
+        ldu     #lfq
         jsr     prstr
         ldx     #SCREEN+224
         ldu     #lnat
@@ -270,6 +280,7 @@ native  sta     $FFD9           1.79 MHz
         sta     $FF9D
         lda     #$80
         sta     $FF9E
+        jsr     widths
         ldu     #NATC
         clra
         sta     MODE
@@ -346,6 +357,7 @@ nfin
         sta     $FF9D
         jsr     latch
         jsr     sweep
+        jsr     firq
         sta     $FFD8           0.89 MHz, as the round loop expects
         ldx     #SCREEN+256+15
         lda     NATC
@@ -385,6 +397,134 @@ nfin
         leax    4,x
         lda     LRES+5
         jsr     phex
+        rts
+
+* width pass: HBORD and VBORD positions for each video width (analyser), 192 lines
+widths  clra
+        sta     MODE
+wloop   clra                    $FF99: LPF 0, HRES from MODE bits 0 (hr0) and 1 (hr2), 2 colours
+        ldb     MODE
+        bitb    #1
+        beq     wa
+        adda    #$04
+wa      bitb    #2
+        beq     wb
+        adda    #$10
+wb      sta     $FF99
+        lda     #$80            graphics for MODE 0-3, text for 4-7
+        bitb    #4
+        beq     wc
+        clra
+wc      sta     $FF98
+        incb                    marker B: MODE+1 pulses, marker A low
+wmb     lda     #$42
+        sta     $FF20
+        lda     #$02
+        sta     $FF20
+        decb
+        bne     wmb
+        lda     #$82
+        sta     $FF20
+        lda     #$10
+        sta     $FF92
+        lda     $FF92
+        ldb     #64
+        jsr     wait
+        lda     #$08
+        sta     $FF92
+        lda     $FF92
+        ldb     #2
+        jsr     wait
+        lda     #$02
+        sta     $FF20
+        clra
+        sta     $FF92
+        inc     MODE
+        lda     MODE
+        cmpa    #8
+        bne     wloop
+        lda     #$80            back to graphics, as the LPF loop expects
+        sta     $FF98
+        rts
+
+* FIRQ test: the same events through $FF93 (CoCo-compatible mode, 1.79 MHz)
+firq    lda     #$FC            INIT0 as at start, plus FEN (GIME FIRQ on)
+        sta     $FF90
+        clra
+        sta     $FF92
+        lda     #$18
+        sta     $FF93
+        lda     $FF93
+        ldy     #0
+fsync   lda     $FF93
+        bita    #$08
+        bne     fsok
+        leay    -1,y
+        bne     fsync
+fsok    ldx     #0
+        ldb     #10
+fcnt    lda     $FF93
+        beq     fcnt
+        bita    #$10
+        beq     fcnt1
+        leax    1,x
+        cmpx    #$0FFF
+        beq     fdone
+fcnt1   bita    #$08
+        beq     fcnt
+        decb
+        bne     fcnt
+fdone   stx     FQHB
+        lda     #$10
+        sta     LBIT
+        ldx     #40
+        jsr     fltest
+        sta     FQL
+        lda     #$08
+        sta     LBIT
+        ldx     #6000
+        jsr     fltest
+        sta     FQL+1
+        clra
+        sta     $FF93
+        lda     $FF93
+        lda     #$EC
+        sta     $FF90
+        ldx     #SCREEN+128+6
+        lda     FQHB
+        jsr     phex
+        lda     FQHB+1
+        jsr     phex
+        ldx     #SCREEN+128+14
+        lda     FQL
+        jsr     phex
+        ldx     #SCREEN+128+20
+        lda     FQL+1
+        jsr     phex
+        rts
+
+* FIRQ ON latch test: 32 trials, disabled, wait X x 8 cycles, enable in $FF93, read $FF93 at once; A = hits
+fltest  stx     DELX
+        clr     CNTB
+        ldb     #32
+fl1     clra
+        sta     $FF93
+        lda     $FF93
+        ldx     DELX
+fl2     leax    -1,x
+        bne     fl2
+        lda     LBIT
+        sta     $FF93
+        lda     $FF93
+        anda    LBIT
+        beq     fl3
+        inc     CNTB
+fl3     decb
+        bne     fl1
+        clra
+        sta     $FF93
+        lda     $FF93
+        lda     CNTB
         rts
 
 * latch test: HBORD (delay about 2.8 lines), VBORD (about 1.6 frames), timer (279 ns clock, reload 255 = 71.5 us, running)
@@ -595,6 +735,8 @@ ln1     fcc     "LPF 1 (200) HB="
 ln2     fcc     "LPF 2 (?)   HB="
         fcb     0
 ln3     fcc     "LPF 3 (225) HB="
+        fcb     0
+lfq     fcc     "FQ HB=     HL=   VL="
         fcb     0
 lh      fcc     "H:"
         fcb     0

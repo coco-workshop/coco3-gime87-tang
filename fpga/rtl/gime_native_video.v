@@ -88,14 +88,16 @@ module gime_native_video #(
                      (timing_graphics ? 10'd221 : 10'd225);
     // GIME87, measured on a stock CoCo 3 (2026-12-10, fpga/test/gtiming, hardware/REQUIREMENTS.md requirement 8), for
     // the single raster below: HBORD 160 dots before the line end (11.17 us before /HS falls), 7 dots earlier than
-    // XRoar's 1986 formula above (measured in 32-column text and 256-pixel graphics; other widths assume the same
-    // 7-dot difference). /FS falls 137 dots (9.6 us) after /HS falls and stays low 4 lines; VBORD at that dot, 28 / 23 /
-    // 12 lines before /FS for 192 / 200 / 225 lines (measured text and graphics; other widths assume XRoar's spread).
+    // XRoar's 1986 formula above (9 dots for the 640-dot widths). /FS falls 137 dots (9.6 us) after /HS falls and
+    // stays low 4 lines; VBORD at that dot in every width, 28 / 23 / 12 lines before /FS for 192 / 200 / 225 lines.
     // /HS low 72 dots (5.04 us). 263 lines a frame in every mode.
-    wire [10:0] hb87_position = hb_irq_position - 11'd7;
+    // Widths measured 2026-12-10 (GTIMING width pass, all 8 hr2/hr0 x text/graphics settings): HBORD depends only on
+    // hr0, 64 dots later for the 640-dot widths (XRoar's formula gives 66); hr2 and text/graphics change nothing.
+    wire [10:0] hb87_position = hb_irq_position - (timing_hr0 ? 11'd9 : 11'd7);
     wire [10:0] hb87_active_start = hb87_position - hb_taa;   // HBORD level ends where the active picture starts
-    wire [9:0] vb87_position = timing_graphics ? vb_irq_position - 10'd84 : vb_irq_position - 10'd88;
+    // VBORD falls on the /FS dot in every width (measured: 1783.6 us before /FS in all 8 settings).
     localparam [9:0] FS87_DOT = 10'd137;
+    wire [9:0] vb87_position = FS87_DOT;
     // Capture after FF98 writes made early in HBORD (BOINK writes at dot 71),
     // at the same left-border point used by XRoar's field trace.
     assign trace_line_sample=raster_tick && x==10'd200;

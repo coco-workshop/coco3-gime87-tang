@@ -47,6 +47,7 @@ marker loop being slower than 27.94 us, not the GIME (the on-screen count shows 
 | `count-phase-179mhz-vbord.sr` | 10 ms in the counting phase with a VBORD and /FS edge |
 | `count-phase-089mhz.sr`, `count-phase-hs-irq.sr` | 10 ms in the counting phase: HBORD and line-clock timer against /HS |
 | `native-modes-a.sr`, `native-modes-b.sr` | 3.5 s at 16 MHz over the native pass: all four $FF99 LPF settings |
+| `widths.sr` | 3.5 s at 16 MHz over the width pass: all 8 width settings, then the native pass |
 
 ## Native CoCo 3 modes (measured 2026-12-10, stock CoCo 3, GIME87; screen counts over 10 frames and analyser)
 
@@ -85,6 +86,21 @@ four modes; `analyse.py` splits them by mode.
 Every GTIMING row now matches the stock CoCo 3 exactly: 3DA4 / 08CF and 3DA4 / 08CE; native 0A46, 0A46, 0FFF, 0A46;
 `H:444400000000000044444444`; `V:22222220000000000000000000002`; latch 00/12, 00/09, 00/01. Boot-simulation monitors:
 HBORD 11.17 us before /HS, VBORD 1783.5 us before /FS, frame 16 752 us, timer 27.94 us.
+
+## Video widths and FIRQ (measured 2026-12-10, stock CoCo 3, GIME87)
+Width pass (192 lines; analyser, `captures/widths.sr`, five captures alike):
+
+| $FF99 HRES / $FF98 | HBORD before /HS fall | VBORD before /FS fall |
+|---|---|---|
+| hr0 = 0: 256 or 512 px graphics, 32 or 64 column text | 11.17 us (160 dots) | 1783.6 us |
+| hr0 = 1: 320 or 640 px graphics, 40 or 80 column text | 6.70 us (96 dots) | 1783.6 us |
+
+HBORD depends only on hr0 (64 dots later for the 640-dot widths); hr2 and text / graphics change nothing. VBORD is at
+the /FS dot in every width. XRoar's 1986 formula (our core's starting point) moved HBORD 66 dots and VBORD by width;
+corrected 2026-12-10, simulation now 11.17 / 6.70 / 1783.5 us.
+
+FIRQ (screen row 4, through $FF93): HBORD over 10 frames 0A46 (as IRQ); enable-while-active HB 10 / VB 0C of 20 (IRQ
+gave 12 / 09: same behaviour within the spread of 32 random trials). FIRQ behaves as IRQ.
 
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |
