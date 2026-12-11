@@ -68,7 +68,14 @@ afterwards and reading $FF92 at once: HBORD set in 18 of 32, VBORD 9 of 32, time
 event, but HBORD and VBORD act as **levels** ("in the horizontal / vertical border"): enabling one while the level is
 active raises the interrupt at once. This also explains the extra /IRQ seen when GTIMING enabled VBORD about 40 lines
 after /FS in LPF 192/200/zero but not 225. Our core latches only edges while enabled (0-1 of 32): to correct.
-The exact HBORD and VBORD windows are being measured with a sweep test.
+**HBORD / VBORD windows (measured 2026-12-10, GTIMING sweep, CoCo-compatible mode, 1.79 MHz):** SYNC on the event,
+disable, wait, enable, read $FF92. `H:4444000000000000044444444` (24 steps of 5 cycles = 2.8 us, 4 trials each) and
+`V:22222220000000000000000000002` (29 steps of 9.1 lines, 2 trials each). Step 17 of H is one line after the sync
+point (calibrated on our edge-only core, whose only hit is there). HBORD level: active from HBORD to about 28 us
+after it (ends 27-30 us), inactive for the remaining ~35 us = the active picture (512 dots at 14.3 MHz = 35.8 us).
+VBORD level: active from VBORD for about 64-73 lines = the 71 non-picture lines of a 263-line frame with 192 lines.
+So both are "outside the active picture" levels. Precision: +-1.4 us on the line, +-4.5 lines on the frame. Native
+modes not swept yet (expected to follow their visible line counts).
 
 Captures `native-modes-a.sr` / `native-modes-b.sr` (16 MHz, 3.5 s, triggered on marker B with marker A low) hold all
 four modes; `analyse.py` splits them by mode.

@@ -61,8 +61,9 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   VBORD 1783.6 / 1465.1 / 764.4 us before /FS for 192 / 200 / 225 lines. LPF 10 (reserved): no VBORD, /HS and /FS
   continue, the screen becomes border (ours treats it as a normal mode: to correct). HDMI needs nothing special there:
   it shows the border. HBORD and VBORD act as levels: enabling one while the GIME is in that border raises the
-  interrupt at once (measured 18/32 and 9/32 random trials; timer is an event, 1/32). Ours: edges only, to correct;
-  exact windows being measured (sweep test).
+  interrupt at once (measured 18/32 and 9/32 random trials; timer is an event, 1/32). Ours: edges only, to correct.
+  Windows (sweep): HBORD level from HBORD for ~28 us (outside the ~35 us active picture); VBORD level from VBORD for
+  ~71 lines (outside the 192-line picture).
 - Measured OK so far: every bus cycle 128 clocks at 0.89 MHz and 64 at 1.79 MHz in every address class (one 128 at the
   switch to 1.79 MHz); timer interval (n+1) x 32 clocks (279.4 ns), the 1987 count.
 - Nothing yet measured against a GIME87.

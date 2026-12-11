@@ -23,6 +23,10 @@
 *  ON  = source disabled, its event allowed to pass, then enabled and $FF92 read at once: bit set?
 *  ON = 20 means the GIME latches events while they are disabled; ON near 0 means it does not (one or two can be
 *  chance: an event landing in the few cycles between enabling and reading).
+*  Then the sweep, at 1.79 MHz in CoCo-compatible mode: SYNC on an HBORD (or VBORD), disable it, wait, enable it and
+*  read $FF92 at once. Row "H:" steps the wait 5 cycles (2.8 us) at a time across a line, 24 steps, 4 trials each
+*  (digit = hits 0-4); row "V:" steps it 1041 cycles (9.1 lines) at a time across a frame, 29 steps, 2 trials each.
+*  The digits show where in the line / frame the HBORD / VBORD level is active.
 * Logic analyser: E, Q, R/W, /IRQ on the 6809; /HS (PIA0 CA1), /FS (PIA0 CB1); A, B.
 *
 * Interrupts stay masked (ORCC #$50); the CPU only polls $FF92.
@@ -42,6 +46,9 @@ DELX    equ     $2F11           latch test: delay loop count (8 cycles each)
 CNTA    equ     $2F13           latch test: OFF count (read while disabled)
 CNTB    equ     $2F14           latch test: ON count (read right after enabling)
 LRES    equ     $2F15           latch test results: HB OFF, ON, VB OFF, ON, TM OFF, ON
+SN      equ     $2F1B           sweep: step
+SC      equ     $2F1C           sweep: hits at this step
+SR      equ     $2F1D           sweep: repeats left
 SCREEN  equ     $0400
 
         org     $3000
@@ -338,6 +345,7 @@ nfin
         lda     #$E0
         sta     $FF9D
         jsr     latch
+        jsr     sweep
         sta     $FFD8           0.89 MHz, as the round loop expects
         ldx     #SCREEN+256+15
         lda     NATC
@@ -417,6 +425,81 @@ latch   lda     #$10
         sta     $FF94
         sta     $FF95
         sta     $FF91
+        rts
+
+* sweep: where in the line (HBORD) and the frame (VBORD) enabling the interrupt fires it at once
+sweep   ldx     #SCREEN+192
+        ldu     #lh
+        jsr     prstr
+        lda     #1
+        sta     SN
+hs1     clr     SC
+        lda     #4
+        sta     SR
+hs2     lda     #$10            sync on an HBORD
+        sta     $FF92
+        lda     $FF92
+        sync
+        clra                    disable and clear it
+        sta     $FF92
+        lda     $FF92
+        ldb     SN              wait 5 cycles per step
+hd      decb
+        bne     hd
+        lda     #$10            enable and read at once
+        sta     $FF92
+        lda     $FF92
+        anda    #$10
+        beq     hs3
+        inc     SC
+hs3     dec     SR
+        bne     hs2
+        lda     SC
+        adda    #$70
+        sta     ,x+
+        inc     SN
+        lda     SN
+        cmpa    #25
+        bne     hs1
+        ldx     #SCREEN+384
+        ldu     #lv
+        jsr     prstr
+        lda     #1
+        sta     SN
+vs1     clr     SC
+        lda     #2
+        sta     SR
+vs2     lda     #$08            sync on a VBORD
+        sta     $FF92
+        lda     $FF92
+        sync
+        clra
+        sta     $FF92
+        lda     $FF92
+        ldb     SN              wait about 9.1 lines per step
+vd0     ldy     #129
+vd1     leay    -1,y
+        bne     vd1
+        decb
+        bne     vd0
+        lda     #$08
+        sta     $FF92
+        lda     $FF92
+        anda    #$08
+        beq     vs3
+        inc     SC
+vs3     dec     SR
+        bne     vs2
+        lda     SC
+        adda    #$70
+        sta     ,x+
+        inc     SN
+        lda     SN
+        cmpa    #30
+        bne     vs1
+        clra
+        sta     $FF92
+        lda     $FF92
         rts
 
 ltest   clr     CNTA
@@ -512,6 +595,10 @@ ln1     fcc     "LPF 1 (200) HB="
 ln2     fcc     "LPF 2 (?)   HB="
         fcb     0
 ln3     fcc     "LPF 3 (225) HB="
+        fcb     0
+lh      fcc     "H:"
+        fcb     0
+lv      fcc     "V:"
         fcb     0
 lla     fcc     "HB LATCH OFF=   ON="
         fcb     0
