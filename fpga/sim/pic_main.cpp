@@ -1,4 +1,4 @@
-// usage: vpic <script>   script lines: run <ms> | type <text> | keys.. | bas <hexfile of addr byte> | shot <file.ppm> | load <raw> <physhex> | exec state
+// usage: vpic <script>   script lines: run <ms> | type <text> | keys.. | bas <hexfile of addr byte> | shot <file.ppm> (shot576 for 50 Hz) | load <raw> <physhex> | exec state
 #include "Vpic.h"
 #include "verilated.h"
 #include <cstdio>
@@ -22,6 +22,6 @@ int main(int c,char**v){Verilated::commandArgs(c,v);t=new Vpic;ifstream f(v[1]);
  if(op=="run"){double m;s>>m;run(m);}
  else if(op=="type"){string x=l.substr(5);for(char ch:x){if(ch=='~')ch='\n';typec(ch,40,40);}}
  else if(op=="pokes"){string fn;s>>fn;ifstream g(fn);unsigned a,d;while(g>>hex>>a>>d)poke(a,d);}
- else if(op=="shot"){string fn;s>>fn;frame=false;while(!frame)tick();frame=false;while(!frame)tick();FILE*o=fopen(fn.c_str(),"wb");fprintf(o,"P6 720 480 255\n");for(int y=0;y<480;y++)fwrite(&fb[y*912*3],1,720*3,o);fclose(o);}
+ else if(op=="shot"||op=="shot576"){int h=op=="shot"?480:576;string fn;s>>fn;frame=false;while(!frame)tick();frame=false;while(!frame)tick();FILE*o=fopen(fn.c_str(),"wb");fprintf(o,"P6 720 %d 255\n",h);for(int y=0;y<h;y++)fwrite(&fb[y*912*3],1,720*3,o);fclose(o);}
  else if(op=="dump"){unsigned a,n;s>>hex>>a>>n;for(unsigned i=0;i<n;i++)printf("%02x%c",peek(a+i),i%32==31?'\n':' ');puts("");}
  printf("[%.0f ms] %s  A=%04x fast=%d cyc=%lu err=%x cont=%u\n",ticks/114545.0,l.substr(0,40).c_str(),t->Ao,t->fast,(unsigned long)t->cyc,t->xerr,t->cont);fflush(stdout);}}

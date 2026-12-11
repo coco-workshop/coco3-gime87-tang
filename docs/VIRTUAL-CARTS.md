@@ -166,3 +166,8 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
 - Width fix (HBORD per hr0, VBORD at the /FS dot), 2026-12-10: compiled 124.56 MHz (seed 1), 123.53 MHz (seed 3).
 - Horizontal phase per video mode (/HS, HBORD and picture capture shifted; /FS and VBORD fixed), 2026-12-11: compiled
   123.08 MHz (seed 1), 124.98 MHz (seed 3).
+- Mid-line palette replay on HDMI, 2026-12-11: first build 102-129 MHz over four seeds (two failing, on the existing
+  GIME register read and speech-ROM reset paths). The GIME register read mux and the SSC reset got one register each;
+  then 123.32 (seed 1), 111.92 (seed 2, fails), 128.73 (seed 3), 120.93 MHz (seed 4). With the 50 Hz fallback:
+  122.73 (seed 1), 104.95 (seed 2, fails), 125.68 (seed 3), 123.41 MHz (seed 4). Use seed 3. Seed 2 failing every
+  time says the design is near the routing limit: re-check seeds after every change.

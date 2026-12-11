@@ -46,8 +46,15 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   wherever in the line the mode is written); /FS and VBORD stay fixed. A program can see it: SYNC on HBORD wakes one
   CPU cycle later in 128-pixel graphics than in 256-pixel. Our core used one position for every mode; it now follows
   the measured table (simulation matches every capture).
-- Not yet compared: where a mid-line palette, scroll or mode write lands in the core's HDMI picture (the "pixel" part
-  of the video rule above). The GIME87's answer is measured (GRASTER / GRASTER2 photos and captures).
+- **Mid-line palette and border (core FIXED 2026-12-11):** a GIME87 applies a palette or $FF9A write at the dot the beam
+  has reached (GRASTER: exact 8-dot steps per CPU cycle). Our HDMI renderer applied the palette once per line, ahead
+  of the beam, so GRASTER showed solid white. It now records palette and border writes with their dot and replays them
+  on scanout; the simulated GRASTER and GRASTER2 frames match the photos within about a dot. The write-to-pixel delay
+  (about 4 dots after the E fall) is estimated from RGB2HDMI photos, +-3 dots: ASSUMPTION until measured on RGB.
+  60 Hz only: at 50 Hz the core keeps the old per-line palette (its HDMI scanout is not one raster behind there);
+  50 Hz timing is not measured. CoCo-mode picture start assumed the same as native 256-pixel (not measured).
+- Still per line (not mid-line): scroll ($FF9F), mode ($FF98/$FF99) and screen address writes, and the outer HDMI
+  borders beyond the 640-dot window.
 - In our 2.86 MHz turbo, motherboard accesses (ROM, $FF00-$FF8F, $FFC0-$FFDF) get a full 1.79 MHz cycle. This is by
   design and applies only in turbo; at 1.79 MHz every address runs at 1.79 MHz.
 - **Measured on a stock CoCo 3 with a GIME87 (GTIMING, owner, 2026-12-10), CoCo-compatible mode:** 263 lines per

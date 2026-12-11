@@ -168,7 +168,10 @@ module gime_tang_top #(
         tick48_acc<=(tick48_acc>=15'd26239) ? tick48_acc-15'd26239 : tick48_acc+15'd11;
     end
     wire ssc_on=devices[0];
-    wire ssc_reset_n=machine_reset_n && ssc_on;
+    // Registered locally (timing, 2026-12-11: the shared reset to the speech ROM's address registers was one seed's
+    // critical path, 8.9 ns). Releases one clock after the machine reset; the SSC is idle then.
+    reg ssc_reset_n=0;
+    always @(posedge clk108) ssc_reset_n<=machine_reset_n && ssc_on;
     wire ssc_selected=ENABLE_SSC!=0 && ssc_on && cpu_release && cycle_open &&
                       (address==16'hff7d || address==16'hff7e);
     wire [7:0] ssc_rdata; wire ssc_data_oe;
@@ -402,13 +405,17 @@ module gime_tang_top #(
     // $FFxx reads; before -> after): 0.89 MHz 63 -> 62, 1.79 MHz 31 -> 30, 2.86 MHz turbo 16 -> 15 (GIME registers and
     // $FFF0 run at turbo speed; the RAM budget there is TURBO_SETUP = 7). Same cycles and data before and after at all
     // three speeds. RAM reads are unchanged.
-    reg periph_oe_r=0; reg [7:0] periph_rdata_r=8'hff; reg ide_oe_r=0; reg [7:0] ide_rdata_r=8'hff;
+    reg periph_oe_r=0; reg [7:0] periph_rdata_r=8'hff; reg ide_oe_r=0; reg [7:0] ide_rdata_r=8'hff; reg core_oe_r=0; reg [7:0] core_rdata_r=8'hff;
     always @(posedge clk108) begin
         // The IDE's register read (address -> ATA register mux) gets one more clock of its own (timing, 2026-12-10:
         // 8.91 ns there after the $FF92 fix moved placement). $FF5x accesses always run a full 1.79 or 0.89 MHz cycle.
         ide_rdata_r<=ide_rdata; ide_oe_r<=ide_data_oe;
-        periph_oe_r<=cycle_open && (core_data_oe || ssc_data_oe || ide_oe_r || dev_read);
-        periph_rdata_r<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_oe_r?ide_rdata_r:ssc_data_oe?ssc_rdata:core_rdata;
+        // The GIME register read mux gets one more clock as well (timing, 2026-12-11: 102-112 MHz on two of four seeds
+        // after the HDMI palette replay moved placement). Smallest read margins then 60 / 28 / 13 clocks at 0.89 / 1.79 /
+        // 2.86 MHz (sim/boot_sync.sv).
+        core_rdata_r<=core_rdata; core_oe_r<=core_data_oe;
+        periph_oe_r<=cycle_open && (core_oe_r || ssc_data_oe || ide_oe_r || dev_read);
+        periph_rdata_r<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_oe_r?ide_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
     end
     wire live=cpu_release && rw_n && cycle_open && e_core && (periph_oe_r || memory_data_oe);
     always @(posedge clk108 or negedge board_reset_n)

@@ -142,6 +142,7 @@ module coco3 #(
     wire [2:0] sam_video_mode;
     wire [6:0] sam_video_offset;
     wire [95:0] palettes;
+    wire [9:0] raster_hx; wire [8:0] raster_line; wire raster_line_valid;
     wire hborder_irq_n;
     wire hborder_level, vborder_level;
     wire vborder_irq_n;
@@ -397,6 +398,7 @@ module coco3 #(
         .horizontal_offset(horizontal_offset),
         .palettes(palettes),
         .border_rgb(border_rgb),
+        .raster_hx(raster_hx),.raster_line(raster_line),.raster_line_valid(raster_line_valid),
         .compatibility_mode(compatibility_mode),
         .compatibility_an_g(compatibility_an_g),
         .compatibility_gm(compatibility_gm),
@@ -490,7 +492,8 @@ module coco3 #(
         .compatibility_border_right(compatibility_border_right),
         .compatibility_border_y(compatibility_border_y),
         .compatibility_border_sample_rgb(compatibility_border_sample_rgb),
-        .red(red),.green(green),.blue(blue));
+        .red(red),.green(green),.blue(blue),
+        .raster_hx(raster_hx),.raster_line(raster_line),.raster_line_valid(raster_line_valid));
 
     // Snapshot renderer/raster phase on each video-register write.  This is
     // diagnostic-only and does not feed any video or interrupt decision.

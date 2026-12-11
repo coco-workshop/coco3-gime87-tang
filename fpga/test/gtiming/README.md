@@ -141,9 +141,24 @@ shifted per mode by the table above. Simulation: E after /HS 1.5 / 5.5 / 7.5 / 1
 measured; GRASTER2 first writes 5 / 9 dots after /HS and white writes from 237 / 241 dots in the two halves (measured
 5.6 / 9.7 and 237.4 / 241.7); `H:` and `V:` sweep rows and the FIRQ row (0A46, 10 / 0C) still equal to the GIME87; latch ON counts 11 / 08 / 01
 (GIME87 12 / 09 / 01: random-position trials, within their spread). BASIC boots; HBORD 159.9 dots before /HS, VBORD
-25 537.8 dots before /FS (measured 25 537.8-25 538.3). Not yet compared: where
-a mid-line palette write lands in the core's HDMI picture (its renderer latches the palette per line), the "pixel"
-part of requirement 8.
+25 537.8 dots before /FS (measured 25 537.8-25 538.3). Mid-line palette writes: see below.
+
+## GIME-TANG core: mid-line palette and border on HDMI (simulation, 2026-12-11)
+`gime_scanline_buffer.v` renders palette pixels as indices; while the beam draws each picture line the palette and
+$FF9A are recorded (state at the HDMI window start, hx 176, or 240 in CoCo mode, plus each change with its dot, the
+change taking effect 4 dots after its E fall), and scanout replays them one raster later on both HDMI copies.
+`sim/build_pic.sh` frames (`vpic`, BASIC then EXEC&H3000): GRASTER shows the staircase, boundary 2 dots + 8 per step
+from the picture edge (GIME87 estimate 1.4, from the photos); GRASTER2 shows both halves, the 128-pixel half's
+boundary 4 dots further right (the captured write positions give 4.3). Checked pixel-identical to the previous core: BASIC's start-up screen, semigraphics, PMODE 4
+artifacts, 80-column text with attributes, 4-colour 320-pixel and 16-colour 160-pixel graphics (loaded programs,
+not typed), and GRASTER at 50 Hz. CoCo mode (VDG CG6) GRASTER: staircase 2 dots + 8 per step from the picture edge,
+as native 256-pixel (the GIME87 is not measured in CoCo mode).
+- 60 Hz only. At 50 Hz the HDMI scanout is not one raster behind the beam (it was 0 or half a line), so 50 Hz keeps
+  the previous fill-time palette until 50 Hz is measured.
+- Scroll and mode writes still take effect per line; the outer HDMI borders and composite output stay per line.
+- Full GTIMING in simulation after all of this: every row equal to the GIME87 photo (3DA4 / 08CF, 3DA4 / 08CE; FQ
+  0A46 10 / 0C; native 0A46 0A46 0FFF 0A46; `H:` and `V:` rows; latch 00/12, 00/09, 00/01). The 11 / 08 latch counts
+  reported earlier came from a shortened program that starts the trials at a different point in the frame.
 
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Signal | Pin |

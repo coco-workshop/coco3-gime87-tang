@@ -32,7 +32,10 @@ module gime_native_video #(
     output reg compatibility_border_right,
     output reg [8:0] compatibility_border_y,
     output reg [5:0] compatibility_border_sample_rgb,
-    output [7:0] red, output [7:0] green, output [7:0] blue
+    output [7:0] red, output [7:0] green, output [7:0] blue,
+    // Raster position for the HDMI renderer's mid-line palette replay: horizontal dot (0 at the /HS fall) and the
+    // picture line being drawn (valid inside the active picture).
+    output [9:0] raster_hx, output [8:0] raster_line, output raster_line_valid
 );
     // 910 GIME dots occupy exactly two 858-dot 27 MHz HDMI lines.  With the
     // 108 MHz system clock the native dot-rate ratio is therefore 35/264.
@@ -178,6 +181,9 @@ module gime_native_video #(
         compatibility_field_50hz?9'd311:9'd262;   // 263 lines (GIME87, measured); 50 Hz not measured
     localparam [9:0] COMPATIBILITY_SAMPLE_START=10'd246;
     localparam [9:0] COMPATIBILITY_SAMPLE_END=COMPATIBILITY_SAMPLE_START+10'd512;
+    assign raster_hx=hx;
+    assign raster_line=compatibility_y-compatibility_top;
+    assign raster_line_valid=compatibility_y>=compatibility_top && compatibility_y<compatibility_bottom;
     assign hs_n=(SINGLE_RASTER||compatibility_mode)?compatibility_hs_n:native_hs_n;
     assign fs_n=(SINGLE_RASTER||compatibility_mode)?compatibility_fs_n:native_fs_n;
     assign hborder_irq_n=(SINGLE_RASTER||compatibility_mode)?

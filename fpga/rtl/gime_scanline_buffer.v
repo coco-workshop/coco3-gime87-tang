@@ -7,6 +7,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  input [2:0] lines_per_row_code,input [3:0] vertical_scroll,
  input [18:0] screen_base,input [3:0] video_bank,
  input [7:0] horizontal_offset,input [95:0] palettes,input [5:0] border_rgb,
+ input [9:0] raster_hx,input [8:0] raster_line,input raster_line_valid,
  input compatibility_mode,input compatibility_an_g,input [2:0] compatibility_gm,
  input [2:0] compatibility_sam_mode,
  input compatibility_css,
@@ -1015,7 +1016,7 @@ reg configuration_pending=1'b1;
                  fill_gm==0?source_x[5:1]:source_x[6:2]};
      if(!in_fill_aperture)begin
       pixel_latched<=fill_border_rgb;
-      hdmi_pixel_latched<=expand_rgb222(fill_border_rgb);
+      hdmi_pixel_latched<=hdmi_50_sync?expand_rgb222(fill_border_rgb):REPLAY_TAG_BORDER;
       state<=WRITE_PIXEL;
      end else if(fill_bitmap_valid)begin
       state<=SNAPSHOT_WAIT;
@@ -1078,10 +1079,13 @@ reg configuration_pending=1'b1;
      pixel_latched<=palette_rgb(fill_compatibility&&
        !fill_bit_plane&&character[7]?
        color_code_latched:fill_palettes[color_index_latched*6+:6]);
-     hdmi_pixel_latched<=expand_rgb222(
-       palette_rgb(fill_compatibility&&
-       !fill_bit_plane&&character[7]?color_code_latched:
-       fill_palettes[color_index_latched*6+:6]));
+     // Palette pixels carry their index; the scanout applies the palette as it stood at that dot (replay below).
+     // At 50 Hz HDMI scanout is not one raster behind the beam (top margins 63/89/96 lines), so the replay has
+     // nothing recorded for the line yet: keep the previous fill-time palette there until 50 Hz is measured.
+     hdmi_pixel_latched<=fill_compatibility&&!fill_bit_plane&&character[7]?
+       expand_rgb222(palette_rgb(color_code_latched)):
+       hdmi_50_sync?expand_rgb222(palette_rgb(fill_palettes[color_index_latched*6+:6])):
+       {REPLAY_TAG,4'd0,color_index_latched};
      if(artifact_active)begin
       artifact_bit_write_pending<=1;
       artifact_bit_write_addr<=source_x[7:0];
@@ -1229,6 +1233,71 @@ reg configuration_pending=1'b1;
        {cvbs_border_bank_s,cvbs_border_raster_y}];
   cvbs_vertical_border_valid<=compatibility_mode&&cvbs_border_valid_s;
  end
+ // Mid-line palette and border replay (requirement 8). A GIME87 applies a palette or $FF9A write at the dot the
+ // beam has reached, about 4 dots after the write's E fall (GRASTER photos, 2026-12-10; RGB2HDMI-limited, +-3 dots).
+ // The fill renders a line ahead of the beam, so palette pixels carry their index (REPLAY_TAG) instead of a colour
+ // (60 Hz only; see COLOR_LOOKUP).
+ // While the beam draws picture line p, the palette and border are recorded: their state at the start of the
+ // 640-dot HDMI window and every change inside it, with its window position. Scanout of line p, one raster later,
+ // starts from that state and applies each change at its position, on both HDMI copies of the line.
+ localparam [15:0] REPLAY_TAG=16'h1337;               // R=$13: never an expanded colour (00/55/AA/FF)
+ localparam [23:0] REPLAY_TAG_BORDER={REPLAY_TAG,8'd16};
+ localparam [9:0] REPLAY_DELAY=10'd4;                // change seen by the replay at hx + this many dots
+ wire [9:0] replay_window_hx=compatibility_mode?10'd240:10'd176;  // HDMI window dot 0 (picture start - 64 if narrow)
+ reg [101:0] replay_base0=0,replay_base1=0;           // {border, palettes} at the window start
+ reg [5:0] replay_count0=0,replay_count1=0;
+ (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [20:0] replay_events[0:127];  // {x, index, value}
+ reg replay_recording=0,replay_parity=0,replay_event_write=0;
+ reg [6:0] replay_event_addr=0;reg [20:0] replay_event_data=0;
+ reg [95:0] replay_palettes_d=0;reg [5:0] replay_border_d=0;reg [9:0] replay_hx_d=0;
+ reg [4:0] replay_changed_index;reg replay_changed;integer replay_i;
+ always @* begin
+  replay_changed=replay_border_d!=border_rgb;replay_changed_index=5'd16;
+  for(replay_i=15;replay_i>=0;replay_i=replay_i-1)
+   if(replay_palettes_d[replay_i*6+:6]!=palettes[replay_i*6+:6])begin
+    replay_changed=1;replay_changed_index=replay_i[4:0];end
+ end
+ wire [9:0] replay_window_x=raster_hx-replay_window_hx;
+ always @(posedge clk)begin
+  replay_palettes_d<=palettes;replay_border_d<=border_rgb;replay_hx_d<=raster_hx;
+  replay_event_write<=0;
+  if(replay_event_write)replay_events[replay_event_addr]<=replay_event_data;
+  if(raster_line_valid&&raster_hx==replay_window_hx&&replay_hx_d!=raster_hx)begin
+   replay_recording<=1;replay_parity<=raster_line[0];
+   if(raster_line[0])begin replay_base1<={border_rgb,palettes};replay_count1<=0;end
+   else begin replay_base0<={border_rgb,palettes};replay_count0<=0;end
+  end else if(replay_recording&&(replay_window_x>=10'd640||!raster_line_valid))
+   replay_recording<=0;
+  else if(replay_recording&&replay_changed&&
+          (replay_parity?replay_count1:replay_count0)!=6'd63)begin
+   replay_event_write<=1;
+   replay_event_addr<={replay_parity,replay_parity?replay_count1:replay_count0};
+   replay_event_data<={replay_window_x+REPLAY_DELAY,replay_changed_index,
+                       (replay_changed_index==5'd16)?border_rgb:palettes[replay_changed_index*6+:6]};
+   if(replay_parity)replay_count1<=replay_count1+1'b1;
+   else replay_count0<=replay_count0+1'b1;
+  end
+ end
+ // Scanout side (HDMI clock). The base and counts were written a raster line earlier and are stable here.
+ reg [95:0] scan_palettes=0;reg [5:0] scan_border=0;
+ reg [5:0] scan_count=0,scan_ptr=0;reg [6:0] scan_event_addr=0;reg [20:0] scan_event=0;
+ reg scan_event_ok=0;reg [9:0] scan_x1=0,scan_x2=0;
+ always @(posedge hdmi_read_clk)begin
+  scan_event<=replay_events[scan_event_addr];
+  scan_x1<=hdmi_read_x;scan_x2<=scan_x1;
+  if(!hdmi_display_valid)begin
+   scan_border<=hdmi_display_y[0]?replay_base1[101:96]:replay_base0[101:96];
+   scan_palettes<=hdmi_display_y[0]?replay_base1[95:0]:replay_base0[95:0];
+   scan_count<=hdmi_display_y[0]?replay_count1:replay_count0;
+   scan_ptr<=0;scan_event_addr<={hdmi_display_y[0],6'd0};scan_event_ok<=0;
+  end else if(!scan_event_ok)
+   scan_event_ok<=1;
+  else if(scan_ptr!=scan_count&&scan_event[20:11]<=scan_x2+1'b1)begin
+   if(scan_event[10:6]==5'd16) scan_border<=scan_event[5:0];
+   else scan_palettes[scan_event[9:6]*6+:6]<=scan_event[5:0];
+   scan_ptr<=scan_ptr+1'b1;scan_event_addr<=scan_event_addr+1'b1;scan_event_ok<=0;
+  end
+ end
  reg h_v0_m=0,h_v0_r=0,h_v1_m=0,h_v1_r=0;
  reg h_read_bank=0,h_read_valid=0;
  reg [9:0] h_read_addr=0;
@@ -1238,7 +1307,9 @@ reg configuration_pending=1'b1;
  always @(posedge hdmi_read_clk)begin
   h_q0<=hdmi_line0[h_read_addr];h_q1<=hdmi_line1[h_read_addr];
  end
- assign hdmi_pixel_data=h_sel[0]?h_q0:h_sel[1]?h_q1:24'd0;
+ wire [23:0] h_raw=h_sel[0]?h_q0:h_sel[1]?h_q1:24'd0;
+ assign hdmi_pixel_data=h_raw[23:8]!=REPLAY_TAG?h_raw:
+  h_raw[4] ? expand_rgb222(scan_border):expand_rgb222(palette_rgb(scan_palettes[h_raw[3:0]*6+:6]));
  always @(posedge hdmi_read_clk)begin
   h_read_addr<=hdmi_read_x;
   h_tag0_m<=h_tag0;h_tag0_r<=h_tag0_m;h_tag1_m<=h_tag1;h_tag1_r<=h_tag1_m;
