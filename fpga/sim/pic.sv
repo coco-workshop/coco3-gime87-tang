@@ -45,4 +45,38 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
   if(Ed&!E) begin clen<=1; if(tb) begin nt<=nt+1; if(clen<=40) n40<=n40+1; else if(clen<64) nmid<=nmid+1; else if(clen==64) n64<=n64+1; else nlong<=nlong+1;
     if(RW&&dfl&&since<smin) smin<=since;
     if(nt%300000==299999) $display("turbo: 40clk %0d, 41-63 %0d, 64 %0d, longer %0d, min read setup %0d clk",n40,nmid,n64,nlong,smin); end end end
+ // Read-data margin as in boot_sync.sv, here with the real renderer's SDRAM fetches running: FPGA clocks between the
+ // data on the CPU side last changing and the CPU sampling it, smallest seen, for RAM and $FFxx; printed every 60 fields
+ // and reset then, with the speed in force.
+ reg [7:0] Dm=0; reg [15:0] mstable=0, mmin_ram=16'hffff, mmin_io=16'hffff; integer mfields=0;
+ always @(posedge clk) begin Dm<=D; mstable<=(D!=Dm)?16'd0:mstable+1'b1;
+  if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(mstable<mmin_io) mmin_io<=mstable; end else if(mstable<mmin_ram) mmin_ram<=mstable; end
+  if(fso&!fs_n) begin mfields<=mfields+1;
+   if(mfields%60==59) begin $display("margin: ram %0d io %0d clocks (fast=%b turbo=%b)",mmin_ram,mmin_io,dut.machine.fast_mode,dut.turbo_active);
+    mmin_ram<=16'hffff; mmin_io<=16'hffff; end end end
+ // Turbo cycle lengths for FPGA RAM cycles only (S=7, below $FF00), with the renderer running: shortest, longest and how
+ // many exceed 45 clocks (the longest seen without video in boot_sync.sv). Printed with the margin line.
+ integer rl=0,rmin=999,rmax=0,rover=0,rcnt=0;
+ always @(posedge clk) begin rl<=rl+1;
+  if(Ed&!E) begin rl<=1;
+   if(nres&&dut.turbo_active&&sd==7&&A<16'hff00) begin rcnt<=rcnt+1; if(rl<rmin) rmin<=rl; if(rl>rmax) rmax<=rl; if(rl>40) rover<=rover+1; end end
+  if(fso&!fs_n&&mfields%60==59&&rcnt!=0) $display("turbo RAM cycles: %0d, length %0d-%0d clocks, %0d over 40",rcnt,rmin,rmax,rover); end
+ // Turbo RAM reads: when the read data is first ready, in clocks after E fell, and a per-clock trace of the slowest
+ // cycle so far (arbiter state and owner, CPU request, write-queue depth, video request), to see what delays it.
+ integer tt=0, tready=-1, worst=0, hist[0:79], hk; reg [15:0] tr[0:79];
+ initial for(hk=0;hk<80;hk=hk+1) hist[hk]=0;
+ wire [15:0] trnow={dut.memory.arbiter.state,dut.memory.arbiter.owner,dut.memory.cpu_req,dut.memory.cpu_wr,
+   dut.memory.write_count[3:0],dut.memory.arbiter.video_req,dut.memory.arbiter.refresh,dut.address_valid,dut.memory_data_oe,1'b0};
+ always @(posedge clk) begin
+  tt<=tt+1; if(tt<80) tr[tt]<=trnow;
+  if(tready<0 && dut.memory_data_oe && dut.cycle_open && tt>2) tready<=tt;
+  if(Ed&!E) begin tt<=1; tready<=-1;
+   if(nres&&dut.turbo_active&&RW&&sd==7&&A<16'hff00&&tready>=0) begin
+    if(tready<80) hist[tready]<=hist[tready]+1;
+    if(tready>worst) begin worst<=tready;
+     $display("TRD new worst: ready at t=%0d (A=%h)",tready,A);
+     for(hk=0;hk<48;hk=hk+1) $display("TRD t=%0d st=%0d own=%0d req=%b wr=%b wq=%0d vreq=%b ref=%b av=%b oe=%b",hk,
+      tr[hk][15:13],tr[hk][12:11],tr[hk][10],tr[hk][9],tr[hk][8:5],tr[hk][4],tr[hk][3],tr[hk][2],tr[hk][1]); end end end
+  if(fso&!fs_n&&mfields%60==59) begin $write("TRD hist:"); for(hk=0;hk<80;hk=hk+1) if(hist[hk]!=0) $write(" %0d:%0d",hk,hist[hk]); $display(""); end
+ end
 endmodule

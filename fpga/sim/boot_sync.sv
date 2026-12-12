@@ -171,7 +171,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(stable<min_io) min_io<=stable; end else if(stable<min_ram) min_ram<=stable; end end
  always @(posedge clk) if(nres) begin
   if(Ed&!E) begin sig<=(sig<<5)+(sig>>59)+{31'd0,len,A,RW,D}; len<=0; end else len<=len+1'b1;
-  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err); end
+  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d fast=%0d/%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err,fn_n,fn_err); end
  end
  // The screen as the core displays it: 512 bytes from the core's own video start address (not a fixed $70400, which
  // hid a wrong $FF9D in GTIMING's first version).
@@ -191,7 +191,8 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if((!dut.memory.cpu_wr && dut.memory.req_eq!=(dut.memory.request_addr==dut.memory.selected_addr_pipe)) ||
      dut.memory.pend_eq!=(dut.memory.pending_read_addr==dut.memory.selected_addr_pipe) ||
      dut.memory.resp_eq!=(dut.memory.response_addr==dut.memory.selected_addr_pipe) ||
-     dut.memory.cr_eq!=(dut.memory.response_addr==dut.memory.cycle_addr)) begin
+     dut.memory.cr_eq!=(dut.memory.response_addr==dut.memory.cycle_addr) ||
+     (!dut.memory.cpu_wr && dut.memory.rc_eq && dut.memory.request_addr!=dut.memory.cycle_addr)) begin
    if(meq_err<5) $display("MEQERR at %0d: req %b/%b pend %b/%b resp %b/%b wr=%b", now,
      dut.memory.req_eq,dut.memory.request_addr==dut.memory.selected_addr_pipe,
      dut.memory.pend_eq,dut.memory.pending_read_addr==dut.memory.selected_addr_pipe,
@@ -229,4 +230,10 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
      dut.machine.registers.ram_address, dut.machine.registers.ram_address_full);
    pg_err<=pg_err+1; end
  end
+ // Turbo fast path: the byte taken on the SDRAM's delivery clock must be the byte the arbiter acknowledges next clock.
+ integer fn_err=0, fn_n=0; reg fn_d=0; reg [7:0] fn_b=0;
+ always @(posedge clk) begin fn_d<=dut.memory.fast_now; fn_b<=dut.memory.cpu_read_now_data;
+  if(dut.memory.fast_now) fn_n<=fn_n+1;
+  if(fn_d && (!dut.memory.cpu_ack || dut.memory.cpu_read_value!=fn_b)) begin
+   if(fn_err<5) $display("FNERR at %0d: now %h ack %b value %h",now,fn_b,dut.memory.cpu_ack,dut.memory.cpu_read_value); fn_err<=fn_err+1; end end
 endmodule

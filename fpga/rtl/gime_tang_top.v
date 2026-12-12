@@ -368,7 +368,7 @@ module gime_tang_top #(
     coco3_memory #(.EXTERNAL_ROM(1)) memory(.clk(clk108),.reset_n(sdram_reset_n),
         .loader_start(loader_start),.cpu_access_enable(cpu_memory_service),
         .cpu_bus_valid(bus_valid),.cpu_address_valid(address_valid),
-        .e(e_core),.q(q_core),.e_fall(e_fall),
+        .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),
         .cpu_mem_read(cpu_mem_read),
         .cpu_mem_write(cpu_mem_write && cpu_bus_active),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_logical_addr(address),

@@ -60,6 +60,15 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-11 (Gowin), base variant: clk108 116.2 MHz (114.55 needed, 0 failing paths; earlier runs of
-nearly the same source 115.0 and 118.4). Target is 5 % margin; not reached yet. Full variant with SSC, Orchestra-90
+Last compile 2026-12-12 (Gowin), base variant: clk108 114.8 MHz (114.55 needed, 0 failing paths; runs of nearly the
+same source have given 113.9 to 118.7). Target is 5 % margin; not reached yet. Full variant with SSC, Orchestra-90
 and IDE: 109-113 MHz, failing.
+
+Turbo (2.86 MHz, GIME-Z only; reference: neo-private reference/gimez-timing): every turbo cycle that reads or writes
+FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,
+stack/copy stress). A CPU write waiting at E fall takes the early SDRAM slot; read data is used on the SDRAM's
+delivery clock. Motherboard cycles (ROM, PIA, cartridge) in turbo are 64 clocks; whether a GIME-Z does the same is
+not known.
+
+Known problem (2026-12-12, simulation, also in fc5936e): after `WIDTH80` and typing, the rendered 80-column picture
+can differ from screen memory (text missing or shifted). Not yet investigated.

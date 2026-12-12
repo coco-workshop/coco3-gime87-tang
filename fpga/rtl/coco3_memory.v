@@ -10,6 +10,7 @@ module coco3_memory #(
     input clk, input reset_n, input loader_start,
     input cpu_access_enable, input cpu_bus_valid, input cpu_address_valid,
     input e, input q, input e_fall,
+    input turbo,   // turbo E/Q timing in force (write-first rule below)
     input cpu_mem_read, input cpu_mem_write, input cpu_mem_is_rom,
     input [15:0] cpu_logical_addr,
     input [22:0] cpu_mem_addr, input [7:0] cpu_wdata,
@@ -46,7 +47,7 @@ module coco3_memory #(
     reg [22:0] request_addr=0;
     reg [7:0] request_wdata=0;
     reg read_invalidated=0;
-    wire cpu_ack;
+    wire cpu_ack, cpu_read_now; wire [7:0] cpu_read_now_data;
     wire [7:0] cpu_read_value;
     reg [7:0] response_data=8'hff;
     reg [22:0] response_addr=23'h7fffff;
@@ -80,6 +81,11 @@ module coco3_memory #(
     // cr_eq: response_addr == cycle_addr, kept the same way. cycle_addr only changes at cpu_bus_valid, to
     // selected_addr_pipe, so its next value is req_eq or resp_eq at that clock.
     reg cr_eq=0;
+    // rc_eq: request_addr == cycle_addr, kept conservatively (it may read 0 when they are equal, never 1 when they
+    // differ): set at cpu_bus_valid from req_eq (or from the request issued on that clock), cleared whenever
+    // request_addr changes after that. Used only by the turbo fast path below, which falls back to the normal path
+    // when it is 0.
+    reg rc_eq=0;
     wire req_cyc_eq = request_addr == cycle_addr;
     wire resp_takes_request = cpu_ack && !cpu_wr && !read_invalidated;
     wire req_eq_next  = request_addr      == selected_addr;
@@ -113,7 +119,7 @@ module coco3_memory #(
             pending_read_valid<=0; pending_read_addr<=0;
             write_head<=0; write_tail<=0; write_count<=0;
             read_hold<=0;
-            req_eq<=1; pend_eq<=1; resp_eq<=0; cr_eq<=0;
+            req_eq<=1; pend_eq<=1; resp_eq<=0; cr_eq<=0; rc_eq<=0;
         end else if (!cpu_access_enable) begin
             cpu_req<=0; response_valid<=0; read_invalidated<=0;
             cycle_read<=0; cycle_write<=0;
@@ -126,6 +132,8 @@ module coco3_memory #(
             req_eq<=req_eq_next; pend_eq<=pend_eq_next; resp_eq<=resp_eq_next;
             if (cpu_bus_valid) cr_eq<=resp_takes_request ? req_eq : resp_eq;
             else if (resp_takes_request) cr_eq<=req_cyc_eq;
+            if (cpu_bus_valid) rc_eq<=req_eq;
+            else rc_eq<=rc_eq;
             pipe_read<=cpu_mem_read;
             pipe_write<=cpu_mem_write;
             pipe_rom<=cpu_mem_is_rom;
@@ -147,12 +155,12 @@ module coco3_memory #(
                 write_tail<=write_tail+1'b1;
             end
             if (write_pop) begin
-                cpu_wr<=1; request_addr<=write_addr_queue[write_head]; req_eq<=0;
+                cpu_wr<=1; request_addr<=write_addr_queue[write_head]; req_eq<=0; rc_eq<=0;
                 request_wdata<=write_data_queue[write_head]; cpu_req<=1;
                 read_invalidated<=0;
                 write_head<=write_head+1'b1;
             end else if (!cpu_req && pending_read_valid && !e_fall) begin
-                cpu_wr<=0; request_addr<=pending_read_addr; req_eq<=pend_eq_next;
+                cpu_wr<=0; request_addr<=pending_read_addr; req_eq<=pend_eq_next; rc_eq<=cpu_bus_valid && pend_eq;
                 request_wdata<=0; cpu_req<=1;
                 read_invalidated<=0;
                 pending_read_valid<=0;
@@ -170,7 +178,7 @@ module coco3_memory #(
             if (cpu_address_valid && !e_fall && !pipe_rom && !pipe_io &&
                 !selected_read_in_flight) begin
                 if (!cpu_req && write_count==0 && !pending_read_valid) begin
-                    cpu_wr<=0; request_addr<=selected_addr_pipe; req_eq<=sel_eq_next;
+                    cpu_wr<=0; request_addr<=selected_addr_pipe; req_eq<=sel_eq_next; rc_eq<=cpu_bus_valid;
                     request_wdata<=0; cpu_req<=1;
                     read_invalidated<=0;
                 end else begin
@@ -225,15 +233,23 @@ module coco3_memory #(
     // freezing an untagged sample at the mux snapshot. This is important for
     // interrupt vectors, whose reads immediately follow a burst of stack
     // writes to unrelated RAM addresses.
-    assign cpu_rdata=cycle_rom ? rom_read_data : response_data;
+    assign cpu_rdata=cycle_rom ? rom_read_data : fast_now ? cpu_read_now_data : fast_ack ? cpu_read_value : response_data;
     // Once the control-bank snapshot arrives, drive the CPU bus from the
     // frozen transaction tag.  Re-decoding the live address through the GIME
     // ROM/MMU mapping here put INIT0 and the complete translated-address
     // comparator on the physical DQ output-enable path.  current_read_ready
     // is equivalent for the active cycle and is entirely register based.
+    // Turbo, fast ready (2026-12-11): the read for this cycle's address is delivered by the SDRAM (cpu_read_now) or
+    // acknowledged by the arbiter (cpu_ack) on this clock, so its byte is used now instead of two or one clocks later
+    // from response_data; after that the normal path takes over with the same byte. rc_eq is conservative, so this is
+    // never taken for another address.
+    wire fast_base = turbo && cycle_snapshot_seen && cycle_read && !cycle_rom && !cpu_wr && !read_invalidated && rc_eq;
+    wire fast_now = fast_base && cpu_req && cpu_read_now;
+    wire fast_ack = fast_base && cpu_ack;
+    wire fast_ready = fast_now || fast_ack;
     assign cpu_data_oe=cpu_access_enable &&
-                       (current_read_ready || read_hold!=0);
-    assign cpu_wait=cpu_access_enable && cycle_read && !current_read_ready;
+                       (current_read_ready || fast_ready || read_hold!=0);
+    assign cpu_wait=cpu_access_enable && cycle_read && !current_read_ready && !fast_ready;
 
     // E-low/Q-low lasts 15 clocks at 1.79 MHz and 30 at 0.895 MHz. Keep
     // the grant eligible for that full quadrant.  The arbiter also qualifies
@@ -362,13 +378,19 @@ module coco3_memory #(
         end
     end
 
+    // Turbo, write first (2026-12-11): a CPU write waiting at E fall takes the early E-low slot, and that cycle's
+    // video or refresh slot is skipped (they take the next cycle's). With both in that slot a turbo read could start
+    // only after clock 21 and E's fall had to wait for it (measured: 0.02-0.13 % of turbo RAM reads, 2-4 clocks).
+    // Only in turbo; at 0.89 and 1.79 MHz the slots are as before.
+    wire turbo_write_first = turbo && (write_push || write_count!=0 || (cpu_req && cpu_wr));
     cpu_sdram_arbiter arbiter(
         .clk(clk),.reset_n(reset_n),.e(e),.q(q),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
+        .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
         .video_req(video_req),.video_addr(video_addr),
-        .video_slot_open(video_slot_count!=0),
-        .refresh_slot_open(refresh_slot_count!=0),
+        .video_slot_open(video_slot_count!=0 && !turbo_write_first),
+        .refresh_slot_open(refresh_slot_count!=0 && !turbo_write_first),
         .video_ack(video_ack),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),
         .loader_wdata(loader_wdata),.loader_ack(loader_ack),

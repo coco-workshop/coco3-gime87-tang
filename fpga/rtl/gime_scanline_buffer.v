@@ -347,6 +347,10 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  reg artifact_bit_write_pending=0;
  reg [7:0] artifact_bit_write_addr=0;
  reg artifact_bit_write_data=0;
+ // The store has no reset, so its write is kept out of the renderer's reset block (timing, Gowin 2026-12-11): there
+ // the reset became part of its 256 write enables. Same behaviour: the pending bit is cleared by that reset, so no
+ // write happens while reset is held, as before.
+ always @(posedge clk) if(artifact_bit_write_pending) artifact_bits[artifact_bit_write_addr]<=artifact_bit_write_data;
  reg [18:0] row_address=0,line_address=0,byte_address=0;
  reg [31:0] word_cache=0;reg [18:0] word_tag=0;reg word_valid=0;
  reg [7:0] character=0,attribute=0,glyph_cache=0;reg fill_dirty=0;
@@ -812,8 +816,7 @@ reg configuration_pending=1'b1;
    // renderer state cone a marginal 108-MHz path and could corrupt a raster
    // on hardware even when post-route slack was only a few picoseconds.
    artifact_bit_write_pending<=0;
-   if(artifact_bit_write_pending)
-    artifact_bits[artifact_bit_write_addr]<=artifact_bit_write_data;
+   // (The artifact_bits write itself is in its own block below.)
    // Collapse the wide live-mode comparison into a single pending bit.  The
    // renderer consumes it only at IDLE, so mode inputs do not become a wide
    // combinational select path into all of the renderer state registers.
