@@ -345,14 +345,23 @@ module coco3 #(
     // clean one-clock event, this avoids a long MMU-decode-to-cache-tag path.
     reg video_cpu_write_strobe = 1'b0;
     reg [22:0] video_cpu_write_addr = 23'd0;
+    // GIME-TANG (timing, Gowin 2026-12-12): an identical copy for the compatibility capture, kept separate so each
+    // copy can sit next to the comparators it feeds. Same values at every clock.
+    (* syn_preserve = 1 *) reg capture_cpu_write_strobe = 1'b0;
+    (* syn_preserve = 1 *) reg [22:0] capture_cpu_write_addr = 23'd0;
     always @(posedge clk or negedge core_reset_n) begin
         if (!core_reset_n) begin
             video_cpu_write_strobe <= 1'b0;
             video_cpu_write_addr <= 23'd0;
+            capture_cpu_write_strobe <= 1'b0;
+            capture_cpu_write_addr <= 23'd0;
         end else begin
             video_cpu_write_strobe <= e_fall && cpu_mem_write;
-            if (e_fall && cpu_mem_write)
+            capture_cpu_write_strobe <= e_fall && cpu_mem_write;
+            if (e_fall && cpu_mem_write) begin
                 video_cpu_write_addr <= cpu_mem_addr;
+                capture_cpu_write_addr <= cpu_mem_addr;
+            end
         end
     end
     // One renderer services both outputs. Compatibility graphics are first
@@ -386,7 +395,7 @@ module coco3 #(
         .sample_css(compatibility_raster_css),.screen_base(effective_screen_base),
         .video_bank(video_bank),.row_bytes(compatibility_row_bytes),
         .lines_per_row(compatibility_capture_lpr),
-        .cpu_write_strobe(video_cpu_write_strobe),.cpu_write_addr(video_cpu_write_addr),
+        .cpu_write_strobe(capture_cpu_write_strobe),.cpu_write_addr(capture_cpu_write_addr),
         .read_addr(compatibility_bitmap_read_addr),.read_data(compatibility_bitmap_data),
         .display_valid(compatibility_bitmap_valid),
         .renderer_request(renderer_memory_request),.renderer_addr(renderer_memory_addr),

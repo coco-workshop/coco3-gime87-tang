@@ -386,14 +386,23 @@ module coco3_memory #(
     // 40 clocks, the count lasts 31), so the slot first opens the clock after, when write_count already counts the
     // write. Left out for timing (2026-12-12); sim/pic.sv checks that the slot is never open on a turbo E fall.
     wire turbo_write_first = turbo && (write_count!=0 || (cpu_req && cpu_wr));
+    // The video request is registered before the arbiter (timing, Gowin 2026-12-12: the renderer/capture request
+    // selector fed the arbiter's same-clock decisions). Every video fetch starts one clock later and the arbiter's
+    // request-drop wait lasts one clock longer. At 0.89/1.79 MHz the CPU's read data is still ready 25+ clocks early.
+    // In turbo the early background slot closes one clock sooner (turbo_slot_ok), so a video or refresh operation
+    // still finishes before the CPU read starts; sim/pic.sv measures every turbo RAM cycle (all must be 40 clocks).
+    reg video_req_r=0; reg [22:0] video_addr_r=0;
+    always @(posedge clk) begin video_req_r<=video_req; video_addr_r<=video_addr; end
+    // The slot count is 31 on the clock after E falls and counts down by one per clock.
+    wire turbo_slot_ok = !turbo || video_slot_count >= 5'd22;
     cpu_sdram_arbiter arbiter(
         .clk(clk),.reset_n(reset_n),.e(e),.q(q),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
         .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
-        .video_req(video_req),.video_addr(video_addr),
-        .video_slot_open(video_slot_count!=0 && !turbo_write_first),
-        .refresh_slot_open(refresh_slot_count!=0 && !turbo_write_first),
+        .video_req(video_req_r),.video_addr(video_addr_r),
+        .video_slot_open(video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
+        .refresh_slot_open(refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
         .video_ack(video_ack),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),
         .loader_wdata(loader_wdata),.loader_ack(loader_ack),

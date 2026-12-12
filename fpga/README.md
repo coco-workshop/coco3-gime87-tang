@@ -60,10 +60,11 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-12 (Gowin), base variant: clk108 115.8 MHz (114.55 needed, 0 failing paths; 118.3 and 116.0 on the two builds before). Gowin is
-deterministic for a given source, but small source changes move placement a lot (103 to 119 MHz seen), so every change
-is judged by a fresh build. Target is 5 % margin; not reached yet. Full variant with SSC, Orchestra-90
-and IDE: 109-113 MHz, failing.
+Last compile 2026-12-12 (Gowin), base variant, default options (place 2, route 1): clk108 121.76 MHz (114.55 needed,
+0 failing paths, 6.3 % margin; target 5 %). Same source with place 2 / route 2: 126.65 MHz; place 0 / route 1:
+115.03 MHz; all 0 failing. Gowin is deterministic for a given source, but small source changes move placement a lot
+(103 to 122 MHz seen on the default options), so every change is judged by a fresh build. Full variant with SSC,
+Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work.
 
 Turbo (2.86 MHz, GIME-Z only; reference: neo-private reference/gimez-timing): every turbo cycle that reads or writes
 FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,
