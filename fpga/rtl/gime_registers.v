@@ -61,9 +61,12 @@ module gime_registers #(
     // worked out from the write data one clock before E falls: the CPU holds its write data for far longer than a
     // clock before E falls, and sim/boot_sync.sv checks the data is unchanged over that clock at every register write.
     reg [12:0] reload_plus = TIMER_EXTRA, sum94 = 13'd0, sum95 = 13'd0;
+    reg nz94 = 1'b0, lo94_zero = 1'b1;   // the $FF94 zero tests, from the same data
     always @(posedge clk) begin
         sum94 <= {1'b0,cpu_data[3:0],timer_reload[7:0]} + TIMER_EXTRA;
         sum95 <= {1'b0,timer_reload[11:8],cpu_data} + TIMER_EXTRA;
+        nz94 <= {cpu_data[3:0],timer_reload[7:0]} != 0;
+        lo94_zero <= cpu_data[3:0] == 0 && timer_reload[7:0] == 0;
     end
     reg [7:0] init0, init1;
     reg [5:0] irq_enable, firq_enable;
@@ -493,15 +496,15 @@ module gime_registers #(
                         end
                          8'h94: begin
                             timer_reload[11:8] <= cpu_data[3:0]; reload_plus <= sum94;
-                            timer_running <= ({cpu_data[3:0],timer_reload[7:0]} != 0);
-                            if ({cpu_data[3:0],timer_reload[7:0]} != 0)
+                            timer_running <= nz94;
+                            if (nz94)
                                 timer_count <= sum94;
                             else timer_count <= 13'd0;
                             timer_divider <= 13'd0;
                             // Loading zero stops the countdown, but the
                             // zero terminal event still requests the timer
                             // interrupt when its enable is already active.
-                            if (cpu_data[3:0] == 0 && timer_reload[7:0] == 0) begin
+                            if (lo94_zero) begin
                                 if (irq_enable[5]) irq_pending[5] <= 1'b1;
                                 if (firq_enable[5]) firq_pending[5] <= 1'b1;
                             end

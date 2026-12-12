@@ -60,7 +60,7 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-12 (Gowin), base variant: clk108 118.3 MHz (114.55 needed, 0 failing paths). Gowin is
+Last compile 2026-12-12 (Gowin), base variant: clk108 115.8 MHz (114.55 needed, 0 failing paths; 118.3 and 116.0 on the two builds before). Gowin is
 deterministic for a given source, but small source changes move placement a lot (103 to 119 MHz seen), so every change
 is judged by a fresh build. Target is 5 % margin; not reached yet. Full variant with SSC, Orchestra-90
 and IDE: 109-113 MHz, failing.
