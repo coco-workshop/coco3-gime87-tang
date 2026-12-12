@@ -56,6 +56,15 @@ module gime_registers #(
     output [95:0] mmu_register_debug
 );
     localparam [12:0] TIMER_EXTRA = GIME87 ? 13'd1 : 13'd2;
+    // Timer load values kept ready in registers (timing, Gowin 2026-12-12). reload_plus is timer_reload + TIMER_EXTRA,
+    // written together with timer_reload. sum94/sum95 are the reload + TIMER_EXTRA a $FF94/$FF95 write would give,
+    // worked out from the write data one clock before E falls: the CPU holds its write data for far longer than a
+    // clock before E falls, and sim/boot_sync.sv checks the data is unchanged over that clock at every register write.
+    reg [12:0] reload_plus = TIMER_EXTRA, sum94 = 13'd0, sum95 = 13'd0;
+    always @(posedge clk) begin
+        sum94 <= {1'b0,cpu_data[3:0],timer_reload[7:0]} + TIMER_EXTRA;
+        sum95 <= {1'b0,timer_reload[11:8],cpu_data} + TIMER_EXTRA;
+    end
     reg [7:0] init0, init1;
     reg [5:0] irq_enable, firq_enable;
     reg [5:0] irq_pending, firq_pending;
@@ -305,7 +314,7 @@ module gime_registers #(
             irq_shown <= 6'd0;
             firq_shown <= 6'd0;
             e_prev <= 1'b0;
-            timer_reload <= 12'd0;
+            timer_reload <= 12'd0; reload_plus <= TIMER_EXTRA;
             timer_count <= 12'd0;
             timer_running <= 1'b0;
             timer_divider <= 13'd0;
@@ -390,7 +399,7 @@ module gime_registers #(
                         if (timer_reload != 0)
                             // The common 1986 GIME effectively counts the
                             // programmed interval plus two timer clocks.
-                            timer_count <= {1'b0,timer_reload} + TIMER_EXTRA;
+                            timer_count <= reload_plus;
                         else begin
                             timer_count <= 12'd0;
                             timer_running <= 1'b0;
@@ -449,7 +458,7 @@ module gime_registers #(
                                 timer_divider <= 13'd0;
                                 timer_running <= (timer_reload != 0);
                                 if (timer_reload != 0)
-                                    timer_count <= {1'b0,timer_reload} + TIMER_EXTRA;
+                                    timer_count <= reload_plus;
                                 else
                                     timer_count <= 13'd0;
                             end
@@ -483,10 +492,10 @@ module gime_registers #(
                                 firq_pending[3] <= 1'b1;
                         end
                          8'h94: begin
-                            timer_reload[11:8] <= cpu_data[3:0];
+                            timer_reload[11:8] <= cpu_data[3:0]; reload_plus <= sum94;
                             timer_running <= ({cpu_data[3:0],timer_reload[7:0]} != 0);
                             if ({cpu_data[3:0],timer_reload[7:0]} != 0)
-                                timer_count <= {1'b0,cpu_data[3:0],timer_reload[7:0]} + TIMER_EXTRA;
+                                timer_count <= sum94;
                             else timer_count <= 13'd0;
                             timer_divider <= 13'd0;
                             // Loading zero stops the countdown, but the
@@ -498,7 +507,7 @@ module gime_registers #(
                             end
                         end
                          8'h95: begin
-                            timer_reload[7:0] <= cpu_data;
+                            timer_reload[7:0] <= cpu_data; reload_plus <= sum95;
                         end
                          8'h98: vmode <= cpu_data;
                          8'h99: vres <= cpu_data;

@@ -171,7 +171,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(stable<min_io) min_io<=stable; end else if(stable<min_ram) min_ram<=stable; end end
  always @(posedge clk) if(nres) begin
   if(Ed&!E) begin sig<=(sig<<5)+(sig>>59)+{31'd0,len,A,RW,D}; len<=0; end else len<=len+1'b1;
-  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d fast=%0d/%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err,fn_n,fn_err); end
+  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d fast=%0d/%0d tf_err=%0d tm_err=%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err,fn_n,fn_err,tf_err,tm_err); end
  end
  // The screen as the core displays it: 512 bytes from the core's own video start address (not a fixed $70400, which
  // hid a wrong $FF9D in GTIMING's first version).
@@ -236,4 +236,21 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(dut.memory.fast_now) fn_n<=fn_n+1;
   if(fn_d && (!dut.memory.cpu_ack || dut.memory.cpu_read_value!=fn_b)) begin
    if(fn_err<5) $display("FNERR at %0d: now %h ack %b value %h",now,fn_b,dut.memory.cpu_ack,dut.memory.cpu_read_value); fn_err<=fn_err+1; end end
+ // The timing generator's registered threshold flags must equal the live compares at every clock.
+ integer tf_err=0;
+ wire [5:0] tf_live={dut.machine.timing.t>=dut.machine.timing.T_Q, dut.machine.timing.t>=(dut.machine.timing.slow?dut.machine.timing.S_E:dut.machine.timing.T_E),
+   dut.machine.timing.t>=(dut.machine.timing.slow?dut.machine.timing.S_QF:dut.machine.timing.T_QF), dut.machine.timing.t>=(dut.machine.timing.slow?dut.machine.timing.S_EF:dut.machine.timing.T_EF)-1,
+   dut.machine.timing.t>=dut.machine.timing.T_LIMIT, dut.machine.timing.t==dut.machine.timing.T_SCAN};
+ always @(posedge clk) if({dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan}!=tf_live) begin
+  if(tf_err<5) $display("TFERR at %0d: t=%0d slow=%b flags %b live %b",now,dut.machine.timing.t,dut.machine.timing.slow,
+    {dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan},tf_live);
+  tf_err<=tf_err+1; end
+ // Timer: reload_plus must equal timer_reload + TIMER_EXTRA at every clock, and the write data must be unchanged over
+ // the clock before each register write's E fall (sum94/sum95 rely on it).
+ integer tm_err=0; reg [7:0] cd_prev=0;
+ always @(posedge clk) begin cd_prev<=dut.machine.registers.cpu_data;
+  if(dut.machine.registers.reload_plus!=({1'b0,dut.machine.registers.timer_reload}+dut.machine.registers.TIMER_EXTRA) ||
+     (dut.machine.registers.e_fall && !dut.machine.registers.w_rw_n && dut.machine.registers.cpu_data!=cd_prev)) begin
+   if(tm_err<5) $display("TMERR at %0d: reload %h plus %h data %h prev %h",now,dut.machine.registers.timer_reload,
+     dut.machine.registers.reload_plus,dut.machine.registers.cpu_data,cd_prev); tm_err<=tm_err+1; end end
 endmodule
