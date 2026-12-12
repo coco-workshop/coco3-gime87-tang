@@ -44,7 +44,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GRASTER2
+ `ifdef GZIO
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gzio.hex",gprog);
+`elsif GRASTER2
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graster2.hex",gprog);
 `elsif GRASTER
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graster.hex",gprog);
@@ -124,6 +126,14 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
      $display("WIDTH %0d: VBORD %0d clocks before /FS fall", phase_id, 64'd1918848-(now-fsf_last)); end
   end
  end
+ `endif
+ `ifdef GZIO
+ // GZIO: each count the program stores (TMP = $2F80-$2F81), with the cycle classes seen so far
+ reg [7:0] gz_hi=0;
+ always @(posedge clk) if(Ed&!E&nres&&!RW) begin
+  if(A==16'h2f80) gz_hi<=WD;
+  if(A==16'h2f81) $display("GZIO %0d ms count %04h  RAM %0d-%0d ROM %0d-%0d CTS %0d-%0d PIA %0d-%0d", now/114545, {gz_hi,WD},
+    cmin[0],cmax[0],cmin[1],cmax[1],cmin[2],cmax[2],cmin[3],cmax[3]); end
  `endif
  `ifdef GPHASE
  // GPHASE: phase of E against /HS (first E fall after each /HS fall, in clocks) for every video-register write
