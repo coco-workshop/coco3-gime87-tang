@@ -69,6 +69,3 @@ FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with vi
 stack/copy stress). A CPU write waiting at E fall takes the early SDRAM slot; read data is used on the SDRAM's
 delivery clock. Motherboard cycles (ROM, PIA, cartridge) in turbo are 64 clocks; whether a GIME-Z does the same is
 not known.
-
-Known problem (2026-12-12, simulation, also in fc5936e): after `WIDTH80` and typing, the rendered 80-column picture
-can differ from screen memory (text missing or shifted). Not yet investigated.
