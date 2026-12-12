@@ -14,6 +14,15 @@ module gime_registers #(
 ) (
     input clk, input reset_n, input e, input e_fall,
     input [15:0] cpu_addr, input cpu_rw_n, input [7:0] cpu_data,
+    // cpu_addr[15:8]==$FF / $FE, registered by the bus with the high byte (timing): the decodes below test these
+    // flags and the low byte instead of all 16 bits. Exactly equivalent while the bus keeps them with the address.
+    input cpu_addr_hi_ff, input cpu_addr_hi_fe,
+    // ROM decode per 8K CPU block, as tables for the bus (timing): the bus registers the entry for the high byte's
+    // block with the high byte, so S0-S2 need no MMU lookup after the high byte arrives.
+    output reg [7:0] slot_rom_tab, output reg [7:0] slot_ext_tab,
+    input cpu_slot_rom, input cpu_slot_ext,
+    // RAM page (address bits 22:13) per 8K CPU block, as a table for the bus in the same way (memory timing).
+    output reg [79:0] slot_page_tab, input [9:0] cpu_page,
     input serint_n, input keyint_n, input cart_n,
     // Border-event inputs; physical HS/FS go separately to the PIAs.
     input hs_n, input fs_n,
@@ -72,9 +81,19 @@ module gime_registers #(
     reg speed_explicit;
     integer i;
 
-    wire gime_selected = cpu_addr >= 16'hff90 && cpu_addr <= 16'hffbf;
-    wire io_selected = cpu_addr >= 16'hff00 && cpu_addr < 16'hffe0;
-    wire vector_selected = cpu_addr >= 16'hffe0;
+    wire [7:0] lo = cpu_addr[7:0];
+    // The read mux uses a registered copy of the low byte (timing, Gowin 2026-12-11). The low byte arrives four
+    // clocks before the high byte and read data is used only after the high byte, so the delay changes no read.
+    reg [7:0] rd_lo = 8'hff;
+    always @(posedge clk) rd_lo <= lo;
+    // The E-fall register writes (and the read-acknowledge of $FF92/$FF93) use a registered copy of the address
+    // decode and R/W (timing, Gowin 2026-12-11). The bus holds the address and R/W from the high-byte capture until
+    // after E falls, so at E fall these copies equal the live values (sim/boot_sync.sv checks this at every E fall).
+    reg w_ff = 1'b1, w_gime = 1'b0, w_rw_n = 1'b1; reg [7:0] w_lo = 8'hff;
+    wire gime_selected = cpu_addr_hi_ff && lo >= 8'h90 && lo <= 8'hbf;
+    always @(posedge clk) begin w_ff <= cpu_addr_hi_ff; w_gime <= gime_selected; w_rw_n <= cpu_rw_n; w_lo <= lo; end
+    wire io_selected = cpu_addr_hi_ff && lo < 8'he0;
+    wire vector_selected = cpu_addr_hi_ff && lo >= 8'he0;
     wire [2:0] cpu_block = cpu_addr[15:13];
     wire [3:0] mmu_index = {init1[0],cpu_block};
     // COCO (bit 7) selects the compatibility video/register personality;
@@ -89,7 +108,7 @@ module gime_registers #(
     // always physical block $3F, independent of the selected MMU task and
     // block-7 register.  NitrOS-9 relies on this for its direct-page kernel
     // globals while switching tasks.
-    wire constant_fe_page = init0[3] && cpu_addr[15:8] == 8'hfe;
+    wire constant_fe_page = init0[3] && cpu_addr_hi_fe;
     // In MMU RAM/ROM mode, $3C-$3F in any MMU slot select ROM.  The two
     // low page bits are supplied by the destination slot, not by the value
     // written to the MMU register.  Consequently a RAM page such as $00
@@ -129,17 +148,45 @@ module gime_registers #(
     wire external_rom_bank = (!rom_map[1] && rom_byte_addr[14]) || rom_map == 2'b11;
     wire external_rom_selected = !vector_selected && mapped_rom_selected && external_rom_bank;
     wire rom_selected = vector_selected || (mapped_rom_selected && !external_rom_bank);
+    // The same two decodes from the per-block tables (used for S0-S2). Outside $FFxx, rom_byte_addr[14] is address
+    // bit 14 (block bit 1) in both MMU modes and the legacy window is block bit 2, so the tables hold everything but
+    // the $FE-page and $FFxx terms, which are applied here. The tables follow the registers one clock late; the
+    // bus takes an entry at least five clocks after the E fall on which any MMU or INIT register is written.
+    // sim/boot_sync.sv checks both against the full decodes at every S0-S2 load.
+    integer slot_k;
+    always @(posedge clk)
+        for (slot_k = 0; slot_k < 8; slot_k = slot_k + 1) begin
+            slot_rom_tab[slot_k] <= !ram_mode && (mmu_enabled ? mmu_rom_flag[{init1[0],slot_k[2:0]}] : slot_k[2]) &&
+                                    !((!rom_map[1] && slot_k[1]) || rom_map == 2'b11);
+            slot_ext_tab[slot_k] <= !ram_mode && (mmu_enabled ? mmu_rom_flag[{init1[0],slot_k[2:0]}] : slot_k[2]) &&
+                                    ((!rom_map[1] && slot_k[1]) || rom_map == 2'b11);
+        end
+    wire rom_selected_s = vector_selected || (!cpu_addr_hi_ff && !constant_fe_page && cpu_slot_rom);
+    wire external_rom_selected_s = !cpu_addr_hi_ff && !constant_fe_page && cpu_slot_ext;
     // The card supplies D7:D6 externally.  It has no GIME MMU-enable input,
     // so those two latched bits remain active over the GIME's fixed $38-$3f
     // compatibility pages when INIT0.MMU is clear.
     wire [3:0] external_page = DISTO_2MB ? disto_mmu[mmu_index] : 4'b0000;
     wire [22:0] compatibility_ram_address =
         {external_page,3'b111,cpu_addr};
-    wire [22:0] ram_address = constant_fe_page ?
+    wire [22:0] ram_address_full = constant_fe_page ?
                               (23'h07fe00 + {15'd0,cpu_addr[7:0]}) :
                               mmu_enabled ?
                               {external_page,mmu[mmu_index],cpu_addr[12:0]} :
                               compatibility_ram_address;
+    // The same address with bits 22:13 from the per-block page table (timing, Gowin 2026-12-11): in both MMU modes
+    // bits 22:13 depend only on the block (cpu_addr[15:13]) and the registers, and the bus takes the block's entry
+    // with the high byte, so the RAM address needs no MMU lookup after the high byte arrives. The table follows the
+    // registers one clock late; the bus takes an entry at least five clocks after the E fall on which an MMU, INIT
+    // or DISTO register is written. sim/boot_sync.sv checks this against ram_address_full while a cycle is open.
+    integer page_k;
+    always @(posedge clk)
+        for (page_k = 0; page_k < 8; page_k = page_k + 1)
+            slot_page_tab[10*page_k +: 10] <= {(DISTO_2MB ? disto_mmu[{init1[0],page_k[2:0]}] : 4'b0000),
+                                               (mmu_enabled ? mmu[{init1[0],page_k[2:0]}] : {3'b111,page_k[2:0]})};
+    wire [22:0] ram_address = constant_fe_page ?
+                              (23'h07fe00 + {15'd0,cpu_addr[7:0]}) :
+                              {cpu_page,cpu_addr[12:0]};
 
     assign cpu_mem_read = cpu_rw_n && !gime_selected &&
                           (!io_selected || vector_selected) &&
@@ -202,13 +249,13 @@ module gime_registers #(
             //   0=/ROM  1=/CTS  2=PIAs (A5 picks one)  6=/SCS  7=none.
             // IC2's /OE is grounded, so ROM codes are issued for reads only.
             sam_s = 3'd7;
-            if (cpu_rw_n && rom_selected) sam_s = 3'd0;
-            else if (cpu_rw_n && external_rom_selected) sam_s = 3'd1;
-            else if (cpu_addr[15:6] == 10'h3fc) sam_s = 3'd2;
-            else if (cpu_addr[15:5] == 11'h7fa) sam_s = 3'd6;
+            if (cpu_rw_n && rom_selected_s) sam_s = 3'd0;
+            else if (cpu_rw_n && external_rom_selected_s) sam_s = 3'd1;
+            else if (cpu_addr_hi_ff && lo[7:6] == 2'b00) sam_s = 3'd2;
+            else if (cpu_addr_hi_ff && lo[7:5] == 3'b010) sam_s = 3'd6;
         end else if (external_rom_selected)
             sam_s = 3'd3;
-        else if (cpu_addr[15:8] != 8'hff)
+        else if (!cpu_addr_hi_ff)
             sam_s = 3'd0;
         else case (cpu_addr[7:4])
             4'h0,4'h1: sam_s = 3'd4; // PIA0
@@ -222,27 +269,27 @@ module gime_registers #(
         endcase
 
         core_rdata = 8'hff;
-        case (cpu_addr)
-            16'hff90: core_rdata = init0;
-            16'hff91: core_rdata = init1;
-            16'hff92: core_rdata = {2'b00,irq_shown};
-            16'hff93: core_rdata = {2'b00,firq_shown};
-            16'hff94: core_rdata = {4'b0000,timer_reload[11:8]};
-            16'hff95: core_rdata = timer_reload[7:0];
-            16'hff98: core_rdata = vmode;
-            16'hff99: core_rdata = vres;
-            16'hff9a: core_rdata = {2'b00,border_color};
-            16'hff9c: core_rdata = {4'b0000,vertical_scroll};
-            16'hff9d: core_rdata = video_offset[15:8];
-            16'hff9e: core_rdata = video_offset[7:0];
-            16'hff9f: core_rdata = horizontal_offset;
+        if (cpu_addr_hi_ff) case (rd_lo)
+             8'h90: core_rdata = init0;
+             8'h91: core_rdata = init1;
+             8'h92: core_rdata = {2'b00,irq_shown};
+             8'h93: core_rdata = {2'b00,firq_shown};
+             8'h94: core_rdata = {4'b0000,timer_reload[11:8]};
+             8'h95: core_rdata = timer_reload[7:0];
+             8'h98: core_rdata = vmode;
+             8'h99: core_rdata = vres;
+             8'h9a: core_rdata = {2'b00,border_color};
+             8'h9c: core_rdata = {4'b0000,vertical_scroll};
+             8'h9d: core_rdata = video_offset[15:8];
+             8'h9e: core_rdata = video_offset[7:0];
+             8'h9f: core_rdata = horizontal_offset;
             default: begin
-                if (cpu_addr >= 16'hffa0 && cpu_addr <= 16'hffaf)
+                if (rd_lo[7:4] == 4'ha)
                     // Read the latched DISTO page bits, independent of the active task.
-                    core_rdata = {DISTO_2MB ? disto_mmu[cpu_addr[3:0]][1:0] :
-                                  2'b00,mmu[cpu_addr[3:0]]};
-                else if (cpu_addr >= 16'hffb0 && cpu_addr <= 16'hffbf)
-                    core_rdata = {2'b00,palette[cpu_addr[3:0]]};
+                    core_rdata = {DISTO_2MB ? disto_mmu[rd_lo[3:0]][1:0] :
+                                  2'b00,mmu[rd_lo[3:0]]};
+                else if (rd_lo[7:4] == 4'hb)
+                    core_rdata = {2'b00,palette[rd_lo[3:0]]};
             end
         endcase
     end
@@ -359,18 +406,18 @@ module gime_registers #(
             if (e && !e_prev) begin irq_shown <= irq_pending; firq_shown <= firq_pending; end
             // Per bit, so a different source becoming pending on this same clock is kept.
             for (k = 0; k < 6; k = k + 1) begin
-                if (e_fall && cpu_rw_n && cpu_addr == 16'hff92 && irq_shown[k]) irq_pending[k] <= 1'b0;
-                if (e_fall && cpu_rw_n && cpu_addr == 16'hff93 && firq_shown[k]) firq_pending[k] <= 1'b0;
+                if (e_fall && w_rw_n && (w_ff && w_lo == 8'h92) && irq_shown[k]) irq_pending[k] <= 1'b0;
+                if (e_fall && w_rw_n && (w_ff && w_lo == 8'h93) && firq_shown[k]) firq_pending[k] <= 1'b0;
             end
 
-            if (e_fall && !cpu_rw_n) begin
+            if (e_fall && !w_rw_n) begin
                 // CoCo speed-control POKEs remain available in native mode.
-                if (cpu_addr == 16'hffd8) begin
+                if ((w_ff && w_lo == 8'hd8)) begin
                     selected_fast_mode <= 1'b0;
                     turbo <= 1'b0;
                     speed_explicit <= 1'b1;
                 end
-                if (cpu_addr == 16'hffd9) begin
+                if ((w_ff && w_lo == 8'hd9)) begin
                     selected_fast_mode <= 1'b1;
                     turbo <= COCO3_SOCKET && cpu_data == 8'h5a;
                     speed_explicit <= 1'b1;
@@ -384,16 +431,16 @@ module gime_registers #(
                 // ROM-overlay versus all-RAM mapping.  The CoCo 3 GIME
                 // ignores the legacy SAM P1 strobes at FFD4/FFD5; Extended
                 // BASIC writes FFD5 during startup and expects no remapping.
-                if (cpu_addr >= 16'hffc0 && cpu_addr <= 16'hffc5)
-                    sam_video_mode[(cpu_addr-16'hffc0)>>1] <= cpu_addr[0];
-                if (cpu_addr >= 16'hffc6 && cpu_addr <= 16'hffd3)
-                    sam_video_offset[(cpu_addr-16'hffc6)>>1] <= cpu_addr[0];
-                if (cpu_addr == 16'hffde) ram_mode <= 1'b0;
-                if (cpu_addr == 16'hffdf) ram_mode <= 1'b1;
-                if (gime_selected) begin
-                    case (cpu_addr)
-                        16'hff90: init0 <= cpu_data;
-                        16'hff91: begin
+                if ((w_ff && w_lo >= 8'hc0 && w_lo <= 8'hc5))
+                    sam_video_mode[(w_lo-8'hc0)>>1] <= w_lo[0];
+                if ((w_ff && w_lo >= 8'hc6 && w_lo <= 8'hd3))
+                    sam_video_offset[(w_lo-8'hc6)>>1] <= w_lo[0];
+                if ((w_ff && w_lo == 8'hde)) ram_mode <= 1'b0;
+                if ((w_ff && w_lo == 8'hdf)) ram_mode <= 1'b1;
+                if (w_gime) begin
+                    case (w_lo)
+                         8'h90: init0 <= cpu_data;
+                         8'h91: begin
                             init1 <= cpu_data;
                             // Changing TINS switches the timer's clock
                             // domain. The GIME restarts the countdown from
@@ -407,7 +454,7 @@ module gime_registers #(
                                     timer_count <= 13'd0;
                             end
                         end
-                        16'hff92: begin
+                         8'h92: begin
                             irq_enable <= cpu_data[5:0];
                             // Disabling a source acknowledges its pending
                             // flag; changing the mask must not discard flags
@@ -424,7 +471,7 @@ module gime_registers #(
                             if (COCO3_SOCKET && cpu_data[3] && !irq_enable[3] && vborder_level)
                                 irq_pending[3] <= 1'b1;
                         end
-                        16'hff93: begin
+                         8'h93: begin
                             firq_enable <= cpu_data[5:0];
                             firq_pending <= firq_pending & cpu_data[5:0];
                             if (timer_reload == 0 && cpu_data[5] && !firq_enable[5])
@@ -435,7 +482,7 @@ module gime_registers #(
                             if (COCO3_SOCKET && cpu_data[3] && !firq_enable[3] && vborder_level)
                                 firq_pending[3] <= 1'b1;
                         end
-                        16'hff94: begin
+                         8'h94: begin
                             timer_reload[11:8] <= cpu_data[3:0];
                             timer_running <= ({cpu_data[3:0],timer_reload[7:0]} != 0);
                             if ({cpu_data[3:0],timer_reload[7:0]} != 0)
@@ -450,30 +497,30 @@ module gime_registers #(
                                 if (firq_enable[5]) firq_pending[5] <= 1'b1;
                             end
                         end
-                        16'hff95: begin
+                         8'h95: begin
                             timer_reload[7:0] <= cpu_data;
                         end
-                        16'hff98: vmode <= cpu_data;
-                        16'hff99: vres <= cpu_data;
-                        16'hff9a: border_color <= cpu_data[5:0];
-                        16'hff9b: if (DISTO_2MB)begin
+                         8'h98: vmode <= cpu_data;
+                         8'h99: vres <= cpu_data;
+                         8'h9a: border_color <= cpu_data[5:0];
+                         8'h9b: if (DISTO_2MB)begin
                             disto_video_bank <= NOCAN3_8MB ? cpu_data[3:0] : {2'b00,cpu_data[1:0]};
                             nocan3_cpu_bank <= NOCAN3_8MB ? cpu_data[5:4] : 2'b00;
                         end
-                        16'hff9c: vertical_scroll <= cpu_data[3:0];
-                        16'hff9d: video_offset[15:8] <= cpu_data;
-                        16'hff9e: video_offset[7:0] <= cpu_data;
-                        16'hff9f: horizontal_offset <= cpu_data;
+                         8'h9c: vertical_scroll <= cpu_data[3:0];
+                         8'h9d: video_offset[15:8] <= cpu_data;
+                         8'h9e: video_offset[7:0] <= cpu_data;
+                         8'h9f: horizontal_offset <= cpu_data;
                         default: begin
-                            if (cpu_addr >= 16'hffa0 && cpu_addr <= 16'hffaf) begin
-                                mmu[cpu_addr[3:0]] <= cpu_data[5:0];
-                                mmu_rom_flag[cpu_addr[3:0]] <= &cpu_data[5:2];
+                            if ((w_ff && w_lo >= 8'ha0 && w_lo <= 8'haf)) begin
+                                mmu[w_lo[3:0]] <= cpu_data[5:0];
+                                mmu_rom_flag[w_lo[3:0]] <= &cpu_data[5:2];
                                 if (DISTO_2MB)
-                                    disto_mmu[cpu_addr[3:0]] <=
+                                    disto_mmu[w_lo[3:0]] <=
                                         {nocan3_cpu_bank,cpu_data[7:6]};
                             end
-                            else if (cpu_addr >= 16'hffb0 && cpu_addr <= 16'hffbf)
-                                palette[cpu_addr[3:0]] <= cpu_data[5:0];
+                            else if ((w_ff && w_lo >= 8'hb0 && w_lo <= 8'hbf))
+                                palette[w_lo[3:0]] <= cpu_data[5:0];
                         end
                     endcase
                 end

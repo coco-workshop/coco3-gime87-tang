@@ -118,7 +118,7 @@ def assemble_file(src):
     return data, binf, lo, hi, exec_
 
 
-PROGRAMS = [('gtiming.asm', 'GTIMING'), ('graster.asm', 'GRASTER'), ('gphase.asm', 'GPHASE'), ('graster2.asm', 'GRASTER2')]
+PROGRAMS = [('gtiming.asm', 'GTIMING'), ('graster.asm', 'GRASTER'), ('gphase.asm', 'GPHASE'), ('graster2.asm', 'GRASTER2'), ('gscr1.asm', 'GSCR1'), ('gscr2.asm', 'GSCR2'), ('gscr3.asm', 'GSCR3'), ('gscr4.asm', 'GSCR4'), ('gscr5.asm', 'GSCR5')]
 
 
 def build(name):

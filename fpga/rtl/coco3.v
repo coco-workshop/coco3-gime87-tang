@@ -15,6 +15,11 @@ module coco3 #(
     input             s2,
     input       [1:0] artifact_mode,
     input      [15:0] cpu_addr,
+    input             cpu_addr_hi_ff, cpu_addr_hi_fe,   // cpu_addr[15:8]==$FF / $FE, registered with it
+    output      [7:0] slot_rom_tab, slot_ext_tab,     // per-block ROM decode tables for the bus
+    input             cpu_slot_rom, cpu_slot_ext,     // the bus's entry for cpu_addr[15:13]
+    output     [79:0] slot_page_tab,                  // RAM page per block, for the bus
+    input       [9:0] cpu_page,                       // the bus's entry for cpu_addr[15:13]
     input             cpu_rw_n,
     input       [7:0] cpu_data,
     input             serint_n,
@@ -176,7 +181,10 @@ module coco3 #(
     gime_registers #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(COCO3_SOCKET),.GIME87(GIME87)) registers (
         .clk(clk), .reset_n(core_reset_n), .e(e), .e_fall(e_fall),
-        .cpu_addr(cpu_addr), .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
+        .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_fe(cpu_addr_hi_fe),
+        .slot_rom_tab(slot_rom_tab), .slot_ext_tab(slot_ext_tab), .cpu_slot_rom(cpu_slot_rom), .cpu_slot_ext(cpu_slot_ext),
+        .slot_page_tab(slot_page_tab), .cpu_page(cpu_page),
+        .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),
         .line_hs_n(hs_n), .hborder_level(hborder_level), .vborder_level(vborder_level),
@@ -225,9 +233,9 @@ module coco3 #(
             pia1_ddrb <= 8'd0;
             pia1_crb <= 8'd0;
         end else if (e_fall && !cpu_rw_n) begin
-            if (cpu_addr == 16'hff23)
+            if ((cpu_addr_hi_ff && cpu_addr[7:0] == 8'h23))
                 pia1_crb <= cpu_data;
-            else if (cpu_addr == 16'hff22) begin
+            else if ((cpu_addr_hi_ff && cpu_addr[7:0] == 8'h22)) begin
                 if (pia1_crb[2]) pia1_pb <= cpu_data;
                 else pia1_ddrb <= cpu_data;
             end
@@ -499,7 +507,7 @@ module coco3 #(
     // diagnostic-only and does not feed any video or interrupt decision.
     always @(posedge clk or negedge core_reset_n) begin
         if(!core_reset_n) raster_debug<=0;
-        else if(e_fall&&!cpu_rw_n&&cpu_addr>=16'hff98&&cpu_addr<=16'hff9f)
+        else if(e_fall&&!cpu_rw_n&&cpu_addr_hi_ff&&cpu_addr[7:0]>=8'h98&&cpu_addr[7:0]<=8'h9f)
             raster_debug<={cpu_addr[3:0],debug_scanline_state,
                            debug_native_y[7:0],debug_dma_next_y,debug_fill_y};
     end

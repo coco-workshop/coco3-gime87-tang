@@ -70,29 +70,34 @@ module coco3_memory #(
     wire write_push=e_fall && cycle_write;
     wire write_pop=!cpu_req && write_count!=0;
     reg [2:0] read_hold=0;
-    // Keep the pending-address tag comparison out of one long carry chain.
-    // These independent chunks are a combinational identity of the full
-    // equality test; no CPU transaction timing or pipeline stage changes.
-    (* syn_keep = "true" *) wire [5:0] pending_addr_equal_parts;
-    assign pending_addr_equal_parts[0]=pending_read_addr[3:0]==selected_addr_pipe[3:0];
-    assign pending_addr_equal_parts[1]=pending_read_addr[7:4]==selected_addr_pipe[7:4];
-    assign pending_addr_equal_parts[2]=pending_read_addr[11:8]==selected_addr_pipe[11:8];
-    assign pending_addr_equal_parts[3]=pending_read_addr[15:12]==selected_addr_pipe[15:12];
-    assign pending_addr_equal_parts[4]=pending_read_addr[19:16]==selected_addr_pipe[19:16];
-    assign pending_addr_equal_parts[5]=pending_read_addr[22:20]==selected_addr_pipe[22:20];
-    wire pending_addr_matches_selected=&pending_addr_equal_parts;
+    // Address-equality flags against selected_addr_pipe, kept as registers (timing, Gowin 2026-12-11).
+    // Each flag is written in the same clock, and under the same condition, as the register it describes, with
+    // the comparison done against the value selected_addr_pipe takes at that edge (selected_addr while the
+    // CPU side is enabled; unchanged while disabled, when none of the compared registers move either). They
+    // are therefore equal to the full comparisons at every clock; sim/boot_sync.sv checks this every clock.
+    // req_eq is not tracked for write requests: every use is gated by !cpu_wr.
+    reg req_eq=1,pend_eq=1,resp_eq=0;
+    // cr_eq: response_addr == cycle_addr, kept the same way. cycle_addr only changes at cpu_bus_valid, to
+    // selected_addr_pipe, so its next value is req_eq or resp_eq at that clock.
+    reg cr_eq=0;
+    wire req_cyc_eq = request_addr == cycle_addr;
+    wire resp_takes_request = cpu_ack && !cpu_wr && !read_invalidated;
+    wire req_eq_next  = request_addr      == selected_addr;
+    wire pend_eq_next = pending_read_addr == selected_addr;
+    wire sel_eq_next  = selected_addr_pipe == selected_addr;
+    wire cyc_eq_next  = cycle_addr        == selected_addr;
+    wire resp_eq_next = response_addr     == selected_addr;
+    wire pending_addr_matches_selected=pend_eq;
 
     wire snapshot_response_ready = pipe_read &&
         ((pipe_rom && rom_read_addr_tag == selected_addr_pipe[14:0]) ||
-         (response_valid && response_addr == selected_addr_pipe) ||
-         (cpu_ack && !cpu_wr && !read_invalidated &&
-          request_addr == selected_addr_pipe));
+         (response_valid && resp_eq) ||
+         (cpu_ack && !cpu_wr && !read_invalidated && req_eq));
     wire current_read_ready = cycle_snapshot_seen && cycle_read &&
         ((cycle_rom && rom_read_addr_tag == cycle_addr[14:0]) ||
-         (response_valid && response_addr == cycle_addr));
+         (response_valid && cr_eq));
     wire selected_read_in_flight =
-        (cpu_req && !cpu_wr && !read_invalidated &&
-         request_addr == selected_addr_pipe) ||
+        (cpu_req && !cpu_wr && !read_invalidated && req_eq) ||
         (pending_read_valid && pending_addr_matches_selected);
 
     always @(posedge clk or negedge reset_n) begin
@@ -108,6 +113,7 @@ module coco3_memory #(
             pending_read_valid<=0; pending_read_addr<=0;
             write_head<=0; write_tail<=0; write_count<=0;
             read_hold<=0;
+            req_eq<=1; pend_eq<=1; resp_eq<=0; cr_eq<=0;
         end else if (!cpu_access_enable) begin
             cpu_req<=0; response_valid<=0; read_invalidated<=0;
             cycle_read<=0; cycle_write<=0;
@@ -117,6 +123,9 @@ module coco3_memory #(
             read_hold<=0;
         end else begin
             selected_addr_pipe<=selected_addr;
+            req_eq<=req_eq_next; pend_eq<=pend_eq_next; resp_eq<=resp_eq_next;
+            if (cpu_bus_valid) cr_eq<=resp_takes_request ? req_eq : resp_eq;
+            else if (resp_takes_request) cr_eq<=req_cyc_eq;
             pipe_read<=cpu_mem_read;
             pipe_write<=cpu_mem_write;
             pipe_rom<=cpu_mem_is_rom;
@@ -128,7 +137,7 @@ module coco3_memory #(
                 cpu_req<=0;
                 if (!cpu_wr && !read_invalidated) begin
                     response_data<=cpu_read_value;
-                    response_addr<=request_addr;
+                    response_addr<=request_addr; resp_eq<=req_eq_next;
                     response_valid<=1;
                 end
             end
@@ -138,12 +147,12 @@ module coco3_memory #(
                 write_tail<=write_tail+1'b1;
             end
             if (write_pop) begin
-                cpu_wr<=1; request_addr<=write_addr_queue[write_head];
+                cpu_wr<=1; request_addr<=write_addr_queue[write_head]; req_eq<=0;
                 request_wdata<=write_data_queue[write_head]; cpu_req<=1;
                 read_invalidated<=0;
                 write_head<=write_head+1'b1;
             end else if (!cpu_req && pending_read_valid && !e_fall) begin
-                cpu_wr<=0; request_addr<=pending_read_addr;
+                cpu_wr<=0; request_addr<=pending_read_addr; req_eq<=pend_eq_next;
                 request_wdata<=0; cpu_req<=1;
                 read_invalidated<=0;
                 pending_read_valid<=0;
@@ -161,11 +170,11 @@ module coco3_memory #(
             if (cpu_address_valid && !e_fall && !pipe_rom && !pipe_io &&
                 !selected_read_in_flight) begin
                 if (!cpu_req && write_count==0 && !pending_read_valid) begin
-                    cpu_wr<=0; request_addr<=selected_addr_pipe;
+                    cpu_wr<=0; request_addr<=selected_addr_pipe; req_eq<=sel_eq_next;
                     request_wdata<=0; cpu_req<=1;
                     read_invalidated<=0;
                 end else begin
-                    pending_read_addr<=selected_addr_pipe;
+                    pending_read_addr<=selected_addr_pipe; pend_eq<=sel_eq_next;
                     pending_read_valid<=1;
                 end
             end
@@ -184,7 +193,7 @@ module coco3_memory #(
                             pending_read_valid<=0;
                     end else if (!selected_read_in_flight) begin
                         response_valid<=0;
-                        pending_read_addr<=selected_addr_pipe;
+                        pending_read_addr<=selected_addr_pipe; pend_eq<=sel_eq_next;
                         pending_read_valid<=1;
                     end else response_valid<=0;
                 end else response_valid<=0;
@@ -192,7 +201,7 @@ module coco3_memory #(
             if (cycle_snapshot_seen && cycle_read && !cycle_rom &&
                 !current_read_ready &&
                 !cpu_req && !pending_read_valid) begin
-                pending_read_addr<=cycle_addr;
+                pending_read_addr<=cycle_addr; pend_eq<=cyc_eq_next;
                 pending_read_valid<=1;
             end
             if (e_fall) begin
@@ -206,7 +215,7 @@ module coco3_memory #(
                 end
                 if (cycle_read && ((cycle_rom &&
                     rom_read_addr_tag==cycle_addr[14:0]) ||
-                    (response_valid && response_addr==cycle_addr)))
+                    (response_valid && cr_eq)))
                     read_hold<=3'd4;
             end
         end

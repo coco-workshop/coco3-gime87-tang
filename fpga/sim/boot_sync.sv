@@ -171,11 +171,62 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(stable<min_io) min_io<=stable; end else if(stable<min_ram) min_ram<=stable; end end
  always @(posedge clk) if(nres) begin
   if(Ed&!E) begin sig<=(sig<<5)+(sig>>59)+{31'd0,len,A,RW,D}; len<=0; end else len<=len+1'b1;
-  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; end
+  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err); end
  end
  // The screen as the core displays it: 512 bytes from the core's own video start address (not a fixed $70400, which
  // hid a wrong $FF9D in GTIMING's first version).
  wire [20:0] vbase={2'b00,dut.machine.effective_screen_base};
  genvar g; generate for(g=0;g<512;g=g+1) begin: sc wire [20:0] va=vbase+g; assign scr[8*g+:8]=ram.mem[va>>2][8*va[1:0]+:8]; end endgenerate
  always @(posedge clk) if(cyc==64'd2400000 && Ed && !E) $writememh("/tmp/mem.hex",ram.mem);
+ // The decode flags must equal the address's high byte at every clock (equivalence of the timing restructure).
+ integer flag_err=0;
+ always @(posedge clk) if(dut.a_hi_ff!=(dut.address[15:8]==8'hff) || dut.a_hi_fe!=(dut.address[15:8]==8'hfe)) begin
+  if(flag_err<5) $display("FLAGERR at %0d: address %h ff=%b fe=%b", now, dut.address, dut.a_hi_ff, dut.a_hi_fe);
+  flag_err<=flag_err+1; end
+ // The memory's registered address-equality flags must equal the full comparisons at every clock (req_eq only
+ // while the request is a read, as every use is gated by !cpu_wr).
+ integer meq_err=0, meq_checks=0;
+ always @(posedge clk) begin
+  meq_checks<=meq_checks+1;
+  if((!dut.memory.cpu_wr && dut.memory.req_eq!=(dut.memory.request_addr==dut.memory.selected_addr_pipe)) ||
+     dut.memory.pend_eq!=(dut.memory.pending_read_addr==dut.memory.selected_addr_pipe) ||
+     dut.memory.resp_eq!=(dut.memory.response_addr==dut.memory.selected_addr_pipe) ||
+     dut.memory.cr_eq!=(dut.memory.response_addr==dut.memory.cycle_addr)) begin
+   if(meq_err<5) $display("MEQERR at %0d: req %b/%b pend %b/%b resp %b/%b wr=%b", now,
+     dut.memory.req_eq,dut.memory.request_addr==dut.memory.selected_addr_pipe,
+     dut.memory.pend_eq,dut.memory.pending_read_addr==dut.memory.selected_addr_pipe,
+     dut.memory.resp_eq,dut.memory.response_addr==dut.memory.selected_addr_pipe,dut.memory.cpu_wr);
+   meq_err<=meq_err+1; end
+ end
+ // Registered copies used while a cycle is open must equal the live decode (IDE page and address).
+ integer reg_err=0;
+ wire live_ide=dut.ide_on && dut.cpu_release && dut.cycle_open && dut.ide_page;
+ wire live_ssc=dut.ssc_on && dut.cpu_release && dut.cycle_open && dut.a_hi_ff && (dut.address[7:0]==8'h7d || dut.address[7:0]==8'h7e);
+ wire live_dev=dut.cpu_release && dut.cycle_open && dut.a_hi_ff && dut.address[7:0]==8'hf0;
+ wire w_bad=dut.machine.registers.e_fall && (dut.machine.registers.w_ff!=dut.a_hi_ff || dut.machine.registers.w_lo!=dut.address[7:0] ||
+   dut.machine.registers.w_rw_n!=dut.rw_n || dut.machine.registers.w_gime!=dut.machine.registers.gime_selected);
+ always @(posedge clk) if(w_bad || dut.ide_selected!=live_ide || (dut.ENABLE_SSC!=0 && dut.ssc_selected!=live_ssc) || dut.dev_access!=live_dev ||
+   (dut.cycle_open && (dut.ide_page_r!=dut.ide_page || dut.ide_addr_r!=dut.address))) begin
+  if(reg_err<5) $display("REGERR at %0d: address %h ide_addr_r %h", now, dut.address, dut.ide_addr_r);
+  reg_err<=reg_err+1; end
+ // S0-S2 from the per-block tables must equal the full ROM decodes at every S0-S2 load.
+ integer s_err=0, s_checks=0;
+ always @(posedge clk) if(dut.s_load) begin
+  s_checks<=s_checks+1;
+  if(dut.machine.registers.rom_selected_s!=dut.machine.registers.rom_selected ||
+     dut.machine.registers.external_rom_selected_s!=dut.machine.registers.external_rom_selected) begin
+   if(s_err<5) $display("SERR at %0d: address %h rom %b/%b ext %b/%b", now, dut.address,
+     dut.machine.registers.rom_selected_s,dut.machine.registers.rom_selected,
+     dut.machine.registers.external_rom_selected_s,dut.machine.registers.external_rom_selected);
+   s_err<=s_err+1; end
+ end
+ // The RAM address from the per-block page table must equal the full MMU translation while a cycle is open.
+ integer pg_err=0, pg_checks=0;
+ always @(posedge clk) if(dut.cycle_open) begin
+  pg_checks<=pg_checks+1;
+  if(dut.machine.registers.ram_address!=dut.machine.registers.ram_address_full) begin
+   if(pg_err<5) $display("PGERR at %0d: address %h fast %h full %h", now, dut.address,
+     dut.machine.registers.ram_address, dut.machine.registers.ram_address_full);
+   pg_err<=pg_err+1; end
+ end
 endmodule

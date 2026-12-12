@@ -96,8 +96,8 @@ module gime_native_video #(
     // /HS low 72 dots (5.04 us). 263 lines a frame in every mode.
     // Widths measured 2026-12-10 (GTIMING width pass, all 8 hr2/hr0 x text/graphics settings): HBORD depends only on
     // hr0, 64 dots later for the 640-dot widths (XRoar's formula gives 66); hr2 and text/graphics change nothing.
-    wire [10:0] hb87_position = hb_irq_position - (timing_hr0 ? 11'd9 : 11'd7);
-    wire [10:0] hb87_active_start = hb87_position - hb_taa;   // HBORD level ends where the active picture starts
+    wire [10:0] hb87_position_c = hb_irq_position - (timing_hr0 ? 11'd9 : 11'd7);
+    wire [10:0] hb87_active_start_c = hb87_position_c - hb_taa;   // HBORD level ends where the active picture starts
     // GIME87 horizontal phase (measured 2026-12-10, GPHASE / GRASTER2, fpga/test/gtiming): /HS, HBORD and the picture
     // move together against the CPU clock with the video mode; /FS and VBORD do not. Relative to 128/160-pixel
     // graphics (HRES 0-1): graphics HRES 2-3 4 dots earlier, 4-5 6 earlier, 6-7 8 later; text (attributes or not,
@@ -153,7 +153,11 @@ module gime_native_video #(
     reg compatibility_clock_started=0;
     reg [9:0] compatibility_x=0;
     reg [8:0] compatibility_y=0;
-    wire [9:0] hx = compatibility_x>=hs87_dot ? compatibility_x-hs87_dot : compatibility_x+10'd912-hs87_dot;
+    // hx = compatibility_x - hs87_dot (mod 912), kept as its own register for timing (Gowin, 2026-12-11): each raster
+    // tick it advances by 1 - (new - old shift). The new shift is sampled one clock before the tick (hs87_step).
+    reg [9:0] hx = 10'd912-HS87_SHIFT;
+    reg signed [5:0] hs87_step = 6'sd1;
+    wire signed [11:0] hx_sum = $signed({2'b00,hx}) + hs87_step;
     reg [3:0] compatibility_sample_phase=0;
     reg compatibility_hs_n=1,compatibility_fs_n=1;
     reg compatibility_vborder_irq_n=1;
@@ -166,21 +170,31 @@ module gime_native_video #(
     // capture origin (one E cycle = 16 master ticks = eight VDG pixels).
     // 60 Hz rows: GIME87 VBORD (= picture end) 28 / 23 / 12 lines before /FS (line 0) in a 263-line frame; 192 lines
     // was one line early (234) before 2026-12-10. 50 Hz not measured: unchanged.
-    wire [8:0] compatibility_top=video_50hz ?
+    wire [8:0] compatibility_top_c=video_50hz ?
         (active_height==8'd225 ? 9'd49 :
          active_height==8'd199 ? 9'd62 : 9'd66) :
         (active_height==8'd225 ? 9'd26 :
          active_height==8'd199 ? 9'd41 : 9'd43);
-    wire [8:0] compatibility_bottom=video_50hz ?
+    wire [8:0] compatibility_bottom_c=video_50hz ?
         (active_height==8'd225 ? 9'd274 :
          active_height==8'd199 ? 9'd261 : 9'd66+active_height) :
         (active_height==8'd225 ? 9'd251 :
          active_height==8'd199 ? 9'd240 : 9'd43+active_height);
     reg compatibility_field_50hz=0;
-    wire [8:0] compatibility_last_line=
+    wire [8:0] compatibility_last_line_c=
         compatibility_field_50hz?9'd311:9'd262;   // 263 lines (GIME87, measured); 50 Hz not measured
     localparam [9:0] COMPATIBILITY_SAMPLE_START=10'd246;
     localparam [9:0] COMPATIBILITY_SAMPLE_END=COMPATIBILITY_SAMPLE_START+10'd512;
+    // The values above follow mode registers; they are registered here (timing, Gowin 2026-12-11). At 0.89 and
+    // 1.79 MHz a mode write lands at least 3 clocks before the next raster tick (measured in sim), so the one-clock
+    // delay never changes which tick sees it. (In turbo, which a GIME87 does not have, it can move by one dot.)
+    reg [8:0] compatibility_top=0,compatibility_bottom=0,compatibility_last_line=262;
+    reg [10:0] hb87_position=0,hb87_active_start=0;
+    always @(posedge clk) begin
+        compatibility_top<=compatibility_top_c; compatibility_bottom<=compatibility_bottom_c;
+        compatibility_last_line<=compatibility_last_line_c;
+        hb87_position<=hb87_position_c; hb87_active_start<=hb87_active_start_c;
+    end
     assign raster_hx=hx;
     assign raster_line=compatibility_y-compatibility_top;
     assign raster_line_valid=compatibility_y>=compatibility_top && compatibility_y<compatibility_bottom;
@@ -260,8 +274,10 @@ module gime_native_video #(
             end
         end
     end
+    always @(posedge clk) hs87_step<=6'sd1-($signed({1'b0,hs87_mode_dot})-$signed({1'b0,hs87_dot}));
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
+            hx<=10'd912-HS87_SHIFT; hs87_dot<=HS87_SHIFT;   // constants: a later mode is taken up by hs87_step
             compatibility_accumulator<=0;
             compatibility_raster_tick<=0;
             compatibility_clock_started<=0;
@@ -296,7 +312,8 @@ module gime_native_video #(
                 compatibility_vborder_irq_n<=
                     !(active_height!=8'd0 && compatibility_y==compatibility_bottom &&
                       compatibility_x==vb87_position);
-                hs87_dot<=hs87_mode_dot;
+                hs87_dot<=hs87_dot+10'd1-{{4{hs87_step[5]}},hs87_step};   // = the mode's shift sampled for hs87_step
+                hx<=hx_sum<0 ? hx_sum+12'sd912 : hx_sum>=12'sd912 ? hx_sum-12'sd912 : hx_sum;
                 compatibility_hs_n<=hx>=10'd72;
                 compatibility_fs_n<=!((compatibility_y<9'd4 &&
                                        !(compatibility_y==9'd0 && compatibility_x<FS87_DOT)) ||

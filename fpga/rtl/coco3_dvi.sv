@@ -312,8 +312,10 @@ module coco3_hdmi #(
             .D7(tmds_words[ti*10+7]),.D8(tmds_words[ti*10+8]),.D9(tmds_words[ti*10+9]),
             .PCLK(pixel_clk),.FCLK(serial_clk),.RESET(reset));
     end endgenerate
-    TLVDS_OBUF obc(.I(pixel_clk),.O(tmds_clk_p),.OB(tmds_clk_n));
-    TLVDS_OBUF ob0(.I(tmds[0]),.O(tmds_data_p[0]),.OB(tmds_data_n[0]));
-    TLVDS_OBUF ob1(.I(tmds[1]),.O(tmds_data_p[1]),.OB(tmds_data_n[1]));
-    TLVDS_OBUF ob2(.I(tmds[2]),.O(tmds_data_p[2]),.OB(tmds_data_n[2]));
+    // Emulated LVDS (LVCMOS33D) as in CoCoTANG's coco3_hdmi.sv, which is proven on the Tang Nano 20K: its HDMI pins
+    // sit in a 3.3 V bank, where Gowin's tools reject true LVDS (TLVDS_OBUF; 2026-12-11, first Gowin EDA build).
+    ELVDS_OBUF obc(.I(pixel_clk),.O(tmds_clk_p),.OB(tmds_clk_n));
+    ELVDS_OBUF ob0(.I(tmds[0]),.O(tmds_data_p[0]),.OB(tmds_data_n[0]));
+    ELVDS_OBUF ob1(.I(tmds[1]),.O(tmds_data_p[1]),.OB(tmds_data_n[1]));
+    ELVDS_OBUF ob2(.I(tmds[2]),.O(tmds_data_p[2]),.OB(tmds_data_n[2]));
 endmodule

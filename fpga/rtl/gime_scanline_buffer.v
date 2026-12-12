@@ -1249,31 +1249,56 @@ reg configuration_pending=1'b1;
  (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [20:0] replay_events[0:127];  // {x, index, value}
  reg replay_recording=0,replay_parity=0,replay_event_write=0;
  reg [6:0] replay_event_addr=0;reg [20:0] replay_event_data=0;
- reg [95:0] replay_palettes_d=0;reg [5:0] replay_border_d=0;reg [9:0] replay_hx_d=0;
- reg [4:0] replay_changed_index;reg replay_changed;integer replay_i;
+ // Recorder, pipelined for timing (Gowin, 2026-12-11). Stage 1 registers the raster position and the palette;
+ // stage 2 marks which entries differ between two registered copies; stage 3 registers the changed entry's number
+ // and the start/end decisions; stage 4 records. Every input is delayed by the same three clocks, so each change
+ // keeps the dot it happened at.
+ // Kept as flip-flops: Gowin otherwise packs these delay stages into shift-register RAM, whose read is slow.
+ (* syn_srlstyle = "registers" *) reg [95:0] replay_pal1=0,replay_pal2=0,replay_pal3=0;
+ (* syn_srlstyle = "registers" *) reg [5:0] replay_bor1=0,replay_bor2=0,replay_bor3=0;
+ (* syn_srlstyle = "registers" *) reg [9:0] replay_hx1=0,replay_hx2=0,replay_hx3=0,replay_wx1=0,replay_wx2=0,replay_win1=0,replay_win2=0;
+ (* syn_srlstyle = "registers" *) reg replay_lv1=0,replay_lv2=0,replay_ln1=0,replay_ln2=0;
+ reg [15:0] replay_diff=0;reg replay_bdiff=0;
+ reg [4:0] replay_changed_index;integer replay_i;
  always @* begin
-  replay_changed=replay_border_d!=border_rgb;replay_changed_index=5'd16;
+  replay_changed_index=5'd16;
   for(replay_i=15;replay_i>=0;replay_i=replay_i-1)
-   if(replay_palettes_d[replay_i*6+:6]!=palettes[replay_i*6+:6])begin
-    replay_changed=1;replay_changed_index=replay_i[4:0];end
+   if(replay_diff[replay_i])replay_changed_index=replay_i[4:0];
  end
- wire [9:0] replay_window_x=raster_hx-replay_window_hx;
+ wire replay_changed=replay_bdiff||(|replay_diff);
+ reg replay_start3=0,replay_end3=0,replay_changed3=0,replay_ln3=0;reg [4:0] replay_idx3=5'd16;reg [9:0] replay_wx3=0;
+ integer replay_j;
  always @(posedge clk)begin
-  replay_palettes_d<=palettes;replay_border_d<=border_rgb;replay_hx_d<=raster_hx;
+  replay_pal1<=palettes;replay_pal2<=replay_pal1;replay_pal3<=replay_pal2;
+  replay_bor1<=border_rgb;replay_bor2<=replay_bor1;replay_bor3<=replay_bor2;
+  for(replay_j=0;replay_j<16;replay_j=replay_j+1)
+   replay_diff[replay_j]<=replay_pal2[replay_j*6+:6]!=replay_pal1[replay_j*6+:6];
+  replay_bdiff<=replay_bor2!=replay_bor1;
+  replay_hx1<=raster_hx;replay_hx2<=replay_hx1;replay_hx3<=replay_hx2;
+  replay_win1<=replay_window_hx;replay_win2<=replay_win1;
+  replay_wx1<=raster_hx-replay_window_hx;replay_wx2<=replay_wx1;
+  replay_lv1<=raster_line_valid;replay_lv2<=replay_lv1;replay_ln1<=raster_line[0];replay_ln2<=replay_ln1;
   replay_event_write<=0;
   if(replay_event_write)replay_events[replay_event_addr]<=replay_event_data;
-  if(raster_line_valid&&raster_hx==replay_window_hx&&replay_hx_d!=raster_hx)begin
-   replay_recording<=1;replay_parity<=raster_line[0];
-   if(raster_line[0])begin replay_base1<={border_rgb,palettes};replay_count1<=0;end
-   else begin replay_base0<={border_rgb,palettes};replay_count0<=0;end
-  end else if(replay_recording&&(replay_window_x>=10'd640||!raster_line_valid))
+  // Stage 3 registers, for the same instant: replay_diff's entry number and whether anything changed, the window
+  // start (first clock of the window dot on a valid line) and end, the window x and the line parity.
+  replay_start3<=replay_lv2&&replay_hx2==replay_win2&&replay_hx3!=replay_hx2;
+  replay_end3<=replay_wx2>=10'd640||!replay_lv2;
+  replay_changed3<=replay_changed;replay_idx3<=replay_changed_index;
+  replay_wx3<=replay_wx2;replay_ln3<=replay_ln2;
+  // Stage 4 sees that instant with replay_pal3/replay_bor3 (the palette and border at the same instant).
+  if(replay_start3)begin
+   replay_recording<=1;replay_parity<=replay_ln3;
+   if(replay_ln3)begin replay_base1<={replay_bor3,replay_pal3};replay_count1<=0;end
+   else begin replay_base0<={replay_bor3,replay_pal3};replay_count0<=0;end
+  end else if(replay_recording&&replay_end3)
    replay_recording<=0;
-  else if(replay_recording&&replay_changed&&
+  else if(replay_recording&&replay_changed3&&
           (replay_parity?replay_count1:replay_count0)!=6'd63)begin
    replay_event_write<=1;
    replay_event_addr<={replay_parity,replay_parity?replay_count1:replay_count0};
-   replay_event_data<={replay_window_x+REPLAY_DELAY,replay_changed_index,
-                       (replay_changed_index==5'd16)?border_rgb:palettes[replay_changed_index*6+:6]};
+   replay_event_data<={replay_wx3+REPLAY_DELAY,replay_idx3,
+                       (replay_idx3==5'd16)?replay_bor3:replay_pal3[replay_idx3*6+:6]};
    if(replay_parity)replay_count1<=replay_count1+1'b1;
    else replay_count0<=replay_count0+1'b1;
   end

@@ -35,10 +35,15 @@ module gime_tang_top #(
         .board_reset_n(board_reset_n),.clocks_locked(clocks_locked));
     reg cpu_release=0;
     wire [15:0] address; wire rw_n, s_load, address_valid, bus_valid, cycle_open;
+    wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)
+    wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
+    wire a_hi_ff, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
     wire e_core,q_core,e_rise,e_fall,scan_go,turbo_active;
     gime_socket_bus bus(.clk(clk108),.reset_n(board_reset_n),.scan_go(scan_go),
         .e_fall(e_fall),.mp(mp),.rw_pin(rw_pin),.lo_oe_n(mp_lo_oe_n),
-        .hi_oe_n(mp_hi_oe_n),.addr(address),.rw_n(rw_n),
+        .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_fe(a_hi_fe),
+        .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.addr_slot_rom(a_slot_rom),.addr_slot_ext(a_slot_ext),
+        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),
         .s_load(s_load),.address_valid(address_valid),.bus_valid(bus_valid),.cycle_open(cycle_open));
 
     // IL0=/CART, IL1=keyboard, IL2=serial; already active low at the socket.
@@ -133,9 +138,13 @@ module gime_tang_top #(
     // and add a physical toggle (e.g. holding reset) with some feedback.
     localparam [7:0] DEV_ID=8'hA1;     // GIME-TANG device switch, version 1 (high nibble A = GIME-TANG, low = version)
     reg [7:0] devices=DEVICES_ON; reg [1:0] dev_key=0;
-    wire dev_access=cpu_release && cycle_open && address==16'hfff0;
+    // Registered (timing): the address is complete the clock before cycle_open starts, so this equals the live decode
+    // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
+    reg dev_pre=0;
+    always @(posedge clk108) dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'hf0);
+    wire dev_access=cycle_open && dev_pre;
     wire dev_read=dev_access && rw_n && dev_key[1];              // the unlocked read-back (setting, then ID)
-    wire dev_read_s=rw_n && address==16'hfff0 && dev_key[1];       // the same, for S0-S2: decided when the address
+    wire dev_read_s=rw_n && (a_hi_ff && address[7:0]==8'hf0) && dev_key[1];       // the same, for S0-S2: decided when the address
                                                                   // is captured, before the cycle counts as open
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin devices<=DEVICES_ON; dev_key<=0; end
@@ -172,8 +181,11 @@ module gime_tang_top #(
     // critical path, 8.9 ns). Releases one clock after the machine reset; the SSC is idle then.
     reg ssc_reset_n=0;
     always @(posedge clk108) ssc_reset_n<=machine_reset_n && ssc_on;
-    wire ssc_selected=ENABLE_SSC!=0 && ssc_on && cpu_release && cycle_open &&
-                      (address==16'hff7d || address==16'hff7e);
+    // Registered like the IDE select (timing): the address is complete before cycle_open starts.
+    reg ssc_pre=0;
+    always @(posedge clk108) ssc_pre<=ENABLE_SSC!=0 && ssc_on && cpu_release &&
+                      ((a_hi_ff && address[7:0]==8'h7d) || (a_hi_ff && address[7:0]==8'h7e));
+    wire ssc_selected=cycle_open && ssc_pre;
     wire [7:0] ssc_rdata; wire ssc_data_oe;
     wire signed [15:0] ssc_psg_pcm,ssc_speech_pcm;
     reg signed [15:0] ssc_audio_pcm=0;
@@ -194,13 +206,21 @@ module gime_tang_top #(
     // put out S0-S2 = 7 instead of 6 (/SCS), so no cartridge port is selected and the FPGA answers. A real cartridge
     // using $FF50-$FF5F needs it off. The card keeps its state through CoCo resets, as in CoCoTANG.
     wire ide_on=ENABLE_IDE!=0 && devices[2];
-    wire ide_page=address[15:4]==12'hff5;
+    wire ide_page=a_hi_ff && address[7:4]==4'h5;
+    // The IDE's register select uses a registered copy of the address (timing): it acts on its registers at E fall
+    // and its read data is registered again before the bus, both many clocks after the low byte arrives.
+    reg [15:0] ide_addr_r=16'hffff;
+    always @(posedge clk108) ide_addr_r<=address;
     wire ide_s=ide_on && ide_page;                                  // for S0-S2, from the address alone
-    wire ide_selected=ide_on && cpu_release && cycle_open && ide_page;
+    // Registered page decode for the IDE (timing): the high byte is captured at T_HI and cycle_open starts the clock
+    // after, so ide_page_r already equals ide_page whenever cycle_open is set (sim/boot_sync.sv checks this).
+    reg ide_page_r=0, ide_pre=0;
+    always @(posedge clk108) begin ide_page_r<=ide_page; ide_pre<=ide_on && cpu_release && ide_page; end
+    wire ide_selected=cycle_open && ide_pre;
     wire [7:0] ide_rdata; wire ide_data_oe; wire ide_mosi, ide_cs_n, ide_sclk;
     generate if (ENABLE_IDE) begin:ide_hardware
         gime_tang_ide ide(.clk(clk108),.reset_n(board_reset_n && ide_on),.cpu_enable(ide_selected),.e_fall(e_fall),
-            .cpu_addr(address),.cpu_rw_n(rw_n),.cpu_wdata(cpu_write_data),.cpu_rdata(ide_rdata),.cpu_data_oe(ide_data_oe),
+            .cpu_addr(ide_addr_r),.cpu_rw_n(rw_n),.cpu_wdata(cpu_write_data),.cpu_rdata(ide_rdata),.cpu_data_oe(ide_data_oe),
             .sd_sclk(ide_sclk),.sd_mosi(ide_mosi),.sd_cs_n(ide_cs_n),.sd_miso(sd_dat0));
     end else begin:ide_absent
         assign ide_rdata=8'hff; assign ide_data_oe=0; assign ide_sclk=0; assign ide_mosi=1; assign ide_cs_n=1;
@@ -216,7 +236,9 @@ module gime_tang_top #(
         .clk(clk108),.reset_n(board_reset_n),
         .cpu_reset_n(machine_reset_n),
         .s2(1'b0),.artifact_mode(ARTIFACT_MODE),
-        .cpu_addr(address),
+        .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_fe(a_hi_fe),
+        .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.cpu_slot_rom(a_slot_rom),.cpu_slot_ext(a_slot_ext),
+        .slot_page_tab(slot_page_tab),.cpu_page(a_page),
         .cpu_rw_n(rw_n),.cpu_data(cpu_write_data),
         .serint_n(il_s[2]),.keyint_n(il_s[1]),.cart_n(il_s[0]),
         .irq_assert(gime_irq),.firq_assert(gime_firq),.sam_s(machine_sam_s),
@@ -375,16 +397,20 @@ module gime_tang_top #(
     // when the write that usually follows begins. The 6809 puts $FFFF on the bus in its idle cycles;
     // only the read straight after $FFFE is a real one (the reset vector).
     reg last_fffe=0;
-    always @(posedge clk108) if (e_fall) last_fffe<=rw_n && address==16'hfffe;
-    wire idle_cycle=rw_n && address==16'hffff && !last_fffe;
+    always @(posedge clk108) if (e_fall) last_fffe<=rw_n && (a_hi_ff && address[7:0]==8'hfe);
+    wire idle_cycle=rw_n && (a_hi_ff && address[7:0]==8'hff) && !last_fffe;
     assign acc_slow=!idle_cycle && (machine_sam_s!=3'd7 ||
-        (address>=16'hff00 && !(address>=16'hff90 && address<16'hffc0) && address<16'hffe0));
+        (a_hi_ff && !(address[7:0]>=8'h90 && address[7:0]<8'hc0) && address[7:0]<8'he0));
     // RAM reads: data on the pins, then through the 74LVC245 and IC3 to the CPU.
     reg [3:0] ready_count=0;
     always @(posedge clk108)
         if (!cycle_open || !memory_data_oe) ready_count<=0;
         else if (!(&ready_count)) ready_count<=ready_count+1'b1;
-    assign acc_ready=!(rw_n && cpu_mem_read) || idle_cycle || ready_count>=TURBO_SETUP;
+    // The address part is registered (timing, Gowin 2026-12-11): it is only consulted when E may fall, at least
+    // 19 clocks after the high address byte is captured, so the one-clock delay never changes a cycle.
+    reg acc_no_wait=1;
+    always @(posedge clk108) acc_no_wait<=!(rw_n && cpu_mem_read) || idle_cycle;
+    assign acc_ready=acc_no_wait || ready_count>=TURBO_SETUP;
 
     // S0-S2: released to 7 after every E fall so that a motherboard ROM can
     // not still be driving D0-D7 when the next cycle turns out to be a write.

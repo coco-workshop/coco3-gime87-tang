@@ -53,8 +53,13 @@ core uses unchanged), the cavnex mc6809 core (`mc6809i.v`, with NMILatched, NMIS
 CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 
 - `sim/run_boot.sh 600` boots BASIC in Verilator (set `COCOTANG` to CoCoTANG/fpga/src and `MC6809I` to the CPU core).
-- `sim/build_pic.sh` builds the simulator that renders HDMI frames. `sim/tb_boot.sv` is the nanosecond-timing version (Icarus).
-- Compile: `YOSYS=yowasp-yosys YFLAGS="-family gw2a" syn.sh`, then `pnr.sh`, then `gowin_pack`. Work under /home, not /tmp.
+- `sim/build_pic.sh` builds the simulator that renders HDMI frames; run it with `sim/run_pic.sh <script>` (finds the font). `sim/tb_boot.sv` is the nanosecond-timing version (Icarus).
+- Compile (sign-off): `gowin/build.sh <out dir>` with Gowin EDA 1.9.11.03 for Linux (`GOWIN` = its IDE folder,
+  `COCOTANG` = CoCoTANG/fpga). `PARAMS="ENABLE_SSC=0 ENABLE_ORCHESTRA90=0 ENABLE_IDE=0"` builds the base variant. Timing
+  report: `<out>/gime_tang/impl/pnr/gime_tang.tr` (200 paths). Gowin's placement differs run to run by a few percent.
+- The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-08, current source: clk108 145 MHz (114.6 needed).
+Last compile 2026-12-11 (Gowin), base variant: clk108 116.2 MHz (114.55 needed, 0 failing paths; earlier runs of
+nearly the same source 115.0 and 118.4). Target is 5 % margin; not reached yet. Full variant with SSC, Orchestra-90
+and IDE: 109-113 MHz, failing.
