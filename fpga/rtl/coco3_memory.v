@@ -382,7 +382,10 @@ module coco3_memory #(
     // video or refresh slot is skipped (they take the next cycle's). With both in that slot a turbo read could start
     // only after clock 21 and E's fall had to wait for it (measured: 0.02-0.13 % of turbo RAM reads, 2-4 clocks).
     // Only in turbo; at 0.89 and 1.79 MHz the slots are as before.
-    wire turbo_write_first = turbo && (write_push || write_count!=0 || (cpu_req && cpu_wr));
+    // write_push (E fall) is not needed here: in turbo the slot count has run out by E fall (a turbo cycle is at least
+    // 40 clocks, the count lasts 31), so the slot first opens the clock after, when write_count already counts the
+    // write. Left out for timing (2026-12-12); sim/pic.sv checks that the slot is never open on a turbo E fall.
+    wire turbo_write_first = turbo && (write_count!=0 || (cpu_req && cpu_wr));
     cpu_sdram_arbiter arbiter(
         .clk(clk),.reset_n(reset_n),.e(e),.q(q),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),

@@ -497,6 +497,10 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
 
  wire artifact_active=fill_compatibility&&fill_bit_plane&&fill_gm==3'd7&&
                       fill_artifact_mode!=0;
+ // Registered copy for the end-of-line decision (timing, Gowin 2026-12-12): the fill_* settings are captured when a
+ // fill starts, hundreds of clocks before its last pixel, so this equals artifact_active there (sim/pic.sv checks).
+ reg artifact_active_r=0;
+ always @(posedge clk) artifact_active_r<=artifact_active;
  wire [5:0] artifact_neighborhood={
   artifact_shift[0],artifact_shift[1],artifact_shift[2],
   artifact_shift[3],artifact_shift[4],artifact_shift[5]};
@@ -1102,7 +1106,7 @@ reg configuration_pending=1'b1;
      // the output address four times.
      hdmi_filter_phase<=(hdmi_filter_phase==4)?0:hdmi_filter_phase+1'b1;
      if(out_x==CANONICAL_WIDTH-1'b1)begin
-      if(artifact_active)begin
+      if(artifact_active_r)begin
        // MAME evaluates the six-dot window through PMODE 4's set-level
        // border. Set-bit padding avoids artificial cyan/green edge lines.
        artifact_shift<={3'b111,color_index_latched[0],

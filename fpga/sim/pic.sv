@@ -79,4 +79,15 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
       tr[hk][15:13],tr[hk][12:11],tr[hk][10],tr[hk][9],tr[hk][8:5],tr[hk][4],tr[hk][3],tr[hk][2],tr[hk][1]); end end end
   if(fso&!fs_n&&mfields%60==59) begin $write("TRD hist:"); for(hk=0;hk<80;hk=hk+1) if(hist[hk]!=0) $write(" %0d:%0d",hk,hist[hk]); $display(""); end
  end
+ // Turbo write-first relies on the background slot being closed on every turbo E fall (coco3_memory.v).
+ integer slot_err=0;
+ always @(posedge clk) if(dut.turbo_active && dut.memory.e_fall && dut.memory.video_slot_count!=0) begin
+  if(slot_err<5) $display("SLOTERR at cyc %0d: slot count %0d on a turbo E fall", cyc, dut.memory.video_slot_count); slot_err<=slot_err+1; end
+ // The renderer's registered artifact decision must equal the live one where it is used (end of a fill line).
+ integer art_err=0, art_n=0;
+ always @(posedge clk) if(dut.machine.scanlines.state==dut.machine.scanlines.WRITE_PIXEL &&
+   dut.machine.scanlines.out_x==dut.machine.scanlines.CANONICAL_WIDTH-1) begin art_n<=art_n+1;
+  if(dut.machine.scanlines.artifact_active_r!=dut.machine.scanlines.artifact_active) begin
+   if(art_err<5) $display("ARTERR at cyc %0d",cyc); art_err<=art_err+1; end end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: artifact %0d/%0d errors, slot errors %0d",art_n,art_err,slot_err);
 endmodule
