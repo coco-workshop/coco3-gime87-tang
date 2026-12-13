@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Measure a GWIDE capture (sigrok .sr, 24 MHz; channels as GTIMING): per setting (marker B burst), line and frame
-length, /HS and /FS low, /FS after /HS, HBORD before /HS, VBORD before /FS, and lines whose HBORD never came.
-usage: gwide_analyse.py captures/gwide.sr          (needs numpy)
+length, /HS and /FS low, /FS after /HS, HBORD before /HS, VBORD before /FS, and where each HBORD /IRQ fall sits
+against the nearest E fall (the phase that decides whether a $FF92 read can lose it; GRACE, GRACEB).
+usage: gwide_analyse.py captures/gwide.sr          (also GCOCO captures; needs numpy)
 Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 """
 import zipfile, re, collections, numpy as np, sys
 z=zipfile.ZipFile(sys.argv[1]); parts=sorted((n for n in z.namelist() if n.startswith('logic-1')),key=lambda s:int(s.split('-')[-1]))
 d=np.frombuffer(b''.join(z.read(n) for n in parts),dtype=np.uint8)
-us=1/24.0; DOT=1e6/14318180*1e-6*1e6  # us per dot ~0.06984
+import re as _re; us=1/float(_re.search(r'samplerate=([0-9.]+) MHz',z.read('metadata').decode()).group(1)); DOT=1e6/14318180*1e-6*1e6  # us per dot ~0.06984
 dot_us=1/14.31818
 E,Q,RW,I,H,F,MA,MB=[(d>>i)&1 for i in range(8)]
 def ed(x,v): return np.flatnonzero(np.diff(x.astype(np.int8))==v)+1
@@ -56,3 +57,17 @@ for b in bursts:
     for x in irq[-2:]:
         jf=np.searchsorted(fF,x); t=(fF[jf]-x)*us
         print(f'  P{n:02d}: VBORD {t:.1f} us = {t/lp:.3f} lines before the next /FS fall')
+
+print('--- HBORD /IRQ fall relative to the nearest E fall (ns; negative = before E falls), all HBORDs while counting')
+fE=ed(E,-1); T=1e3*us
+for b in bursts:
+    n=len(b); k=np.searchsorted(rMA,b[-1])
+    if k>=len(rMA): continue
+    a1=fMA[np.searchsorted(fMA,rMA[k])]
+    nb=[bb[0] for bb in bursts if bb[0]>a1]; end=nb[0] if nb else len(d)-1
+    irq=fI[(fI>a1)&(fI<end)]; hs=fH[(fH>a1)&(fH<end)]
+    sel=np.array([x for x in irq if 0<=np.searchsorted(hs,x)-1 and 0.75<(x-hs[np.searchsorted(hs,x)-1])*T/63710<0.97])
+    if not len(sel): continue
+    j=np.searchsorted(fE,sel); prev=fE[j-1]; nxt=fE[np.minimum(j,len(fE)-1)]
+    rel=np.where(sel-prev<nxt-sel,(sel-prev),-(nxt-sel))*T
+    print(f'P{n:02d}: {rel.mean():6.1f} ns (n={len(sel)})')

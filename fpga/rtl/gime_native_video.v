@@ -10,6 +10,7 @@ module gime_native_video #(
 ) (
     input clk, input reset_n, input video_50hz, input bit_plane,
     input [3:0] hres, input [7:0] vmode,
+    input ff99_hr2,   // $FF99 bit 4 as written (HRES bit 2); used for the CoCo-mode /HS phase below
     input hdmi_frame_start, input hdmi_active_50hz,
     input [7:0] active_height,
     input compatibility_mode, input compatibility_css,
@@ -110,10 +111,15 @@ module gime_native_video #(
     // HS87_SHIFT puts E's fall 1.5 dots after /HS at 1.79 MHz (measured 1.64) and 1 dot at 0.89 MHz for HRES 0-1.
     localparam [9:0] HS87_SHIFT = 10'd14;
     reg [9:0] hs87_dot = HS87_SHIFT;
+    // CoCo mode (GCOCO, measured 2026-12-13): the text phase follows $FF99 HRES bit 2 as written, not the VDG mode
+    // (hres here is derived from the VDG mode in CoCo mode and never has bit 2 set). HRES 0xx: /HS 165 ns after E falls,
+    // 1xx: 25 ns (2 dots earlier); /FS after /HS 9.54-9.58 vs 9.67-9.71 us. HRES 000 inferred from its count only.
+    // CoCo mode with $FF98 bit 7 set, and VDG graphics with HRES bit 2 set, are not measured.
+    wire hs87_text_hr2 = compatibility_mode ? ff99_hr2 : hres[2];
     wire [9:0] hs87_mode_dot = vmode[7] ?
         (hres[2:1]==2'd0 ? HS87_SHIFT : hres[2:1]==2'd1 ? HS87_SHIFT-10'd4 :
          hres[2:1]==2'd2 ? HS87_SHIFT-10'd6 : HS87_SHIFT+10'd8) :
-        (hres[2] ? HS87_SHIFT-10'd6 : HS87_SHIFT-10'd4);
+        (hs87_text_hr2 ? HS87_SHIFT-10'd6 : HS87_SHIFT-10'd4);
     // /FS falls 133 dots after /HS in HRES 0-1 graphics (125-139 in other modes, as /HS moves); VBORD 2 dots before
     // the /FS dot, 28 / 23 / 12 lines earlier (measured 1783.6 us before /FS for 192 lines).
     localparam [9:0] FS87_DOT = HS87_SHIFT + 10'd133;

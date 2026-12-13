@@ -126,8 +126,8 @@ Results (photos through an RGB2HDMI, which re-locks to every /HS; captures `capt
 | graphics HRES 2-3 (32 / 40) | 5.6 | 4 earlier | 137 |
 | graphics HRES 4-5 (64 / 80) | 7.6 | 6 earlier | 139 |
 | graphics HRES 6-7 (128 / 160) | 1.6 | 8 later | 125 |
-| text HRES 0-3, attributes or not; CoCo mode with HRES 0 (BASIC) | 5.6 | 4 earlier | 137 |
-| text HRES 4-7; CoCo mode with those HRES bits | 7.6 | 6 earlier | 139 |
+| text HRES 0-3, attributes or not; CoCo mode with $FF99 HRES 000-011 (BASIC: 000) | 5.6 | 4 earlier | 137 |
+| text HRES 4-7; CoCo mode with $FF99 HRES 100-111 (measured 2026-12-13, GCOCO) | 7.6 | 6 earlier | 139 |
 
 - The shift depends only on the mode: 80 mode writes at stepped points in the line all gave the same phase.
 - A mode change makes one line longer or shorter by the difference (908, 910, 916, 926 dots, ...).
@@ -237,6 +237,25 @@ GWIDE setting 12). GIME87 (video, 2026-12-13, every round): $56-$63 0F0, **$64 0
 So a $FF92 read on the cycle HBORD is set clears it unseen; whether a read can land there depends on the mode's dot
 phase against the CPU clock (HRES 000: never; HRES 101: at one cycle, every time). This explains GWIDE's lost HBORDs.
 Our design (simulation, `GTEST=8`) loses none: it differs here.
+
+## CoCo-mode phase for all eight HRES values: GCOCO (analyser + photo; same clips as GWIDE)
+`LOADM"GCOCO":EXEC`: GWIDE's method in CoCo mode ($FF98 = 0), settings 1-8 = $FF99 HRES 000-111, 1.79 MHz; the
+results screen shows HBORDs counted over 10 frames (P01-P08, hex). `gwide_analyse.py` measures the capture
+(it also prints each setting's HBORD /IRQ fall against the nearest E fall). GIME87 results (2026-12-13) are in
+coco-workshop/gime-data `gime87/README.md` ("CoCo mode, all eight HRES values"): HRES 0xx and 1xx differ by
+2 dots in /HS and HBORD phase against E; /FS does not move.
+
+GIME-TANG simulation (`GTEST=9`; `GWPH` = HBORD /IRQ fall in clocks after the CPU E fall, `GWFS` = /FS fall after
+/HS fall):
+
+| | HRES 000-011 | HRES 100-111 |
+|---|---|---|
+| GIME87 (HBORD /IRQ after E fall; /FS after /HS) | +176 ns; 9.54-9.58 us (000 not captured) | +36 ns; 9.67-9.71 us |
+| Before 2026-12-13 | 21 clocks (183 ns); 1096 clocks (9.57 us) | the same: CoCo mode ignored $FF99 HRES for the phase |
+| Now (fix A) | 21 clocks; 1096 | 5 clocks (44 ns); 1112 clocks (9.71 us) |
+
+Counts: GIME87 0A46 for HRES 0xx, 0A41 / 0A42 / 0A41 / 0A41 for 100-111 (lost HBORDs, see GRACEB); the simulation
+counts 0A46 in all eight until the $FF92 read is changed.
 
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,

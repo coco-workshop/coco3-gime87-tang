@@ -44,7 +44,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GRACEB
+ `ifdef GCOCO
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gcoco.hex",gprog);
+`elsif GRACEB
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graceb.hex",gprog);
 `elsif GRACE
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/grace.hex",gprog);
@@ -137,12 +139,16 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  // GWIDE: for the 4th HBORD and the 2 VBORDs of each setting, time from the IRQ to the next /HS and /FS fall (valid at
  // any line and frame length, 50 Hz included), and the on-screen counts as the program stores them (CNTS $2F00).
  reg gw_hp=0, gw_vp=0; reg [63:0] gw_ht=0, gw_vt=0; reg [3:0] gw_k=0; reg [7:0] gw_hi=0;
+ reg gw_irqd=0; reg [63:0] gw_efall=0;
+ always @(posedge clk) begin gw_irqd<=irqd; if(Ed&!E) gw_efall<=now; end
  always @(posedge clk) begin
   if(!pa_prev[7]&&pr[4][7]) gw_k<=0;
   if(pr[4][7]&&!irqp&&irqd) begin
    if(ien==6'h10) begin if(gw_k<4) gw_k<=gw_k+1'b1; if(gw_k==3) begin gw_hp<=1; gw_ht<=now; end end
    if(ien==6'h08) begin gw_vp<=1; gw_vt<=now; end
   end
+  if(fsp&&!fs_n&&pr[4][7]) $display("GWFS %0d /FS fall %0d clocks after /HS fall vres=%h",phase_id,now-hsf_last,dut.machine.registers.vres);
+  if(irqd&&!gw_irqd&&ien==6'h10&&pr[4][7]) $display("GWPH %0d irq pin %0d clocks after the CPU E fall",phase_id,now-gw_efall);
   if(gw_hp&&hsp&&!hs_n) begin gw_hp<=0; $display("GWIDE %0d vmode=%h vres=%h init0=%h: HBORD %0d dots before /HS fall",
     phase_id,dut.machine.registers.vmode,dut.machine.registers.vres,dut.machine.registers.init0,(now-gw_ht)/8); end
   if(gw_vp&&fsp&&!fs_n) begin gw_vp<=0; $display("GWIDE %0d: VBORD %0d clocks (%0d lines) before /FS fall",
@@ -156,6 +162,16 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  // GRACE: the text screen as the program writes it (non-blank characters), to read the counts back
  always @(posedge clk) if(Ed&!E&nres&&!RW&&A>=16'h0400&&A<16'h0600&&WD!=8'h60) $display("GWSCR %0d %02h",A-16'h0400,WD);
  always @(posedge clk) if(Ed&!E&nres&&!RW&&A>=16'h0600&&A<16'h0700) $display("GWOUT write past the text screen at %h",A);
+ // GRACE: for each $FF92 read near an HBORD, where the HBORD flag was set and where /IRQ fell at the pin, in clocks
+ // relative to this read's E fall at the CPU (negative = before), and what the read returned
+ reg [63:0] gr_set=0, gr_pin=0; reg gr_p4=0, gr_irq=0;
+ always @(posedge clk) begin
+  gr_p4<=dut.machine.registers.irq_pending[4]; gr_irq<=irqd;
+  if(dut.machine.registers.irq_pending[4]&&!gr_p4) gr_set<=now;
+  if(irqd&&!gr_irq) gr_pin<=now;
+  if(Ed&!E&nres&&RW&&A==16'hff92&&now-gr_set<64'd120) $display("GRREAD set %0d pin %0d D4=%0d",
+    $signed(gr_set-now),$signed(gr_pin-now),D[4]);
+ end
  `endif
  `ifdef GZIO
  // GZIO: each count the program stores (TMP = $2F80-$2F81), with the cycle classes seen so far
