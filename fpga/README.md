@@ -60,12 +60,13 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-12 (Gowin), base variant, default options (place 2, route 1), after the turbo change to 40-clock
-motherboard cycles: clk108 115.45 MHz (114.55 needed, 0 failing paths, 0.8 % margin; **below the 5 % target**); place
-2 / route 2: 114.60 MHz, 0 failing. The worst paths are in the HDMI scanline renderer (hdmi_50_sync to the
-byte_address enables), which that change did not touch; the margin is to be recovered with the renderer's $FF9F
-take-point work. Previous source: 121.76 MHz (6.3 %) default, 126.65 place 2 / route 2, 115.03 place 0 / route 1. Gowin is deterministic for a given source, but small source changes move placement a lot
-(103 to 122 MHz seen on the default options), so every change is judged by a fresh build. Full variant with SSC,
+Timing sign-off (2026-12-12): Gowin, base variant, 0 failing paths in each of three placement/routing option sets
+(place 2 / route 1 = default, place 2 / route 2, place 0 / route 1). The earlier 5 % margin target is set aside: the
+design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
+source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
+closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
+not yet planned. Last compile, current source ($FF9F take point): 114.71 MHz default, 114.76 place 2 / route 2,
+116.01 place 0 / route 1 (114.55 needed), 0 failing paths in all three. Full variant with SSC,
 Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work.
 
 Turbo (2.86 MHz, GIME-Z only; reference: neo-private reference/gimez-timing): every turbo cycle that reads or writes

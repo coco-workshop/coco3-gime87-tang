@@ -53,8 +53,12 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   (about 4 dots after the E fall) is estimated from RGB2HDMI photos, +-3 dots: ASSUMPTION until measured on RGB.
   60 Hz only: at 50 Hz the core keeps the old per-line palette (its HDMI scanout is not one raster behind there);
   50 Hz timing is not measured. CoCo-mode picture start assumed the same as native 256-pixel (not measured).
-- Still per line (not mid-line): scroll ($FF9F), mode ($FF98/$FF99) and screen address writes, and the outer HDMI
-  borders beyond the 640-dot window.
+- $FF9F (horizontal offset) is taken once per line at the GIME87's take point, 18 to 10 dots before the first
+  picture dot (GSCR6 photo, 2026-12-12); the renderer takes it at hx 162 and refills a row whose value changed
+  before then. Measured in 40-column native text only; the same position is ASSUMED in other modes; 50 Hz and CoCo
+  modes keep the old per-fill behaviour.
+- Still per line (not mid-line): mode ($FF98/$FF99) and screen address writes, and the outer HDMI borders beyond the
+  640-dot window.
 - In our 2.86 MHz turbo every cycle is the same length (349 ns), motherboard accesses (ROM, PIA, cartridge) included,
   as on a GIME-Z (measured 2026-12-12, test/gtiming GZIO on the GIME-Z: RAM, ROM, cartridge and PIA all one speed).
   Whether a given ROM or cartridge works at that speed is up to the software, as on a GIME-Z. Until 2026-12-12 our
