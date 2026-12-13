@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
+// Portions follow CoCo3FPGA, Copyright (c) 2008 Gary Becker, BSD-style licence: fpga/COCO3FPGA_VIDEO_LICENSE.txt.
 // Unified CoCo 3 scanline renderer. Mode decoding and row addressing follow
 // the MiSTer/Gary Becker CoCo3FPGA core. Native video renders live scanlines;
 // compatibility graphics retain beam-time raw bytes and CSS for scanout.

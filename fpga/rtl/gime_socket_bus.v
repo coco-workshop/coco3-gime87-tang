@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (GIME-TANG).
 // GIME-TANG CoCo 3 bus front end (one clock domain, 108 MHz).
 // Two 74LVC245s share mp[7:0]: the low bank (A7-A0) is enabled at rest, the
 // high bank (A15-A8) only while it is read. R/W has its own pin.

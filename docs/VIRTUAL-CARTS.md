@@ -9,13 +9,13 @@ CoCoTANG (lfantoniosi) already has each feature, behind its own switch in `top_c
 | Feature | CoCoTANG files | Third-party code inside | Licence of that code |
 |---|---|---|---|
 | HDMI with sound | `video/coco3_hdmi.sv`, `video/hdmi/*` | Sameer Puri's HDMI core | to check (upstream hdl-util/hdmi) |
-| The CoCo's own sound | `audio/coco_pia1_dac.v` (rebuilds the 6-bit DAC and single-bit sound from bus writes) | none | CoCoTANG's (licence asked) |
+| The CoCo's own sound | `audio/coco_pia1_dac.v` (rebuilds the 6-bit DAC and single-bit sound from bus writes) | none | CoCoTANG's (GPL-3.0-or-later) |
 | Orchestra-90 | `audio/coco_orchestra90.v` (write-only, $FF7A-$FF7B) | none | CoCoTANG's |
 | Speech/Sound Cartridge | `audio/coco_ssc_psg.v`, `coco_ssc_speech.v` | JT49 (sound chip), Speech256 (speech chip) | GPL-3.0-or-later |
 | SSC text-to-speech (the real cartridge's TMS7040 firmware did this; rebuilt from the NRL rules, close but not identical) | `audio/coco_ssc_tts.v`, `coco_ssc_tts_rom.v` | nrl_tts pronunciation data | Unlicense |
 | Glenside IDE on the TF card | `storage/glenside_*.v`, `sd_*` | none | CoCoTANG's |
 
-CoCoTANG's own licence is still to be confirmed by lfantoniosi; this branch stays private until then.
+CoCoTANG is GPL-3.0-or-later (2026-12-13); see LICENSING.md.
 
 ## Order (each step built, simulated and checked before the next)
 1. **HDMI sound:** our DVI output becomes HDMI with audio, carrying the CoCo's own sound rebuilt from bus writes.

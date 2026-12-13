@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // CoCo 3 physical-CPU memory service.  The GIME supplies the translated
 // 19-bit RAM address. The internal 32 KiB ROM is loaded from SPI flash into
 // dedicated dual-port BSRAM; CPU RAM and scanline traffic alone share SDRAM

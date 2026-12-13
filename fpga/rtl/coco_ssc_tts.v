@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // GIME-TANG copy of CoCoTANG audio/coco_ssc_tts.v (lfantoniosi): only change, the text write moved out of the
 // reset block (see text_write) so yosys keeps the buffer as RAM.
 // English text to AL2 allophones using the public NRL letter-to-sound rules.

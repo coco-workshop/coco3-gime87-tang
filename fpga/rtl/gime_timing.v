@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // E/Q generator. clk is exactly 4 x 28.63636 MHz.
 // Slow / fast: as CoCoTANG's gime_timing, from the master phase.
 // Turbo (GIME-TANG): counted in clocks from E fall, nominally 40 (2.86 MHz), to keep HD63C09E

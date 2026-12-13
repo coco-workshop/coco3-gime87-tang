@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // 720x480 HDMI (video and sound) scanout for the CoCo 3 line cache. Native GIME lines retain
 // all 640 dots; compatibility modes use the centered 512-dot aperture.
 module coco3_hdmi #(

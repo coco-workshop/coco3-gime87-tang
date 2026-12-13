@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 module gime_native_video #(
     parameter integer USE_CPU_VIDEO_CLOCK=0,
     // GIME-TANG: 1 = one 912-dot, 262-line raster (57 E cycles a line) in

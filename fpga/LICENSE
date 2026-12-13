@@ -1,0 +1,5 @@
+fpga/: GPL-3.0-or-later (full text: ../LICENSES/GPL-3.0.txt), except where a file says otherwise:
+- rtl/hdmi_encoder.v, rtl/hdmi_packets.v: MIT (Sameer Puri, hdl-util/hdmi), full text HDMI_CORE_LICENSE.txt.
+- CoCo3FPGA material (Gary Becker): BSD-style, full text COCO3FPGA_VIDEO_LICENSE.txt.
+Most of rtl/ is derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG), Copyright (c) lfantoniosi,
+GPL-3.0-or-later; each derived file says so in its header. See ../LICENSING.md.

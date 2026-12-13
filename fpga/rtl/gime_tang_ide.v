@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // Glenside IDE on the Tang Nano 20K's TF card, SPI mode. Same parts as CoCoTANG's storage/glenside_ide.v (lfantoniosi):
 // glenside_ata (task file at $FF50-$FF58) and sd_spi_block, both used unchanged. GIME-TANG wrapper: plain one-way SD
 // signals (no tristate ports), and clock dividers for a 114.545 MHz clk instead of 108 MHz:

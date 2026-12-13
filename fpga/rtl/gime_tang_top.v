@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // GIME-TANG Rev A: Tang Nano 20K in the CoCo 3 GIME socket (IC6), HDMI only.
 // Clocks: clkin is 28.63636 MHz from the module's MS5351 (pin 10).
 // 'clk108' = x4 (114.545 MHz), 'clk27' = the 28.63636 MHz pixel clock.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // From CoCoTANG (lfantoniosi/CoCoTANG 5ae5314, fpga/src/memory/cpu_sdram_arbiter.v). GIME-TANG change: the
 // cpu_read_now outputs, below (used in turbo only).
 // SDRAM arbiter for the standalone physical-HD6309E test top. There are only

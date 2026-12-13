@@ -4,7 +4,7 @@ A replacement for the CoCo 3's GIME chip: a Tang Nano 20K FPGA board on an adapt
 1987 GIME behaviour, 8 MB of memory, 2.86 MHz turbo, HDMI video.
 
 **Early design. Nothing has run on real hardware. Do not plug anything into a CoCo yet.**
-**Keep this repository private** until the CoCoTANG licence question is settled: see [LICENSING.md](LICENSING.md).
+**This repository is private** (the owner's decision). Licensing: see [LICENSING.md](LICENSING.md).
 
 | Path | What |
 |---|---|

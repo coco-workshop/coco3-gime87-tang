@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // GIME-TANG copy of CoCoTANG audio/coco_ssc_speech.v (lfantoniosi): changed: the 2.56 MHz enable (114.545 MHz
 // clk instead of 108 MHz), and the buffer write moved out of the reset block (see buffer_write).
 // Command-level SSC speech controller with NRL English pronunciation rules.
