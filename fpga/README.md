@@ -69,7 +69,7 @@ not yet planned. Last compile, current source ($FF9F take point by picture width
 place 2 / route 2, 114.86 place 0 / route 1 (114.55 needed), 0 failing paths in all three. Full variant with SSC,
 Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work.
 
-Turbo (2.86 MHz, GIME-Z only; reference: neo-private reference/gimez-timing): every turbo cycle that reads or writes
+Turbo (2.86 MHz, GIME-Z only; reference: coco-workshop/gime-data gimez/): every turbo cycle that reads or writes
 FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,
 stack/copy stress). A CPU write waiting at E fall takes the early SDRAM slot; read data is used on the SDRAM's
 delivery clock. Motherboard cycles (ROM, PIA, cartridge) are 40 clocks as well: a GIME-Z does not slow them in turbo
