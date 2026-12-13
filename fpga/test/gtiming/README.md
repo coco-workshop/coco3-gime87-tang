@@ -191,6 +191,37 @@ Native 40-column text, screen A at $74000 (letters), screen B at $76000 (digits)
   marks where the GIME takes $FF9F in a line (GIME87, 2026-12-12: rows 0-11 shifted, so 18 to 10 dots before the
   first picture dot).
 
+## Other modes and 50 Hz: GWIDE (analyser + photo; same clips as GTIMING)
+`LOADM"GWIDE":EXEC`, runs in rounds; Reset to leave. Each round at 1.79 MHz, for settings 1-17: marker B pulses N
+times (N = setting), then 64 HBORD + 2 VBORD with marker A high, then HBORD counted over 10 frames. After the round
+the CoCo text screen shows the counts (P01-P17, hex) for about 10 s at 0.89 MHz.
+
+| N | Setting | GIME-TANG simulation (2026-12-13): HBORD before /HS, VBORD before /FS, count |
+|---|---|---|
+| 1 | native graphics HRES 000 (reference, measured: 160 dots) | 159 dots, 28 lines, 0A46 |
+| 2-5 | native graphics HRES 010, 011, 110, 111 | 159 / 95 / 159 / 95 dots, 28 lines, 0A46 |
+| 6-9 | native text HRES 010, 011, 110, 111 | 159 / 95 / 159 / 95 dots, 28 lines, 0A46 |
+| 10-12 | CoCo mode, $FF99 HRES 000, 001, 101 | 159 dots, 28 lines, 0A46 |
+| 13-16 | native graphics, 50 Hz bit, LPF 0 / 1 / 2 / 3 | 159 dots; 54 / 51 / no VBORD / 38 lines; 0C30 / 0C30 / 0FFF / 0C30 |
+| 17 | CoCo mode with the 50 Hz bit | 159 dots, 54 lines, 0C30 |
+
+The simulation shows what our design does now, not what a GIME87 does: 0A46 = 263 lines a frame, 0C30 = 312.
+`sim/boot_sync.sv` (GTEST=6) prints the same figures and the screen the program writes.
+
+**Measured on the stock CoCo 3 (GIME87), 2026-12-13** (`captures/gwide.sr`, settings 2-17, and a photo of round 18;
+`gwide_analyse.py` measures the capture):
+- 60 Hz, settings 1-12: HBORD 11.2 us (160 dots) before /HS for hr0 = 0, 6.7 us (96 dots) for hr0 = 1, with the
+  middle HRES bit set too (HBORD moves with /HS); **CoCo mode: 160 dots whatever the HRES bits** (hr0 = 1 included).
+  /FS after /HS as the phase table above. VBORD 28 lines before /FS. 263 lines. All as the simulation.
+- **50 Hz: 314 lines a frame** (0C44 on screen; the simulation gives 312). VBORD before /FS: LPF 0 52 lines, LPF 1 47,
+  LPF 3 36 (simulation 54 / 51 / 38). LPF 2: no regular VBORD (0FFF; two VBORDs seen at 293.3 and 292.9 lines before
+  /FS, off the line grid). The 50 Hz bit works in CoCo mode (setting 17: 314 lines, VBORD 52). Line length, /HS and
+  /FS width and HBORD unchanged at 50 Hz.
+- **Lost HBORDs:** settings 8 (text HRES 110), 9 (text 111) and 12 (CoCo, HRES 101) counted 0A41 / 0A42 / 0A41: on
+  every other frame one HBORD never pulled /IRQ, always the same line, one or two lines after VBORD's. Most likely a
+  $FF92 read (the program polls every 8 cycles, in step with the video after each interrupt) landing on the cycle the
+  flag is set; not yet confirmed (GRACE tests it). The simulation loses none.
+
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
 PIA0 $FF00), at 1.79 MHz and in turbo; hex counts on the 32-column text screen. Equal counts in a column mean that

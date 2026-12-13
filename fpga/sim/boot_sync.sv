@@ -44,7 +44,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GZIO
+ `ifdef GWIDE
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gwide.hex",gprog);
+`elsif GZIO
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gzio.hex",gprog);
 `elsif GRASTER2
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graster2.hex",gprog);
@@ -111,11 +113,11 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  `ifdef WDBG
  // Width / mode pass monitor (GTIMING): marker B bursts with marker A low name the phase; while marker A is high,
  // print the first HBORD and VBORD of each phase as time before the next /HS or /FS fall (8 clocks a dot).
- reg [7:0] pa_prev=0; reg [3:0] burst=0, phase_id=0; reg [63:0] last_mb=0, hsf_last=0, fsf_last=0; reg hb_done=0, vb_seen=0; reg [3:0] hb_k=0;
+ reg [7:0] pa_prev=0; reg [4:0] burst=0, phase_id=0; reg [63:0] last_mb=0, hsf_last=0, fsf_last=0; reg hb_done=0, vb_seen=0; reg [3:0] hb_k=0;
  always @(posedge clk) begin
   pa_prev<=pr[4];   // PIA1 port A ($FF20) is slot 4 here
   if(hsp&!hs_n) hsf_last<=now; if(fsp&!fs_n) fsf_last<=now;
-  if(!pa_prev[6]&&pr[4][6]&&!pr[4][7]) begin burst<=(now-last_mb>64'd2000)?4'd1:burst+1'b1; last_mb<=now; end
+  if(!pa_prev[6]&&pr[4][6]&&!pr[4][7]) begin burst<=(now-last_mb>64'd2000)?5'd1:burst+1'b1; last_mb<=now; end
   if(!pa_prev[7]&&pr[4][7]) begin phase_id<=burst; hb_done<=0; vb_seen<=0; hb_k<=0; end
   if(pr[4][7]&&!irqp&&irqd) begin
    if(ien==6'h10&&hb_k<4) hb_k<=hb_k+1'b1;
@@ -125,6 +127,25 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
    if(ien==6'h08) begin vb_seen<=1;   // both; the first may be enable-while-active
      $display("WIDTH %0d: VBORD %0d clocks before /FS fall", phase_id, 64'd1918848-(now-fsf_last)); end
   end
+ end
+ `endif
+ `ifdef GWIDE
+ // GWIDE: for the 4th HBORD and the 2 VBORDs of each setting, time from the IRQ to the next /HS and /FS fall (valid at
+ // any line and frame length, 50 Hz included), and the on-screen counts as the program stores them (CNTS $2F00).
+ reg gw_hp=0, gw_vp=0; reg [63:0] gw_ht=0, gw_vt=0; reg [3:0] gw_k=0; reg [7:0] gw_hi=0;
+ always @(posedge clk) begin
+  if(!pa_prev[7]&&pr[4][7]) gw_k<=0;
+  if(pr[4][7]&&!irqp&&irqd) begin
+   if(ien==6'h10) begin if(gw_k<4) gw_k<=gw_k+1'b1; if(gw_k==3) begin gw_hp<=1; gw_ht<=now; end end
+   if(ien==6'h08) begin gw_vp<=1; gw_vt<=now; end
+  end
+  if(gw_hp&&hsp&&!hs_n) begin gw_hp<=0; $display("GWIDE %0d vmode=%h vres=%h init0=%h: HBORD %0d dots before /HS fall",
+    phase_id,dut.machine.registers.vmode,dut.machine.registers.vres,dut.machine.registers.init0,(now-gw_ht)/8); end
+  if(gw_vp&&fsp&&!fs_n) begin gw_vp<=0; $display("GWIDE %0d: VBORD %0d clocks (%0d lines) before /FS fall",
+    phase_id,now-gw_vt,(now-gw_vt)/7296); end
+  if(Ed&!E&nres&&!RW&&A>=16'h0400&&A<16'h0600&&WD!=8'h60) $display("GWSCR %0d %02h",A-16'h0400,WD);
+  if(Ed&!E&nres&&!RW&&A>=16'h2f00&&A<16'h2f22) begin
+   if(!A[0]) gw_hi<=WD; else $display("GWIDE count P%0d = %04h",(A-16'h2f00)/2+1,{gw_hi,WD}); end
  end
  `endif
  `ifdef GZIO
