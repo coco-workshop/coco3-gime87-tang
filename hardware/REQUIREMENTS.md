@@ -55,8 +55,10 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   50 Hz timing is not measured. CoCo-mode picture start assumed the same as native 256-pixel (not measured).
 - Still per line (not mid-line): scroll ($FF9F), mode ($FF98/$FF99) and screen address writes, and the outer HDMI
   borders beyond the 640-dot window.
-- In our 2.86 MHz turbo, motherboard accesses (ROM, $FF00-$FF8F, $FFC0-$FFDF) get a full 1.79 MHz cycle. This is by
-  design and applies only in turbo; at 1.79 MHz every address runs at 1.79 MHz.
+- In our 2.86 MHz turbo every cycle is the same length (349 ns), motherboard accesses (ROM, PIA, cartridge) included,
+  as on a GIME-Z (measured 2026-12-12, test/gtiming GZIO on the GIME-Z: RAM, ROM, cartridge and PIA all one speed).
+  Whether a given ROM or cartridge works at that speed is up to the software, as on a GIME-Z. Until 2026-12-12 our
+  turbo gave these accesses a 1.79 MHz cycle (an assumption, now removed).
 - **Measured on a stock CoCo 3 with a GIME87 (GTIMING, owner, 2026-12-10), CoCo-compatible mode:** 263 lines per
   frame (our core: 262, to fix; HDMI locks to 2 x 262 = 524 lines today, so this also changes the HDMI frame); timer
   reload n+1 (our core right; XRoar uses n+2); no interrupt lost on $FF92 reads at either speed (our core: fixed,

@@ -68,7 +68,7 @@ module gime_tang_top #(
     wire core_data_oe,gime_irq,gime_firq;
     wire [2:0] machine_sam_s;
     wire [7:0] active_height;
-    wire video_50hz, frame_mark, acc_slow, acc_ready;
+    wire video_50hz, frame_mark, acc_ready;
     wire compatibility_video;
     wire artifact_video_active,artifact_css;
     wire [5:0] border_rgb,cvbs_pixel_data,cvbs_border_data;
@@ -253,7 +253,7 @@ module gime_tang_top #(
         .video_memory_request(video_memory_request),
         .video_memory_addr(video_memory_addr),.active_height(active_height),
         .frame_mark(frame_mark),
-        .acc_known(s_load),.acc_slow(acc_slow),.acc_ready(acc_ready),
+        .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
         .video_50hz(video_50hz),.native_bit_plane(native_bit_plane),
         .compatibility_video(compatibility_video),
@@ -399,8 +399,6 @@ module gime_tang_top #(
     reg last_fffe=0;
     always @(posedge clk108) if (e_fall) last_fffe<=rw_n && (a_hi_ff && address[7:0]==8'hfe);
     wire idle_cycle=rw_n && (a_hi_ff && address[7:0]==8'hff) && !last_fffe;
-    assign acc_slow=!idle_cycle && (machine_sam_s!=3'd7 ||
-        (a_hi_ff && !(address[7:0]>=8'h90 && address[7:0]<8'hc0) && address[7:0]<8'he0));
     // RAM reads: data on the pins, then through the 74LVC245 and IC3 to the CPU.
     reg [3:0] ready_count=0;
     always @(posedge clk108)

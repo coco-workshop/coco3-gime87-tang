@@ -192,9 +192,11 @@ Native 40-column text, screen A at $74000 (letters), screen B at $76000 (digits)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
 PIA0 $FF00), at 1.79 MHz and in turbo; hex counts on the 32-column text screen. Equal counts in a column mean that
 target's cycles are as long as RAM's. Reads only (nothing at $FF40-$FF5F).
-GIME-TANG simulation (`GTEST=5 sh sim/run_boot.sh 900`, 2026-12-12, motherboard turbo cycles 64 clocks): 1.79 MHz
-all $05EE; turbo RAM $097D, ROM/cartridge/PIA $0880. Unslowed turbo would give about $097D on every row; cycles
-slowed to 0.89 MHz speed about $0690 (calculated).
+Measured 2026-12-12: GIME87 (stock CoCo 3, no turbo: the $5A write just selects 1.79 MHz) $05EE on every row in both
+columns; GIME-Z (Athena) 1.79 MHz $05EE on every row, turbo **$097D on every row** (no target slowed in turbo).
+GIME-TANG simulation (`GTEST=5 sh sim/run_boot.sh 900`): before 2026-12-12 (motherboard turbo cycles 64 clocks) turbo
+RAM $097D, ROM/cartridge/PIA $0880; now $097D on every row, as the GIME-Z; 1.79 MHz $05EE on every row (as both GIMEs).
+Cycles slowed to 0.89 MHz speed would give about $0690 (calculated).
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.

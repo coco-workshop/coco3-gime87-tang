@@ -248,11 +248,11 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
    if(fn_err<5) $display("FNERR at %0d: now %h ack %b value %h",now,fn_b,dut.memory.cpu_ack,dut.memory.cpu_read_value); fn_err<=fn_err+1; end end
  // The timing generator's registered threshold flags must equal the live compares at every clock.
  integer tf_err=0;
- wire [5:0] tf_live={dut.machine.timing.t>=dut.machine.timing.T_Q, dut.machine.timing.t>=(dut.machine.timing.slow?dut.machine.timing.S_E:dut.machine.timing.T_E),
-   dut.machine.timing.t>=(dut.machine.timing.slow?dut.machine.timing.S_QF:dut.machine.timing.T_QF), dut.machine.timing.t>=(dut.machine.timing.slow?dut.machine.timing.S_EF:dut.machine.timing.T_EF)-1,
+ wire [5:0] tf_live={dut.machine.timing.t>=dut.machine.timing.T_Q, dut.machine.timing.t>=dut.machine.timing.T_E,
+   dut.machine.timing.t>=dut.machine.timing.T_QF, dut.machine.timing.t>=dut.machine.timing.T_EF-1,
    dut.machine.timing.t>=dut.machine.timing.T_LIMIT, dut.machine.timing.t==dut.machine.timing.T_SCAN};
  always @(posedge clk) if({dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan}!=tf_live) begin
-  if(tf_err<5) $display("TFERR at %0d: t=%0d slow=%b flags %b live %b",now,dut.machine.timing.t,dut.machine.timing.slow,
+  if(tf_err<5) $display("TFERR at %0d: t=%0d flags %b live %b",now,dut.machine.timing.t,
     {dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan},tf_live);
   tf_err<=tf_err+1; end
  // Timer: reload_plus must equal timer_reload + TIMER_EXTRA at every clock, and the write data must be unchanged over

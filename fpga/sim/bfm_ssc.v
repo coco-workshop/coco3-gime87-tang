@@ -18,7 +18,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   q[16]=8'h98; q[17]=8'h80; q[18]=8'h11; q[19]=8'h22; q[20]=8'hff;
   q[21]="H"; q[22]="I"; q[23]=8'h0d; qn=24;
  end
- reg [2:0] s_mid=7; always @(posedge E) begin #150; s_mid=tb_boot.s_o; end   // mid-E sample
+ reg [2:0] s_mid=7; always @(negedge Q) s_mid=tb_boot.s_o;   // mid-E at every speed (Q falls while E is high)
  integer st=0, polls=0; reg [7:0] status=0; reg checked_idle=0, saw_speech_busy=0;
  always @(negedge E) if(nRESET) begin
   n=n+1;
@@ -66,7 +66,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
         if (D!==8'hff) begin fail("$FF7D read is not $FF"); $display("     got %h", D); end else $display("ok   $FF7D reads $FF");
         a=16'ha000; rw=1; st=13;
       end
-   13: begin a=16'ha000+(n&16'h0fff); rw=1; if (n>20000) report; end
+   13: begin a=16'ha000+(n&16'h0fff); rw=1; if (n>20000 && t>1317000) report; end   // and >= 11.5 ms, at any speed
    default: ;
   endcase
  end

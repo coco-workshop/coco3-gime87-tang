@@ -10,7 +10,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
  // FPGA drove the data bus at some point in the cycle that just ended (doe_n low with R/W high)
  reg drove=0; always @(negedge tb_boot.doe_n) if (tb_boot.RW) drove=1;
  // S0-S2 sampled in the middle of E high (at E fall the FPGA may already have released them to 7)
- reg [2:0] s_mid=7; always @(posedge E) begin #150; s_mid=tb_boot.s_o; end
+ reg [2:0] s_mid=7; always @(negedge Q) s_mid=tb_boot.s_o;   // mid-E at every speed (Q falls while E is high)
  integer pend=-1;
  // step list: op 0 read, 1 write, 2 check; the check number says what to look at after the access
  reg [1:0] op [0:63]; reg [15:0] ad [0:63]; reg [7:0] dv [0:63]; reg [7:0] ck [0:63]; integer ns=0;

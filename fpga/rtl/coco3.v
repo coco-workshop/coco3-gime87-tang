@@ -48,7 +48,7 @@ module coco3 #(
     output     [22:0] video_memory_addr,
     output      [7:0] active_height,
     output            frame_mark,
-    input             acc_known, acc_slow, acc_ready,
+    input             acc_ready,
     output            scan_go, turbo_active,
     output            video_50hz,
     output            native_bit_plane,
@@ -129,7 +129,7 @@ module coco3 #(
         // E/Q must run while the physical CPU is held in RESET; register and
         // video state remain reset until cpu_reset_n is released.
         .clk(clk), .reset_n(reset_n), .fast_mode(fast_mode), .turbo(turbo),
-        .acc_known(acc_known),.acc_slow(acc_slow),.acc_ready(acc_ready),
+        .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
         .e(e), .q(q),
         .e_pin(e_pin), .q_pin(q_pin),

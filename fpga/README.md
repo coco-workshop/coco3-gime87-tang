@@ -60,14 +60,16 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Last compile 2026-12-12 (Gowin), base variant, default options (place 2, route 1): clk108 121.76 MHz (114.55 needed,
-0 failing paths, 6.3 % margin; target 5 %). Same source with place 2 / route 2: 126.65 MHz; place 0 / route 1:
-115.03 MHz; all 0 failing. Gowin is deterministic for a given source, but small source changes move placement a lot
+Last compile 2026-12-12 (Gowin), base variant, default options (place 2, route 1), after the turbo change to 40-clock
+motherboard cycles: clk108 115.45 MHz (114.55 needed, 0 failing paths, 0.8 % margin; **below the 5 % target**); place
+2 / route 2: 114.60 MHz, 0 failing. The worst paths are in the HDMI scanline renderer (hdmi_50_sync to the
+byte_address enables), which that change did not touch; the margin is to be recovered with the renderer's $FF9F
+take-point work. Previous source: 121.76 MHz (6.3 %) default, 126.65 place 2 / route 2, 115.03 place 0 / route 1. Gowin is deterministic for a given source, but small source changes move placement a lot
 (103 to 122 MHz seen on the default options), so every change is judged by a fresh build. Full variant with SSC,
 Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work.
 
 Turbo (2.86 MHz, GIME-Z only; reference: neo-private reference/gimez-timing): every turbo cycle that reads or writes
 FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,
 stack/copy stress). A CPU write waiting at E fall takes the early SDRAM slot; read data is used on the SDRAM's
-delivery clock. Motherboard cycles (ROM, PIA, cartridge) in turbo are 64 clocks; whether a GIME-Z does the same is
-not known.
+delivery clock. Motherboard cycles (ROM, PIA, cartridge) are 40 clocks as well: a GIME-Z does not slow them in turbo
+(measured 2026-12-12 with test/gtiming GZIO: RAM, ROM, cartridge and PIA loops all ran at one turbo speed).

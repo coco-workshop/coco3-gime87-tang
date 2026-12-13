@@ -9,7 +9,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
  task fail(input [8*64-1:0] m); begin bad=bad+1; $display("FAIL %0s", m); end endtask
  task ok(input [8*64-1:0] m); $display("ok   %0s", m); endtask
  reg drove=0; always @(negedge tb_boot.doe_n) if (tb_boot.RW) drove=1;
- reg [2:0] s_mid=7; always @(posedge E) begin #150; s_mid=tb_boot.s_o; end
+ reg [2:0] s_mid=7; always @(negedge Q) s_mid=tb_boot.s_o;   // mid-E at every speed (Q falls while E is high)
  function [7:0] pat(input [31:0] s, input integer i); pat=(s*7 + i*3 + (i>>8)) & 8'hff; endfunction   // as the card model
  function [7:0] wpat(input integer i); wpat=(i*5 + 8'h33) & 8'hff; endfunction                    // what we write
  integer pc=0, w=0, polls=0, errs=0, sdrove=0, swrong=0, j; reg [7:0] lo=0; reg [7:0] sector=0; reg checking=0;
