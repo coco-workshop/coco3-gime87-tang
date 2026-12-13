@@ -21,6 +21,9 @@ Results (CoCo-compatible mode, 60 frames; HB / TM in hex, same every round):
 | GIME-TANG core, simulation, $FF92 fix (2026-12-10) | 3D68 / 08C5 | 3D68 / 08C6 | 262 | 7 lines | none |
 | GIME-TANG core, simulation, GIME87 frame timing (2026-12-10) | 3DA4 / 08CF | 3DA4 / 08CE | 263 | 7 lines | none |
 
+XRoar's built-in CoCo 3 profiles emulate the 1986 GIME (`vdg-type gime1986`, XRoar source); the row above is that
+setting. `-vdg-type gime1987` selects the 1987 GIME (timer n+1, 72-dot /HS); XRoar comparisons from now on use it.
+
 The stock CoCo 3 is the reference (requirement 8). The first build of GTIMING (91a99e6) cleared $FF9D and showed the
 wrong memory; use a later build.
 

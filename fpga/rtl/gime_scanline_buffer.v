@@ -324,18 +324,20 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  reg fill_narrow_aperture=0;reg [5:0] fill_border_rgb=0;
  reg [18:0] fill_base=0;reg [6:0] fill_hoff=0;reg [95:0] fill_palettes=0;
  // $FF9F take point. A GIME87 takes the horizontal offset once per line, 18 to 10 dots before the line's first
- // picture dot (test/gtiming GSCR6, photographed 2026-12-12); in this raster that is hx 158-166 (picture from hx 176):
- // taken here at hx 162, the middle (ASSUMPTION within that window; measured in 40-column native text only, taken
- // as the same hx in every mode). A row's fill starts about 169 dots earlier (hx ~905 of the line before), so: a
+ // picture dot, in both picture widths (test/gtiming GSCR6, GSCR6A-D, photographed 2026-12-12: 32/40/64/80-column
+ // text). In this raster: hx 158-166 for the 640-dot pictures (from hx 176), hx 222-230 for the 256-dot ones (native
+ // even HRES, from hx 240). Taken here 14 dots before the picture: hx 162 or 226 (the middle of each window:
+ // ASSUMPTION within it). Graphics modes assumed to follow the text mode of the same picture width (not tested). A row's fill starts about 169 dots earlier (hx ~905 of the line before), so: a
  // fill that starts after its row's take point uses the taken value, and a native row whose fill used a value
  // other than the one taken is filled again from ROW_ADDRESS with the taken value (refill), keeping every other
  // setting the first fill latched. Rows whose $FF9F did not change in that window render exactly as before.
  // Not applied at 50 Hz (HDMI scanout is not one raster behind there; 50 Hz not measured) or in CoCo modes.
- localparam [9:0] HOFF_TAKE_HX=10'd162;
- reg [9:0] take_hx_d=0; reg take_pulse=0; reg [7:0] take_line=0; reg [6:0] take_now=0;
+ localparam [9:0] HOFF_TAKE_HX=10'd162, HOFF_TAKE_HX_256=10'd226;
+ reg [9:0] take_hx_d=0; reg take_pulse=0; reg [7:0] take_line=0; reg [6:0] take_now=0; reg [9:0] take_hx=HOFF_TAKE_HX;
  always @(posedge clk) begin
+  take_hx<=(!compatibility_mode&&!hres[0])?HOFF_TAKE_HX_256:HOFF_TAKE_HX;   // picture width (registered: mode writes)
   take_hx_d<=raster_hx;
-  take_pulse<=raster_hx==HOFF_TAKE_HX && take_hx_d!=HOFF_TAKE_HX && raster_line_valid && !raster_line[8];
+  take_pulse<=raster_hx==take_hx && take_hx_d!=take_hx && raster_line_valid && !raster_line[8];
   take_line<=raster_line[7:0]; take_now<=horizontal_offset[6:0];
  end
  reg [7:0] take_y=0; reg [6:0] take_val=0; reg take_valid=0; reg refill_pending=0; reg fill_y_valid=0;

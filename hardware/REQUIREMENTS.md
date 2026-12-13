@@ -54,9 +54,10 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   60 Hz only: at 50 Hz the core keeps the old per-line palette (its HDMI scanout is not one raster behind there);
   50 Hz timing is not measured. CoCo-mode picture start assumed the same as native 256-pixel (not measured).
 - $FF9F (horizontal offset) is taken once per line at the GIME87's take point, 18 to 10 dots before the first
-  picture dot (GSCR6 photo, 2026-12-12); the renderer takes it at hx 162 and refills a row whose value changed
-  before then. Measured in 40-column native text only; the same position is ASSUMED in other modes; 50 Hz and CoCo
-  modes keep the old per-fill behaviour.
+  picture dot in both picture widths (GSCR6, GSCR6A-D photos, 2026-12-12: 32/40/64/80-column text); the renderer
+  takes it 14 dots before the picture (hx 162 for 640-dot, hx 226 for 256-dot pictures) and refills a row whose
+  value changed before then. Graphics modes ASSUMED to follow text of the same picture width (not tested); 50 Hz and
+  CoCo modes keep the old per-fill behaviour.
 - Still per line (not mid-line): mode ($FF98/$FF99) and screen address writes, and the outer HDMI borders beyond the
   640-dot window.
 - In our 2.86 MHz turbo every cycle is the same length (349 ns), motherboard accesses (ROM, PIA, cartridge) included,
@@ -65,7 +66,7 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   turbo gave these accesses a 1.79 MHz cycle (an assumption, now removed).
 - **Measured on a stock CoCo 3 with a GIME87 (GTIMING, owner, 2026-12-10), CoCo-compatible mode:** 263 lines per
   frame (our core: 262, to fix; HDMI locks to 2 x 262 = 524 lines today, so this also changes the HDMI frame); timer
-  reload n+1 (our core right; XRoar uses n+2); no interrupt lost on $FF92 reads at either speed (our core: fixed,
+  reload n+1 (our core right; XRoar's default 1986 GIME uses n+2, its `-vdg-type gime1987` setting n+1); no interrupt lost on $FF92 reads at either speed (our core: fixed,
   below). CPU was an HD6309 in 6809 mode; the measured items are the GIME's. Native-mode frame lengths (192 / 200 / 225 lines) still to measure.
 - **FIXED 2026-12-10 (gime_registers.v: the read returns the bits captured at E rise and clears only those; GTIMING in
   simulation now loses none at either speed). Was: lost interrupt on a $FF92/$FF93 read (from CoCoTANG; a GIME87 loses none):** an interrupt that becomes

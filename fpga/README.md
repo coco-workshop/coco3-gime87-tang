@@ -65,8 +65,8 @@ Timing sign-off (2026-12-12): Gowin, base variant, 0 failing paths in each of th
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
-not yet planned. Last compile, current source ($FF9F take point): 114.71 MHz default, 114.76 place 2 / route 2,
-116.01 place 0 / route 1 (114.55 needed), 0 failing paths in all three. Full variant with SSC,
+not yet planned. Last compile, current source ($FF9F take point by picture width): 114.57 MHz default, 114.57
+place 2 / route 2, 114.86 place 0 / route 1 (114.55 needed), 0 failing paths in all three. Full variant with SSC,
 Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work.
 
 Turbo (2.86 MHz, GIME-Z only; reference: neo-private reference/gimez-timing): every turbo cycle that reads or writes
