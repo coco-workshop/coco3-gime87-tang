@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate grace.asm: does a $FF92 read on the cycle HBORD is set lose it? (GIME87 reference, requirement 8)
-usage: python3 gracegen.py      (writes grace.asm here; build.py assembles it)
+"""Generate grace.asm and graceb.asm: does a $FF92 read on the cycle HBORD is set lose it? (GIME87 reference, requirement 8)
+usage: python3 gracegen.py      (writes grace.asm and graceb.asm here; build.py assembles it)
 Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 """
 import os
@@ -129,3 +129,42 @@ A("""title   fcc     "GRACE  D  SEEN/LATE/LOST"
 
         end     start""")
 open(os.path.join(HERE, 'grace.asm'), 'w').write('\n'.join(L) + '\n')
+
+# GRACEB: the same test measured in CoCo mode with $FF99 HRES 101 (GWIDE setting 12, which lost HBORDs). $FF99 goes
+# back to 0 for the results, which are then held for 60 VBORDs (about 1 s) so the screen stays readable.
+src = open(os.path.join(HERE, 'grace.asm')).read()
+def rep(a, b):
+    global src
+    assert src.count(a) == 1, a
+    src = src.replace(a, b)
+rep('* GRACE: does a $FF92 read on the cycle HBORD is set lose that HBORD? (requirement 8; photo only)',
+    '* GRACEB: GRACE measured in CoCo mode with $FF99 = $14 (HRES 101: GWIDE setting 12, which lost HBORDs).\n'
+    '* $FF99 is set to 0 again for the results, which then stay up about 1 s each round.\n'
+    '* GRACE: does a $FF92 read on the cycle HBORD is set lose that HBORD? (requirement 8; photo only)')
+rep('* LOADM"GRACE":EXEC', '* LOADM"GRACEB":EXEC')
+rep("""        lda     #$10            HBORD only
+        sta     $FF92""", """        lda     #$14            CoCo mode, HRES 101 while measuring
+        sta     $FF99
+        lda     #$10            HBORD only
+        sta     $FF92""")
+rep("""        clr     $FF92
+        ldx     #SCREEN+""", """        clr     $FF92
+        clr     $FF99           HRES 000 for the results
+        ldx     #SCREEN+""")
+rep("""        jmp     round
+
+* print the low nibble""", """        lda     #$08            hold about 1 s: 60 VBORD
+        sta     $FF92
+        lda     $FF92
+        ldb     #60
+hold    lda     $FF92
+        bita    #$08
+        beq     hold
+        decb
+        bne     hold
+        clr     $FF92
+        jmp     round
+
+* print the low nibble""")
+rep('title   fcc     "GRACE  D  SEEN/LATE/LOST"', 'title   fcc     "GRACEB D  SEEN/LATE/LOST"')
+open(os.path.join(HERE, 'graceb.asm'), 'w').write(src)

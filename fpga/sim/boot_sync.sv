@@ -44,7 +44,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GRACE
+ `ifdef GRACEB
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graceb.hex",gprog);
+`elsif GRACE
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/grace.hex",gprog);
 `elsif GWIDE
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gwide.hex",gprog);

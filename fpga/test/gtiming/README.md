@@ -230,8 +230,13 @@ only READ 2 saw it / neither (lost). Runs forever; Reset to leave.
 
 GIME87 (stock CoCo 3, photographed 2026-12-13): $56-$64 0F0, $65-$75 F00, nothing lost; GIME-TANG simulation
 (`GTEST=7`): the same, switching between the same two cycles. So in CoCo mode HRES 000 a $FF92 read never loses an
-HBORD, and our HBORD-to-CPU timing is right to the cycle. GWIDE's lost HBORDs (text HRES 110/111, CoCo HRES 101,
-where HBORD sits elsewhere in the CPU cycle) are not explained by this; GRACEB repeats it in CoCo HRES 101.
+HBORD, and our HBORD-to-CPU timing is right to the cycle.
+
+GRACEB (`LOADM"GRACEB":EXEC`, also from `gracegen.py`): the same, measured in CoCo mode with $FF99 = $14 (HRES 101,
+GWIDE setting 12). GIME87 (video, 2026-12-13, every round): $56-$63 0F0, **$64 00F (all 15 lost)**, $65-$75 F00.
+So a $FF92 read on the cycle HBORD is set clears it unseen; whether a read can land there depends on the mode's dot
+phase against the CPU clock (HRES 000: never; HRES 101: at one cycle, every time). This explains GWIDE's lost HBORDs.
+Our design (simulation, `GTEST=8`) loses none: it differs here.
 
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,

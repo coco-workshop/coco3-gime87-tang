@@ -118,7 +118,7 @@ def assemble_file(src):
     return data, binf, lo, hi, exec_
 
 
-PROGRAMS = [('gtiming.asm', 'GTIMING'), ('graster.asm', 'GRASTER'), ('gphase.asm', 'GPHASE'), ('graster2.asm', 'GRASTER2'), ('gscr1.asm', 'GSCR1'), ('gscr2.asm', 'GSCR2'), ('gscr3.asm', 'GSCR3'), ('gscr4.asm', 'GSCR4'), ('gscr5.asm', 'GSCR5'), ('gscr6.asm', 'GSCR6'), ('gzio.asm', 'GZIO'), ('gscr6a.asm', 'GSCR6A'), ('gscr6b.asm', 'GSCR6B'), ('gscr6c.asm', 'GSCR6C'), ('gscr6d.asm', 'GSCR6D'), ('gwide.asm', 'GWIDE'), ('grace.asm', 'GRACE')]
+PROGRAMS = [('gtiming.asm', 'GTIMING'), ('graster.asm', 'GRASTER'), ('gphase.asm', 'GPHASE'), ('graster2.asm', 'GRASTER2'), ('gscr1.asm', 'GSCR1'), ('gscr2.asm', 'GSCR2'), ('gscr3.asm', 'GSCR3'), ('gscr4.asm', 'GSCR4'), ('gscr5.asm', 'GSCR5'), ('gscr6.asm', 'GSCR6'), ('gzio.asm', 'GZIO'), ('gscr6a.asm', 'GSCR6A'), ('gscr6b.asm', 'GSCR6B'), ('gscr6c.asm', 'GSCR6C'), ('gscr6d.asm', 'GSCR6D'), ('gwide.asm', 'GWIDE'), ('grace.asm', 'GRACE'), ('graceb.asm', 'GRACEB')]
 
 
 def build(name):
