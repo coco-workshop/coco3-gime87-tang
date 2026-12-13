@@ -1,13 +1,14 @@
 #!/bin/sh
 # usage: sim/run_boot.sh <milliseconds>   (FAST=1 for 1.79 MHz from reset)
 [ -n "$FAST" ] && VOPT="$VOPT +define+FAST"
-# GTEST=1: run test/gtiming GTIMING instead of BASIC; 2: GRASTER; 3: GPHASE; 4: GRASTER2; 5: GZIO; 6: GWIDE. MDIR: build directory.
+# GTEST=1: run test/gtiming GTIMING instead of BASIC; 2: GRASTER; 3: GPHASE; 4: GRASTER2; 5: GZIO; 6: GWIDE; 7: GRACE. MDIR: build directory.
 [ -n "$GTEST" ] && VOPT="$VOPT +define+GTEST"
 [ "$GTEST" = 2 ] && VOPT="$VOPT +define+GRASTER"
 [ "$GTEST" = 3 ] && VOPT="$VOPT +define+GPHASE"
 [ "$GTEST" = 4 ] && VOPT="$VOPT +define+GRASTER +define+GRASTER2"
 [ "$GTEST" = 5 ] && VOPT="$VOPT +define+GZIO"
 [ "$GTEST" = 6 ] && VOPT="$VOPT +define+GWIDE +define+WDBG"
+[ "$GTEST" = 7 ] && VOPT="$VOPT +define+GRACE"
 [ -n "$TURBO" ] && VOPT="$VOPT +define+TURBO"   # TURBO=1: 2.86 MHz turbo
 cd "$(dirname "$0")/.."; . sim/files.sh
 F="$(echo $FILES | tr ' ' '\n' | grep -v -E 'startup_test|scanline_buffer|coco3_char|ntsc_art|coco3_hdmi.sv|gime_tang_ide|glenside|sd_spi') sim/hdmi_stub.v sim/ide_stub.v"   # no video, no IDE

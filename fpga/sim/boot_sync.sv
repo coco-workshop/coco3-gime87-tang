@@ -44,7 +44,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GWIDE
+ `ifdef GRACE
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/grace.hex",gprog);
+`elsif GWIDE
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gwide.hex",gprog);
 `elsif GZIO
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gzio.hex",gprog);
@@ -147,6 +149,11 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres&&!RW&&A>=16'h2f00&&A<16'h2f22) begin
    if(!A[0]) gw_hi<=WD; else $display("GWIDE count P%0d = %04h",(A-16'h2f00)/2+1,{gw_hi,WD}); end
  end
+ `endif
+ `ifdef GRACE
+ // GRACE: the text screen as the program writes it (non-blank characters), to read the counts back
+ always @(posedge clk) if(Ed&!E&nres&&!RW&&A>=16'h0400&&A<16'h0600&&WD!=8'h60) $display("GWSCR %0d %02h",A-16'h0400,WD);
+ always @(posedge clk) if(Ed&!E&nres&&!RW&&A>=16'h0600&&A<16'h0700) $display("GWOUT write past the text screen at %h",A);
  `endif
  `ifdef GZIO
  // GZIO: each count the program stores (TMP = $2F80-$2F81), with the cycle classes seen so far
