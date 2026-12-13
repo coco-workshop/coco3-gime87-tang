@@ -5,7 +5,7 @@
 * it does not). Shifted rows wrote before the GIME took $FF9F; the first unshifted row marks the take point.
 * Native 40-column text, 8 lines a row, 24 rows; screen A at physical $74000 holds A-Z repeating byte by byte,
 * screen B at $76000 holds 0-9. White on blue, black border. 1.79 MHz, interrupts masked. Reset to leave.
-* LOADM"GSCR3":EXEC     Builds with lwasm or build.py. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
+* LOADM"GSCR6":EXEC     Builds with lwasm or build.py. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 
 SCRA    equ     $4000           physical $74000 (MMU slot 2)
 SCRB    equ     $6000           physical $76000 (MMU slot 3)
