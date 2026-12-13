@@ -323,6 +323,22 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  reg [3:0] fill_scale_integer=0;reg [9:0] fill_scale_remainder=0;
  reg fill_narrow_aperture=0;reg [5:0] fill_border_rgb=0;
  reg [18:0] fill_base=0;reg [6:0] fill_hoff=0;reg [95:0] fill_palettes=0;
+ // $FF9F take point. A GIME87 takes the horizontal offset once per line, 18 to 10 dots before the line's first
+ // picture dot (test/gtiming GSCR6, photographed 2026-12-12); in this raster that is hx 158-166 (picture from hx 176):
+ // taken here at hx 162, the middle (ASSUMPTION within that window; measured in 40-column native text only, taken
+ // as the same hx in every mode). A row's fill starts about 169 dots earlier (hx ~905 of the line before), so: a
+ // fill that starts after its row's take point uses the taken value, and a native row whose fill used a value
+ // other than the one taken is filled again from ROW_ADDRESS with the taken value (refill), keeping every other
+ // setting the first fill latched. Rows whose $FF9F did not change in that window render exactly as before.
+ // Not applied at 50 Hz (HDMI scanout is not one raster behind there; 50 Hz not measured) or in CoCo modes.
+ localparam [9:0] HOFF_TAKE_HX=10'd162;
+ reg [9:0] take_hx_d=0; reg take_pulse=0; reg [7:0] take_line=0; reg [6:0] take_now=0;
+ always @(posedge clk) begin
+  take_hx_d<=raster_hx;
+  take_pulse<=raster_hx==HOFF_TAKE_HX && take_hx_d!=HOFF_TAKE_HX && raster_line_valid && !raster_line[8];
+  take_line<=raster_line[7:0]; take_now<=horizontal_offset[6:0];
+ end
+ reg [7:0] take_y=0; reg [6:0] take_val=0; reg take_valid=0; reg refill_pending=0; reg fill_y_valid=0;
  reg [23:0] prior_paint_palette=0;
  reg prior_paint_valid=0;
  reg [3:0] fill_video_bank=0;
@@ -765,6 +781,7 @@ reg configuration_pending=1'b1;
    fill_raster_css_valid<=0;
    fill_bitmap_valid<=0;
    compatibility_css_read_addr<=0;
+   take_valid<=0;refill_pending<=0;fill_y_valid<=0;
   end else begin
    hdmi_50_meta<=hdmi_active_50hz;
    hdmi_50_sync<=hdmi_50_meta;
@@ -809,12 +826,18 @@ reg configuration_pending=1'b1;
     upper_border_q<=upper_border;
     configuration_pending<=1;
     artifact_bit_write_pending<=0;
+    take_valid<=0;refill_pending<=0;fill_y_valid<=0;
    end else begin
    // Bank selection is consumed only after the seven-clock request
    // coalescing interval.  Register it here so synchronized CVBS scanout tags
    // do not feed the fill-bank register through the complete replacement
    // priority chain in one 108-MHz cycle.
    c_replacement_bank_q<=c_replacement_bank;
+   // $FF9F take (see HOFF_TAKE_HX): remember the value for this line; ask for a refill if this row's fill used another.
+   if(take_pulse)begin
+    take_y<=take_line;take_val<=take_now;take_valid<=1;
+    if(fill_y_valid&&fill_y==take_line&&!fill_compatibility&&!hdmi_50_sync&&fill_hoff!=take_now)refill_pending<=1;
+   end
    // Register the dynamically indexed artifact-row write before touching the
    // 256-bit store.  Driving its decoder directly from WRITE_PIXEL made the
    // renderer state cone a marginal 108-MHz path and could corrupt a raster
@@ -915,11 +938,18 @@ reg configuration_pending=1'b1;
      last_video_bank<=frame_video_bank;
     end
     case(state)
-    IDLE:if(h_pending&&coalesce_count==3'd7) begin
+    IDLE:if(refill_pending)begin
+     // Refill of the row just rendered (its $FF9F changed before its take point): same bank, same settings.
+     refill_pending<=0;
+     if(fill_y==take_y)begin
+      fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
+      state<=ROW_ADDRESS;
+     end
+    end else if(h_pending&&coalesce_count==3'd7) begin
      // A row selected by the HDMI master is mirrored into both output RAMs.
      // CVBS therefore consumes the same immutable row without initiating a
      // second render or changing either cache's replacement order.
-     fill_y<=h_pending_y;
+     fill_y<=h_pending_y;fill_y_valid<=1;
      fill_hdmi<=1;fill_cvbs<=1;
      fill_sequential<=h_pending_y==dma_next_y;
      h_pending<=0;c_pending<=0;
@@ -970,7 +1000,8 @@ reg configuration_pending=1'b1;
        scale_integer_512(live_source_width):scale_integer(live_source_width);
      fill_scale_remainder<=(!compatibility_mode&&!hres[0])?
        scale_remainder_512(live_source_width):scale_remainder(live_source_width);
-     fill_hoff<=horizontal_offset[6:0];fill_palettes<=palettes;
+     fill_hoff<=(take_valid&&take_y==h_pending_y&&!hdmi_50_sync)?take_val:horizontal_offset[6:0];
+     fill_palettes<=palettes;
      // The 60-Hz/192-line picture is prefetched before CHART.BAS's paint
      // palette change belongs to its bitmap row. Keep entries 8-11 from
      // the preceding fill; every other entry stays in the current snapshot.
@@ -1016,7 +1047,11 @@ reg configuration_pending=1'b1;
      state<=LINE_ADDRESS;end
     LINE_ADDRESS:begin line_address<=fill_base+row_address;
      state<=PIXEL_ADDRESS;end
-    PIXEL_ADDRESS:begin
+    PIXEL_ADDRESS:if(refill_pending&&fill_y==take_y)begin
+     // Refill requested mid-fill: start the row again (no SDRAM request is outstanding in this state).
+     refill_pending<=0;fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
+     state<=ROW_ADDRESS;
+    end else begin
      if(fill_compatibility)
       compatibility_css_read_addr<={compatibility_css_display_bank,
           fill_y,(!fill_bit_plane||fill_gm==7)?source_x[7:3]:
