@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: sim/run_boot.sh <milliseconds>   (FAST=1 for 1.79 MHz from reset)
 [ -n "$FAST" ] && VOPT="$VOPT +define+FAST"
-# GTEST=1: run test/gtiming GTIMING instead of BASIC; 2: GRASTER; 3: GPHASE; 4: GRASTER2; 5: GZIO; 6: GWIDE; 7: GRACE; 8: GRACEB; 9: GCOCO; 10: GCOCOS; 11: GWIDES; 12: GRACEX; 13: GKEY; 14: GTIMW. MDIR: build directory.
+# GTEST=1: run test/gtiming GTIMING instead of BASIC; 2: GRASTER; 3: GPHASE; 4: GRASTER2; 5: GZIO; 6: GWIDE; 7: GRACE; 8: GRACEB; 9: GCOCO; 10: GCOCOS; 11: GWIDES; 12: GRACEX; 13: GKEY; 14: GTIMW; 15: GVPOS. MDIR: build directory.
 [ -n "$GTEST" ] && VOPT="$VOPT +define+GTEST"
 [ "$GTEST" = 2 ] && VOPT="$VOPT +define+GRASTER"
 [ "$GTEST" = 3 ] && VOPT="$VOPT +define+GPHASE"
@@ -12,6 +12,7 @@
 [ "$GTEST" = 8 ] && VOPT="$VOPT +define+GRACE +define+GRACEB"
 [ "$GTEST" = 9 ] && VOPT="$VOPT +define+GCOCO +define+GWIDE +define+WDBG"
 [ "$GTEST" = 10 ] && VOPT="$VOPT +define+GCOCOS +define+GCOCO +define+GWIDE +define+WDBG"   # GCOCO at 0.89 MHz
+[ "$GTEST" = 15 ] && VOPT="$VOPT +define+GVPOS +define+GRACE"   # GVPOS
 [ "$GTEST" = 14 ] && VOPT="$VOPT +define+GTIMW +define+GRACE"   # GTIMW
 [ "$GTEST" = 13 ] && VOPT="$VOPT +define+GKEY +define+GRACE"   # GKEY, /IL1 low 300-600 ms
 [ "$GTEST" = 12 ] && VOPT="$VOPT +define+GRACEX"   # GRACEX (gracexgen.py quick: gracexs, 2 trials)

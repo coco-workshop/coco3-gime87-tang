@@ -15,10 +15,10 @@ INH = {'nop': [0x12], 'clra': [0x4F], 'inca': [0x4C], 'incb': [0x5C], 'decb': [0
 IMM8 = {'orcc': [0x1A], 'bitb': [0xC5], 'adda': [0x8B], 'lda': [0x86], 'ldb': [0xC6], 'cmpa': [0x81], 'cmpb': [0xC1], 'bita': [0x85], 'eora': [0x88],
         'anda': [0x84], 'adda': [0x8B]}
 IMM16 = {'lds': [0x10, 0xCE], 'ldd': [0xCC], 'ldx': [0x8E], 'ldy': [0x10, 0x8E], 'ldu': [0xCE], 'cmpx': [0x8C]}
-EXT = {'std': [0xFD], 'lda': [0xB6], 'ldb': [0xF6], 'ldx': [0xBE], 'clr': [0x7F], 'anda': [0xB4], 'dec': [0x7A], 'stb': [0xF7], 'sta': [0xB7], 'jsr': [0xBD], 'jmp': [0x7E], 'stx': [0xBF], 'sty': [0x10, 0xBF],
+EXT = {'ldd': [0xFC], 'std': [0xFD], 'lda': [0xB6], 'ldb': [0xF6], 'ldx': [0xBE], 'clr': [0x7F], 'anda': [0xB4], 'dec': [0x7A], 'stb': [0xF7], 'sta': [0xB7], 'jsr': [0xBD], 'jmp': [0x7E], 'stx': [0xBF], 'sty': [0x10, 0xBF],
        'inc': [0x7C]}
 IDX = {'jsr': [0xAD], 'lda': [0xA6], 'sta': [0xA7], 'stb': [0xE7], 'stx': [0xAF], 'leax': [0x30], 'leay': [0x31], 'leau': [0x33]}
-BR = {'brn': 0x21, 'bra': 0x20, 'bne': 0x26, 'beq': 0x27, 'blo': 0x25, 'bhs': 0x24, 'bsr': 0x8D}
+BR = {'bpl': 0x2A, 'bmi': 0x2B, 'brn': 0x21, 'bra': 0x20, 'bne': 0x26, 'beq': 0x27, 'blo': 0x25, 'bhs': 0x24, 'bsr': 0x8D}
 STACK = {'pshs': 0x34, 'puls': 0x35}
 REGBIT = {'cc': 1, 'a': 2, 'b': 4, 'dp': 8, 'x': 16, 'y': 32, 'u': 64, 's': 64, 'pc': 128}
 IREG = {'x': 0, 'y': 1, 'u': 2, 's': 3}
@@ -118,7 +118,7 @@ def assemble_file(src):
     return data, binf, lo, hi, exec_
 
 
-PROGRAMS = [('gtiming.asm', 'GTIMING'), ('graster.asm', 'GRASTER'), ('gphase.asm', 'GPHASE'), ('graster2.asm', 'GRASTER2'), ('gscr1.asm', 'GSCR1'), ('gscr2.asm', 'GSCR2'), ('gscr3.asm', 'GSCR3'), ('gscr4.asm', 'GSCR4'), ('gscr5.asm', 'GSCR5'), ('gscr6.asm', 'GSCR6'), ('gzio.asm', 'GZIO'), ('gscr6a.asm', 'GSCR6A'), ('gscr6b.asm', 'GSCR6B'), ('gscr6c.asm', 'GSCR6C'), ('gscr6d.asm', 'GSCR6D'), ('gwide.asm', 'GWIDE'), ('grace.asm', 'GRACE'), ('graceb.asm', 'GRACEB'), ('gcoco.asm', 'GCOCO'), ('gcocos.asm', 'GCOCOS'), ('gwides.asm', 'GWIDES'), ('gracex.asm', 'GRACEX'), ('gkey.asm', 'GKEY'), ('gtimw.asm', 'GTIMW'), ('glpr.asm', 'GLPR')]
+PROGRAMS = [('gtiming.asm', 'GTIMING'), ('graster.asm', 'GRASTER'), ('gphase.asm', 'GPHASE'), ('graster2.asm', 'GRASTER2'), ('gscr1.asm', 'GSCR1'), ('gscr2.asm', 'GSCR2'), ('gscr3.asm', 'GSCR3'), ('gscr4.asm', 'GSCR4'), ('gscr5.asm', 'GSCR5'), ('gscr6.asm', 'GSCR6'), ('gzio.asm', 'GZIO'), ('gscr6a.asm', 'GSCR6A'), ('gscr6b.asm', 'GSCR6B'), ('gscr6c.asm', 'GSCR6C'), ('gscr6d.asm', 'GSCR6D'), ('gwide.asm', 'GWIDE'), ('grace.asm', 'GRACE'), ('graceb.asm', 'GRACEB'), ('gcoco.asm', 'GCOCO'), ('gcocos.asm', 'GCOCOS'), ('gwides.asm', 'GWIDES'), ('gracex.asm', 'GRACEX'), ('gkey.asm', 'GKEY'), ('gtimw.asm', 'GTIMW'), ('glpr.asm', 'GLPR'), ('gvpos.asm', 'GVPOS')]
 
 
 def build(name):

@@ -282,6 +282,24 @@ GIME87 details are in coco-workshop/gime-data `gime87/README.md` ("Keyboard inte
 - `GLPR` (hand-written `glpr.asm`): $FF98 LPR 111 in native graphics. GIME87 (2026-12-13): row 0 repeats over the whole
   picture. Our design (picture simulation, LPR 111 makes the row address never advance): the same.
 
+## Picture position at 60 and 50 Hz: GVPOS
+- `GVPOS` (`gvposgen.py`; simulation `GTEST=15`): counts HBORDs from a /FS fall to the first picture line (START), the
+  first border line after it (END) and the next /FS fall (LINES), in native graphics LPF 0/1/3 at 60 and 50 Hz and in
+  CoCo mode at 50 Hz. The results screen is held for 900 /FS so an RGB2HDMI can re-lock after 50 Hz.
+- GIME87 (2026-12-13, five rounds) against our design (simulation), START-END / LINES:
+
+| Setting | GIME87 | Our design |
+|---|---|---|
+| 60 Hz LPF 0 / 1 / 3 | 43-235, 41-241, 27-251 / 263 | the same |
+| 50 Hz LPF 0 | 71-262 / 314 | 66-259 / 312 |
+| 50 Hz LPF 1 | 66-267 / 314 | 63-261 / 312 |
+| 50 Hz LPF 3 | 53-278 / 314 | 50-274 / 312 |
+| 50 Hz CoCo mode | 71-262 / 314 | 66-258 / 312 |
+
+  The GIME87 values can read one line different between rounds (the test samples close to the border edge); both
+  values are in coco-workshop/gime-data `gime87/README.md` ("Picture position between /FS falls"). The 50 Hz
+  difference is known and not fixed yet.
+
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
 PIA0 $FF00), at 1.79 MHz and in turbo; hex counts on the 32-column text screen. Equal counts in a column mean that
