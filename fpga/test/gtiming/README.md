@@ -279,6 +279,9 @@ about 100 ns earlier, and E at 0.89 MHz about 40 ns early against the video.
 
 GIME87 details are in coco-workshop/gime-data `gime87/README.md` ("Keyboard interrupt and timer writes").
 
+- `GLPR` (hand-written `glpr.asm`): $FF98 LPR 111 in native graphics. GIME87 (2026-12-13): row 0 repeats over the whole
+  picture. Our design (picture simulation, LPR 111 makes the row address never advance): the same.
+
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
 PIA0 $FF00), at 1.79 MHz and in turbo; hex counts on the 32-column text screen. Equal counts in a column mean that
