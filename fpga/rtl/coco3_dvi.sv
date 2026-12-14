@@ -107,9 +107,11 @@ module coco3_hdmi #(
         // The line renderer prefetches N+1 while displaying N; this delay
         // places that prefetch after BOINK's HBORD handler for line N, so
         // FF98.LPR is sampled before the affected row begins rendering.
+        // 50 Hz (2026-12-14, was 63/89/96 with no one-raster delay): the same rule, from the GIME87 picture start
+        // lines 53/66/70 (HDMI line 0 is raster line 18): 2*(start+1-18).
         top=active_50hz_s ?
-            (height_s==8'd225 ? 10'd63 :
-             height_s==8'd199 ? 10'd89 : 10'd96) :
+            (height_s==8'd225 ? 10'd72 :
+             height_s==8'd199 ? 10'd98 : 10'd106) :
             (height_s==8'd225 ? 10'd18 :
              height_s==8'd199 ? 10'd48 : 10'd52);
         picture_width=compatibility_s?10'd512:10'd640;
@@ -133,7 +135,7 @@ module coco3_hdmi #(
         // Match the CSS capture origin at the first picture row. The
         // 192-line NTSC window has one extra scanout line of top margin.
         source_border_raster_y={1'b0,y[9:1]}+
-            (active_50hz_s ? 9'd18 : (height_s==8'd192 ? 9'd16 : 9'd17));
+            (active_50hz_s ? 9'd17 : (height_s==8'd192 ? 9'd16 : 9'd17));   // 50 Hz: 17 (one raster behind) from 2026-12-14, was 18
         // Native GIME retains all 640 dots. VDG and artifact modes use the
         // centered 512-dot aperture; ordinary VDG pixels use exact
         // 2x/4x/8x replication and artifact pixels keep composite decoding.

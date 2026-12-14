@@ -178,20 +178,21 @@ module gime_native_video #(
     // writes with the picture: two lines and one slow E cycle after the old
     // capture origin (one E cycle = 16 master ticks = eight VDG pixels).
     // 60 Hz rows: GIME87 VBORD (= picture end) 28 / 23 / 12 lines before /FS (line 0) in a 263-line frame; 192 lines
-    // was one line early (234) before 2026-12-10. 50 Hz not measured: unchanged.
+    // was one line early (234) before 2026-12-10. 50 Hz rows: GIME87 picture lines 70-262 (192 lines and CoCo mode),
+    // 66-267 (200), 53-278 (225) after /FS in a 314-line frame (test/gtiming GVPOS, 2026-12-14); before: 66/62/49.
     wire [8:0] compatibility_top_c=video_50hz ?
-        (active_height==8'd225 ? 9'd49 :
-         active_height==8'd199 ? 9'd62 : 9'd66) :
+        (active_height==8'd225 ? 9'd53 :
+         active_height==8'd199 ? 9'd66 : 9'd70) :
         (active_height==8'd225 ? 9'd26 :
          active_height==8'd199 ? 9'd41 : 9'd43);
     wire [8:0] compatibility_bottom_c=video_50hz ?
-        (active_height==8'd225 ? 9'd274 :
-         active_height==8'd199 ? 9'd261 : 9'd66+active_height) :
+        (active_height==8'd225 ? 9'd278 :
+         active_height==8'd199 ? 9'd267 : 9'd70+active_height) :
         (active_height==8'd225 ? 9'd251 :
          active_height==8'd199 ? 9'd240 : 9'd43+active_height);
     reg compatibility_field_50hz=0;
     wire [8:0] compatibility_last_line_c=
-        compatibility_field_50hz?9'd311:9'd262;   // 263 lines (GIME87, measured); 50 Hz not measured
+        compatibility_field_50hz?9'd313:9'd262;   // 263 / 314 lines (GIME87, measured; 50 Hz was 312 before 2026-12-14)
     localparam [9:0] COMPATIBILITY_SAMPLE_START=10'd246;
     localparam [9:0] COMPATIBILITY_SAMPLE_END=COMPATIBILITY_SAMPLE_START+10'd512;
     // The values above follow mode registers; they are registered here (timing, Gowin 2026-12-11). At 0.89 and

@@ -335,7 +335,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  // fill that starts after its row's take point uses the taken value, and a native row whose fill used a value
  // other than the one taken is filled again from ROW_ADDRESS with the taken value (refill), keeping every other
  // setting the first fill latched. Rows whose $FF9F did not change in that window render exactly as before.
- // Not applied at 50 Hz (HDMI scanout is not one raster behind there; 50 Hz not measured) or in CoCo modes.
+ // Not applied at 50 Hz (not checked there; HDMI scanout is one raster behind at 50 Hz too from 2026-12-14) or in CoCo modes.
  localparam [9:0] HOFF_TAKE_HX=10'd162, HOFF_TAKE_HX_256=10'd226;
  reg [9:0] take_hx_d=0; reg take_pulse=0; reg [7:0] take_line=0; reg [6:0] take_now=0; reg [9:0] take_hx=HOFF_TAKE_HX;
  always @(posedge clk) begin
@@ -1128,8 +1128,8 @@ reg configuration_pending=1'b1;
        !fill_bit_plane&&character[7]?
        color_code_latched:fill_palettes[color_index_latched*6+:6]);
      // Palette pixels carry their index; the scanout applies the palette as it stood at that dot (replay below).
-     // At 50 Hz HDMI scanout is not one raster behind the beam (top margins 63/89/96 lines), so the replay has
-     // nothing recorded for the line yet: keep the previous fill-time palette there until 50 Hz is measured.
+     // At 50 Hz the fill-time palette is kept (the replay was written for a scanout one raster behind, which 50 Hz
+     // has only from 2026-12-14; using the replay there is a separate change, not checked yet).
      hdmi_pixel_latched<=fill_compatibility&&!fill_bit_plane&&character[7]?
        expand_rgb222(palette_rgb(color_code_latched)):
        hdmi_50_sync?expand_rgb222(palette_rgb(fill_palettes[color_index_latched*6+:6])):
