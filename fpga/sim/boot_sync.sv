@@ -44,7 +44,13 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GCOCO
+ `ifdef GRACEX
+ reg [7:0] gprog[0:16'h3a00-1]; initial $readmemh("test/gtiming/gracexs.hex",gprog);
+`elsif GCOCOS
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gcocos.hex",gprog);
+`elsif GWIDES
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gwides.hex",gprog);
+`elsif GCOCO
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gcoco.hex",gprog);
 `elsif GRACEB
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/graceb.hex",gprog);
@@ -63,9 +69,14 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `else
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gtiming.hex",gprog);
 `endif
- wire [8*21-1:0] loader={8'h8e,8'hc5,8'h00, 8'hce,8'h30,8'h00, 8'h10,8'h8e,8'h10,8'h00, 8'ha6,8'h80, 8'ha7,8'hc0,
+ `ifdef GRACEX
+ localparam [15:0] GLEN=16'h3a00;   // GRACEX is about 14K: copy $C500-$FEFF
+ `else
+ localparam [15:0] GLEN=16'h1000;
+ `endif
+ wire [8*21-1:0] loader={8'h8e,8'hc5,8'h00, 8'hce,8'h30,8'h00, 8'h10,8'h8e,GLEN[15:8],GLEN[7:0], 8'ha6,8'h80, 8'ha7,8'hc0,
   8'h31,8'h3f, 8'h26,8'hf8, 8'h7e,8'h30,8'h00};
- wire [7:0] cart=(A>=16'hc410 && A<16'hc425) ? loader[8*(20-co)+:8] : (A>=16'hc500 && A<16'hd500) ? gprog[A-16'hc500] : 8'hff;
+ wire [7:0] cart=(A>=16'hc410 && A<16'hc425) ? loader[8*(20-co)+:8] : (A>=16'hc500 && A<16'hc500+GLEN) ? gprog[A-16'hc500] : 8'hff;
 `else
  wire [7:0] cart=(A>=16'hc410 && A<16'hc410+136) ? stub[8*(135-co)+:8] : 8'hff;
 `endif
@@ -158,6 +169,15 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
    if(!A[0]) gw_hi<=WD; else $display("GWIDE count P%0d = %04h",(A-16'h2f00)/2+1,{gw_hi,WD}); end
  end
  `endif
+ `ifdef GRACEX
+ // GRACEX: screen writes (to read each configuration's counts back) and, while marker A is high (calibration),
+ // where /IRQ falls against the CPU's E fall
+ reg gx_irqd=0; reg [63:0] gx_efall=0;
+ always @(posedge clk) begin gx_irqd<=irqd; if(Ed&!E) gx_efall<=now;
+  if(Ed&!E&nres&&!RW&&A>=16'h0400&&A<16'h0600&&WD!=8'h60) $display("GWSCR %0d %02h",A-16'h0400,WD);
+  if(irqd&&!gx_irqd&&pr[4][7]) $display("GXPH irq pin %0d clocks after the CPU E fall",now-gx_efall);
+ end
+ `endif
  `ifdef GRACE
  // GRACE: the text screen as the program writes it (non-blank characters), to read the counts back
  always @(posedge clk) if(Ed&!E&nres&&!RW&&A>=16'h0400&&A<16'h0600&&WD!=8'h60) $display("GWSCR %0d %02h",A-16'h0400,WD);
@@ -165,7 +185,10 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  // GRACE: for each $FF92 read near an HBORD, where the HBORD flag was set and where /IRQ fell at the pin, in clocks
  // relative to this read's E fall at the CPU (negative = before), and what the read returned
  reg [63:0] gr_set=0, gr_pin=0; reg gr_p4=0, gr_irq=0;
+ reg [63:0] gr_rd=0;
  always @(posedge clk) begin
+  if(Ed&!E&nres&&RW&&A==16'hff92) gr_rd<=now;
+  if(dut.machine.registers.irq_pending[4]&&!gr_p4) $display("GRSET HBORD flag set %0d clocks after the last $FF92 read's E fall",now-gr_rd);
   gr_p4<=dut.machine.registers.irq_pending[4]; gr_irq<=irqd;
   if(dut.machine.registers.irq_pending[4]&&!gr_p4) gr_set<=now;
   if(irqd&&!gr_irq) gr_pin<=now;

@@ -257,6 +257,19 @@ GIME-TANG simulation (`GTEST=9`; `GWPH` = HBORD /IRQ fall in clocks after the CP
 Counts: GIME87 0A46 for HRES 0xx, 0A41 / 0A42 / 0A41 / 0A41 for 100-111 (lost HBORDs, see GRACEB); the simulation
 counts 0A46 in all eight until the $FF92 read is changed.
 
+## 0.89 MHz and the other interrupt sources: GCOCOS, GWIDES, GRACEX
+- `GCOCOS`, `GWIDES` (`slowgen.py`): GCOCO and GWIDE with the rounds at 0.89 MHz. Simulation `GTEST=10` / `11`.
+- `GRACEX` (`gracexgen.py`; `gracexgen.py quick` writes the 2-trial copy `gracexs.asm` the simulation loads,
+  `GTEST=12`): GRACE's stepped read for FIRQ ($FF93), VBORD and the timer at both speeds, with an analyser calibration
+  pass at the start of each round.
+
+GIME87 results (2026-12-13) are in coco-workshop/gime-data `gime87/README.md` (0.89 MHz section, GRACEX, "Where the
+read-loss window lies"). Our design against them (simulation, fix A, c2fb5b1): same counts at 0.89 MHz (nothing lost);
+our design never loses a flag on a read (the GIME87 does in a ~100 ns window; kept as a deliberate difference, see
+hardware/REQUIREMENTS.md); and three sub-cycle phase differences, for a later change: the timer interrupt about
+160-200 ns later against E than the GIME87's (its GRACEX switch step one cycle later in 3 of 8 settings), VBORD /IRQ
+about 100 ns earlier, and E at 0.89 MHz about 40 ns early against the video.
+
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
 PIA0 $FF00), at 1.79 MHz and in turbo; hex counts on the 32-column text screen. Equal counts in a column mean that
