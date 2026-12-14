@@ -2,7 +2,7 @@
 
 Branch `virtual-carts`: HDMI now carries sound (see `docs/VIRTUAL-CARTS.md`).
 
-Status 2026-12-10: simulated and compiled (open-source tools, HDMI with sound on branch `virtual-carts`, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
+Status 2026-12-10: simulated and compiled (open-source tools, HDMI with sound on branch `dev`, formerly `virtual-carts`, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
 Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026-12-13; this core is GPL-3.0-or-later too (see `LICENSE` here and `../LICENSING.md`).
 
 ## Wiring (GIME socket IC6 signals to Tang Nano 20K, all 34 header GPIO)
@@ -25,7 +25,7 @@ Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026
 | rest | Z8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
 
 Pull all three /OE lines up to 3.3 V, and pull S0-S2 HIGH at the buffer inputs (code 7 = nothing selected).
-On `main`: do not fit a TF card (pins 80 and 85 are shared with the slot). Branch `virtual-carts` uses the card for
+On `main`: do not fit a TF card (pins 80 and 85 are shared with the slot). Branch `dev` (formerly `virtual-carts`) uses the card for
 the Glenside IDE in SPI mode, where the card leaves pins 80 and 85 alone (to confirm on the bench).
 
 ## Clock

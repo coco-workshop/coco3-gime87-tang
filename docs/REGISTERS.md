@@ -1,6 +1,6 @@
 # GIME-TANG registers for programmers
 
-Draft (branch `virtual-carts`, 2026-12-10): simulated, not yet run on hardware. Everything a stock GIME87 has
+Draft (branch `dev`, formerly `virtual-carts`, 2026-12-10): simulated, not yet run on hardware. Everything a stock GIME87 has
 ($FF90-$FFBF, $FFC0-$FFDF) behaves as on the real chip. This page lists only what GIME-TANG adds.
 
 ## Device switch and identification: $FFF0
