@@ -66,14 +66,20 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   turbo gave these accesses a 1.79 MHz cycle (an assumption, now removed).
 - **Measured on a stock CoCo 3 with a GIME87 (GTIMING, owner, 2026-12-10), CoCo-compatible mode:** 263 lines per
   frame (our core: 262, to fix; HDMI locks to 2 x 262 = 524 lines today, so this also changes the HDMI frame); timer
-  reload n+1 (our core right; XRoar's default 1986 GIME uses n+2, its `-vdg-type gime1987` setting n+1); no interrupt lost on $FF92 reads at either speed (our core: fixed,
-  below). CPU was an HD6309 in 6809 mode; the measured items are the GIME's. Native-mode frame lengths (192 / 200 / 225 lines) still to measure.
-- **FIXED 2026-12-10 (gime_registers.v: the read returns the bits captured at E rise and clears only those; GTIMING in
-  simulation now loses none at either speed). Was: lost interrupt on a $FF92/$FF93 read (from CoCoTANG; a GIME87 loses none):** an interrupt that becomes
-  pending in the last clocks of a $FF92 read is cleared at the end of that read without the CPU having seen it (the
-  read had already returned 0). Shown by the timer test at 0.89 MHz (115 expiries, 15 lost when the polling loop lined
-  up with the window). Candidate fix: clear only the bits the read returned. What a GIME87 does is unconfirmed; MAME
-  returns and clears in one step, so it never loses one.
+  reload n+1 (our core right; XRoar's default 1986 GIME uses n+2, its `-vdg-type gime1987` setting n+1); no interrupt lost on $FF92 reads at either speed in that mode (see the
+  $FF92 read item below for the modes where a GIME87 does lose one). CPU was an HD6309 in 6809 mode; the measured items are the GIME's. Native-mode frame lengths (192 / 200 / 225 lines) still to measure.
+- **$FF92 / $FF93 reads: our core never loses a flag; a GIME87 does, in a narrow window (deliberate difference,
+  2026-12-13).** GIME87 measured (coco-workshop/gime-data `gime87/README.md`, GRACE/GRACEB/GRACEX/GCOCO): the read
+  passes the flags to the bus until the CPU takes the data at E fall and clears every flag 36-74 ns after E fall
+  (/IRQ released 56-60 ns after), so a flag set in between is lost. Only HBORD in some modes lands there (CoCo HRES 1xx
+  and text HRES 110/111 at 1.79 MHz: about one HBORD in 526 lost when polling); VBORD and the timer never did, on
+  either register. Our core (gime_registers.v since 2026-12-10) returns the flags captured at E rise and clears only
+  those, so it never loses one. Matching the GIME87 was tried (2026-12-13, not kept): it is only safe when every
+  interrupt source lands where the GIME87's does, and ours do not yet (timer about 160-200 ns late, VBORD about 100 ns
+  early, E at 0.89 MHz about 40 ns early; fpga/test/gtiming/README.md), so the copy lost timer interrupts a GIME87
+  keeps (15 of 115 in the 0.89 MHz boot test). Losing none is the safe side; no software is expected to depend on
+  the loss. Earlier history: CoCoTANG cleared the whole register at E fall after sampling early, which lost timer
+  interrupts (fixed 2026-12-10).
 - **HBORD, VBORD, sync and frame, measured on a GIME87 (logic analyser, 2026-12-10; fpga/test/gtiming/README.md and
   captures/):** HBORD /IRQ 11.17 us before /HS falls (our core 10.68: 0.49 us late); VBORD 1783.6 us before /FS falls
   (ours 1767.7: about 16 us late); frame 263 lines (ours 262); /HS low 5.04 us, /FS low 4 lines (ours to measure);
