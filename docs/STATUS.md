@@ -87,6 +87,20 @@ Still to do: note the soldering order (J1 before J3 and J4) in the build notes.
 To check with the printed fit template: HDMI cable room behind the Tang (about 25 mm), cables beside RF1 (about 1 mm).
 On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Companion firmware (it drives pins 76 and 86).
 
+## FPGA timing margin (survey 2026-12-13)
+Sign-off rule (base variant): 0 failing paths in place 2/route 1, place 2/route 2 and place 0/route 1. At 05a12df all
+seven option sets that build (place 0/1/2 x route 0/1/2 as available; place 3 and 4 do not build) pass with 0 failing
+paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
+- Near-critical paths (within 5 % of the period) are all in the HDMI scanline renderer (gime_scanline_buffer.v: the
+  fetch-address cone into byte_address, colour index to hdmi_pixel_latched), the compatibility capture and the memory
+  arbiter's refresh counter. None are in the CPU bus logic. A change elsewhere can still fail timing there through
+  placement (seen with an RTL change on 2026-12-13: 6 and 55 failing paths in two option sets).
+- Tried and not kept: registering the $FF9F refill compare (fill_y == take_y): pictures identical, worst slack 0.001 ->
+  0.011 ns only; the limit moved to state -> byte_address.
+- The known structural fix, not done: compute the fetch address one state earlier (registered calculated_byte_address),
+  one clock per byte fetched (a line fill has about 1236 clocks spare). Do it when a needed change fails timing, with the
+  19 picture tests (14 regressions + GSCR6/6A-D) and the 7 option sets as the pass criteria.
+
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
 - Cable parts: J3 Molex 0151670360 (3 in), J4 0151670364 (5 in), both opposite-side (Type D). **Not 0151670361 or 0151670363: same-side.** Check stock live before ordering.
