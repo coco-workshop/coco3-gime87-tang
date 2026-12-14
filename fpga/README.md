@@ -67,7 +67,7 @@ source has given 115 to 122 MHz across option sets; fixing the closest paths one
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
 not yet planned. Last compile, current source ($FF9F take point by picture width): 114.57 MHz default, 114.57
 place 2 / route 2, 114.86 place 0 / route 1 (114.55 needed), 0 failing paths in all three. Full variant with SSC,
-Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work.
+Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work. IDE is planned for much later, low priority (docs/VIRTUAL-CARTS.md).
 
 Turbo (2.86 MHz, GIME-Z only; reference: coco-workshop/gime-data gimez/): every turbo cycle that reads or writes
 FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,

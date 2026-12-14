@@ -116,6 +116,9 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
   filter tables); core clock 129 MHz (needs 114.6).
 
 **Step 4, Glenside IDE on the TF card (2026-12-10): simulated and compiled; not run on hardware.**
+**Priority (owner, 2026-12-13): planned for much later, low priority.** Not in the base build (`ENABLE_IDE=0`); the
+BASIC ROM comes from the motherboard, so nothing else depends on it. Kept compiling as an option; no further work until
+the GIME87 replacement itself is done.
 - CoCoTANG's `glenside_ata` (task file $FF50-$FF57, high-byte latch $FF58) and `sd_spi_block`, unchanged, in our wrapper
   `fpga/rtl/gime_tang_ide.v`: plain one-way SD signals, and dividers for our clock (start-up 397.7 kHz, under the SD
   limit of 400 kHz that CoCoTANG's 135 would exceed here at 424 kHz; data 1.005 MHz; 10 s start-up timeout).
@@ -130,7 +133,8 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
 - Compiled: LUT4 12,388 (59 %), DFF 6,352 (40 %), block RAM 32 of 46; core clock 119 MHz (needs 114.6: 4 % margin, the
   smallest so far) and routing took about 25 minutes against about 7 before. **Watch timing** in any further addition;
   if it gets tighter, look at the read-data path and the IDE's address decode first.
-- Still to do on hardware: a card in the slot with the bus running (DAT1/DAT2 left alone), then HDB-DOS from the card.
+- Still to do on hardware (when its turn comes, see priority above): a card in the slot with the bus running (DAT1/DAT2
+  left alone), then HDB-DOS from the card.
 
 ### Timing headroom (2026-12-10)
 - The slowest path in the IDE build (8.39 ns) ended at the data-pin register: the choice between the virtual devices'
