@@ -156,8 +156,8 @@ boundary 4 dots further right (the captured write positions give 4.3). Checked p
 artifacts, 80-column text with attributes, 4-colour 320-pixel and 16-colour 160-pixel graphics (loaded programs,
 not typed), and GRASTER at 50 Hz. CoCo mode (VDG CG6) GRASTER: staircase 2 dots + 8 per step from the picture edge,
 as native 256-pixel (the GIME87 is not measured in CoCo mode).
-- 60 Hz only. At 50 Hz the HDMI scanout is not one raster behind the beam (it was 0 or half a line), so 50 Hz keeps
-  the previous fill-time palette until 50 Hz is measured.
+- 60 Hz only. 50 Hz keeps the previous fill-time palette: its HDMI scanout is one raster behind the beam only from
+  2026-12-14 (before, 0 or half a line), and using the replay there is a separate change, not made yet.
 - Scroll and mode writes still take effect per line; the outer HDMI borders and composite output stay per line.
 - Full GTIMING in simulation after all of this: every row equal to the GIME87 photo (3DA4 / 08CF, 3DA4 / 08CE; FQ
   0A46 10 / 0C; native 0A46 0A46 0FFF 0A46; `H:` and `V:` rows; latch 00/12, 00/09, 00/01). The 11 / 08 latch counts
@@ -205,7 +205,9 @@ the CoCo text screen shows the counts (P01-P17, hex) for about 10 s at 0.89 MHz.
 | 13-16 | native graphics, 50 Hz bit, LPF 0 / 1 / 2 / 3 | 159 dots; 54 / 51 / no VBORD / 38 lines; 0C30 / 0C30 / 0FFF / 0C30 |
 | 17 | CoCo mode with the 50 Hz bit | 159 dots, 54 lines, 0C30 |
 
-The simulation shows what our design does now, not what a GIME87 does: 0A46 = 263 lines a frame, 0C30 = 312.
+The table is the simulation before 2026-12-14: 0A46 = 263 lines a frame, 0C30 = 312. Since the 50 Hz change
+(2026-12-14) the simulation gives settings 13 and 14 as the GIME87: 0C44 (314 lines), VBORD 52 and 47 lines before /FS
+(settings 15-17 not reached in that run; GVPOS covers LPF 3 and CoCo mode at 50 Hz).
 `sim/boot_sync.sv` (GTEST=6) prints the same figures and the screen the program writes.
 
 **Measured on the stock CoCo 3 (GIME87), 2026-12-13** (`captures/gwide.sr`, settings 2-17, and a photo of round 18;
@@ -292,13 +294,14 @@ GIME87 details are in coco-workshop/gime-data `gime87/README.md` ("Keyboard inte
 | Setting | GIME87 | Our design |
 |---|---|---|
 | 60 Hz LPF 0 / 1 / 3 | 44/43-235, 42/41-240, 27/26-251, 263 | the same |
-| 50 Hz LPF 0 | 71/70-262, 314 | 67/66-258, 312 |
-| 50 Hz LPF 1 | 67/66-267, 314 | 63/62-261, 312 |
-| 50 Hz LPF 3 | 54/53-278, 314 | 50/49-274, 312 |
-| 50 Hz CoCo mode | 71/70-262, 314 | 67/66-258, 312 |
+| 50 Hz LPF 0 | 71/70-262, 314 | the same |
+| 50 Hz LPF 1 | 67/66-267, 314 | the same |
+| 50 Hz LPF 3 | 54/53-278, 314 | the same |
+| 50 Hz CoCo mode | 71/70-262, 314 | the same |
 
-  Both start the picture between the two sample points in the line. At 50 Hz our frame is 2 lines short, the picture
-  starts 4 lines early, and ends 4 lines early (LPF 1: 6, so 2 lines fewer). Known, not fixed yet. GIME87 details:
+  Both start the picture between the two sample points in the line. Before the 50 Hz change (2026-12-14) our design
+  gave a 312-line frame at 50 Hz with the picture 4 lines early (67/66-258, 63/62-261, 50/49-274, CoCo 67/66-258).
+  Since then the HDMI 50 Hz frame is 628 lines (2 x 314), not yet tried on a real display. GIME87 details:
   coco-workshop/gime-data `gime87/README.md` ("Picture position between /FS falls").
 
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
