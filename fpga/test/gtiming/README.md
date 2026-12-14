@@ -283,22 +283,23 @@ GIME87 details are in coco-workshop/gime-data `gime87/README.md` ("Keyboard inte
   picture. Our design (picture simulation, LPR 111 makes the row address never advance): the same.
 
 ## Picture position at 60 and 50 Hz: GVPOS
-- `GVPOS` (`gvposgen.py`; simulation `GTEST=15`): counts HBORDs from a /FS fall to the first picture line (START), the
-  first border line after it (END) and the next /FS fall (LINES), in native graphics LPF 0/1/3 at 60 and 50 Hz and in
-  CoCo mode at 50 Hz. The results screen is held for 900 /FS so an RGB2HDMI can re-lock after 50 Hz.
-- GIME87 (2026-12-13, five rounds) against our design (simulation), START-END / LINES:
+- `GVPOS` (`gvposgen.py`; simulation `GTEST=15`): after a /FS fall, wakes on each HBORD with SYNC and samples the VBORD
+  level ($FF93) at a fixed point in the line, at two points (E, and L 45 CPU cycles later). Counts the first picture
+  line (START), the first border line after it (END) and the lines to the next /FS fall (LINES), in native graphics
+  LPF 0/1/3 at 60 and 50 Hz and in CoCo mode at 50 Hz. The results screen holds for 900 /FS so an RGB2HDMI can re-lock.
+- GIME87 (2026-12-14) against our design (simulation), START E / L, END, LINES:
 
 | Setting | GIME87 | Our design |
 |---|---|---|
-| 60 Hz LPF 0 / 1 / 3 | 43-235, 41-241, 27-251 / 263 | the same |
-| 50 Hz LPF 0 | 71-262 / 314 | 66-259 / 312 |
-| 50 Hz LPF 1 | 66-267 / 314 | 63-261 / 312 |
-| 50 Hz LPF 3 | 53-278 / 314 | 50-274 / 312 |
-| 50 Hz CoCo mode | 71-262 / 314 | 66-258 / 312 |
+| 60 Hz LPF 0 / 1 / 3 | 44/43-235, 42/41-240, 27/26-251, 263 | the same |
+| 50 Hz LPF 0 | 71/70-262, 314 | 67/66-258, 312 |
+| 50 Hz LPF 1 | 67/66-267, 314 | 63/62-261, 312 |
+| 50 Hz LPF 3 | 54/53-278, 314 | 50/49-274, 312 |
+| 50 Hz CoCo mode | 71/70-262, 314 | 67/66-258, 312 |
 
-  The GIME87 values can read one line different between rounds (the test samples close to the border edge); both
-  values are in coco-workshop/gime-data `gime87/README.md` ("Picture position between /FS falls"). The 50 Hz
-  difference is known and not fixed yet.
+  Both start the picture between the two sample points in the line. At 50 Hz our frame is 2 lines short, the picture
+  starts 4 lines early, and ends 4 lines early (LPF 1: 6, so 2 lines fewer). Known, not fixed yet. GIME87 details:
+  coco-workshop/gime-data `gime87/README.md` ("Picture position between /FS falls").
 
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
