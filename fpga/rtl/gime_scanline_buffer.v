@@ -8,7 +8,7 @@
 module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) (
  input clk,input reset_n,input bit_plane,input [3:0] hres,input [1:0] cres,
  input [7:0] active_height,
- input [2:0] lines_per_row_code,input [3:0] vertical_scroll,
+ input [2:0] lines_per_row_code,input [3:0] vertical_scroll_in,
  input [18:0] screen_base,input [3:0] video_bank,
  input [7:0] horizontal_offset,input [95:0] palettes,input [5:0] border_rgb,
  input [9:0] raster_hx,input [8:0] raster_line,input raster_line_valid,
@@ -648,6 +648,11 @@ wire [18:0] advanced_dma_address=
 wire [3:0] advanced_dma_line=
   (dma_advance_bit_plane&&dma_advance_infinite)||dma_advance_row ?
   4'd0 : dma_advance_glyph+1'b1;
+ // $FF9C as the renderer sees it: a local copy one clock after the register (timing, Gowin place0/route1,
+ // 2026-12-14: the register-to-renderer route plus the setup-change compare failed by 0.726 ns). A $FF9C write
+ // reaches the renderer 8.7 ns later.
+ reg [3:0] vertical_scroll=0;
+ always @(posedge clk) vertical_scroll<=vertical_scroll_in;
  reg upper_border_q=0;
  reg hdmi_frame_meta=0,hdmi_frame_sync=0,hdmi_frame_prev=0;
  reg upper_border_active=0;

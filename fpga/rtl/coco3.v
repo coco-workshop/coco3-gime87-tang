@@ -413,7 +413,7 @@ module coco3 #(
         .cres(effective_cres),
         .active_height(active_height),
         .lines_per_row_code(effective_lines_per_row_code),
-        .vertical_scroll(vertical_scroll),
+        .vertical_scroll_in(vertical_scroll),
         .screen_base(effective_screen_base),
         .video_bank(video_bank),
         .horizontal_offset(horizontal_offset),
