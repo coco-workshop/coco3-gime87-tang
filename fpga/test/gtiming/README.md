@@ -270,6 +270,15 @@ hardware/REQUIREMENTS.md); and three sub-cycle phase differences, for a later ch
 160-200 ns later against E than the GIME87's (its GRACEX switch step one cycle later in 3 of 8 settings), VBORD /IRQ
 about 100 ns earlier, and E at 0.89 MHz about 40 ns early against the video.
 
+## Keyboard interrupt and timer writes: GKEY, GTIMW
+- `GKEY` (`gkeygen.py`; simulation `GTEST=13`, /IL1 held low 300-600 ms): is $FF92 bit 1 (EI1) a latched edge or a
+  level? GIME87: latched edge (2026-12-13). Our design: the same (one pass of 0001 as /IL1 falls, then 0000).
+- `GTIMW` (`gtimwgen.py`; simulation `GTEST=14`): timer response to $FF94 / $FF95 writes, 16-bit stores and zero.
+  GIME87 (2026-12-13) and our design show the same screen: T1 002D 002C, T2 0014, T3 002D, T4 000B 0005,
+  T5 00 0004, T6 20 1000.
+
+GIME87 details are in coco-workshop/gime-data `gime87/README.md` ("Keyboard interrupt and timer writes").
+
 ## Turbo I/O cycles: GZIO (for the GIME-Z; not a GIME87 test)
 Counts loop passes over 4 frames, each pass 16 reads of one target (RAM $3800, internal ROM $8000, cartridge $C000,
 PIA0 $FF00), at 1.79 MHz and in turbo; hex counts on the 32-column text screen. Equal counts in a column mean that

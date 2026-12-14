@@ -44,7 +44,11 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
  // $C500 to $3000 and jumps there, as LOADM / EXEC would; the program then runs forever.
- `ifdef GRACEX
+ `ifdef GTIMW
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gtimw.hex",gprog);
+`elsif GKEY
+ reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gkey.hex",gprog);
+`elsif GRACEX
  reg [7:0] gprog[0:16'h3a00-1]; initial $readmemh("test/gtiming/gracexs.hex",gprog);
 `elsif GCOCOS
  reg [7:0] gprog[0:4095]; initial $readmemh("test/gtiming/gcocos.hex",gprog);
@@ -90,7 +94,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres) begin cyc<=cyc+1; if(dut.address!=A||dut.rw_n!=RW) xerr<=xerr+1; if(RW&&A<16'hff00&&!df&&!drom&&sd!=1) xerr<=xerr+32'h10000;
    if(sd==2) begin if(!RW) begin if(pa[0]||!pr[{pa[2:1],1'b1}][2]&&0) pr[pa]<=WD; else if(pr[{pa[2:1],1'b1}][2]) pr[pa]<=WD; else dr[pa]<=WD; end
     else begin if(pa==2) fsf<=0; if(pa==0) hsf<=0; end end end end
- gime_tang_top #(.RESET_HOLD_CYCLES(2000)) dut(.clkin(clk),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RW),.reset_pin(nres),.il_n(3'b111),.e_out(e),.q_out(q),.sam_s(s),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),.O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(sdqm));
+ gime_tang_top #(.RESET_HOLD_CYCLES(2000)) dut(.clkin(clk),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RW),.reset_pin(nres),.il_n(ilv),.e_out(e),.q_out(q),.sam_s(s),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),.O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(sdqm));
  sdram_model ram(sck,ras,cas,we,sa,sba,sdqm,dq);
  assign Ao=A; assign fast=dut.machine.fast_mode;
  // Cycle signature (requirement 8): every bus cycle's address, R/W, data and its length in FPGA clocks, folded into
@@ -101,6 +105,13 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  // 7 other $FFxx (virtual devices, $FFE0+), excluding idle $FFFF cycles.
  // Interrupts: clocks from /HS fall to the IRQ line (HBORD), /FS fall to IRQ (VBORD), and IRQ-to-IRQ (timer).
  reg [63:0] now=0; always @(posedge clk) now<=now+1;
+ // /IL1 (keyboard interrupt input): GKEY holds it low from 300 to 600 ms of simulated time, as a key held down
+ wire [2:0] ilv;
+`ifdef GKEY
+ assign ilv={1'b1,!(now>=64'd34363500 && now<64'd68727000),1'b1};
+`else
+ assign ilv=3'b111;
+`endif
  reg [15:0] cmin[0:7], cmax[0:7]; reg [31:0] ccnt[0:7]; initial for(i=0;i<8;i=i+1) begin cmin[i]=16'hffff; cmax[i]=0; ccnt[i]=0; end
  wire [2:0] cls= (A>=16'hff90&&A<16'hffc0)?3'd5: (A>=16'hffc0&&A<16'hffe0)?3'd6: (sd==0)?3'd1: (sd==1)?3'd2: (sd==2)?3'd3:
    (sd==6)?3'd4: (A>=16'hff00)?3'd7: 3'd0;
