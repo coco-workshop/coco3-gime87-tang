@@ -30,7 +30,7 @@ wrong memory; use a later build.
 ## Measured on the stock CoCo 3 (GIME87, HD6309, owner, 2026-12-10)
 From the captures in `captures/` (`python3 analyse.py captures/*.sr` reproduces every number):
 
-| | GIME87 | GIME-TANG core (sim, 2026-12-10) |
+| | GIME87 | GIME-TANG core (sim, before the 2026-12-10 corrections) |
 |---|---|---|
 | Line (/HS period) | 63.71 us | |
 | /HS low | 5.04 us | to measure |
@@ -43,6 +43,10 @@ From the captures in `captures/` (`python3 analyse.py captures/*.sr` reproduces 
 
 The same at 0.89 and 1.79 MHz. Sample step 41.7 ns. A few 0.89 MHz timer intervals of two periods are GTIMING's
 marker loop being slower than 27.94 us, not the GIME (the on-screen count shows nothing lost).
+The core column is from before the frame-timing corrections of 2026-12-10; since then the core has 263 lines, /HS low
+72 dots, /FS low 4 lines and the measured HBORD and VBORD positions, and GTIMING in simulation matches the GIME87 rows
+(requirement 8 in `hardware/REQUIREMENTS.md`). What still differs: timer about 160-200 ns late, VBORD /IRQ about
+100 ns early, E at 0.89 MHz about 40 ns early ("0.89 MHz and the other interrupt sources", below).
 
 | Capture | What |
 |---|---|
@@ -54,7 +58,7 @@ marker loop being slower than 27.94 us, not the GIME (the on-screen count shows 
 
 ## Native CoCo 3 modes (measured 2026-12-10, stock CoCo 3, GIME87; screen counts over 10 frames and analyser)
 
-| $FF99 LPF | Documented | Frame | VBORD: /IRQ falls before /FS falls | GIME-TANG core (sim) |
+| $FF99 LPF | Documented | Frame | VBORD: /IRQ falls before /FS falls | GIME-TANG core (sim, before 2026-12-10 corrections) |
 |---|---|---|---|---|
 | 00 | 192 lines | 263 lines | 1783.6 us (28 lines), as CoCo-compatible mode | 262 lines |
 | 01 | 200 lines | 263 | 1465.1 us (5 lines later) | 262 |
@@ -72,7 +76,8 @@ a source disabled while its event passes never shows in $FF92 (OFF = 0 for HBORD
 afterwards and reading $FF92 at once: HBORD set in 18 of 32, VBORD 9 of 32, timer 1 of 32 (chance). So the timer is an
 event, but HBORD and VBORD act as **levels** ("in the horizontal / vertical border"): enabling one while the level is
 active raises the interrupt at once. This also explains the extra /IRQ seen when GTIMING enabled VBORD about 40 lines
-after /FS in LPF 192/200/zero but not 225. Our core latches only edges while enabled (0-1 of 32): to correct.
+after /FS in LPF 192/200/zero but not 225. Our core latched only edges while enabled (0-1 of 32); corrected
+2026-12-10 (levels).
 **HBORD / VBORD windows (measured 2026-12-10, GTIMING sweep, CoCo-compatible mode, 1.79 MHz):** SYNC on the event,
 disable, wait, enable, read $FF92. `H:444400000000000044444444` (24 steps of 5 cycles = 2.8 us, 4 trials each) and
 `V:22222220000000000000000000002` (29 steps of 9.1 lines, 2 trials each). Step 17 of H is one line after the sync
@@ -155,7 +160,8 @@ from the picture edge (GIME87 estimate 1.4, from the photos); GRASTER2 shows bot
 boundary 4 dots further right (the captured write positions give 4.3). Checked pixel-identical to the previous core: BASIC's start-up screen, semigraphics, PMODE 4
 artifacts, 80-column text with attributes, 4-colour 320-pixel and 16-colour 160-pixel graphics (loaded programs,
 not typed), and GRASTER at 50 Hz. CoCo mode (VDG CG6) GRASTER: staircase 2 dots + 8 per step from the picture edge,
-as native 256-pixel (the GIME87 is not measured in CoCo mode).
+as native 256-pixel (GRASTER is not run on the GIME87 in CoCo mode; the CoCo-mode horizontal phase is measured by
+GCOCO, below).
 - 60 Hz only. 50 Hz keeps the previous fill-time palette: its HDMI scanout is one raster behind the beam only from
   2026-12-14 (before, 0 or half a line), and using the replay there is a separate change, not made yet.
 - Scroll and mode writes still take effect per line; the outer HDMI borders and composite output stay per line.
@@ -215,14 +221,15 @@ The table is the simulation before 2026-12-14: 0A46 = 263 lines a frame, 0C30 = 
 - 60 Hz, settings 1-12: HBORD 11.2 us (160 dots) before /HS for hr0 = 0, 6.7 us (96 dots) for hr0 = 1, with the
   middle HRES bit set too (HBORD moves with /HS); **CoCo mode: 160 dots whatever the HRES bits** (hr0 = 1 included).
   /FS after /HS as the phase table above. VBORD 28 lines before /FS. 263 lines. All as the simulation.
-- **50 Hz: 314 lines a frame** (0C44 on screen; the simulation gives 312). VBORD before /FS: LPF 0 52 lines, LPF 1 47,
-  LPF 3 36 (simulation 54 / 51 / 38). LPF 2: no regular VBORD (0FFF; two VBORDs seen at 293.3 and 292.9 lines before
+- **50 Hz: 314 lines a frame** (0C44 on screen; the simulation gave 312 until the 50 Hz change of 2026-12-14, now 314).
+  VBORD before /FS: LPF 0 52 lines, LPF 1 47, LPF 3 36 (simulation then 54 / 51 / 38; now 52 / 47, LPF 3 by GVPOS). LPF 2: no regular VBORD (0FFF; two VBORDs seen at 293.3 and 292.9 lines before
   /FS, off the line grid). The 50 Hz bit works in CoCo mode (setting 17: 314 lines, VBORD 52). Line length, /HS and
   /FS width and HBORD unchanged at 50 Hz.
 - **Lost HBORDs:** settings 8 (text HRES 110), 9 (text 111) and 12 (CoCo, HRES 101) counted 0A41 / 0A42 / 0A41: on
   every other frame one HBORD never pulled /IRQ, always the same line, one or two lines after VBORD's. Most likely a
   $FF92 read (the program polls every 8 cycles, in step with the video after each interrupt) landing on the cycle the
-  flag is set; not yet confirmed (GRACE tests it). The simulation loses none.
+  flag is set; confirmed since by GRACE and GRACEB (below). The simulation loses none (a deliberate difference,
+  requirement 8).
 
 ## Does a $FF92 read lose an HBORD set on the same cycle? GRACE (photo only)
 `LOADM"GRACE":EXEC` (generated by `gracegen.py`). CoCo text mode, 1.79 MHz, HBORD only. Each trial: SYNC on an

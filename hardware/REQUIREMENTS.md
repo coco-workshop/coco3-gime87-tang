@@ -26,8 +26,9 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   cartridge port behaves as stock.
 - **Our additions** (2.86 MHz turbo, enhanced modes) may change timing only while the program has switched them on.
 
-**References, in order:** (1) a GIME87 measured on the owner's Athena with a logic analyser at the socket (final);
-(2) XRoar and MAME, marked as stand-ins until (1) exists; (3) published GIME87 notes (Sock Master's register reference).
+**References, in order:** (1) a GIME87 measured on the owner's stock CoCo 3 with test programs and a logic analyser
+(final; GIME data useful to other projects is kept in coco-workshop/gime-data); (2) XRoar (`-vdg-type gime1987`) and
+MAME, marked as stand-ins where (1) has not been measured; (3) published GIME notes, used only as leads to test.
 
 **Test suite, run on every FPGA change** (a change fails if any result moves with the additions off):
 - Boot simulation at 0.89 and 1.79 MHz, cycle traces compared with the last accepted trace.
@@ -36,7 +37,11 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 - Raster: palette, scroll and mode written mid-line; the pixel where each change lands.
 - The virtual-cartridge bus tests.
 
-**Known gaps (2026-12-10), to resolve against the references:**
+**Remaining measured differences (2026-12-15), not fixed yet** (`fpga/test/gtiming/README.md`): timer interrupts about
+160-200 ns late against E (GRACEX: the timer switch one cycle later in 3 of 8 settings); VBORD /IRQ about 100 ns early;
+E at 0.89 MHz about 40 ns early. Each to be corrected on its own branch, after the same tests on a second GIME87.
+
+**Known gaps (2026-12-10), to resolve against the references** (items marked FIXED or corrected have been since):
 - $FFD6/$FFD7 (SAM R0) are ignored by our core; what a GIME87 does with them is unconfirmed.
 - Our core starts compatibility-mode software at 0.89 MHz until the first $FFD8/$FFD9 write (from CoCoTANG); confirm
   against a GIME87 at reset.
@@ -51,8 +56,9 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   of the beam, so GRASTER showed solid white. It now records palette and border writes with their dot and replays them
   on scanout; the simulated GRASTER and GRASTER2 frames match the photos within about a dot. The write-to-pixel delay
   (about 4 dots after the E fall) is estimated from RGB2HDMI photos, +-3 dots: ASSUMPTION until measured on RGB.
-  60 Hz only: at 50 Hz the core keeps the old per-line palette (its HDMI scanout is not one raster behind there);
-  50 Hz timing is not measured. CoCo-mode picture start assumed the same as native 256-pixel (not measured).
+  60 Hz only: at 50 Hz the core keeps the old per-line palette. 50 Hz is measured and matched since 2026-12-14 (item
+  below) and its HDMI scanout is now one raster behind too; using the replay there is a separate change, not made yet.
+  CoCo-mode horizontal phase measured 2026-12-13 (GCOCO): it follows $FF99 HRES bit 2, and the core does the same.
 - $FF9F (horizontal offset) is taken once per line at the GIME87's take point, 18 to 10 dots before the first
   picture dot in both picture widths (GSCR6, GSCR6A-D photos, 2026-12-12: 32/40/64/80-column text); the renderer
   takes it 14 dots before the picture (hx 162 for 640-dot, hx 226 for 256-dot pictures) and refills a row whose
@@ -65,7 +71,7 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   Whether a given ROM or cartridge works at that speed is up to the software, as on a GIME-Z. Until 2026-12-12 our
   turbo gave these accesses a 1.79 MHz cycle (an assumption, now removed).
 - **Measured on a stock CoCo 3 with a GIME87 (GTIMING, owner, 2026-12-10), CoCo-compatible mode:** 263 lines per
-  frame (our core: 262, to fix; HDMI locks to 2 x 262 = 524 lines today, so this also changes the HDMI frame); timer
+  frame (our core then 262; corrected 2026-12-10, HDMI 2 x 263 = 526 lines); timer
   reload n+1 (our core right; XRoar's default 1986 GIME uses n+2, its `-vdg-type gime1987` setting n+1); no interrupt lost on $FF92 reads at either speed in that mode (see the
   $FF92 read item below for the modes where a GIME87 does lose one). CPU was an HD6309 in 6809 mode; the measured items are the GIME's. Native-mode frame lengths (192 / 200 / 225 lines) still to measure.
 - **$FF92 / $FF93 reads: our core never loses a flag; a GIME87 does, in a narrow window (deliberate difference,
@@ -83,8 +89,9 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 - **HBORD, VBORD, sync and frame, measured on a GIME87 (logic analyser, 2026-12-10; fpga/test/gtiming/README.md and
   captures/):** HBORD /IRQ 11.17 us before /HS falls (our core 10.68: 0.49 us late); VBORD 1783.6 us before /FS falls
   (ours 1767.7: about 16 us late); frame 263 lines (ours 262); /HS low 5.04 us, /FS low 4 lines (ours to measure);
-  timer ticks on /HS (line clock) and every 279.4 ns (fast), both n+1 (ours right). To correct in the core.
-- **Native modes, measured on a GIME87 (2026-12-10):** 263 lines per frame in every $FF99 LPF setting (ours 262).
+  timer ticks on /HS (line clock) and every 279.4 ns (fast), both n+1 (ours right). Corrected 2026-12-10 (below).
+- **Native modes, measured on a GIME87 (2026-12-10; the core differences below corrected the same day):** 263 lines per
+  frame in every $FF99 LPF setting (ours then 262).
   VBORD 1783.6 / 1465.1 / 764.4 us before /FS for 192 / 200 / 225 lines. LPF 10 (reserved): no VBORD, /HS and /FS
   continue, the screen becomes border (ours treats it as a normal mode: to correct). HDMI needs nothing special there:
   it shows the border. HBORD and VBORD act as levels: enabling one while the GIME is in that border raises the
@@ -99,10 +106,18 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
   line-clock timer on the /HS fall (was on HBORD), HDMI 912 x 526. GTIMING in simulation matches the GIME87 on every
   row. Widths and FIRQ measured too (2026-12-10): HBORD 64 dots later for the 640-dot widths
   (corrected from XRoar's 66), VBORD at the /FS dot in every width, FIRQ behaves as IRQ. E/Q period, duty and Q lead
-  match within the analyser's resolution. Assumed, not measured: 50 Hz (unchanged), LPF 10 infinite-lines case.
+  match within the analyser's resolution. Assumed, not measured: LPF 10 infinite-lines case.
+- **50 Hz, measured on a GIME87 and matched (2026-12-13/14, GWIDE and GVPOS, `fpga/test/gtiming`):** 314 lines a frame
+  (our core had 312); picture lines after the /FS fall 70-262 (192 lines and CoCo mode), 66-267 (200), 53-278 (225),
+  the picture starting partway through its first line as at 60 Hz; VBORD 52 / 47 / 36 lines before /FS. Core changed
+  2026-12-14: CPU raster 314 lines with those picture lines, HDMI 50 Hz frame 2 x 314 = 628 lines, scanout one raster
+  behind. GVPOS in simulation matches the GIME87 screen on every row; 60 Hz unchanged. Not tried on a real display.
 - Suite status (2026-12-10): boot at 0.89 / 1.79 / 2.86 MHz with cycle signature and read-data margins, and the
   virtual-cartridge bus tests, cycle length per address class, and HBORD / VBORD / timer interrupt timing are built
-  (`fpga/sim/run_boot.sh`, `FAST=1` / `TURBO=1`; stub source `fpga/sim/timing_stub.py`). Still to build: raster tests.
+  (`fpga/sim/run_boot.sh`, `FAST=1` / `TURBO=1`; stub source `fpga/sim/timing_stub.py`). Raster tests built since:
+  the GIME87 test programs in `fpga/test/gtiming` run in the boot simulation (`GTEST`), and the HDMI picture
+  simulator (`fpga/sim/build_pic.sh`) checks renderer changes pixel by pixel against the previous build
+  (`fpga/test/gtiming/regress`).
 
 ## Blocks and why each is there
 | Block | Parts | Requirement |
@@ -118,8 +133,11 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 | Cables | J3 J4 (both boards) | address, data, E, Q, S0-S2, R/W, 10 grounds; no power on the cables |
 | Memory connectors | J5 J6 J7 | support, power, grounds; eight slow signals on Z0-Z7 |
 
-## Future features: the direction, not agreed yet (owner 2026-12-09)
-Nothing here is built until the owner and Claude agree to start it; design choices now must not block it.
+## Future features (owner 2026-12-09)
+Recorded 2026-12-09 as the direction, not agreed yet. Since 2026-12-10, at the owner's request, Orchestra-90, the
+Speech/Sound Cartridge, the Glenside IDE (planned for much later, low priority) and sound over HDMI are built in the
+FPGA on branch `dev`, each switchable (`docs/VIRTUAL-CARTS.md`); simulated, not run on hardware. The analog SND output
+is not built (no SND pin on Rev A). Board impact is still none for all of them.
 | Feature | Needs | Board impact |
 |---|---|---|
 | Orchestra-90 ($FF7A-$FF7B) | two DACs, write-only | none: no reads to answer |

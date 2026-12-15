@@ -2,6 +2,28 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## Unreleased (branch `dev`, formerly `virtual-carts`)
+
+FPGA only; the boards are as v0.4.0. Simulated and compiled; not run on hardware.
+
+- Virtual cartridges and HDMI sound: HDMI carries the CoCo's own sound; Orchestra-90; Speech/Sound Cartridge with
+  text-to-speech; Glenside IDE on the TF card (planned for much later, not in the base build). Switched and identified
+  through $FFF0 (`docs/REGISTERS.md`).
+- GIME87 timing match (requirement 8), from measurements on a stock CoCo 3: 263-line frame, sync widths, HBORD and VBORD
+  positions and levels, widths, FIRQ, horizontal phase per video mode (CoCo mode following $FF99 HRES bit 2), keyboard
+  interrupt edge, timer writes, LPR 111; mid-line palette and border writes on HDMI at the GIME87's dot; $FF9F taken at
+  the GIME87's take point; 50 Hz frame of 314 lines with the GIME87's picture lines (HDMI 50 Hz frame 628 lines).
+- $FF92/$FF93 reads never lose an interrupt flag (CoCoTANG lost timer interrupts; a GIME87 can lose an HBORD in a
+  narrow window: kept as a deliberate difference).
+- Turbo (2.86 MHz): every cycle 40 clocks, motherboard accesses included, as on a GIME-Z.
+- Gowin EDA is the only build and timing sign-off (0 failing paths in three placement/routing option sets); the
+  open-source flow is retired. Timing fixes include the renderer's local copy of $FF9C.
+- Test programs (`fpga/test/gtiming`): GTIMING, GWIDE, GRACE, GRACEB, GRACEX, GCOCO, GCOCOS, GWIDES, GKEY, GTIMW, GLPR,
+  GVPOS, GSCR6 and GSCR6A-D, GZIO, with the GIME87 results and our core's; HDMI picture regressions.
+- Known differences, not fixed yet: timer about 160-200 ns late against E, VBORD /IRQ about 100 ns early, E at 0.89 MHz
+  about 40 ns early.
+- Licensing: CoCoTANG is GPL-3.0-or-later; headers on derived files. GIME87 reference data now in coco-workshop/gime-data.
+
 ## v0.4.0 (2026-12-09)
 
 - Main board: R29 and R30 (220 ohms) in series with HSYNC and VSYNC; Q2 and Q3 moved beside Q1; C1, C2, C8 moved clear of the

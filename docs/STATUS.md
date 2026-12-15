@@ -1,8 +1,18 @@
-# Status (2026-12-09)
+# Status (2026-12-15)
+
+Branches: `main` = v0.4.0 (boards, 2026-12-09). `dev` (formerly `virtual-carts`) = all FPGA work since: virtual
+cartridges and HDMI sound, GIME87 timing match, turbo, the $FF9F take point, 50 Hz. Each new change gets its own short
+branch off `dev` and is merged back once verified; `dev` goes to `main` at the next release.
 
 ## Where things stand
-- **Core:** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its screenshots pixel for pixel.
-  Compiles with open-source tools. Untested: real hardware, sound, disks, HEXMAP, whether a monitor accepts the 59.92 Hz timing.
+- **Core (v0.4.0):** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its
+  screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
+- **Core (`dev`, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
+  the picture lines at 60 and 50 Hz match a GIME87 in every test we have (`fpga/test/gtiming/README.md`; requirement 8 in
+  `hardware/REQUIREMENTS.md`). Known differences, measured, not fixed yet: timer about 160-200 ns late against E, VBORD
+  /IRQ about 100 ns early, E at 0.89 MHz about 40 ns early. Deliberate difference: a $FF92/$FF93 read never loses a
+  flag (a GIME87 can). Compiled with Gowin EDA, 0 failing paths in the three sign-off option sets. Untested: everything
+  on real hardware, and whether monitors accept the HDMI frames (912x526 at 59.69 Hz; 912x628 at 50.00 Hz).
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 254 connection and position
   checks pass, 0 silkscreen findings (v0.4.0, 2026-12-09). Warnings: courtyards touching by design (main 37: resistors at 2.54 mm,
@@ -15,10 +25,12 @@
   plug board with our own router (Freerouting left 2 nets unrouted on it).
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
-- **Tang Nano 20K:** ordered by the owner, due January 2027.
+- **Tang Nano 20K:** ordered by the owner, due around 2027-01-07.
 
 ## Decisions (owner)
-- HDMI only first. No Gowin software on the owner's PC.
+- HDMI only first.
+- Gowin EDA 1.9.11.03 Education (Linux), run in the cloud workspace, is the only FPGA build and timing sign-off
+  (2026-12-11; the open-source flow is retired).
 - Must suit both the Neo case and an original CoCo 3 case (about 40 mm headroom, owner's earlier measurement, approximate).
 - **Two boards (approved 2026-12-08):** a main board on the memory connectors CN4-CN6 with the Tang and all chips, and a thin
   board in the GIME socket, joined by two 20-way 1.0 mm flat cables
@@ -99,14 +111,26 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   0.011 ns only; the limit moved to state -> byte_address.
 - The known structural fix, not done: compute the fetch address one state earlier (registered calculated_byte_address),
   one clock per byte fetched (a line fill has about 1236 clocks spare). Do it when a needed change fails timing, with the
-  19 picture tests (14 regressions + GSCR6/6A-D) and the 7 option sets as the pass criteria.
+  picture regressions and the 7 option sets as the pass criteria.
+- 2026-12-14: the 50 Hz change (no logic in the renderer) failed place 0 / route 1 by 0.726 ns, through placement:
+  `vertical_scroll` -> top-border setup-change compare -> renderer DMA registers, and fill_attributes -> byte_address
+  (-0.223 ns). Fixed by giving the renderer its own copy of $FF9C one clock after the register (a $FF9C write reaches
+  the renderer 8.7 ns later); the 18 picture regressions are identical. After it: 0 failing paths in all three sign-off
+  sets, worst slack +0.320 / +0.038 / +0.064 ns (118.90 / 115.05 / 115.39 MHz). The calculated_byte_address fix was not
+  needed.
 
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
 - Cable parts: J3 Molex 0151670360 (3 in), J4 0151670364 (5 in), both opposite-side (Type D). **Not 0151670361 or 0151670363: same-side.** Check stock live before ordering.
 - 68-pin plug: Samtec TMS pin strips with a printed block first; Winslow W9305 (through-board) as the fallback.
 
-## Next
+## Next (FPGA, `dev`)
+1. Owner: run GVPOS, GCOCO, GRACEB and GRACEX on the second stock CoCo 3 (GIME87), to see how much two chips differ.
+2. Then, each on its own branch: timer phase, VBORD /IRQ phase, E phase at 0.89 MHz.
+3. When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.
+4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
+
+## Next (boards)
 1. Owner: fit template 2 in the computer, with paper strips for the cables.
 2. Owner: space above the GIME in the original case (flat-cable connectors are 3.9 mm tall).
 3. Test print of the plug.

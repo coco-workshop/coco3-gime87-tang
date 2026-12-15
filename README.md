@@ -6,10 +6,15 @@ A replacement for the CoCo 3's GIME chip: a Tang Nano 20K FPGA board on an adapt
 **Early design. Nothing has run on real hardware. Do not plug anything into a CoCo yet.**
 **This repository is private** (the owner's decision). Licensing: see [LICENSING.md](LICENSING.md).
 
+Branches: `main` holds the last release (v0.4.0, boards). `dev` holds all FPGA work since (virtual cartridges, GIME87
+timing match, 50 Hz); see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs/STATUS.md).
+
 | Path | What |
 |---|---|
 | [docs/STATUS.md](docs/STATUS.md) | Where the project stands, decisions, what is next |
 | [fpga/](fpga/README.md) | The FPGA core, pin wiring, simulation, compiling |
+| [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's (`dev`) |
+| [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch (`dev`) |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter board: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
 | `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
 

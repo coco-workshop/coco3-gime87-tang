@@ -1,8 +1,9 @@
 # FPGA core (Rev A, HDMI only)
 
-Branch `virtual-carts`: HDMI now carries sound (see `docs/VIRTUAL-CARTS.md`).
+Branch `dev` (formerly `virtual-carts`): HDMI carries sound, and the virtual cartridges are built in (see `docs/VIRTUAL-CARTS.md`).
 
-Status 2026-12-10: simulated and compiled (open-source tools, HDMI with sound on branch `dev`, formerly `virtual-carts`, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
+Status 2026-12-15: simulated, and compiled with Gowin EDA (timing sign-off below); **not run on hardware, no board built**
+(the Tang Nano 20K is due around 2027-01-07). Do not plug anything into a CoCo yet.
 Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026-12-13; this core is GPL-3.0-or-later too (see `LICENSE` here and `../LICENSING.md`).
 
 ## Wiring (GIME socket IC6 signals to Tang Nano 20K, all 34 header GPIO)
@@ -31,17 +32,20 @@ the Glenside IDE in SPI mode, where the card leaves pins 80 and 85 alone (to con
 ## Clock
 FPGA pin 10 takes 28.63636 MHz from the module's MS5351 (25 MHz x (34 + 4/11) / 30 = 315/11 MHz exactly). Console
 command, NOT YET TRIED: `pll P0:34,4,11 D0@P0:30,0,1 O0@D0` then `pll_clk -s`. Core x4 = 114.545 MHz; HDMI pixels x1,
-720x480 in 912x524 (59.92 Hz). Every mode: 57 slow E cycles a line, 262 lines, 14,934 E cycles a field.
-Display runs one or two GIME lines behind the raster.
+two HDMI lines per GIME line: 60 Hz 720x480 in 912x526 (59.69 Hz), 50 Hz 720x576 in 912x628 (50.00 Hz). Every mode:
+57 slow E cycles a line; 263 lines a frame (14,991 E cycles), 314 at 50 Hz (17,898), as measured on a GIME87.
+The HDMI picture runs one GIME line behind the raster, at 60 and 50 Hz (50 Hz from 2026-12-14).
 
 ## Changes from CoCoTANG
 - One raster in all modes; the PIA field sync is 18 lines earlier, relative to the picture, in CoCo 3 modes.
 - S0-S2 recoded for the CoCo 3's 74LS138; ROM codes on reads only; released to 7 after each cycle.
 - BASIC ROM and vectors come from the motherboard; the internal ROM and flash loader are gone.
-- 1987 timer (n+1). Border-interrupt positions are still 1986.
+- 1987 timer (n+1). Frame length, sync, border-interrupt positions and the picture lines at 60 and 50 Hz as measured
+  on a GIME87 (`test/gtiming/README.md`, `../hardware/REQUIREMENTS.md` requirement 8).
 - /RESET also resets the GIME registers; resets to 0.89 MHz.
 - Address read in two banks (CoCoTANG: three, through a 74HC139); R/W has its own pin.
-- Read data is held after E falls. Analog video, IDE, speech and Orchestra-90 removed.
+- Read data is held after E falls. Analog video removed. IDE, speech and Orchestra-90 were removed from `main`; on
+  `dev` they are back as switchable virtual cartridges (`../docs/VIRTUAL-CARTS.md`).
 
 ## Assumptions to confirm by measurement
 E/Q buffer delay 18 ns; LS138 30 ns; ROM 200 ns access, 50 ns turn-off; cartridge ROM select on reads only;
@@ -65,8 +69,10 @@ Timing sign-off (2026-12-12): Gowin, base variant, 0 failing paths in each of th
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
-not yet planned. Last compile, current source ($FF9F take point by picture width): 114.57 MHz default, 114.57
-place 2 / route 2, 114.86 place 0 / route 1 (114.55 needed), 0 failing paths in all three. Full variant with SSC,
+not yet planned. Last compile, current source (2026-12-14, 50 Hz change and the renderer's local $FF9C copy):
+118.90 MHz default, 115.05 place 2 / route 2, 115.39 place 0 / route 1 (114.55 needed), 0 failing paths in all three
+(worst slack +0.320 / +0.038 / +0.064 ns). The 50 Hz change alone failed place 0 / route 1 (-0.726 ns, in the
+renderer, not in changed logic); the local $FF9C copy fixed it (`../docs/STATUS.md`, FPGA timing margin). Full variant with SSC,
 Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work. IDE is planned for much later, low priority (docs/VIRTUAL-CARTS.md).
 
 Turbo (2.86 MHz, GIME-Z only; reference: coco-workshop/gime-data gimez/): every turbo cycle that reads or writes

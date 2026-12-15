@@ -1,4 +1,4 @@
-# Virtual cartridges and HDMI sound (branch `virtual-carts`)
+# Virtual cartridges and HDMI sound (branch `dev`, formerly `virtual-carts`)
 
 Started 2026-12-09 at the owner's request. The requirements are in `hardware/REQUIREMENTS.md` ("Future features").
 All of it is FPGA work: the boards stay as they are (no analog SND pin in Rev A, owner 2026-12-09).
@@ -137,6 +137,9 @@ the GIME87 replacement itself is done.
   left alone), then HDB-DOS from the card.
 
 ### Timing headroom (2026-12-10)
+History: these figures come from the open-source flow (yosys + nextpnr), retired 2026-12-11; seeds no longer apply.
+Current timing (Gowin EDA, base variant, three option sets): `fpga/README.md` and `docs/STATUS.md`. The full variant
+with SSC, Orchestra-90 and IDE was last compiled before that timing work, and failed (`fpga/README.md`).
 - The slowest path in the IDE build (8.39 ns) ended at the data-pin register: the choice between the virtual devices'
   read data (switch, IDE, SSC, core registers) was made in the same clock as the register. That choice is now made one
   core clock earlier, into its own register (`periph_rdata_r`, `periph_oe_r` in `gime_tang_top.v`). The RAM read path
