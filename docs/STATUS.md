@@ -125,8 +125,9 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 - 68-pin plug: Samtec TMS pin strips with a printed block first; Winslow W9305 (through-board) as the fallback.
 
 ## Next (FPGA, `dev`)
-1. Owner: run GVPOS, GCOCO, GRACEB and GRACEX on the second stock CoCo 3 (GIME87), to see how much two chips differ.
-2. Then, each on its own branch: timer phase, VBORD /IRQ phase, E phase at 0.89 MHz.
+1. ~~Second stock CoCo 3 (GIME87): GVPOS, GCOCO, GRACEB, GRACEX~~ Done 2026-12-15: the same as the first chip within
+   the analyser's 41.7 ns step (`fpga/test/gtiming/README.md`).
+2. Each on its own branch: timer phase, VBORD /IRQ phase, E phase at 0.89 MHz.
 3. When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.
 4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
 

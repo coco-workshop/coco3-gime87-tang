@@ -170,18 +170,22 @@ GCOCO, below).
   reported earlier came from a shortened program that starts the trials at a different point in the frame.
 
 ## Logic analyser (8 channels, 24 MHz is enough)
-| Ch | Signal | Pin |
-|---|---|---|
-| 0 | E | 6809E pin 34 |
-| 1 | Q | 6809E pin 35 |
-| 2 | R/W | 6809E pin 32 |
-| 3 | /IRQ | 6809E pin 3 |
-| 4 | /HS | PIA0 ($FF00, IC5) CA1, 6821 pin 40 |
-| 5 | /FS | PIA0 ($FF00, IC5) CB1, 6821 pin 18 |
-| 6 | marker A: high during the HBORD, VBORD and 279 ns timer phases | PIA1 ($FF20, IC4) PA7, 6821 pin 9 |
-| 7 | marker B: pulse after each $FF92 read that saw an interrupt | PIA1 ($FF20, IC4) PA6, 6821 pin 8 |
+| Ch | Owner's lead | Signal | Pin |
+|---|---|---|---|
+| GND | black | ground | 6809E pin 1 |
+| 0 | yellow | E | 6809E pin 34 |
+| 1 | green | Q | 6809E pin 35 |
+| 2 | blue | R/W | 6809E pin 32 |
+| 3 | red | /IRQ | 6809E pin 3 (not pin 2, /NMI, which stays high) |
+| 4 | grey | /HS | PIA0 ($FF00, IC5) CA1, 6821 pin 40 |
+| 5 | yellow | /FS | PIA0 ($FF00, IC5) CB1, 6821 pin 18 |
+| 6 | green | marker A: high during the HBORD, VBORD and 279 ns timer phases | PIA1 ($FF20, IC4) PA7, 6821 pin 9 |
+| 7 | blue | marker B: pulse after each $FF92 read that saw an interrupt | PIA1 ($FF20, IC4) PA6, 6821 pin 8 |
 
-IC4/IC5 as on the 26-3334 board (qbancoffee's coco_motherboards). The analyser's header is two rows labelled CH0-CH7 (= sigrok D0-D7) and GND. Ground clip on the board ground.
+IC4/IC5 as on the 26-3334 board (qbancoffee's coco_motherboards): with the rear jacks away from you, IC4 (PIA1, the
+DAC resistors near pins 4-9) is on the left and IC5 (PIA0, wired to the keyboard connector) on the right; pin 1 at
+the notch end, towards the joystick and RS-232 jacks. Check the clips first with a short capture while GTIMING runs
+(/IRQ falls every line, both markers move; a program sitting on its results screen moves neither). The analyser's header is two rows labelled CH0-CH7 (= sigrok D0-D7) and GND. Ground clip on the board ground.
 Capture: `sigrok-cli -d fx2lafw --config samplerate=24m --samples 2400000 --channels D0=E,D1=Q,D2=RW,D3=IRQ,D4=HS,D5=FS,D6=MA,D7=MB --triggers MA=r --wait-trigger -o gtrig.sr`. Trigger on marker A rising; capture at least 40 ms. To measure: /HS fall to /IRQ
 fall (HBORD), /FS fall to /IRQ fall (VBORD), /IRQ fall to fall in the timer phase ((99+1) x 279.4 ns = 27.9 us on a
 1987 GIME), and E/Q period and duty at each speed.
@@ -290,6 +294,11 @@ GIME87 details are in coco-workshop/gime-data `gime87/README.md` ("Keyboard inte
 
 - `GLPR` (hand-written `glpr.asm`): $FF98 LPR 111 in native graphics. GIME87 (2026-12-13): row 0 repeats over the whole
   picture. Our design (picture simulation, LPR 111 makes the row address never advance): the same.
+
+## A second GIME87 (2026-12-15)
+GTIMING, GRACEB, GVPOS, GCOCO and GRACEX on a second stock CoCo 3 give the same results as the first chip, within the
+analyser's 41.7 ns sample step (coco-workshop/gime-data `gime87/README.md`, "A second GIME87"). So the first chip's
+figures, including the timer, VBORD and E phases this core still differs from, stand as targets.
 
 ## Picture position at 60 and 50 Hz: GVPOS
 - `GVPOS` (`gvposgen.py`; simulation `GTEST=15`): after a /FS fall, wakes on each HBORD with SYNC and samples the VBORD
