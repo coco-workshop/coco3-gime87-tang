@@ -21,6 +21,11 @@ T=$O/build.tcl
   echo "add_file $C/src/gowin_rpll/clk108.v"; echo "add_file $C/src/gowin_rpll/clk270.v"
   # The constraints, plus a longer path list in the timing report (REPORT_PATHS, default 200).
   cp $G/gime_tang.sdc $O/gime_tang.sdc
+  # clk57 carries only the virtual cartridges (CLK57_USERS). In a build with all of them off, synthesis removes the
+  # clock and its constraint would stop the build: drop the constraint and its clock-group entry there.
+  CLK57_USERS="ENABLE_ORCHESTRA90"; used57=0
+  for u in $CLK57_USERS; do echo " $PARAMS " | grep -q " $u=0 " || used57=1; done
+  [ $used57 = 0 ] && sed -i -e '/clk57/{/create_generated_clock/d}' -e 's/ clk57}/}/' -e '/^# clk57:/d' $O/gime_tang.sdc
   echo "report_timing -setup -max_paths ${REPORT_PATHS:-200} -max_common_paths 1" >> $O/gime_tang.sdc
   echo "add_file $G/gime_tang.cst"; echo "add_file $O/gime_tang.sdc"
   echo "set_option -top_module gime_tang_top"; echo "set_option -output_base_name gime_tang"

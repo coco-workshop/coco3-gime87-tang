@@ -169,8 +169,12 @@ module gime_tang_top #(
     wire orch_on=devices[1];
     wire [15:0] base_audio_left,base_audio_right,base_audio_mono,hdmi_pcm_left,hdmi_pcm_right;
     wire [15:0] orch_left,orch_right,orch_mono;
-    coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
-        .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
+    // Orchestra-90 runs on clk57; its write-only bus cycles reach it through gime_tang_bus57 (2026-12-15).
+    wire [15:0] addr57; wire [7:0] wdata57; wire rw57, strobe57;
+    gime_tang_bus57 bus57(.clk108(clk108),.e_fall(e_fall),.rw_n(rw_n),.addr(address),.wdata(cpu_write_data),
+        .addr57(addr57),.wdata57(wdata57),.rw57(rw57),.strobe57(strobe57));
+    coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk57),.reset_n(machine_reset_n && orch_on),
+        .e_fall(strobe57),.cpu_rw_n(rw57),.cpu_addr(addr57),.cpu_data(wdata57),
         .mono_pcm(pia1_pcm_sample),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm(orch_mono));
     assign base_audio_left=orch_on ? orch_left : pia1_pcm_sample;     // off: the CoCo's own sound only
     assign base_audio_right=orch_on ? orch_right : pia1_pcm_sample;
