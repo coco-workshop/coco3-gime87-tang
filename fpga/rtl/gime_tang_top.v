@@ -36,6 +36,12 @@ module gime_tang_top #(
     coco_clocks clocks(.clkin(clkin),.button_reset(s1),.clk108(clk108),
         .clk108p(clk108p),.clk270(clk270),.clk135(clk135),.clk27(clk27),
         .board_reset_n(board_reset_n),.clocks_locked(clocks_locked));
+    // clk57: half the core clock (57.27 MHz), from clk108 through a clock divider so its edges stay in fixed phase
+    // with clk108 (every clk57 rising edge is a clk108 rising edge). For blocks that run at bus or audio speed (the
+    // virtual cartridges), to take them off the 114.5 MHz timing (2026-12-15).
+    wire clk57;
+    CLKDIV #(.DIV_MODE("2"),.GSREN("false")) core_half_divider(.HCLKIN(clk108),.RESETN(clocks_locked),.CALIB(1'b0),
+        .CLKOUT(clk57));
     reg cpu_release=0;
     wire [15:0] address; wire rw_n, s_load, address_valid, bus_valid, cycle_open;
     wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)

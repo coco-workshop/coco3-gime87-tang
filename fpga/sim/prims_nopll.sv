@@ -1,6 +1,14 @@
 `timescale 1ns/1ps
 // Simulation stand-ins for Gowin primitives and the HDMI encoder.
-module CLKDIV #(parameter DIV_MODE="5",GSREN="false")(input HCLKIN,RESETN,CALIB,output CLKOUT); assign CLKOUT=HCLKIN; endmodule
+// DIV_MODE "2": divides by two (rising output edge on a rising input edge), as the core's 57 MHz clock needs;
+// other modes pass the clock through (the HDMI pixel divider's timing is not simulated).
+module CLKDIV #(parameter DIV_MODE="5",GSREN="false")(input HCLKIN,RESETN,CALIB,output CLKOUT);
+ generate if (DIV_MODE=="2") begin : div2
+  reg c=1'b0; always @(posedge HCLKIN) c<=RESETN ? ~c : 1'b0; assign CLKOUT=c;
+ end else begin : pass
+  assign CLKOUT=HCLKIN;
+ end endgenerate
+endmodule
 module ODDR(output reg Q0=1,output reg Q1=1,input D0,D1,TX,CLK); parameter INIT=0; parameter TXCLK_POL=0;
  always @(posedge CLK) begin Q0<=D0; Q1<=TX; end endmodule
 module IOBUF(output O,inout IO,input I,OEN); assign O=IO; assign IO=OEN?1'bz:I; endmodule
