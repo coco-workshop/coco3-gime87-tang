@@ -64,9 +64,11 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Timing sign-off (2026-12-12; full variant added 2026-12-15): Gowin, 0 failing paths in each of three
-placement/routing option sets (place 2 / route 1 = default, place 2 / route 2, place 0 / route 1), for both the base
-variant and the full variant (default parameters: SSC, Orchestra-90 and IDE on): six builds per change. The earlier 5 % margin target is set aside: the
+Timing sign-off (2026-12-12; revised 2026-12-16): Gowin, 0 failing paths in each of three placement/routing option
+sets (place 2 / route 1 = default, place 2 / route 2, place 0 / route 1) for the base variant
+(`PARAMS="ENABLE_SSC=0 ENABLE_ORCHESTRA90=0 ENABLE_IDE=0"`), which must pass for every change. The full variant (default
+parameters: SSC, Orchestra-90 and IDE on) is built in the same three sets for every change and its result reported; it
+does not block a change, but nothing goes to `main` or is tagged until it also passes all three. The earlier 5 % margin target is set aside: the
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),

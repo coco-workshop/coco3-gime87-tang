@@ -139,7 +139,8 @@ the GIME87 replacement itself is done.
 ### Timing headroom (2026-12-10)
 History: these figures come from the open-source flow (yosys + nextpnr), retired 2026-12-11; seeds no longer apply.
 Current timing (Gowin EDA, three option sets): `fpga/README.md` and `docs/STATUS.md`. The full variant with SSC,
-Orchestra-90 and IDE passes in all three sets (2026-12-15, worst slack +0.022 ns) and is part of the sign-off rule.
+Orchestra-90 and IDE passed in all three sets on 2026-12-15 (worst slack +0.022 ns). From 2026-12-16 it is built and
+reported for every change but does not block it; it must pass all three sets before anything goes to `main`.
 - The slowest path in the IDE build (8.39 ns) ended at the data-pin register: the choice between the virtual devices'
   read data (switch, IDE, SSC, core registers) was made in the same clock as the register. That choice is now made one
   core clock earlier, into its own register (`periph_rdata_r`, `periph_oe_r` in `gime_tang_top.v`). The RAM read path

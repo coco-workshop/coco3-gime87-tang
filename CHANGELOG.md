@@ -16,7 +16,8 @@ FPGA only; the boards are as v0.4.0. Simulated and compiled; not run on hardware
 - $FF92/$FF93 reads never lose an interrupt flag (CoCoTANG lost timer interrupts; a GIME87 can lose an HBORD in a
   narrow window: kept as a deliberate difference).
 - Turbo (2.86 MHz): every cycle 40 clocks, motherboard accesses included, as on a GIME-Z.
-- Gowin EDA is the only build and timing sign-off (0 failing paths in three placement/routing option sets); the
+- Gowin EDA is the only build and timing sign-off (0 failing paths in three placement/routing option sets for the base
+  variant; the full variant with the virtual cartridges is reported per change and must pass before a release); the
   open-source flow is retired. Timing fixes include the renderer's local copy of $FF9C.
 - Test programs (`fpga/test/gtiming`): GTIMING, GWIDE, GRACE, GRACEB, GRACEX, GCOCO, GCOCOS, GWIDES, GKEY, GTIMW, GLPR,
   GVPOS, GSCR6 and GSCR6A-D, GZIO, with the GIME87 results and our core's; HDMI picture regressions.
