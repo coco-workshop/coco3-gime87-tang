@@ -91,16 +91,16 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
    if(art_err<5) $display("ARTERR at cyc %0d",cyc); art_err<=art_err+1; end end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: artifact %0d/%0d errors, slot errors %0d",art_n,art_err,slot_err);
  // Fill timing: per row, fill start/end and HDMI display start (clocks); every row must be filled before HDMI shows it.
- integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [3:0] st_d=0; reg [7:0] hy_d=0; reg hv_d=0;
+ integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [18:0] st_d=19'd1; reg [7:0] hy_d=0; reg hv_d=0;
  reg [9:0] fs_hx[0:255]; reg [8:0] fs_ln[0:255]; integer refills=0, fill_err=0;
  always @(posedge clk) begin ft<=ft+1; st_d<=dut.machine.scanlines.state; hv_d<=dut.machine.scanlines.hd_v_s; hy_d<=dut.machine.scanlines.hd_y_s;
-  if(st_d==0 && dut.machine.scanlines.state!=0) begin fs_t[dut.machine.scanlines.h_pending_y]<=ft;
+  if(st_d==dut.machine.scanlines.IDLE && dut.machine.scanlines.state!=dut.machine.scanlines.IDLE) begin fs_t[dut.machine.scanlines.h_pending_y]<=ft;
     fs_hx[dut.machine.scanlines.h_pending_y]<=dut.machine.raster_hx; fs_ln[dut.machine.scanlines.h_pending_y]<=dut.machine.raster_line; end
-  if(st_d!=0 && dut.machine.scanlines.state==0) begin fe_t[dut.machine.scanlines.fill_y]<=ft;
+  if(st_d!=dut.machine.scanlines.IDLE && dut.machine.scanlines.state==dut.machine.scanlines.IDLE) begin fe_t[dut.machine.scanlines.fill_y]<=ft;
     if(ft-fs_t[dut.machine.scanlines.fill_y]>fdur_max) fdur_max<=ft-fs_t[dut.machine.scanlines.fill_y]; end
-  if(dut.machine.scanlines.state==2 && st_d!=1 && st_d!=2) refills<=refills+1;
+  if(dut.machine.scanlines.state==dut.machine.scanlines.ROW_ADDRESS && st_d!=dut.machine.scanlines.DIVIDE_ROW && st_d!=dut.machine.scanlines.ROW_ADDRESS) refills<=refills+1;
   if(dut.machine.scanlines.hd_v_s && (!hv_d || dut.machine.scanlines.hd_y_s!=hy_d) &&
-     ((dut.machine.scanlines.state!=0 && dut.machine.scanlines.fill_y==dut.machine.scanlines.hd_y_s) || fe_t[dut.machine.scanlines.hd_y_s]<fs_t[dut.machine.scanlines.hd_y_s])) begin
+     ((dut.machine.scanlines.state!=dut.machine.scanlines.IDLE && dut.machine.scanlines.fill_y==dut.machine.scanlines.hd_y_s) || fe_t[dut.machine.scanlines.hd_y_s]<fs_t[dut.machine.scanlines.hd_y_s])) begin
     if(fill_err<5) $display("FILLERR row %0d displayed before its fill ended",dut.machine.scanlines.hd_y_s); fill_err<=fill_err+1; end
   if(dut.machine.scanlines.hd_v_s && (!hv_d || dut.machine.scanlines.hd_y_s!=hy_d)) begin
     if(ft-fe_t[dut.machine.scanlines.hd_y_s]<fmarg_min) fmarg_min<=ft-fe_t[dut.machine.scanlines.hd_y_s];

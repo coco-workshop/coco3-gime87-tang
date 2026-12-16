@@ -360,9 +360,13 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  // Compute the increment in that gap, keeping the state/colour decode mux
  // out of the counter's carry chain without adding a renderer cycle.
  reg [9:0] next_out_x=1;
+ // out_x_last: out_x is the line's last canonical pixel. Registered like next_out_x (valid in the same states: out_x is
+ // never written in the clock before WRITE_PIXEL or ARTIFACT_WRITE), so the 10-bit compare no longer sits in front
+ // of the 261-bit artifact_shift load/shift select (timing, 2026-12-15).
+ reg out_x_last=0;
  always @(posedge clk or negedge reset_n)begin
-  if(!reset_n)next_out_x<=1;
-  else next_out_x<=out_x+10'd1;
+  if(!reset_n)begin next_out_x<=1;out_x_last<=0;end
+  else begin next_out_x<=out_x+10'd1;out_x_last<=out_x==CANONICAL_WIDTH-1'b1;end
  end
  reg [255:0] artifact_bits=0;
  reg [260:0] artifact_shift=0;
@@ -601,11 +605,12 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   end
  end
 
- localparam IDLE=0,DIVIDE_ROW=1,ROW_ADDRESS=2,LINE_ADDRESS=3,PIXEL_ADDRESS=4,
-  CHECK_WORD=5,WAIT_WORD=6,FINALIZE_LINE=7,CHECK_ATTRIBUTE=8,WAIT_ATTRIBUTE=9,
-  FONT_WAIT1=10,FONT_WAIT2=11,DECODE_PIXEL=12,COLOR_LOOKUP=13,WRITE_PIXEL=14,
-  ARTIFACT_WRITE=15,ARTIFACT_DECODE=16,SNAPSHOT_WAIT=17,SNAPSHOT_WAIT2=18;
- reg [4:0] state=IDLE;reg [5:0] pixel_latched;
+ // Renderer state, one-hot (2026-12-15, timing: the 5-bit binary state was decoded into many renderer registers and
+ // set the closest paths in Gowin place 0 / route 1). Same states and transitions; NAME is the one-hot value, NAME_B
+ // its bit. debug_state still gives the old 0-18 number.
+ localparam IDLE_B=0,DIVIDE_ROW_B=1,ROW_ADDRESS_B=2,LINE_ADDRESS_B=3,PIXEL_ADDRESS_B=4,CHECK_WORD_B=5,WAIT_WORD_B=6,FINALIZE_LINE_B=7,CHECK_ATTRIBUTE_B=8,WAIT_ATTRIBUTE_B=9,FONT_WAIT1_B=10,FONT_WAIT2_B=11,DECODE_PIXEL_B=12,COLOR_LOOKUP_B=13,WRITE_PIXEL_B=14,ARTIFACT_WRITE_B=15,ARTIFACT_DECODE_B=16,SNAPSHOT_WAIT_B=17,SNAPSHOT_WAIT2_B=18;
+ localparam [18:0] IDLE=19'd1<<IDLE_B,DIVIDE_ROW=19'd1<<DIVIDE_ROW_B,ROW_ADDRESS=19'd1<<ROW_ADDRESS_B,LINE_ADDRESS=19'd1<<LINE_ADDRESS_B,PIXEL_ADDRESS=19'd1<<PIXEL_ADDRESS_B,CHECK_WORD=19'd1<<CHECK_WORD_B,WAIT_WORD=19'd1<<WAIT_WORD_B,FINALIZE_LINE=19'd1<<FINALIZE_LINE_B,CHECK_ATTRIBUTE=19'd1<<CHECK_ATTRIBUTE_B,WAIT_ATTRIBUTE=19'd1<<WAIT_ATTRIBUTE_B,FONT_WAIT1=19'd1<<FONT_WAIT1_B,FONT_WAIT2=19'd1<<FONT_WAIT2_B,DECODE_PIXEL=19'd1<<DECODE_PIXEL_B,COLOR_LOOKUP=19'd1<<COLOR_LOOKUP_B,WRITE_PIXEL=19'd1<<WRITE_PIXEL_B,ARTIFACT_WRITE=19'd1<<ARTIFACT_WRITE_B,ARTIFACT_DECODE=19'd1<<ARTIFACT_DECODE_B,SNAPSHOT_WAIT=19'd1<<SNAPSHOT_WAIT_B,SNAPSHOT_WAIT2=19'd1<<SNAPSHOT_WAIT2_B;
+ reg [18:0] state=IDLE;reg [5:0] pixel_latched;
  reg [23:0] hdmi_pixel_latched=0;
  reg [5:0] artifact_pixel_latched=0;
  reg [3:0] artifact_color_latched=0;
@@ -616,7 +621,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  wire write_hits_c1=c_valid1&&cpu_write_addr>=c_start1&&cpu_write_addr<c_start1+c_bytes1;
  wire write_hits_c2=c_valid2&&cpu_write_addr>=c_start2&&cpu_write_addr<c_start2+c_bytes2;
 wire [22:0] fill_physical_start={fill_video_bank,line_address};
-wire write_hits_fill=state!=IDLE&&cpu_write_addr>=fill_physical_start&&
+wire write_hits_fill=!state[IDLE_B]&&cpu_write_addr>=fill_physical_start&&
                       cpu_write_addr<fill_physical_start+fill_row_bytes;
 reg [18:0] mode_signature=19'h7ffff;reg [18:0] last_screen_base=19'h7ffff;
 reg [18:0] frame_screen_base=0;
@@ -689,7 +694,10 @@ wire configuration_diff=live_signature!=mode_signature||
 reg configuration_pending=1'b1;
  assign debug_dma_next_y=dma_next_y;
  assign debug_fill_y=fill_y;
- assign debug_state=state[3:0];
+ // Diagnostic only (raster_debug): the old binary state number, low 4 bits.
+ reg [4:0] debug_state_n; integer dbg_k;
+ always @* begin debug_state_n=5'd0; for(dbg_k=0;dbg_k<19;dbg_k=dbg_k+1) if(state[dbg_k]) debug_state_n=dbg_k[4:0]; end
+ assign debug_state=debug_state_n[3:0];
  assign trace_cache_y=hd_y_s;
  assign trace_cache_valid=(h_valid0&&h_tag0==hd_y_s)||
                           (h_valid1&&h_tag1==hd_y_s);
@@ -701,17 +709,17 @@ reg configuration_pending=1'b1;
  // Keep the dual-clock line RAM write port independent of the renderer's
  // asynchronously-reset control process. Artifact pixels retain their MAME
  // palette index in HDMI RAM, while CVBS continues to consume RGB222.
- wire renderer_write=state==WRITE_PIXEL||state==ARTIFACT_WRITE;
- wire renderer_artifact=state==ARTIFACT_WRITE;
+ wire renderer_write=state[WRITE_PIXEL_B]||state[ARTIFACT_WRITE_B];
+ wire renderer_artifact=state[ARTIFACT_WRITE_B];
  // Artifact rows carry a tagged palette index; normal GIME/VDG pixels are
  // expanded before filtering so the HDMI cache retains eight-bit coverage.
  // Pipeline semigraphics blanking independently of the existing colour
  // decoder. Apply black at the RAM write command for both output mirrors.
  (* syn_preserve = 1 *) reg semigraphics_black=0;
  always @(posedge clk)begin
-  if(state==ROW_ADDRESS || (state==PIXEL_ADDRESS && !in_fill_aperture))
+  if(state[ROW_ADDRESS_B] || (state[PIXEL_ADDRESS_B] && !in_fill_aperture))
    semigraphics_black<=0;
-  else if(state==DECODE_PIXEL)
+  else if(state[DECODE_PIXEL_B])
    semigraphics_black<=fill_compatibility && !fill_bit_plane &&
                        character[7] && !semigraphics_pixel;
  end
@@ -759,12 +767,12 @@ reg configuration_pending=1'b1;
  always @(posedge clk)begin
   if(reset_n && !hdmi_standard_changed && !upper_border_setup_abort &&
      !compatibility_frame_abort)begin
-   if(state==ROW_ADDRESS ||
-      (state==WRITE_PIXEL && out_x==CANONICAL_WIDTH-1'b1 && artifact_active))
+   if(state[ROW_ADDRESS_B] ||
+      (state[WRITE_PIXEL_B] && out_x_last && artifact_active))
     hdmi_out_x<=0;
    else if(fill_hdmi &&
-           ((state==WRITE_PIXEL && (!fill_compatibility||hdmi_filter_phase!=1)) ||
-            (state==ARTIFACT_WRITE && hdmi_filter_phase!=1)))
+           ((state[WRITE_PIXEL_B] && (!fill_compatibility||hdmi_filter_phase!=1)) ||
+            (state[ARTIFACT_WRITE_B] && hdmi_filter_phase!=1)))
     hdmi_out_x<=hdmi_out_x+1'b1;
   end
  end
@@ -880,7 +888,7 @@ reg configuration_pending=1'b1;
    // is a request pipeline only; pixels remain exclusively in the two line
    // buffers below.  Sampling only while idle prevents a completed fill from
    // leaving a stale request queued behind itself.
-   if(state==IDLE)begin
+   if(state[IDLE_B])begin
     // HDMI is the sole producer clock for the shared logical scanlines.
     // CVBS reads the mirrored RAM copy but must not enqueue a nearby row and
     // evict the line which HDMI is about to display.
@@ -903,7 +911,7 @@ reg configuration_pending=1'b1;
    // half-line in which to rebuild it and produces DEMO.BIN's thin black gaps.
    // Rows capture all mode/address state when their fill starts, so an active
    // fill is immutable as well; subsequent fills see the new live settings.
-   if(configuration_pending&&state==IDLE)begin
+   if(configuration_pending&&state[IDLE_B])begin
     configuration_pending<=1'b0;
     mode_signature<=live_signature;last_screen_base<=frame_screen_base;
     last_video_bank<=frame_video_bank;
@@ -948,8 +956,8 @@ reg configuration_pending=1'b1;
      last_screen_base<=frame_screen_base;
      last_video_bank<=frame_video_bank;
     end
-    case(state)
-    IDLE:if(refill_pending)begin
+    case(1'b1) /* synthesis parallel_case */  // one-hot: exactly one state bit is set
+    state[IDLE_B]:if(refill_pending)begin
      // Refill of the row just rendered (its $FF9F changed before its take point): same bank, same settings.
      refill_pending<=0;
      if(fill_y==take_y)begin
@@ -1044,21 +1052,21 @@ reg configuration_pending=1'b1;
      source_row<=0;word_valid<=0;fill_dirty<=0;text_cache_valid<=0;
      graphics_cache_valid<=0;state<=DIVIDE_ROW;
     end
-    DIVIDE_ROW:begin
+    state[DIVIDE_ROW_B]:begin
      if(row_remainder>=fill_lpr)begin row_remainder<=row_remainder-fill_lpr;
       source_row<=source_row+1'b1;end
      else begin glyph_line<=row_remainder[3:0];state<=ROW_ADDRESS;end
     end
-    ROW_ADDRESS:begin row_address<=source_row*fill_stride;out_x<=0;source_x<=0;
+    state[ROW_ADDRESS_B]:begin row_address<=source_row*fill_stride;out_x<=0;source_x<=0;
      source_byte_index<=0;source_character_column<=0;
      if(fill_compatibility)begin
       fill_left_css<=fill_css;fill_right_css<=fill_css;
      end
      scale_phase<=0;hdmi_filter_phase<=0;
      state<=LINE_ADDRESS;end
-    LINE_ADDRESS:begin line_address<=fill_base+row_address;
+    state[LINE_ADDRESS_B]:begin line_address<=fill_base+row_address;
      state<=PIXEL_ADDRESS;end
-    PIXEL_ADDRESS:if(refill_pending&&fill_y==take_y)begin
+    state[PIXEL_ADDRESS_B]:if(refill_pending&&fill_y==take_y)begin
      // Refill requested mid-fill: start the row again (no SDRAM request is outstanding in this state).
      refill_pending<=0;fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
      state<=ROW_ADDRESS;
@@ -1081,9 +1089,9 @@ reg configuration_pending=1'b1;
       state<=DECODE_PIXEL;
      else begin byte_address<=calculated_byte_address;state<=CHECK_WORD;end
     end
-    SNAPSHOT_WAIT:state<=SNAPSHOT_WAIT2;
-    SNAPSHOT_WAIT2:state<=CHECK_WORD;
-    CHECK_WORD:begin
+    state[SNAPSHOT_WAIT_B]:state<=SNAPSHOT_WAIT2;
+    state[SNAPSHOT_WAIT2_B]:state<=CHECK_WORD;
+    state[CHECK_WORD_B]:begin
      if(!fill_bitmap_valid&&(!word_valid||word_tag!=aligned_address))begin
       memory_addr<={fill_video_bank,aligned_address};
       memory_request<=1;state<=WAIT_WORD;end
@@ -1105,22 +1113,22 @@ reg configuration_pending=1'b1;
      end else begin graphics_cache_index<=source_byte_index;
       graphics_cache_valid<=1;state<=DECODE_PIXEL;end
     end
-    WAIT_WORD:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
+    state[WAIT_WORD_B]:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
      word_valid<=1;memory_request<=0;state<=CHECK_WORD;end
-    CHECK_ATTRIBUTE:begin
+    state[CHECK_ATTRIBUTE_B]:begin
      if(!word_valid||word_tag!=aligned_address)begin
       memory_addr<={fill_video_bank,aligned_address};
       memory_request<=1;state<=WAIT_ATTRIBUTE;end
      else begin attribute<=cached_byte;font_addr<={1'b0,character[6:0],glyph_line};
       state<=FONT_WAIT1;end
     end
-    WAIT_ATTRIBUTE:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
+    state[WAIT_ATTRIBUTE_B]:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
      word_valid<=1;memory_request<=0;state<=CHECK_ATTRIBUTE;end
-    FONT_WAIT1:state<=FONT_WAIT2;
-    FONT_WAIT2:begin glyph_cache<=font_data;
+    state[FONT_WAIT1_B]:state<=FONT_WAIT2;
+    state[FONT_WAIT2_B]:begin glyph_cache<=font_data;
      text_cache_column<=source_character_column;
      text_cache_valid<=1;state<=DECODE_PIXEL;end
-    DECODE_PIXEL:begin
+    state[DECODE_PIXEL_B]:begin
      if(fill_compatibility)begin
       if(source_x==0)fill_left_css<=pixel_compatibility_css;
       fill_right_css<=pixel_compatibility_css;
@@ -1128,7 +1136,7 @@ reg configuration_pending=1'b1;
      color_index_latched<=decoded_index;color_code_latched<=decoded_code;
      state<=COLOR_LOOKUP;
     end
-    COLOR_LOOKUP:begin
+    state[COLOR_LOOKUP_B]:begin
      pixel_latched<=palette_rgb(fill_compatibility&&
        !fill_bit_plane&&character[7]?
        color_code_latched:fill_palettes[color_index_latched*6+:6]);
@@ -1146,12 +1154,12 @@ reg configuration_pending=1'b1;
      end
      state<=WRITE_PIXEL;
     end
-    WRITE_PIXEL:begin
+    state[WRITE_PIXEL_B]:begin
      // Native GIME keeps all 640 pixels. Compatibility video still occupies
      // the 512-dot HDMI aperture, so its five canonical positions advance
      // the output address four times.
      hdmi_filter_phase<=(hdmi_filter_phase==4)?0:hdmi_filter_phase+1'b1;
-     if(out_x==CANONICAL_WIDTH-1'b1)begin
+     if(out_x_last)begin
       if(artifact_active_r)begin
        // MAME evaluates the six-dot window through PMODE 4's set-level
        // border. Set-bit padding avoids artificial cyan/green edge lines.
@@ -1174,15 +1182,15 @@ reg configuration_pending=1'b1;
       state<=PIXEL_ADDRESS;
      end
     end
-    ARTIFACT_DECODE:begin
+    state[ARTIFACT_DECODE_B]:begin
      artifact_pixel_latched<=artifact_rgb;
      artifact_color_latched<=artifact_color_index;
      hdmi_pixel_latched<={20'ha5c3e,artifact_color_index};
      state<=ARTIFACT_WRITE;
     end
-    ARTIFACT_WRITE:begin
+    state[ARTIFACT_WRITE_B]:begin
      hdmi_filter_phase<=(hdmi_filter_phase==4)?0:hdmi_filter_phase+1'b1;
-     if(out_x==CANONICAL_WIDTH-1'b1)state<=FINALIZE_LINE;
+     if(out_x_last)state<=FINALIZE_LINE;
      else begin
       if(hdmi_filter_phase==4)
        artifact_shift<=artifact_shift>>2;
@@ -1192,7 +1200,7 @@ reg configuration_pending=1'b1;
       state<=ARTIFACT_DECODE;
      end
     end
-    FINALIZE_LINE:begin
+    state[FINALIZE_LINE_B]:begin
       if(fill_hdmi)begin
        if(active_height!=0 && fill_y==active_height-1'b1)
         picture_fetch_complete<=1;
