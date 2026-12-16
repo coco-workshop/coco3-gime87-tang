@@ -21,8 +21,10 @@ FPGA only; the boards are as v0.4.0. Simulated and compiled; not run on hardware
   open-source flow is retired. Timing fixes include the renderer's local copy of $FF9C.
 - Test programs (`fpga/test/gtiming`): GTIMING, GWIDE, GRACE, GRACEB, GRACEX, GCOCO, GCOCOS, GWIDES, GKEY, GTIMW, GLPR,
   GVPOS, GSCR6 and GSCR6A-D, GZIO, with the GIME87 results and our core's; HDMI picture regressions.
-- Known differences, not fixed yet: timer about 160-200 ns late against E, VBORD /IRQ about 100 ns early, E at 0.89 MHz
-  about 40 ns early.
+- Known differences, not fixed yet: VBORD /IRQ about 100 ns early, E at 0.89 MHz about 40 ns early.
+- 279 ns timer: the countdown steps 20 clocks earlier in its 32-clock period, so the timer /IRQ comes 340 ns after the
+  E fall at 1.79 MHz in simulation (GIME87 about 352 ns; before, about 160 ns later than the GIME87). The step is formed
+  a clock ahead as a register, checked against the live form at every clock in the boot simulation.
 - Licensing: CoCoTANG is GPL-3.0-or-later; headers on derived files. GIME87 reference data now in coco-workshop/gime-data.
 
 ## v0.4.0 (2026-12-09)

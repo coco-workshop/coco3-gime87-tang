@@ -344,5 +344,14 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(dut.machine.registers.reload_plus!=({1'b0,dut.machine.registers.timer_reload}+dut.machine.registers.TIMER_EXTRA) ||
      (dut.machine.registers.e_fall && !dut.machine.registers.w_rw_n && dut.machine.registers.cpu_data!=cd_prev)) begin
    if(tm_err<5) $display("TMERR at %0d: reload %h plus %h data %h prev %h",now,dut.machine.registers.timer_reload,
-     dut.machine.registers.reload_plus,dut.machine.registers.cpu_data,cd_prev); tm_err<=tm_err+1; end end
+     dut.machine.registers.reload_plus,dut.machine.registers.cpu_data,cd_prev); tm_err<=tm_err+1; end
+  // The 279 ns timer step formed a clock ahead (step_r, div_rst) must equal its live form at every clock.
+  if((dut.machine.registers.step_r && !dut.machine.registers.div_rst) !== (dut.machine.registers.timer_divider==13'd1 &&
+     dut.machine.registers.mt_cnt==3'd3 && !dut.machine.registers.master_tick)) begin
+   if(tm_err<5) $display("TMERR at %0d: timer step %b live %b",now,dut.machine.registers.step_r && !dut.machine.registers.div_rst,
+     dut.machine.registers.timer_divider==13'd1 && dut.machine.registers.mt_cnt==3'd3); tm_err<=tm_err+1; end
+  if(dut.machine.registers.step_r && !dut.machine.registers.div_rst) tstep_n<=tstep_n+1;
+ end
+ integer tstep_n=0;
+ always @(posedge clk) if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) $display("timer steps (279 ns) so far %0d",tstep_n);
 endmodule

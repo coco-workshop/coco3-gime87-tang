@@ -154,6 +154,20 @@ module gime_registers #(
     wire timer_clock = init1[5] ?
         (COCO3_SOCKET ? (master_tick && timer_divider == 13'd3) : timer_divider == 13'd29) :
                                   (COCO3_SOCKET ? (prior_line_hs_n && !line_hs_n) : (prior_hs_n && !hs_n));
+    // GIME87 (measured 2026-12-13/15, GRACEX on two chips): the 279 ns timer's /IRQ falls about 352 ns after the CPU's
+    // E fall at 1.79 MHz (reload 399); counting on the fourth dot tick put ours 163 ns later. The countdown now steps
+    // 20 clocks (175 ns, 2.5 dots) before that dot tick: one dot tick into the period plus 4 clocks. The divider and
+    // the 32-clock period are unchanged; the line-clock timer (TINS=0) is unchanged.
+    reg [2:0] mt_cnt = 3'd0;                          // clocks since the last dot tick
+    always @(posedge clk) mt_cnt <= master_tick ? 3'd0 : mt_cnt + 1'b1;
+    // That step is timer_divider==1 && mt_cnt==3 && !master_tick. It is formed one clock ahead as step_r (timing):
+    // mt_cnt is 3 exactly when it was 2 with no dot tick, a dot tick cannot follow 4 clocks after the last one, and the
+    // divider stays at 1 unless a dot tick or a reset to 0 comes between. Resets by $FF91/$FF94 writes set div_rst;
+    // the others need TINS=0 or the timer stopped, which step_r excludes. sim/boot_sync.sv checks it against the live
+    // form at every clock.
+    reg step_r = 1'b0, div_rst = 1'b0;
+    wire timer_step = init1[5] ?
+        (COCO3_SOCKET ? (step_r && !div_rst) : timer_clock) : timer_clock;
     // INIT0.MC1:MC0: 0x is 16K internal plus 16K external, 10 is
     // 32K internal, and 11 is 32K external except for vectors.  The FPGA
     // contains the complete internal 32K image; external portions must
@@ -324,7 +338,7 @@ module gime_registers #(
             timer_reload <= 12'd0; reload_plus <= TIMER_EXTRA;
             timer_count <= 12'd0;
             timer_running <= 1'b0;
-            timer_divider <= 13'd0;
+            timer_divider <= 13'd0; step_r <= 1'b0; div_rst <= 1'b0;
             prior_serint_n <= 1'b1;
             prior_keyint_n <= 1'b1;
             prior_cart_n <= 1'b1;
@@ -392,6 +406,8 @@ module gime_registers #(
                 firq_pending[3] <= firq_enable[3];
             end
 
+            step_r <= init1[5] && timer_running && timer_divider == 13'd1 && mt_cnt == 3'd2 && !master_tick;
+            div_rst <= 1'b0;
             // INIT1.TINS selects approximately 279 ns or the HS line clock.
             if (timer_running) begin
                 if (init1[5]) begin
@@ -399,7 +415,7 @@ module gime_registers #(
                     else if (!COCO3_SOCKET || master_tick)
                         timer_divider <= timer_divider + 1'b1;
                 end else timer_divider <= 13'd0;
-                if (timer_clock) begin
+                if (timer_step) begin
                     if (timer_count <= 12'd1) begin
                         irq_pending[5] <= irq_enable[5];
                         firq_pending[5] <= firq_enable[5];
@@ -462,7 +478,7 @@ module gime_registers #(
                             // domain. The GIME restarts the countdown from
                             // the programmed reload value on that change.
                             if (init1[5] != cpu_data[5]) begin
-                                timer_divider <= 13'd0;
+                                timer_divider <= 13'd0; div_rst <= 1'b1;
                                 timer_running <= (timer_reload != 0);
                                 if (timer_reload != 0)
                                     timer_count <= reload_plus;
@@ -504,7 +520,7 @@ module gime_registers #(
                             if (nz94)
                                 timer_count <= sum94;
                             else timer_count <= 13'd0;
-                            timer_divider <= 13'd0;
+                            timer_divider <= 13'd0; div_rst <= 1'b1;
                             // Loading zero stops the countdown, but the
                             // zero terminal event still requests the timer
                             // interrupt when its enable is already active.
