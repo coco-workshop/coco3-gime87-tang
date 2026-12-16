@@ -7,7 +7,7 @@
 // It supports the ASCII/CR host interface and buffered AL2 allophones.
 // Speech256 runs with a synchronous 2.56-MHz
 // enable, so audio, command RAM and the host all share clk108.
-module coco_ssc_speech (
+module coco_ssc_speech #(parameter integer CLK57=0) (   // CLK57: clk is 57.27 MHz (see coco_ssc_psg.v)
     input clk,input reset_n,input soft_reset,
     input command_valid,input [7:0] command_data,
     output reg loading=0,output active,output host_ready,
@@ -64,7 +64,9 @@ module coco_ssc_speech (
     reg [11:0] startup=12'd2560;
     // GIME-TANG: 2.56 MHz from 114.545 MHz = clk x 176/7875 exactly (CoCoTANG: x 16/675 from 108 MHz).
     reg [12:0] divider=0;
-    wire cen=divider>=13'd7699;
+    // 2.56 MHz exactly: clk x 176/7875 at 114.545 MHz, clk x 352/7875 at 57.27 MHz.
+    localparam [12:0] DIV_STEP=CLK57 ? 13'd352 : 13'd176, DIV_TOP=13'd7875-DIV_STEP;
+    wire cen=divider>=DIV_TOP;
     assign active=state!=IDLE || startup!=0;
     SPEECH256_TOP synth(.clk(clk),.cen(cen),.rst_an(synth_reset_n),
         .active(synth_active),.ldq(ldq),.data_in(allophone),.data_stb(strobe),.pwm_out(),
@@ -83,8 +85,8 @@ module coco_ssc_speech (
             allophone<=0;strobe<=0;reset_count<=7;divider<=0;pcm<=0;startup<=2560;
         end else begin
             if(cen && startup!=0) startup<=startup-1'b1;
-            if(cen) divider<=divider-13'd7699;
-            else divider<=divider+13'd176;
+            if(cen) divider<=divider-DIV_TOP;
+            else divider<=divider+DIV_STEP;
             if(reset_count!=0) reset_count<=reset_count-1'b1;
             if(!active || !synth_reset_n) pcm<=0;
             else if(cen && sample_stb) begin

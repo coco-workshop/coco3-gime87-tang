@@ -199,7 +199,15 @@ module gime_tang_top #(
     always @(posedge clk108) ssc_pre<=ENABLE_SSC!=0 && ssc_on && cpu_release &&
                       ((a_hi_ff && address[7:0]==8'h7d) || (a_hi_ff && address[7:0]==8'h7e));
     wire ssc_selected=cycle_open && ssc_pre;
-    wire [7:0] ssc_rdata; wire ssc_data_oe;
+    // The SSC runs on clk57 (2026-12-15): its writes reach it through bus57 with the select held at E fall; reads
+    // are answered from the live bus here (same CPU cycle as before) using its status byte. tick48 is stretched to
+    // two core clocks so exactly one clk57 edge sees it.
+    wire [7:0] ssc_rdata; wire ssc_data_oe; wire [7:0] ssc_status;
+    reg ssc_sel57=0, tick48_d=0;
+    always @(posedge clk108) begin if (e_fall) ssc_sel57<=ssc_selected; tick48_d<=tick48; end
+    wire tick48_57=tick48 | tick48_d;
+    assign ssc_data_oe=ENABLE_SSC!=0 && ssc_selected && rw_n && e_core;
+    assign ssc_rdata=address[0] ? 8'hff : ssc_status;
     wire signed [15:0] ssc_psg_pcm,ssc_speech_pcm;
     reg signed [15:0] ssc_audio_pcm=0;
     wire signed [16:0] ssc_audio_sum=$signed({ssc_psg_pcm[15],ssc_psg_pcm})+$signed({ssc_speech_pcm[15],ssc_speech_pcm});
@@ -208,12 +216,12 @@ module gime_tang_top #(
         else if (ssc_audio_sum[16]!=ssc_audio_sum[15]) ssc_audio_pcm<=ssc_audio_sum[16] ? 16'h8000 : 16'h7fff;
         else ssc_audio_pcm<=ssc_audio_sum[15:0];
     generate if (ENABLE_SSC) begin:ssc_hardware
-        coco_ssc_psg #(.ENABLE_SPEECH(ENABLE_SSC_SPEECH),.DECODE_ADDRESS(0)) ssc(.clk(clk108),.reset_n(ssc_reset_n),
-            .cpu_enable(ssc_selected),.e(e_core),.e_fall(e_fall),.cpu_addr(address),.cpu_rw_n(rw_n),
-            .cpu_wdata(cpu_write_data),.audio_clk(tick48),.cpu_rdata(ssc_rdata),.cpu_data_oe(ssc_data_oe),
+        coco_ssc_psg #(.ENABLE_SPEECH(ENABLE_SSC_SPEECH),.DECODE_ADDRESS(0),.CLK57(1)) ssc(.clk(clk57),.reset_n(ssc_reset_n),
+            .cpu_enable(ssc_sel57),.e(e_core),.e_fall(strobe57),.cpu_addr(addr57),.cpu_rw_n(rw57),
+            .cpu_wdata(wdata57),.audio_clk(tick48_57),.cpu_rdata(),.cpu_data_oe(),.status_byte(ssc_status),
             .psg_pcm(ssc_psg_pcm),.speech_pcm(ssc_speech_pcm));
     end else begin:ssc_absent
-        assign ssc_rdata=8'hff; assign ssc_data_oe=0; assign ssc_psg_pcm=0; assign ssc_speech_pcm=0;
+        assign ssc_status=8'hff; assign ssc_psg_pcm=0; assign ssc_speech_pcm=0;
     end endgenerate
     // Glenside IDE on the TF card (CoCoTANG's glenside_ata and sd_spi_block in our wrapper). While it is on, $FF50-$FF5F
     // put out S0-S2 = 7 instead of 6 (/SCS), so no cartridge port is selected and the FPGA answers. A real cartridge

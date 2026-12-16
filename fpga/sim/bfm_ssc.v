@@ -74,7 +74,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
  wire clk=tb_boot.dut.clk108;
  wire [9:0] snd=tb_boot.dut.ssc_hardware.ssc.psg_sound;
  reg [9:0] snd_d=0; integer t=0, last_rise=-1, periods=0, pmin=1<<30, pmax=0;
- integer cen_n=0, cen_t=0, tick_n=0, spk_n=0; reg [15:0] spk_d=0;
+ integer cen_n=0, cen_t=0, tick_n=0, spk_n=0; reg cen_d=0; reg [15:0] spk_d=0;
  always @(posedge clk) begin
    t=t+1; snd_d<=snd;
    if (snd>snd_d && snd_d==0) begin           // tone A rising edge (only A is on)
@@ -82,7 +82,9 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
      last_rise=t;
    end
    if (tb_boot.dut.ssc_reset_n) begin cen_t=cen_t+1;        // time the enable only while out of reset
-     if (tb_boot.dut.ssc_hardware.ssc.speech_enabled.speech.cen) cen_n=cen_n+1; end
+     // count enable pulses, not clocks: the SSC runs on clk57, so one enable lasts two clk108 clocks
+     if (tb_boot.dut.ssc_hardware.ssc.speech_enabled.speech.cen && !cen_d) cen_n=cen_n+1; end
+   cen_d = tb_boot.dut.ssc_hardware.ssc.speech_enabled.speech.cen;
    if (tb_boot.dut.tick48) tick_n=tick_n+1;
    spk_d<=tb_boot.dut.ssc_speech_pcm; if (tb_boot.dut.ssc_speech_pcm!==spk_d) spk_n=spk_n+1;
  end

@@ -6,13 +6,16 @@
 // Tandy Speech/Sound Cartridge command interface with optional speech.
 // $FF7D resets the interface;
 // $FF7E accepts direct AY writes, sound events, and buffered register streams.
+// GIME-TANG (2026-12-15): CLK57=1 when clk is clk57 (57.27 MHz, half the core clock): the AY clock enable, the
+// speech 2.56 MHz enable and the CPU-visible busy time (32 core clocks = 279 ns) keep their real-time values.
+// status_byte is the $FF7E value, for a read path built from the live bus outside this module.
 module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
-    parameter integer DECODE_ADDRESS=1) (
+    parameter integer DECODE_ADDRESS=1, parameter integer CLK57=0) (
     input clk, input reset_n,
     input cpu_enable, input e, input e_fall,
     input [15:0] cpu_addr, input cpu_rw_n, input [7:0] cpu_wdata,
     input audio_clk,
-    output [7:0] cpu_rdata, output cpu_data_oe,
+    output [7:0] cpu_rdata, output cpu_data_oe, output [7:0] status_byte,
     output signed [15:0] speech_pcm,
     output reg signed [15:0] psg_pcm
 );
@@ -118,7 +121,7 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
         else speech_reset<=reset_command || (host_write && host_reset_port && host_data[0]);
     end
     generate if (ENABLE_SPEECH) begin: speech_enabled
-        coco_ssc_speech speech(.clk(clk),.reset_n(reset_n),
+        coco_ssc_speech #(.CLK57(CLK57)) speech(.clk(clk),.reset_n(reset_n),
             .soft_reset(speech_reset),.command_valid(speech_command),
             .command_data(host_data),.loading(speech_loading),.host_ready(speech_host_ready),
             .active(speech_active),.pcm(speech_pcm));
@@ -128,8 +131,8 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
         assign speech_active=0;
         assign speech_pcm=0;
     end endgenerate
-    assign cpu_rdata = cpu_addr[0] ? 8'hff :
-        {ready && !host_write, !speech_active, !sound_active, 5'h1f};
+    assign status_byte = {ready && !host_write, !speech_active, !sound_active, 5'h1f};
+    assign cpu_rdata = cpu_addr[0] ? 8'hff : status_byte;
 
     // GIME-TANG: the two buffers are written here, outside the block with the asynchronous reset, so yosys can keep
     // them as RAM (written inside it, it builds them from flip-flops). Same condition as the original's branch.
@@ -221,7 +224,7 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
                     mixer_shadow <= 8'hff;
                 end
             end else if (host_write && !host_reset_port && accept_host_byte) begin
-                busy_count <= 8'd32;
+                busy_count <= CLK57 ? 8'd16 : 8'd32;   // 279 ns either way
                 if (speech_loading) begin
                     // Speech module consumes this byte, including its FF terminator.
                 end else if (timer_byte_next) begin
@@ -529,7 +532,7 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
     // an increment of 2^32/64 = $0400_0000 gives a pulse every 64 clocks.
     wire [16:0] psg_low_sum = {1'b0,psg_phase_lo} + 17'h00000;
     wire [16:0] psg_high_sum = {1'b0,psg_phase_hi} +
-                               17'h00400 + psg_low_carry;
+                               (CLK57 ? 17'h00800 : 17'h00400) + psg_low_carry;   // clk/32 at 57 MHz, clk/64 at 114 MHz
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin
             psg_phase_lo <= 0;
