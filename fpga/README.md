@@ -64,16 +64,24 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
-Timing sign-off (2026-12-12): Gowin, base variant, 0 failing paths in each of three placement/routing option sets
-(place 2 / route 1 = default, place 2 / route 2, place 0 / route 1). The earlier 5 % margin target is set aside: the
+Timing sign-off (2026-12-12; full variant added 2026-12-15): Gowin, 0 failing paths in each of three
+placement/routing option sets (place 2 / route 1 = default, place 2 / route 2, place 0 / route 1), for both the base
+variant and the full variant (default parameters: SSC, Orchestra-90 and IDE on): six builds per change. The earlier 5 % margin target is set aside: the
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
-not yet planned. Last compile, current source (2026-12-14, 50 Hz change and the renderer's local $FF9C copy):
-118.90 MHz default, 115.05 place 2 / route 2, 115.39 place 0 / route 1 (114.55 needed), 0 failing paths in all three
-(worst slack +0.320 / +0.038 / +0.064 ns). The 50 Hz change alone failed place 0 / route 1 (-0.726 ns, in the
-renderer, not in changed logic); the local $FF9C copy fixed it (`../docs/STATUS.md`, FPGA timing margin). Full variant with SSC,
-Orchestra-90 and IDE: last measured 109-113 MHz (failing), before this round of timing work. IDE is planned for much later, low priority (docs/VIRTUAL-CARTS.md).
+not yet planned. Last compile, current source (2026-12-15, renderer with one-hot state), 114.55 MHz needed, 0 failing
+paths in all six builds:
+
+| Variant | place 2 / route 1 | place 2 / route 2 | place 0 / route 1 | Logic used |
+|---|---|---|---|---|
+| base | 115.43 MHz (+0.066 ns) | 117.74 MHz (+0.236 ns) | 114.81 MHz (+0.020 ns) | |
+| full (SSC, Orchestra-90, IDE) | 118.25 MHz (+0.273 ns) | 114.84 MHz (+0.022 ns) | 117.77 MHz (+0.239 ns) | 61 % |
+
+The 50 Hz change (2026-12-14) failed place 0 / route 1 by 0.726 ns in the renderer, not in changed logic, and the
+renderer's local $FF9C copy fixed it; the 279 ns timer change then failed it by 0.026 ns, again in the renderer, which
+led to the one-hot renderer state (`../docs/STATUS.md`, FPGA timing margin). The full variant last compiled before the
+Gowin timing work (109-113 MHz with the old open-source flow) now passes too. IDE is planned for much later, low priority (docs/VIRTUAL-CARTS.md).
 
 Turbo (2.86 MHz, GIME-Z only; reference: coco-workshop/gime-data gimez/): every turbo cycle that reads or writes
 FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,

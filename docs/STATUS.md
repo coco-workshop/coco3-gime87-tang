@@ -100,7 +100,8 @@ To check with the printed fit template: HDMI cable room behind the Tang (about 2
 On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Companion firmware (it drives pins 76 and 86).
 
 ## FPGA timing margin (survey 2026-12-13)
-Sign-off rule (base variant): 0 failing paths in place 2/route 1, place 2/route 2 and place 0/route 1. At 05a12df all
+Sign-off rule: 0 failing paths in place 2/route 1, place 2/route 2 and place 0/route 1, in the base variant and (from
+2026-12-15) the full variant with the virtual cartridges. At 05a12df all
 seven option sets that build (place 0/1/2 x route 0/1/2 as available; place 3 and 4 do not build) pass with 0 failing
 paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 - Near-critical paths (within 5 % of the period) are all in the HDMI scanline renderer (gime_scanline_buffer.v: the
@@ -118,6 +119,15 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   the renderer 8.7 ns later); the 18 picture regressions are identical. After it: 0 failing paths in all three sign-off
   sets, worst slack +0.320 / +0.038 / +0.064 ns (118.90 / 115.05 / 115.39 MHz). The calculated_byte_address fix was not
   needed.
+- 2026-12-15: the 279 ns timer change (gime_registers.v only) failed place 0 / route 1 by 0.026 ns, again in the
+  renderer (h_tag0 -> h_pending_y, effective_screen_base -> dma_advance_pending, colour index -> pixel). The renderer's
+  5-bit binary state, decoded into many registers, was the closest group across builds; it is now one-hot
+  (parallel_case), and the 10-bit last-pixel compare in front of the 261-bit artifact shifter is a registered flag.
+  18 picture regressions identical. The renderer is no longer the closest group, but the overall margin is the same:
+  the closest paths are now spread over the memory start-up test, arbiter, E/Q timing and registers. The design sits
+  near the 8.73 ns limit everywhere at 114.5 MHz (4 x 28.636 MHz, needed for the GIME87's edges); real margin would
+  need parts of the design (virtual cartridges, possibly the renderer) on a slower clock. The full variant, compiled
+  for the first time since the Gowin timing work, also passes all three sets.
 
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
