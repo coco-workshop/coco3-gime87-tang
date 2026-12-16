@@ -19,6 +19,6 @@
 [ "$GTEST" = 11 ] && VOPT="$VOPT +define+GWIDES +define+GWIDE +define+WDBG"   # GWIDE at 0.89 MHz
 [ -n "$TURBO" ] && VOPT="$VOPT +define+TURBO"   # TURBO=1: 2.86 MHz turbo
 cd "$(dirname "$0")/.."; . sim/files.sh
-F="$(echo $FILES | tr ' ' '\n' | grep -v -E 'startup_test|scanline_buffer|coco3_char|ntsc_art|coco3_hdmi.sv|gime_tang_ide|glenside|sd_spi') sim/hdmi_stub.v sim/ide_stub.v"   # no video, no IDE
+F="$(echo $FILES | tr ' ' '\n' | grep -v -E 'startup_test|scanline_buffer|coco3_char|ntsc_art|coco3_hdmi.sv|gime_tang_ide|gime_tang_ata|glenside|sd_spi') sim/hdmi_stub.v sim/ide_stub.v"   # no video, no IDE
 verilator --cc --exe --build -O3 -CFLAGS -O2 --no-timing $VOPT --top-module boot_sync -Wno-fatal -Wno-lint -Wno-style --Mdir ${MDIR:-/tmp/vs} -o vsync sim/boot_sync.sv sim/prims_nopll.sv sim/fast_startup.v sim/video_stubs.v ${MC6809I:-/tmp/mc6809i.v} $F $PWD/sim/boot_main.cpp > ${MDIR:-/tmp/vs}.log 2>&1 || { grep -A3 '%Error' ${MDIR:-/tmp/vs}.log | head -20; exit 1; }
 ${MDIR:-/tmp/vs}/vsync $1

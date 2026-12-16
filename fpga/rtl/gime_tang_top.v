@@ -238,13 +238,18 @@ module gime_tang_top #(
     reg ide_page_r=0, ide_pre=0;
     always @(posedge clk108) begin ide_page_r<=ide_page; ide_pre<=ide_on && cpu_release && ide_page; end
     wire ide_selected=cycle_open && ide_pre;
+    // The IDE runs on clk57 (2026-12-16): writes, and reads with their E-fall effects (data pointer), reach it
+    // through bus57 with the select held at E fall; the read data comes from its read mux addressed by the live bus,
+    // and the data-out enable is formed here from the live select, as before.
     wire [7:0] ide_rdata; wire ide_data_oe; wire ide_mosi, ide_cs_n, ide_sclk;
+    reg ide_sel57=0; always @(posedge clk108) if (e_fall) ide_sel57<=ide_selected;
+    assign ide_data_oe=ENABLE_IDE!=0 && ide_selected && rw_n;
     generate if (ENABLE_IDE) begin:ide_hardware
-        gime_tang_ide ide(.clk(clk108),.reset_n(board_reset_n && ide_on),.cpu_enable(ide_selected),.e_fall(e_fall),
-            .cpu_addr(ide_addr_r),.cpu_rw_n(rw_n),.cpu_wdata(cpu_write_data),.cpu_rdata(ide_rdata),.cpu_data_oe(ide_data_oe),
+        gime_tang_ide ide(.clk(clk57),.reset_n(board_reset_n && ide_on),.cpu_enable(ide_sel57),.e_fall(strobe57),
+            .cpu_addr(addr57),.rd_reg(ide_addr_r[3:0]),.cpu_rw_n(rw57),.cpu_wdata(wdata57),.cpu_rdata(ide_rdata),.cpu_data_oe(),
             .sd_sclk(ide_sclk),.sd_mosi(ide_mosi),.sd_cs_n(ide_cs_n),.sd_miso(sd_dat0));
     end else begin:ide_absent
-        assign ide_rdata=8'hff; assign ide_data_oe=0; assign ide_sclk=0; assign ide_mosi=1; assign ide_cs_n=1;
+        assign ide_rdata=8'hff; assign ide_sclk=0; assign ide_mosi=1; assign ide_cs_n=1;
     end endgenerate
     assign sd_sclk=ide_sclk; assign sd_cmd=ide_mosi; assign sd_dat3=ide_cs_n;
 
