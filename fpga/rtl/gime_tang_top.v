@@ -230,8 +230,13 @@ module gime_tang_top #(
     end endgenerate
     assign sd_sclk=ide_sclk; assign sd_cmd=ide_mosi; assign sd_dat3=ide_cs_n;
 
+    // One register stage on every mixer input (timing, 2026-12-17): HDMI sound one clock (8.7 ns) later, the sources
+    // still aligned with each other. HDMI audio only; nothing on the CPU bus changes.
+    reg [15:0] mix_in_left=0, mix_in_right=0, mix_in_mono=0, mix_in_psg=0;
+    always @(posedge clk108) begin mix_in_left<=base_audio_left; mix_in_right<=base_audio_right;
+        mix_in_mono<=base_audio_mono; mix_in_psg<=ssc_audio_pcm; end
     coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
-        .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
+        .base_left(mix_in_left),.base_right(mix_in_right),.base_mono(mix_in_mono),.psg_pcm(mix_in_psg),
         .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),

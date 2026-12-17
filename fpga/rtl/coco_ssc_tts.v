@@ -31,7 +31,7 @@ module coco_ssc_tts (
     coco_ssc_tts_rom rules(.clk(clk),.address(pc),.data(opcode_raw),
         .letter(character),.first_rule(first_rule));
     always @(posedge clk) begin
-        text_data<=text[match_pos[8:0]];
+        text_data<=text_rd(match_pos[8:0]);
         text_in_range<=match_pos<text_limit;
         text_at_end<=match_pos==text_limit;
     end
@@ -116,7 +116,16 @@ module coco_ssc_tts (
 
     // GIME-TANG: text written outside the reset block so yosys keeps it as RAM; same condition as the original.
     wire text_write=!abort && normalize_count!=0 && write_pos<511;
-    always @(posedge clk) if(reset_n && text_write) text[write_pos[8:0]]<=normalize_bytes[7:0];
+    // GIME-TANG timing (2026-12-17): the write is registered and done one clock later (tw_*); a read of that address in
+    // that clock takes tw_data (text_rd), so every read returns what it returned before.
+    reg tw_en=0; reg [8:0] tw_addr=0; reg [7:0] tw_data=0;
+    always @(posedge clk) begin
+        tw_en<=reset_n && text_write; tw_addr<=write_pos[8:0]; tw_data<=normalize_bytes[7:0];
+        if(tw_en) text[tw_addr]<=tw_data;
+    end
+    function [7:0] text_rd(input [8:0] a);
+        text_rd=(tw_en && tw_addr==a) ? tw_data : text[a];
+    endfunction
     always @(posedge clk or negedge reset_n) begin
         if(!reset_n) begin
             write_pos<=1;text_limit<=1;cursor<=1;match_pos<=1;match_end<=1;

@@ -135,11 +135,23 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
     // them as RAM (written inside it, it builds them from flip-flops). Same condition as the original's branch.
     wire buffer_write = host_write && !host_reset_port && accept_host_byte && !speech_loading && !timer_byte_next &&
         load_kind != 0;
-    always @(posedge clk)
-        if (reset_n && buffer_write) begin
-            if (load_kind == 1) sound_buffer[{load_bank,load_offset}] <= host_data;
-            else effect_buffer[{load_bank,load_offset}] <= host_data;
-        end
+    // GIME-TANG timing (2026-12-17): the write is registered and done one clock later (wb_*), so the enable logic is
+    // not in the same clock as the 512-byte RAMs' write. A read of the written address in that one clock takes wb_data
+    // (sound_rd, effect_rd below), so every read returns what it returned before.
+    reg wb_sound = 1'b0, wb_effect = 1'b0; reg [8:0] wb_addr = 9'd0; reg [7:0] wb_data = 8'd0;
+    always @(posedge clk) begin
+        wb_sound <= reset_n && buffer_write && load_kind == 1;
+        wb_effect <= reset_n && buffer_write && load_kind != 1;
+        wb_addr <= {load_bank,load_offset}; wb_data <= host_data;
+        if (wb_sound) sound_buffer[wb_addr] <= wb_data;
+        if (wb_effect) effect_buffer[wb_addr] <= wb_data;
+    end
+    function [7:0] sound_rd(input [8:0] a);
+        sound_rd = (wb_sound && wb_addr == a) ? wb_data : sound_buffer[a];
+    endfunction
+    function [7:0] effect_rd(input [8:0] a);
+        effect_rd = (wb_effect && wb_addr == a) ? wb_data : effect_buffer[a];
+    endfunction
 
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
@@ -359,7 +371,7 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
             // Direct host writes take priority over autonomous playback.
             if (play_stream && !psg_write && !host_write) begin
                 if (play_fetch) begin
-                    play_byte <= sound_buffer[{play_bank,play_offset}];
+                    play_byte <= sound_rd({play_bank,play_offset});
                     play_fetch <= 0;
                 end else begin
                     play_fetch <= 1;
@@ -392,7 +404,7 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
                 !psg_write) begin
                 case (effect_state)
                     FX_FETCH: begin
-                        effect_ram_byte <= effect_buffer[effect_pos];
+                        effect_ram_byte <= effect_rd(effect_pos);
                         effect_state <= FX_LATCH;
                     end
                     FX_LATCH: begin
