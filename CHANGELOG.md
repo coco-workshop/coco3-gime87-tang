@@ -2,6 +2,11 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## v0.4.1 (2026-12-17)
+
+- docs/BOARDS.md: the carrier (main board) and socket board (plug board) described in one place, with KiCad 10 renders
+  of both sides of each and the copper plots; README shows both boards. No board files changed.
+
 ## v0.4.0 (2026-12-09)
 
 - Main board: R29 and R30 (220 ohms) in series with HSYNC and VSYNC; Q2 and Q3 moved beside Q1; C1, C2, C8 moved clear of the

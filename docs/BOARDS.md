@@ -1,0 +1,93 @@
+# The boards (Rev A draft, v0.4.0, 2026-12-09)
+
+GIME-TANG uses two boards joined by two flat cables:
+
+- the **carrier** (`hardware/main`, "main board"): sits on the motherboard's unused memory connectors CN4-CN6 and holds the
+  Tang Nano 20K and every chip;
+- the **socket board** (`hardware/plug`, "plug board"): a thin board that plugs into the GIME's 68-pin socket in place of
+  the GIME and carries no parts other than its pins and two cable connectors.
+
+**Draft. Not ordered, not built, nothing has run on real hardware.** See [STATUS.md](STATUS.md) for what is still to check
+before ordering. Both boards are all through-hole. `hardware/build.sh` regenerates the KiCad files and runs the checks.
+
+Pictures: KiCad 10 renders of the v0.4.0 files (bare boards: parts that have no 3D model in the library are not drawn),
+and copper plots.
+
+## Carrier (main board)
+
+![Carrier, top](img/main-board-3d-top.png)
+![Carrier, underside](img/main-board-3d-bottom.png)
+
+![Carrier copper, top and underside](img/main-board.png)
+
+| | |
+|---|---|
+| Size | about 74 x 65 mm |
+| Layers | 4: outer layers ground fill, inner 1 ground, inner 2 +3.3 V |
+| Parts | 53: Tang Nano 20K (U1) on two Samtec SLW-120-01-G-S low-profile sockets; SN74LVC245A x 4 (U2-U5), SN74AHCT245 (U6); 2N3904 x 3 (Q1-Q3); 1N5817 (D1); 30 resistors; 8 capacitors; 2 cable connectors (J3, J4: Amphenol HLW20R-2C7LF, 20-way 1.0 mm); 3 x 12-pin strips to the memory connectors (J5-J7, fitted from below) |
+| Routing | Freerouting through the shared pipeline (`hardware/fr/`), 35 vias, worst detour 1.69x (A0) |
+| Power | the CoCo's 5 V (CN6 pin 11, via J7) feeds the 5 V parts directly and the Tang through D1, which stops the Tang's USB 5 V feeding back into the CoCo; the Tang supplies the 3.3 V |
+
+Layout ("flow" placement): the Tang at the left (HDMI end at the top, USB end at the bottom); address buffers U2 and U3 and
+data buffer U4 in a row; input and output buffers U5 and U6 below them; data resistors R1-R8 at the right; the cable
+connectors J3 (right) and J4 (left) at the bottom right; the memory-connector strips J5-J7 along the left and bottom edges.
+
+What each block is for:
+
+| Block | Parts | Why |
+|---|---|---|
+| Address in, two halves | U2 U3 | 5 V bus into 3.3 V FPGA pins; 34 FPGA pins only |
+| Data bus | U4, R1-R8 (33 ohm) | 5 V bus; the resistors tame ringing on the cable |
+| Control in | U5 | R/W, /RESET, /IL0-2 are 5 V |
+| Outputs | U6 | E and Q need 3.0 V or more (HD63C09E), more on a 68B09E |
+| Open-collector | Q1-Q3, R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA has loaded |
+| Power-up defaults | R9-R18 | no chip selected, clocks low, buffers off while the FPGA loads |
+| Stock RAM off | R19-R22 | /RAS, /CAS, /WE0, /WE1 pulled high so the motherboard RAM stays idle |
+| HSYNC, VSYNC | R29 R30 (220 ohm) | stop ringing on the motherboard traces giving the PIA false edges (simulation) |
+| Power | D1, C1-C8 | supply and decoupling |
+
+## Socket board (plug board)
+
+![Socket board, top](img/plug-board-3d-top.png)
+![Socket board, underside](img/plug-board-3d-bottom.png)
+
+![Socket board copper, top and underside](img/plug-board.png)
+
+| | |
+|---|---|
+| Size | about 30 x 40 mm |
+| Layers | 2, ground fill on both |
+| Parts | J1, the 68-pin plug: Samtec TMS-117-01-L-S pin strips (0.46 mm square), four per plug, every position drilled 0.65 mm, rows at 12.30 mm; the strips' 2.5 mm plastic holds the board clear of the socket rim. J3 and J4, the same cable connectors as the carrier |
+| Routing | our own router (Freerouting left 2 nets unrouted on this board) |
+| Markings | pin 1 and the chamfered corner; "rear of computer"; "REMOVE THE GIME FIRST" |
+
+The socket board joins each GIME pin either to a cable contact (the 30 fast signals: address, data, E, Q, R/W, S0-S2) or to
+an unused Z pin of the socket (8 slow signals: /IL0-2, /FIRQ, /IRQ, /HSYNC, /VSYNC, /RESET), whose motherboard trace
+carries it to CN4 and so to the carrier. No signal uses both. The full list is in [STATUS.md](STATUS.md) ("Signal list").
+
+## Cables
+
+Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with one 45-degree fold:
+
+- **J3, address:** carrier right connector to the socket board's rear one, near to near. Molex 0151670360 (3 in).
+- **J4, data and timing:** carrier left connector, over J3, to the socket board's front one, far to far. Molex 0151670364 (5 in).
+
+Each cable folds on its own (J4's over J3's), so the stack never flips. The cables carry signals and grounds only (no
+power). Not 0151670361 or 0151670363: those are same-side.
+
+## Check results (v0.4.0)
+
+Both boards: 0 unconnected, 0 DRC errors, 0 ERC; 254 connection and position checks pass; 0 silkscreen findings.
+Warnings, by design: courtyards touching (carrier 37: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
+end to end; socket board 1); short track pieces (carrier 12, socket board 44). On the socket board A12 runs 3.4x its direct
+length (over the 2.5x target). The reports are `hardware/main/drc.rpt`, `erc.rpt` and the same under `hardware/plug/`.
+
+## Not yet confirmed
+
+- Cable lengths: runs of about 58 mm (J3) and 108 mm (J4) are ASSUMED until the paper-strip test on the fit template.
+- Space above the GIME in an original CoCo 3 case (the cable connectors are 3.9 mm tall).
+- Tang header rows centred on its board, and the plug pin rows at 12.30 mm: ASSUMED until the test print.
+- Tang supply current: ASSUMED 0.3 A. That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
+- HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.
+- The socket board's parts-list line for J1 still reads "printed body, 47 pins fitted" (from the earlier plug); the board
+  itself has every position drilled for the Samtec strips, as above. To correct in `hardware/gen_sch.py`.
