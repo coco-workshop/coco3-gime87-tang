@@ -366,5 +366,19 @@ GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-cb05f40,
 So on a GIME87 $FF98 bit 6 and $FF99 bit 7 change nothing, and CRES = 11 blanks the picture area. The core at cb05f40
 differs on steps 2 (it draws CRES = 11 as 16 colours), 5 and 7 (it takes $FF98 bit 6 as a fourth row-width bit).
 
+## CRES = 11 colour: GUNDEF2
+
+Follow-up to GUNDEF step 2: which colour the GIME87 shows for CRES = 11. Same picture memory as GUNDEF, $FF98 $80.
+
+| Step | Border | $FF99 | Palette | Compare with |
+|---|---|---|---|---|
+| 1 | red | $16 | 0 orange, 1-15 as GUNDEF | reference: orange picture area with the marks |
+| 2 | green | $17 | the same | 1 |
+| 3 | blue | $17 | 0 black, 1-15 white | 2 |
+
+Step 2 orange: CRES = 11 shows palette 0. Step 2 black and step 3 white: it shows another palette entry. Black in both:
+forced black. Checked 2026-12-17 in XRoar through `xr` (as GUNDEF): all three steps show and advance; XRoar draws CRES = 11
+as 16 colours (marks on orange in step 2). GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
