@@ -4,7 +4,7 @@ Versions follow vMAJOR.MINOR.PATCH.
 
 ## Unreleased (branch `dev`, formerly `virtual-carts`)
 
-FPGA only; the boards are as v0.4.0. Simulated and compiled; not run on hardware.
+FPGA only; the boards are as v0.4.1. Simulated and compiled; not run on hardware.
 
 - Virtual cartridges and HDMI sound: HDMI carries the CoCo's own sound; Orchestra-90; Speech/Sound Cartridge with
   text-to-speech; Glenside IDE on the TF card (planned for much later, not in the base build). Switched and identified
@@ -32,6 +32,15 @@ FPGA only; the boards are as v0.4.0. Simulated and compiled; not run on hardware
   E fall at 1.79 MHz in simulation (GIME87 about 352 ns; before, about 160 ns later than the GIME87). The step is formed
   a clock ahead as a register, checked against the live form at every clock in the boot simulation.
 - Licensing: CoCoTANG is GPL-3.0-or-later; headers on derived files. GIME87 reference data now in coco-workshop/gime-data.
+
+## v0.4.1 (2026-12-17)
+
+- docs/BOARDS.md: the carrier (main board) and socket board (plug board) described in one place, with KiCad 10 renders
+  of both sides of each and the copper plots; README shows both boards. No connections or positions changed.
+- Socket board: J1's part text now names the Samtec strips with all 68 positions (it still described the earlier printed
+  body with 47 pins); schematic, board and parts list.
+- README and LICENSING: CoCoTANG is GPL-3.0-or-later (2026-12-13), so the derived files are too; the repository stays private
+  by the owner's decision.
 
 ## v0.4.0 (2026-12-09)
 

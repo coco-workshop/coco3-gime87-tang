@@ -103,7 +103,7 @@
 				)
 			)
 		)
-		(property "Value" "68-pin PLCC plug: printed body, 47 pins fitted, 1.27 mm"
+		(property "Value" "68-pin PLCC plug: 4 x Samtec TMS-117-01-L-S strips, all 68 positions, 1.27 mm"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
