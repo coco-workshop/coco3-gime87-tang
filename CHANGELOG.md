@@ -10,7 +10,7 @@ Versions follow vMAJOR.MINOR.PATCH.
   body with 47 pins); schematic, board and parts list.
 - Licensing: CoCoTANG is GPL-3.0-or-later (2026-12-13), so the derived files are too. The repository is public from
   2026-12-17: GPL-3.0-or-later (FPGA core, scripts), CERN-OHL-S-2.0 (boards) and CC BY-SA 4.0 (documentation) now apply,
-  texts in `LICENSES/`. README, LICENSING, fpga/README and STATUS updated.
+  texts in `LICENSES/`, and the GPL-3.0 text as the top-level `LICENSE`. README, LICENSING, fpga/README and STATUS updated.
 
 ## v0.4.0 (2026-12-09)
 
