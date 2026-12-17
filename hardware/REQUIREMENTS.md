@@ -149,6 +149,18 @@ is not built (no SND pin on Rev A). Board impact is still none for all of them.
 Dropped: Game Master Cartridge (owner 2026-12-09).
 RGB and composite are possible later options only (owner 2026-12-17): HDMI stays the only output of Rev A, and the GIME's R, G, B and CVIDEO pins stay unconnected.
 
+**FPGA pins for later features (owner 2026-12-17, options only, nothing agreed):** all 34 Tang Nano 20K header pins are
+in use in Rev A, so RGB, composite or any other new signal needs pins first. Recorded options:
+
+| Option | What it frees | Cost and risk |
+|---|---|---|
+| Break out the unused GIME socket pins (R, G, B, CVIDEO, Z8, RAMD0-7, EXTAL, XTAL, TEST) to pads or an unfitted header on the socket board, wired to nothing else | no FPGA pins; makes those socket pins reachable later without a new socket board | traces and holes only; check the socket board still routes cleanly |
+| Serial expander on the carrier (shift register or SPI expander) for the slowest signals | about 1-3 FPGA pins net | /RESET (input) is the safe candidate; /HSYNC and /VSYNC only if the FPGA sends them early by the expander's fixed delay and the GIME87 phases are re-checked; /IRQ, /FIRQ and /IL0-2 stay direct (their GIME87 phases cannot all be predicted); the 30 cable signals cannot be muxed (address margin about 5 ns at 2.86 MHz, cable simulation 2026-12-08) |
+| A Tang board with more header I/O (e.g. Tang Primer 25K; pins, voltages and package not checked) | enough for RGB, composite and more | a new carrier; the FPGA core moves to another part |
+| A helper CPLD or small FPGA on the carrier for slow and video-output jobs | as many pins as it has | more parts, a second design to keep in step with the GIME87 timing |
+
+Rev A stays all direct, no muxing. If RGB or composite becomes a goal, the requirements and budget decide between these.
+
 How reads are answered (qbancoffee's Athena schematic, 26-3334, checked 2026-12-09): a 74LS138 (IC9) makes /CTS and /SCS
 from the GIME's S0-S2 (codes 3, 4, 5 and 7 drive nothing), and the CPU's data buffer (IC3) follows R/W, so whatever drives
 the GIME's data pins on a read reaches the CPU. For a virtual cart's read, the FPGA puts out an S code that nothing decodes
