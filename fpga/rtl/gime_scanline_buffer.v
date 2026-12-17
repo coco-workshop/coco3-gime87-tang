@@ -344,7 +344,11 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   take_pulse<=raster_hx==take_hx && take_hx_d!=take_hx && raster_line_valid && !raster_line[8];
   take_line<=raster_line[7:0]; take_now<=horizontal_offset[6:0];
  end
- reg [7:0] take_y=0; reg [6:0] take_val=0; reg take_valid=0; reg refill_pending=0; reg fill_y_valid=0;
+ reg [7:0] take_y=0; reg [6:0] take_val=0;
+ // ft_eq is fill_y==take_y as a register (timing, 2026-12-15): take_y and fill_y are each written in one place below,
+ // and each of those writes also sets ft_eq from the new values, so ft_eq equals the live compare at every clock
+ // (sim/pic.sv checks this). It takes the 8-bit compare off the paths into byte_address and the pixel output.
+ reg ft_eq=1; reg take_valid=0; reg refill_pending=0; reg fill_y_valid=0;
  reg [23:0] prior_paint_palette=0;
  reg prior_paint_valid=0;
  reg [3:0] fill_video_bank=0;
@@ -854,7 +858,7 @@ reg configuration_pending=1'b1;
    c_replacement_bank_q<=c_replacement_bank;
    // $FF9F take (see HOFF_TAKE_HX): remember the value for this line; ask for a refill if this row's fill used another.
    if(take_pulse)begin
-    take_y<=take_line;take_val<=take_now;take_valid<=1;
+    take_y<=take_line;take_val<=take_now;take_valid<=1;ft_eq<=fill_y==take_line;
     if(fill_y_valid&&fill_y==take_line&&!fill_compatibility&&!hdmi_50_sync&&fill_hoff!=take_now)refill_pending<=1;
    end
    // Register the dynamically indexed artifact-row write before touching the
@@ -960,7 +964,7 @@ reg configuration_pending=1'b1;
     state[IDLE_B]:if(refill_pending)begin
      // Refill of the row just rendered (its $FF9F changed before its take point): same bank, same settings.
      refill_pending<=0;
-     if(fill_y==take_y)begin
+     if(ft_eq)begin
       fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
       state<=ROW_ADDRESS;
      end
@@ -969,6 +973,7 @@ reg configuration_pending=1'b1;
      // CVBS therefore consumes the same immutable row without initiating a
      // second render or changing either cache's replacement order.
      fill_y<=h_pending_y;fill_y_valid<=1;
+     ft_eq<=h_pending_y==(take_pulse?take_line:take_y);   // a take in this clock writes take_y too (set above)
      fill_hdmi<=1;fill_cvbs<=1;
      fill_sequential<=h_pending_y==dma_next_y;
      h_pending<=0;c_pending<=0;
@@ -1066,7 +1071,7 @@ reg configuration_pending=1'b1;
      state<=LINE_ADDRESS;end
     state[LINE_ADDRESS_B]:begin line_address<=fill_base+row_address;
      state<=PIXEL_ADDRESS;end
-    state[PIXEL_ADDRESS_B]:if(refill_pending&&fill_y==take_y)begin
+    state[PIXEL_ADDRESS_B]:if(refill_pending&&ft_eq)begin
      // Refill requested mid-fill: start the row again (no SDRAM request is outstanding in this state).
      refill_pending<=0;fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
      state<=ROW_ADDRESS;
