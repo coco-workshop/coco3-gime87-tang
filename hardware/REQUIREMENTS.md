@@ -144,7 +144,10 @@ is not built (no SND pin on Rev A). Board impact is still none for all of them.
 | Sound over HDMI | the CoCo's own sound rebuilt from bus writes ($FF20, $FF22, PIA0 select bits), plus the carts | none: HDMI encoder with audio instead of DVI |
 | Analog sound to the CoCo's SND line (optional) | one sigma-delta pin, an RC filter, a wire to SND | one more FPGA pin; all 34 header pins are in use now |
 | Each feature switchable off | so a real cartridge at the same addresses still works | none |
+| RGB video out (possible, owner 2026-12-17) | the CoCo's RGB port driven again: R, G and B at the GIME's levels (2 bits a colour, 64 colours), e.g. a resistor DAC per colour on the carrier; the frame and line timing already follow the GIME87 | new board revision: about 6 more FPGA pins (all 34 header pins are in use now), the socket board's R, G, B pins carried to the carrier (not on the cables or Z traces now) |
+| Composite video and RF out (possible, owner 2026-12-17) | composite NTSC generated in the FPGA, with the CoCo's artifact colours (HDMI rebuilds them digitally today), a DAC and a driver for the CVIDEO pin | new board revision: FPGA pins and the CVIDEO pin carried to the carrier; new FPGA work |
 Dropped: Game Master Cartridge (owner 2026-12-09).
+RGB and composite are possible later options only (owner 2026-12-17): HDMI stays the only output of Rev A, and the GIME's R, G, B and CVIDEO pins stay unconnected.
 
 How reads are answered (qbancoffee's Athena schematic, 26-3334, checked 2026-12-09): a 74LS138 (IC9) makes /CTS and /SCS
 from the GIME's S0-S2 (codes 3, 4, 5 and 7 drive nothing), and the CPU's data buffer (IC3) follows R/W, so whatever drives
