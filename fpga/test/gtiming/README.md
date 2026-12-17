@@ -331,5 +331,27 @@ GIME-TANG simulation (`GTEST=5 sh sim/run_boot.sh 900`): before 2026-12-12 (moth
 RAM $097D, ROM/cartridge/PIA $0880; now $097D on every row, as the GIME-Z; 1.79 MHz $05EE on every row (as both GIMEs).
 Cycles slowed to 0.89 MHz speed would give about $0690 (calculated).
 
+## Undefined mode values: GUNDEF (for docs/ENHANCED-MODES.md, step 1)
+
+What a GIME87 shows for the mode values it leaves undefined and the GIME-X uses: CRES = 11 in $FF99, $FF98 bit 6,
+$FF99 bit 7. Native graphics from physical $60000; every 256-byte page of picture memory starts with a 4-byte coloured
+mark, the rest black, so the marks' pattern shows the row length and their look the colour depth. A key press moves to
+the next step; the border colour names it:
+
+| Step | Border | $FF98 | $FF99 | What it is | Compare with |
+|---|---|---|---|---|---|
+| 1 | red | $80 | $16 | 16 colours, 80 bytes a row, 192 lines | reference |
+| 2 | green | $80 | $17 | CRES = 11 | 1, 3, 4 |
+| 3 | blue | $80 | $15 | 4 colours | reference |
+| 4 | yellow | $80 | $14 | 2 colours | reference |
+| 5 | cyan | $C0 | $16 | step 1 with $FF98 bit 6 | 1 |
+| 6 | magenta | $80 | $02 | 16 colours, 16 bytes a row | reference |
+| 7 | white | $C0 | $02 | step 6 with $FF98 bit 6 | 6 |
+| 8 | orange | $80 | $96 | step 1 with $FF99 bit 7 | 1 |
+
+Checked 2026-12-17 in XRoar 1.13.1 through neo-private's `tools/devenv/xr` (coco3, 1987 GIME, RGB, 512K, real ROMs,
+the disk in drive 0 and `LOADM"GUNDEF":EXEC` typed by XRoar): all eight steps show and advance; XRoar draws steps 2, 5
+and 8 exactly as step 1 apart from the border (it ignores those values; XRoar is not the reference). GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
