@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop). GIME-TANG bring-up test T2 (docs/BRINGUP.md, test A10).
+//
+// Bare Tang Nano 20K, USB power only. Tests all 8 MB of the GW2AR's built-in SDRAM through the core's own SDRAM
+// controller (CoCoTANG's sdram.v) with the core's settings: 114.545 MHz from coco_clocks, the SDRAM clocked on
+// clk108p, T_RCD 3, T_RP 3, T_RC 8 (as gime_tang_top.v), and an auto-refresh every 1024 clocks (8.9 us).
+//
+// One pass writes every 16-bit word (4 M words) and then reads every word back and compares. The data depends on
+// the address (every address bit changes some data bit, so two addresses landing on the same cell are caught) and on
+// the pass number (all-0, all-1, 0101, 1010 backgrounds in turn, each with a pass-dependent pattern on top). Every
+// other pair of passes writes each word as two single-byte writes, the second with the wrong data in the masked
+// byte, so a byte mask (DQM) that doesn't work shows as errors. A pass takes about a second.
+//
+// Picture (720x480, 60 Hz), rows top to bottom, each with a colour key at the left:
+//   status box: grey = first pass not finished, green = at least one pass and no errors, red = errors;
+//   white key: passes completed (6 hex digits);
+//   red key: words that read back wrong (6 hex digits; stops at 800000, meaning that many or more);
+//   yellow key: address of the first wrong word (6 hex digits, 16-bit word address 000000-3FFFFF);
+//   cyan key: the value expected there (4 digits); magenta key: the value read (4 digits);
+//   bar at the bottom: progress through the current pass (left half write, right half read).
+// Buttons: S1 clears the counts and restarts at pass 0. S2 makes the next word written one bit wrong on purpose:
+//   the error count must then go up by exactly 1 (checks the checker), and the first-error row shows that word.
+module t2_top #(parameter integer DEB_BITS = 18, parameter integer AW = 22, parameter integer REF_BITS = 10) (
+    input clkin, input s1, input s2,
+    output O_sdram_clk, output O_sdram_cke, output O_sdram_cs_n, output O_sdram_cas_n,
+    output O_sdram_ras_n, output O_sdram_wen_n,
+    inout [31:0] IO_sdram_dq, output [10:0] O_sdram_addr, output [1:0] O_sdram_ba, output [3:0] O_sdram_dqm,
+    output tmds_clk_p, output tmds_clk_n, output [2:0] tmds_data_p, output [2:0] tmds_data_n);
+
+    wire clk108, clk108p, clk270, clk135, clk27, board_reset_n, clocks_locked;
+    coco_clocks clocks(.clkin(clkin), .button_reset(1'b0), .clk108(clk108), .clk108p(clk108p), .clk270(clk270),
+        .clk135(clk135), .clk27(clk27), .board_reset_n(board_reset_n), .clocks_locked(clocks_locked));
+
+    // ---------------------------------------------------------------- buttons (pixel clock domain)
+    reg [2:0] rst_s = 3'b111; always @(posedge clk27) rst_s <= {rst_s[1:0], !board_reset_n};
+    wire reset = rst_s[2];
+    reg [1:0] s1_s = 0, s2_s = 0; reg s1_d = 0, s2_d = 0; reg [DEB_BITS-1:0] deb1 = 0, deb2 = 0;
+    reg clear_t = 0, inject_t = 0;                  // toggled once per press, read in the core clock domain
+    always @(posedge clk27) begin
+        s1_s <= {s1_s[0], s1}; s2_s <= {s2_s[0], s2};
+        if (s1_s[1] == s1_d) deb1 <= 0; else if (&deb1) begin s1_d <= s1_s[1]; if (s1_s[1]) clear_t <= !clear_t; end
+        else deb1 <= deb1 + 1'b1;
+        if (s2_s[1] == s2_d) deb2 <= 0; else if (&deb2) begin s2_d <= s2_s[1]; if (s2_s[1]) inject_t <= !inject_t; end
+        else deb2 <= deb2 + 1'b1;
+    end
+
+    // ---------------------------------------------------------------- SDRAM test (core clock domain)
+    reg [2:0] rn_s = 0; always @(posedge clk108) rn_s <= {rn_s[1:0], board_reset_n};
+    wire resetn = rn_s[2];
+    reg [2:0] clr_s = 0, inj_s = 0;
+    always @(posedge clk108) begin clr_s <= {clr_s[1:0], clear_t}; inj_s <= {inj_s[1:0], inject_t}; end
+    wire clear_p = clr_s[2] ^ clr_s[1], inject_p = inj_s[2] ^ inj_s[1];
+
+    reg rd = 0, wr = 0, refresh = 0; reg [22:0] addr = 0; reg [15:0] din = 0; reg [1:0] wdm = 0;
+    wire [15:0] dout; wire [31:0] dout32; wire data_ready, busy, enabled;
+    sdram #(.FREQ(114_545_000), .T_RCD(5'd3), .T_RP(5'd3), .T_RC(5'd8)) ram(.SDRAM_DQ(IO_sdram_dq),
+        .SDRAM_A(O_sdram_addr), .SDRAM_BA(O_sdram_ba), .SDRAM_nCS(O_sdram_cs_n), .SDRAM_nWE(O_sdram_wen_n),
+        .SDRAM_nRAS(O_sdram_ras_n), .SDRAM_nCAS(O_sdram_cas_n), .SDRAM_CLK(O_sdram_clk), .SDRAM_CKE(O_sdram_cke),
+        .SDRAM_DQM(O_sdram_dqm), .clk(clk108), .clk_sdram(clk108p), .resetn(resetn), .rd(rd), .wr(wr),
+        .refresh(refresh), .addr(addr), .din(din), .wdm(wdm), .dout(dout), .dout32(dout32),
+        .data_ready(data_ready), .busy(busy), .enabled(enabled));
+
+    reg [23:0] pass = 0, errors = 0, err_addr = 0; reg [15:0] err_exp = 0, err_act = 0;
+    reg [AW-1:0] wa = 0;                              // word address
+    reg phase = 0;                                    // 0 write, 1 read
+    reg [1:0] sub = 0;                                // byte-write step
+    reg inject_arm = 0;
+    reg [REF_BITS-1:0] ref_cnt = 0; reg ref_due = 0;
+    reg [1:0] st = 0; localparam S_INIT = 0, S_IDLE = 1, S_WAIT = 2;
+    reg chk = 0, have_err = 0; reg [15:0] rd_val = 0, rd_exp = 0; reg [AW-1:0] rd_addr = 0;
+    reg [2:0] hold = 0; reg op_ref = 0;               // op_ref: the operation being waited for is a refresh
+
+    // Expected data for word address a in pass p.
+    function [15:0] pat(input [AW-1:0] a, input [23:0] p);
+        reg [21:0] w; reg [15:0] bg;
+        begin
+            w = a;
+            case (p[1:0]) 2'd0: bg = 16'h0000; 2'd1: bg = 16'hFFFF; 2'd2: bg = 16'h5555; default: bg = 16'hAAAA; endcase
+            pat = w[15:0] ^ {w[21:16], w[21:16], w[21:18]} ^ bg ^ {p[9:2], p[9:2]};
+        end
+    endfunction
+    wire byte_mode = pass[2];
+    wire [15:0] exp_w = pat(wa, pass);
+
+    always @(posedge clk108) begin
+        rd <= 0; wr <= 0; refresh <= 0;
+        ref_cnt <= ref_cnt + 1'b1;
+        if (&ref_cnt) ref_due <= 1;
+        if (inject_p) inject_arm <= 1;
+        if (!resetn || clear_p) begin
+            st <= S_INIT; pass <= 0; errors <= 0; err_addr <= 0; err_exp <= 0; err_act <= 0;
+            wa <= 0; phase <= 0; sub <= 0;
+        end else case (st)
+            S_INIT: if (enabled && !busy) st <= S_IDLE;
+            S_IDLE: if (!busy) begin
+                hold <= 3'd3; st <= S_WAIT; op_ref <= ref_due;
+                if (ref_due) begin refresh <= 1; ref_due <= 0; end
+                else if (!phase) begin
+                    wr <= 1; addr <= {{(23-AW){1'b0}}, wa};
+                    if (!byte_mode) begin din <= exp_w ^ {15'd0, inject_arm}; wdm <= 2'b00; if (inject_arm) inject_arm <= 0; end
+                    else if (sub == 0) begin din <= {exp_w[15:8], ~exp_w[7:0]}; wdm <= 2'b01; end    // high byte only
+                    else begin din <= {~exp_w[15:8], exp_w[7:0] ^ {7'd0, inject_arm}}; wdm <= 2'b10;  // low byte only
+                        if (inject_arm) inject_arm <= 0; end
+                end else begin rd <= 1; addr <= {{(23-AW){1'b0}}, wa}; end
+            end
+            default: begin   // S_WAIT: the controller raises busy the clock after the command; wait for it to drop
+                if (hold != 0) hold <= hold - 1'b1;
+                if (hold == 0 && !busy) begin
+                    st <= S_IDLE;
+                    if (!op_ref) begin
+                        if (!phase && byte_mode && sub == 0) sub <= 1;
+                        else begin
+                            sub <= 0; wa <= wa + 1'b1;
+                            if (&wa) begin if (phase) pass <= pass + 1'b1; phase <= !phase; end
+                        end
+                    end
+                end
+            end
+        endcase
+        // Compare one clock after the read data arrives (a register stage keeps this off the core clock's limit).
+        chk <= data_ready && st == S_WAIT; rd_val <= dout; rd_exp <= exp_w; rd_addr <= wa;
+        if (!resetn || clear_p) have_err <= 0;
+        else if (chk && rd_val != rd_exp) begin
+            if (!have_err) begin err_addr <= rd_addr; err_exp <= rd_exp; err_act <= rd_val; have_err <= 1; end
+            if (!errors[23]) errors <= errors + 1'b1;   // stops at 800000
+        end
+    end
+
+    // ---------------------------------------------------------------- snapshot for the picture
+    reg req_t = 0; reg [2:0] req_s = 0; reg ack_t = 0;
+    reg [23:0] sn_pass = 0, sn_err = 0, sn_eaddr = 0; reg [15:0] sn_exp = 0, sn_act = 0; reg [9:0] sn_prog = 0;
+    reg sn_started = 0;
+    always @(posedge clk108) begin
+        req_s <= {req_s[1:0], req_t};
+        if (req_s[2] ^ req_s[1]) begin
+            sn_pass <= pass; sn_err <= errors; sn_eaddr <= err_addr; sn_exp <= err_exp; sn_act <= err_act;
+            sn_prog <= {phase, wa[AW-1:AW-9]}; sn_started <= (st != S_INIT); ack_t <= !ack_t;
+        end
+    end
+    reg [2:0] ack_s = 0;
+    reg [23:0] d_pass = 0, d_err = 0, d_eaddr = 0; reg [15:0] d_exp = 0, d_act = 0; reg [9:0] d_prog = 0;
+    reg d_started = 0;
+    wire [9:0] cx, cy; wire active50; wire [29:0] tmds_words;
+    reg [9:0] cy_d = 0;
+    always @(posedge clk27) begin
+        cy_d <= cy; ack_s <= {ack_s[1:0], ack_t};
+        if (cy == 490 && cy_d != 490) req_t <= !req_t;                   // ask for new figures below the picture
+        if (ack_s[2] ^ ack_s[1]) begin
+            d_pass <= sn_pass; d_err <= sn_err; d_eaddr <= sn_eaddr; d_exp <= sn_exp; d_act <= sn_act;
+            d_prog <= sn_prog; d_started <= sn_started;
+        end
+    end
+
+    // ---------------------------------------------------------------- picture
+    // Rows: 64 pixels apart from y = 40; key box x 40-95; digits from x = 120, 48 pixels each.
+    wire [9:0] ry = (cy < 40) ? 10'd0 : cy - 10'd40;
+    wire [2:0] row = ry / 64;                     // 0 status, 1 pass, 2 errors, 3 address, 4 expected/actual
+    wire [5:0] yin = ry % 64;
+    wire [9:0] dx = (cx < 120) ? 10'd0 : cx - 10'd120;
+    wire [3:0] dig = dx / 48;
+    wire [5:0] xin = dx % 48;
+    reg [23:0] val; reg [3:0] ndig;
+    always @* begin
+        case (row)
+            3'd1: begin val = d_pass; ndig = 6; end
+            3'd2: begin val = d_err; ndig = 6; end
+            3'd3: begin val = d_eaddr; ndig = 6; end
+            3'd4: begin val = (dig < 4) ? {8'd0, d_exp} : {8'd0, d_act}; ndig = 9; end
+            default: begin val = 0; ndig = 0; end
+        endcase
+    end
+    // Row 4 shows expected in digits 0-3 and actual in digits 5-8 (digit 4 is a gap).
+    wire [3:0] dpos = (row == 3'd4) ? ((dig < 4) ? 4'd3 - dig : 4'd8 - dig) : 4'd5 - dig;
+    wire [3:0] nib = val[dpos*4 +: 4];
+    wire glyph_on;
+    bu_hex_pixel font(.digit(nib), .px(xin[5:3]), .py(yin[5:3]), .lit(glyph_on));
+    wire in_digits = cx >= 120 && dig < ndig && !(row == 3'd4 && dig == 4) && yin < 56 && cy >= 40;
+    reg [23:0] rgb;
+    always @* begin
+        rgb = 24'h000000;
+        if (cx < 720 && cy < 480) begin
+            if (cx == 0 || cx == 719 || cy == 0 || cy == 479) rgb = 24'hFFFFFF;
+            else if (cy >= 40 && cy < 360 && yin < 56) begin
+                if (row == 0 && cx >= 40 && cx < 680)
+                    rgb = !d_started || d_pass == 0 && d_err == 0 ? 24'h606060 : (d_err != 0 ? 24'hFF0000 : 24'h00C000);
+                else if (row != 0 && cx >= 40 && cx < 96) case (row)
+                    3'd1: rgb = 24'hFFFFFF; 3'd2: rgb = 24'hFF0000; 3'd3: rgb = 24'hFFFF00;
+                    default: rgb = (cx < 68) ? 24'h00FFFF : 24'hFF00FF;
+                endcase
+                else if (in_digits && glyph_on) rgb = 24'hFFFFFF;
+            end
+            else if (cy >= 400 && cy < 440 && cx >= 40 && cx < 680) begin       // progress bar, 640 px for 1024 steps
+                if ({3'd0, cx - 10'd40} * 13'd8 < {3'd0, d_prog} * 13'd5) rgb = d_prog[9] ? 24'h00FFFF : 24'hFFFF00;
+                else rgb = 24'h303030;
+            end
+        end
+    end
+
+    hdmi_encoder encoder(.clk_pixel(clk27), .reset(reset), .frame_mark(1'b0), .video_50hz(1'b0), .rgb(rgb),
+        .audio_left(16'd0), .audio_right(16'd0), .cx(cx), .cy(cy), .active_video_50hz(active50),
+        .tmds_words(tmds_words));
+    wire [2:0] tmds;
+    genvar ti;
+    generate for (ti = 0; ti < 3; ti = ti + 1) begin: ser
+        OSER10 o(.Q(tmds[ti]), .D0(tmds_words[ti*10+0]), .D1(tmds_words[ti*10+1]), .D2(tmds_words[ti*10+2]),
+            .D3(tmds_words[ti*10+3]), .D4(tmds_words[ti*10+4]), .D5(tmds_words[ti*10+5]), .D6(tmds_words[ti*10+6]),
+            .D7(tmds_words[ti*10+7]), .D8(tmds_words[ti*10+8]), .D9(tmds_words[ti*10+9]),
+            .PCLK(clk27), .FCLK(clk135), .RESET(reset));
+    end endgenerate
+    ELVDS_OBUF obc(.I(clk27), .O(tmds_clk_p), .OB(tmds_clk_n));
+    ELVDS_OBUF ob0(.I(tmds[0]), .O(tmds_data_p[0]), .OB(tmds_data_n[0]));
+    ELVDS_OBUF ob1(.I(tmds[1]), .O(tmds_data_p[1]), .OB(tmds_data_n[1]));
+    ELVDS_OBUF ob2(.I(tmds[2]), .O(tmds_data_p[2]), .OB(tmds_data_n[2]));
+endmodule

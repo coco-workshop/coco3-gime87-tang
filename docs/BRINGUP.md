@@ -33,8 +33,8 @@ and put them with this plan in `D:\ai_scratch\gime-tang-bringup\`, named with br
 | A8 | HDMI picture, 50 Hz | T1 with its 50 Hz switch (button S2) | stable picture at 50 Hz (628-line frame; never seen on a real monitor yet) |
 | A9 | HDMI sound | T1 plays a test tone on button | tone heard through the monitor or its audio out, both channels |
 | A10 | SDRAM | T2 (in-FPGA SDRAM, full 8 MB: address, data and refresh patterns, repeated) | runs 30 minutes with 0 errors; count shown on HDMI |
-| A11 | Header pins, out | T3 drives every one of the 34 header pins with its own slow square wave | each pin found at its frequency with the analyser (8 at a time) and no two pins shorted |
-| A12 | Header pins, in | T3 shows each pin's input level on HDMI; touch each pin to GND and 3.3 V through a 1 k resistor | every pin reads both levels, the right pin changes |
+| A11 | Header pin map | T3, identify mode (button S2): every header pin sends a burst of pulses, the count being its pin number (J6 1-20, J5 21-40); analyser on 8 pins at a time | every pin's count matches its place in the pin map (`fpga/test/bringup/t3.cst`) |
+| A12 | Header pins: shorts, held pins, pins driven by the module | T3, self test (runs by itself): each pin driven low then high in turn while all pins are read back; before each sweep, 10 ms with every pin released to see any pin that changes by itself | after a few minutes every box green; any red (two pins joined), yellow (pin held) or blue (pin changes by itself, e.g. the BL616 on 75, 76, 86) recorded and comes back here |
 | A13 | Current | USB power meter: idle, T1, T2, and the full core (T4) | recorded; the carrier's budget assumes 0.3 A from CN6 pin 11 |
 | A14 | Full core alone | T4 = `dev` base build on the bare Tang (no CoCo: bus pins unconnected) | loads, HDMI picture appears and holds, no overheating; nothing more is expected without a CPU |
 | A15 | TF card in SPI mode (later, for the IDE) | optional; T-SD reads a card's CID in SPI mode while the analyser watches DAT1/DAT2 (IO85/IO80) | DAT1/DAT2 never driven by the card in SPI mode |
@@ -67,11 +67,14 @@ compared with the gime-data figures.
 
 ## Test bitstreams (to build before Jan 7)
 
+Sources and how each works: `fpga/test/bringup/` (build with `build.sh t1|t2|t3`). All four were simulated and compiled
+with 0 failing timing paths; none has run on hardware.
+
 | Name | What it does |
 |---|---|
-| T1 | HDMI colour bars and frame counter at 60 Hz, 50 Hz on button S2, test tone on button S1; clock pins: 28.636 MHz / 1024 and 114.545 MHz / 4096 on two header pins |
-| T2 | SDRAM test over all 8 MB, error and pass counts on HDMI |
-| T3 | header pin test: each of the 34 pins its own slow square wave (out mode); input levels on HDMI (in mode, button) |
+| T1 | HDMI colour bars and frame counter at 60 Hz, 50 Hz on button S2, test tone on button S1; clock pins: 28.636 MHz / 1024 on pin 73 and 114.545 MHz / 4096 on pin 74 |
+| T2 | SDRAM test over all 8 MB with the core's SDRAM controller and settings: pass count, error count, first wrong word on HDMI; S1 clears, S2 writes one word wrong on purpose (the count must go up by 1) |
+| T3 | header pins, bare Tang only: self test (shorts, held pins, pins driven by the module) on HDMI; identify mode on S2 (pulse bursts counting each pin's number) |
 | T4 | the full core, `dev` base variant |
 | T-SD (optional) | SD card CID read in SPI mode |
 
