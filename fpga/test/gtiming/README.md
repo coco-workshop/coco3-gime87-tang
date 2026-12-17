@@ -378,7 +378,11 @@ Follow-up to GUNDEF step 2: which colour the GIME87 shows for CRES = 11. Same pi
 
 Step 2 orange: CRES = 11 shows palette 0. Step 2 black and step 3 white: it shows another palette entry. Black in both:
 forced black. Checked 2026-12-17 in XRoar through `xr` (as GUNDEF): all three steps show and advance; XRoar draws CRES = 11
-as 16 colours (marks on orange in step 2). GIME87: not yet run.
+as 16 colours (marks on orange in step 2).
+
+GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-1485046, one photo per step): step 1 orange
+with the marks; step 2 orange all over, no marks; step 3 black all over. So CRES = 11 in native graphics shows palette 0
+over the whole picture area, whatever the data.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
