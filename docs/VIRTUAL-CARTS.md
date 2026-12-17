@@ -8,7 +8,7 @@ CoCoTANG (lfantoniosi) already has each feature, behind its own switch in `top_c
 
 | Feature | CoCoTANG files | Third-party code inside | Licence of that code |
 |---|---|---|---|
-| HDMI with sound | `video/coco3_hdmi.sv`, `video/hdmi/*` | Sameer Puri's HDMI core | to check (upstream hdl-util/hdmi) |
+| HDMI with sound | `video/coco3_hdmi.sv`, `video/hdmi/*` | Sameer Puri's HDMI core | MIT OR Apache-2.0 (upstream hdl-util/hdmi), used under MIT: see LICENSING.md |
 | The CoCo's own sound | `audio/coco_pia1_dac.v` (rebuilds the 6-bit DAC and single-bit sound from bus writes) | none | CoCoTANG's (GPL-3.0-or-later) |
 | Orchestra-90 | `audio/coco_orchestra90.v` (write-only, $FF7A-$FF7B) | none | CoCoTANG's |
 | Speech/Sound Cartridge | `audio/coco_ssc_psg.v`, `coco_ssc_speech.v` | JT49 (sound chip), Speech256 (speech chip) | GPL-3.0-or-later |
@@ -66,7 +66,8 @@ motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
 
 ## To check before step 1
 - FPGA room: CoCoTANG fills all 46 block RAMs with everything on; ours uses 21. Each step is compiled and its use recorded here.
-- The HDMI core's licence (upstream), and that the audio clock packets suit our 59.92 Hz video timing.
+- The HDMI core's licence: settled, MIT OR Apache-2.0, used under MIT (LICENSING.md). Still to check on hardware:
+  that the audio clock packets suit our video timing.
 
 ## Progress
 **Step 1, HDMI sound (2026-12-10): simulated and compiled; not run on hardware.**

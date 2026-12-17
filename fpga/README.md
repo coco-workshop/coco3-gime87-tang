@@ -62,6 +62,9 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
   `COCOTANG` = CoCoTANG/fpga). `PARAMS="ENABLE_SSC=0 ENABLE_ORCHESTRA90=0 ENABLE_IDE=0"` builds the base variant. Timing
   report: `<out>/gime_tang/impl/pnr/gime_tang.tr` (200 paths). Gowin's placement differs run to run by a few percent.
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
+- Our released bitstreams are built with the free Gowin EDA Education edition, which Gowin allows for education,
+  research and other non-commercial use; GIME-TANG is a free, open project. Anyone building bitstreams for
+  commercial use needs a licence for the Standard edition from Gowin.
 - Some scripts still default to paths from the workspace they were written in; the variables above override them.
 
 Timing sign-off (2026-12-12; revised 2026-12-16): Gowin, 0 failing paths in each of three placement/routing option
