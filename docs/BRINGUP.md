@@ -52,11 +52,25 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted).
 4. **Decide the optional socket-board breakout pads** for the unused GIME pins (REQUIREMENTS, "FPGA pins for later
    features"): in or out of Rev A.
-5. **Second independent review** of the final boards by a reviewer that has not seen the design work.
-6. **KiCad 10 checks** on the final files: 0 DRC errors, 0 unconnected, 0 ERC, schematic parity.
-7. **Complete buy list:** every part for both boards plus off-board parts (cables, Tang sockets, pin strips), each
+5. **The Tang's own parts on our pins** (Sipeed schematic Tang_Nano_20K_3921 rev 1.31; which revision arrives is not
+   known yet, and Sipeed also lists a 3923 schematic, to compare): decide for each whether it needs anything.
+   - 15-20 (sam_s[0], sam_s[2], mp_lo_oe_n, irq_drive, data_oe_n, mp_hi_oe_n): LED with 510 ohm to 3.3 V. It does
+     not pull these low before the FPGA loads; while running each LED lights when its line is low (about 2.5 mA).
+   - 25 (mp[3]): HDMI CEC, 100 ohm to the connector and a 27 k pull-up. A DRAM address bit reaches the TV's CEC bus,
+     and the cable loads this one bit. What a TV makes of it is not known.
+   - 26 (mp[4]): HDMI hot-plug, 2.2 k to the connector and 5.1 k to ground. Light load.
+   - 52-53 (cpu_data[7], cpu_data[6]): HDMI DDC through the module's level shifters, 2.2 k pull-ups. The monitor sees
+     the data bus on its I2C lines. What a monitor makes of it is not known.
+   - 79 (cpu_data[3]): the RGB LED's data input; it will show random colours.
+   - 75, 76, 86 (firq_drive, q_out, cpu_data[2]): the BL616's SPI pins (75 newly found; 76 and 86 known).
+   - 51, 54-56 (e_out, reset_pin, il_n[0], rw_pin): the audio amplifier's enable and I2S inputs (inputs only).
+   - CoCoTANG uses the same pins for mp[3], mp[4] and the data bus and runs on hardware, so none of these is known to
+     stop the design; T3 (A12) shows whether any of them holds or drives a pin.
+6. **Second independent review** of the final boards by a reviewer that has not seen the design work.
+7. **KiCad 10 checks** on the final files: 0 DRC errors, 0 unconnected, 0 ERC, schematic parity.
+8. **Complete buy list:** every part for both boards plus off-board parts (cables, Tang sockets, pin strips), each
    checked live for stock on the day.
-8. **Release the board version** (VERSION, CHANGELOG, docs and pictures updated), then the owner tags it and orders.
+9. **Release the board version** (VERSION, CHANGELOG, docs and pictures updated), then the owner tags it and orders.
 
 ## C. First power-up in a CoCo (after the boards are built; outline only)
 
