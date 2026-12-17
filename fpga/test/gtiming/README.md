@@ -351,7 +351,20 @@ the next step; the border colour names it:
 
 Checked 2026-12-17 in XRoar 1.13.1 through neo-private's `tools/devenv/xr` (coco3, 1987 GIME, RGB, 512K, real ROMs,
 the disk in drive 0 and `LOADM"GUNDEF":EXEC` typed by XRoar): all eight steps show and advance; XRoar draws steps 2, 5
-and 8 exactly as step 1 apart from the border (it ignores those values; XRoar is not the reference). GIME87: not yet run.
+and 8 exactly as step 1 apart from the border (it ignores those values; XRoar is not the reference).
+
+GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-cb05f40, one photo of the screen per step):
+
+| Step | GIME87 |
+|---|---|
+| 1, 3, 4, 6 | the reference modes, as expected |
+| 2 (CRES = 11) | picture area all black, no marks; border normal. GUNDEF's palette 0 is black, so forced black and palette 0 cannot be told apart here: see GUNDEF2 |
+| 5 ($FF98 bit 6) | the same as step 1: bit 6 has no effect |
+| 7 ($FF98 bit 6) | the same as step 6: bit 6 has no effect |
+| 8 ($FF99 bit 7) | the same as step 1: bit 7 has no effect |
+
+So on a GIME87 $FF98 bit 6 and $FF99 bit 7 change nothing, and CRES = 11 blanks the picture area. The core at cb05f40
+differs on steps 2 (it draws CRES = 11 as 16 colours), 5 and 7 (it takes $FF98 bit 6 as a fourth row-width bit).
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
