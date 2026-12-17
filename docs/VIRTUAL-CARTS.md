@@ -56,13 +56,15 @@ nothing and a following knock still works; a wrong key changes nothing. 13 of 13
 one real fault on the first run (S0-S2 still selected the ROM during the read-back), now fixed.
 Compiled with it: LUT4 10,545, DFF 5,897, block RAM 31 of 46, core clock 126 MHz (needs 114.6).
 
-## Later (owner 2026-12-10): GIME-X / GIME-Z enhanced modes
-Not started. 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the DMA engine
+## Later (owner 2026-12-10): GIME-X enhanced modes
+The enhanced video modes are the GIME-X's; the GIME-Z adds turbo and 2 MB but no video modes that we could find (2026-12-17).
+Not started. 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
 ($FFE1-$FFE9), the missing semigraphics modes and 2.86 MHz. Rough estimate: all of it plus the cartridges fits
-(about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: confirm the exact registers from
-GIME-Z or GIME-X documentation or a program that uses them (Tim Lindner's CoCo Hardware Reference lists the $FFE0-$FFEF
-registers but not the palette write procedure, and gives 160 bytes as the widest row); simulate 2.86 MHz against the
-motherboard ROM and PIAs; find out how GIME-X's DMA shares the bus with the CPU.
+(about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: settle the exact registers. The fullest
+description found is Gary Becker's CoCo3FPGA 5.0 User's Guide (2024, CoCo3FPGA group files), which treats the
+GIME-X and CoCo3FPGA as one register set; it is documentation, not verified on hardware (Tim Lindner's CoCo Hardware
+Reference lists the $FFE0-$FFEF registers but not the palette write procedure). Simulate 2.86 MHz against the
+motherboard ROM and PIAs; find out how the memory window shares the bus with the CPU.
 
 ## To check before step 1
 - FPGA room: CoCoTANG fills all 46 block RAMs with everything on; ours uses 21. Each step is compiled and its use recorded here.
