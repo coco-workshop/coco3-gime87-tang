@@ -1,8 +1,9 @@
 # GTIMING: GIME interrupt timing test (requirement 8)
 
 One program for a stock CoCo 3, the Athena and GIME-TANG, and the simulation, so the results compare directly.
-Source `gtiming.asm` (lwasm syntax); `python3 build.py <disk name>` builds `GTIMING.BIN`, the disk image and
-`gtiming.hex` (the simulation copy). Run it with `LOADM"GTIMING":EXEC`; it runs until reset.
+Source `gtiming.asm` (lwasm syntax); `python3 build.py <disk name>` assembles every test program with lwasm (lwtools
+4.26), makes the disk image with ToolShed's `decb` (2.7.0), and writes `gtiming.hex` etc. (the simulation copies). Both
+tools come from the CoCo dev environment (coco-workshop/neo-private `tools/devenv`). Run it with `LOADM"GTIMING":EXEC`; it runs until reset.
 
 Each round, at 0.89 MHz then 1.79 MHz: 64 HBORD, 2 VBORD and 32 timer interrupts (279 ns clock, reload 99) with
 logic-analyser markers, then 60 frames counting HBORD and timer (line clock, reload 6) interrupts together.
