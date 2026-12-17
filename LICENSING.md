@@ -1,6 +1,7 @@
 # Licensing
 
-The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`.
+The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`. The top-level `LICENSE` is the GPL-3.0 text
+(the main licence, so GitHub can show it); the table below says which licence covers which part.
 
 | What | Position |
 |---|---|
