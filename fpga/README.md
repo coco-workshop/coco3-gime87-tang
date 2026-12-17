@@ -1,7 +1,7 @@
 # FPGA core (Rev A, HDMI only)
 
 Status 2026-12-08: simulated and compiled (open-source tools, video-only HDMI, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
-Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which has no overall license: keep private until he agrees.
+Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which is GPL-3.0-or-later (2026-12-13); so is this core: see `LICENSING.md`.
 
 ## Wiring (GIME socket IC6 signals to Tang Nano 20K, all 34 header GPIO)
 

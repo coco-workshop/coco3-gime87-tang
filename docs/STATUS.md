@@ -98,4 +98,4 @@ On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Comp
 3. Test print of the plug.
 4. When the Tang arrives: HDMI test alone, set its clock chip, measure its current and dimensions.
 5. A second independent review of v0.4.0, then ordering. Nothing is ordered before the Tang tests pass.
-6. Ask lfantoniosi about CoCoTANG's licence before anything is made public.
+6. Done: lfantoniosi applied GPL-3.0-or-later to CoCoTANG (2026-12-13); the repository is public from 2026-12-17.
