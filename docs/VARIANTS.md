@@ -24,7 +24,7 @@ applies to both: `hardware/REQUIREMENTS.md`.
 | HDMI picture, 60 and 50 Hz | done in simulation (912 x 526 at 59.69 Hz, 912 x 628 at 50.00 Hz); whether monitors accept it is untested | `docs/STATUS.md` |
 | HDMI sound: the CoCo's own 6-bit DAC and single-bit sound, rebuilt from bus writes | done in simulation | `docs/VIRTUAL-CARTS.md` (step 1) |
 | GIME-TANG ID and setting register ($FFF0) | done in simulation | `docs/REGISTERS.md` |
-| GIME-X enhanced video modes (256-colour first, then possibly DMA and the missing semigraphics modes) | not started; exact registers to be confirmed from GIME-X documentation or a program that uses them | `docs/VIRTUAL-CARTS.md` ("Later") |
+| GIME-X enhanced video modes (256-colour first, then possibly DMA and the missing semigraphics modes) | not started; draft specification written, owner decisions open | `docs/ENHANCED-MODES.md` (draft spec) |
 | Debugger | not started; not defined yet | |
 | Real Multi-Pak and Mini-Mega MPI cartridges work as on a GIME87 | nothing in the design should stop them (the cartridge port is the motherboard's); not tested | |
 
