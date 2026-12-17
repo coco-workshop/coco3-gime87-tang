@@ -291,12 +291,13 @@ module coco3 #(
         end else begin
             effective_bit_plane <= DEBUG_S2_VIDEO_MODE ? debug_bit_plane :
                                    compatibility_mode ? compatibility_an_g : vmode[7];
-            // FF98 bit 6 is HRES[3] in the MiSTer/CoCo3FPGA extended
-            // decoder; FF99 bits 4:2 are the standard GIME HRES field.
+            // FF99 bits 4:2 are the GIME HRES field. FF98 bit 6 has no effect
+            // on a GIME87 (GUNDEF steps 5 and 7, measured 2026-12-17), so
+            // HRES[3] (the CoCo3FPGA 256-640 byte widths) stays 0.
             effective_hres <= DEBUG_S2_VIDEO_MODE ? {1'b0,debug_hres} :
                               compatibility_mode ?
                                   {1'b0,compatibility_hres(compatibility_gm)} :
-                                  {vmode[6],vres[4:2]};
+                                  {1'b0,vres[4:2]};
             effective_cres <= DEBUG_S2_VIDEO_MODE ? debug_cres :
                               compatibility_mode ?
                                   (compatibility_an_g ?

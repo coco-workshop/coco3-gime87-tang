@@ -560,6 +560,11 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   semigraphics_pixel=0;semigraphics_color=0;
   inverse_character=compatibility_inverse(fill_gm[1:0],character[6:5]);
   if(!fill_compatibility) begin
+   // Native graphics with CRES = 11: a GIME87 shows palette 0 over the whole
+   // picture area whatever the data (GUNDEF step 2, GUNDEF2 steps 2-3,
+   // measured 2026-12-17). Row width and fetch stay as 16 colours (the
+   // GIME87's fetch in this mode is not measured).
+   if(fill_bit_plane&&fill_cres==2'd3)decoded_index=0;
    if(!fill_bit_plane) begin
     if(fill_attributes) begin
      if(attribute[7]&&fill_blink)decoded_pixel=0;

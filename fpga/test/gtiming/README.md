@@ -384,5 +384,12 @@ GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-1485046,
 with the marks; step 2 orange all over, no marks; step 3 black all over. So CRES = 11 in native graphics shows palette 0
 over the whole picture area, whatever the data.
 
+The core now matches: $FF98 bit 6 is ignored and CRES = 11 native graphics shows palette 0 (rtl/coco3.v,
+rtl/gime_scanline_buffer.v). Checked 2026-12-17 in the picture simulator (sim/run_pic.sh, program poked to $3000 and
+run with EXEC&H3000): GUNDEF steps 1, 2, 3, 4, 6 and 8 pixel-identical to the core before the change; step 5's picture
+area identical to step 1's and step 7's to step 6's; GUNDEF2 orange with marks, orange, black, as on the GIME87. Not
+covered: what the GIME87 fetches from memory in CRES = 11 (the core fetches as 16 colours), and CRES = 11 in text modes
+(unchanged: there bit 0 selects attributes).
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
