@@ -1,4 +1,4 @@
 Reference,Value,Footprint
-J1,"68-pin PLCC plug: printed body, 47 pins fitted, 1.27 mm",GT:PLCC68_Plug_THT
+J1,"68-pin PLCC plug: 4 x Samtec TMS-117-01-L-S strips, all 68 positions, 1.27 mm",GT:PLCC68_Plug_THT
 J3,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J4,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF

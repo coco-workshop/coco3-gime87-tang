@@ -89,5 +89,3 @@ length (over the 2.5x target). The reports are `hardware/main/drc.rpt`, `erc.rpt
 - Tang header rows centred on its board, and the plug pin rows at 12.30 mm: ASSUMED until the test print.
 - Tang supply current: ASSUMED 0.3 A. That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
 - HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.
-- The socket board's parts-list line for J1 still reads "printed body, 47 pins fitted" (from the earlier plug); the board
-  itself has every position drilled for the Samtec strips, as above. To correct in `hardware/gen_sch.py`.
