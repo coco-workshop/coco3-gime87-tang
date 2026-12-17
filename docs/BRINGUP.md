@@ -1,0 +1,77 @@
+# Bring-up plan (draft 2026-12-17, for review)
+
+The Tang Nano 20K arrives around 2027-01-07. **Nothing is ordered (carrier, socket board or parts) until the Tang has
+passed the tests below and the board design is decided and locked** (owner 2026-12-17).
+
+Two parts:
+- **A. Validate the bare Tang** (USB power only; no carrier, no CoCo): does the module do what the design assumes?
+- **B. Lock the board design**: close every open hardware item, review, then order.
+
+Each test says what it shows, how, and the pass condition. Results go in `docs/STATUS.md` (figures only; no photos of
+the room, a photo only if needed and cropped to the screen). Gear: the HDMI monitor, the HiLetgo 8-channel analyser
+(24 MHz), a multimeter, the owner's USB power meter. Programming: Gowin Programmer on Windows, Sipeed's build of it (Sipeed
+notes that the programmer installed with the Gowin IDE may not match the Tang's on-board USB-JTAG).
+Nothing to build.
+
+Before Jan 7 (Claude): build the test bitstreams T1-T4 from `dev` with Gowin (base variant, timing checked as usual),
+and put them with this plan in `D:\ai_scratch\gime-tang-bringup\`, named with branch and commit.
+
+## A. The bare Tang
+
+**Never load FPGA-Companion firmware or any bitstream other than ours** (it drives pins 76 and 86; pin 76 is Q here).
+
+| # | Test | How | Pass |
+|---|---|---|---|
+| A0 | Programmer installed (just before the board arrives) | from Gowin's download page, "GOWIN Programmer V1.9.11.03 Education (Windows x64)" under Programmer (the same release the bitstreams are built with); nothing else from that page. If A1 does not see the board, use Sipeed's build of the Programmer instead (linked from Sipeed's "Install IDE" page) | starts without errors |
+| A1 | Arrives intact; programmer sees it | USB to the PC; Gowin Programmer (Sipeed's build) lists the GW2AR-18. Load test bitstreams to SRAM (lost at power-off); write the flash only when a test needs the design to start by itself | device found, ID read |
+| A2 | Dimensions for the carrier | calipers: board outline, header row positions against the board edges (is each row centred? ASSUMED now), pitch, height of the tallest part, USB and HDMI connector positions | figures recorded; compared with the carrier footprint (`hardware/GT.pretty`); any difference goes back to the design |
+| A3 | Header 5 V and USB 5 V | multimeter, unpowered: continuity between the header 5 V pin and the USB connector's 5 V | recorded either way (decides whether D1 is needed, as now assumed) |
+| A4 | Pins before the FPGA loads | erase the flash (or hold the FPGA unconfigured), power up with the analyser on pin 76 (Q) and the other output pins, multimeter on the same pins: level and pull (high, low, floating) during power-up and configuration | recorded per pin. Q (76) must not drive high; if the GW2AR's weak pull-up is on during configuration, check the carrier's pull-downs (R9-R18) overpower it, by calculation from the data sheet figure |
+| A5 | Clock chip | our design takes 28.63636 MHz from the MS5351's CLK0 on pin 10 (`clkin`); CoCoTANG instead uses the 27 MHz crystal on pin 4. Sipeed's unboxing page: the on-board BL616 sets the MS5351 with its `pll_clk` command over the USB serial port, and `-s` saves the setting. Set CLK0 to 28.63636 MHz and save; load T1 | the BL616 accepts the frequency (it is fractional: check what it reports it set); T1's clock pins measure 28.636 MHz / 1024 and 114.545 MHz / 4096 within the analyser's resolution |
+| A6 | Clock setting survives power-off | unplug, wait, power again, without re-setting the chip; load T1 to SRAM again | T1's clock pins give the same frequencies. **If the setting does not survive, or 28.63636 MHz cannot be set closely enough, this is blocking:** 27 MHz from pin 4 cannot be multiplied to 114.545 MHz exactly by one of the FPGA's PLLs (the ratio is 140/33, outside its divider range; two cascaded PLLs could, if both are free), so the clocking would need rework before the boards are locked |
+| A7 | HDMI picture, 60 Hz | T1 on the monitor | stable picture, colour bars, frame counter running; monitor reports the mode it locked to (59.94 Hz class, 640x480 or 720x480) |
+| A8 | HDMI picture, 50 Hz | T1 with its 50 Hz switch (button S2) | stable picture at 50 Hz (628-line frame; never seen on a real monitor yet) |
+| A9 | HDMI sound | T1 plays a test tone on button | tone heard through the monitor or its audio out, both channels |
+| A10 | SDRAM | T2 (in-FPGA SDRAM, full 8 MB: address, data and refresh patterns, repeated) | runs 30 minutes with 0 errors; count shown on HDMI |
+| A11 | Header pins, out | T3 drives every one of the 34 header pins with its own slow square wave | each pin found at its frequency with the analyser (8 at a time) and no two pins shorted |
+| A12 | Header pins, in | T3 shows each pin's input level on HDMI; touch each pin to GND and 3.3 V through a 1 k resistor | every pin reads both levels, the right pin changes |
+| A13 | Current | USB power meter: idle, T1, T2, and the full core (T4) | recorded; the carrier's budget assumes 0.3 A from CN6 pin 11 |
+| A14 | Full core alone | T4 = `dev` base build on the bare Tang (no CoCo: bus pins unconnected) | loads, HDMI picture appears and holds, no overheating; nothing more is expected without a CPU |
+| A15 | TF card in SPI mode (later, for the IDE) | optional; T-SD reads a card's CID in SPI mode while the analyser watches DAT1/DAT2 (IO85/IO80) | DAT1/DAT2 never driven by the card in SPI mode |
+
+Any failure stops the order and comes back here: what failed, the figures, and what in the design depends on it.
+
+## B. Lock the board design
+
+1. **Feed A2-A6 and A13 into the design:** header positions, D1, the power-up levels, the clock-chip setting, current.
+   If anything changes the boards, go through the circuit pipeline (requirements, simulation if needed, placement
+   mock-up, routing, checks).
+2. **Owner, fit checks:** fit template 2 in the computer with paper strips for the two cables (decides the cable
+   lengths, now ASSUMED 58 and 108 mm); space above the GIME in the original CoCo 3 case (the cable connectors are
+   3.9 mm tall); HDMI cable room behind the Tang (about 25 mm); cable clearance beside RF1 (about 1 mm).
+3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted).
+4. **Decide the optional socket-board breakout pads** for the unused GIME pins (REQUIREMENTS, "FPGA pins for later
+   features"): in or out of Rev A.
+5. **Second independent review** of the final boards by a reviewer that has not seen the design work.
+6. **KiCad 10 checks** on the final files: 0 DRC errors, 0 unconnected, 0 ERC, schematic parity.
+7. **Complete buy list:** every part for both boards plus off-board parts (cables, Tang sockets, pin strips), each
+   checked live for stock on the day.
+8. **Release the board version** (VERSION, CHANGELOG, docs and pictures updated), then the owner tags it and orders.
+
+## C. First power-up in a CoCo (after the boards are built; outline only)
+
+Separate plan when the boards exist: carrier and socket board continuity and resistance checks unpowered; carrier on
+the bench with USB only (no CoCo); then in the CoCo with the GIME removed, the full core, BASIC to the screen; then the
+GIME87 test programs (GTIMING, GCOCO, GRACEX, GVPOS ...) with the analyser at the same points as on the GIME87,
+compared with the gime-data figures.
+
+## Test bitstreams (to build before Jan 7)
+
+| Name | What it does |
+|---|---|
+| T1 | HDMI colour bars and frame counter at 60 Hz, 50 Hz on button S2, test tone on button S1; clock pins: 28.636 MHz / 1024 and 114.545 MHz / 4096 on two header pins |
+| T2 | SDRAM test over all 8 MB, error and pass counts on HDMI |
+| T3 | header pin test: each of the 34 pins its own slow square wave (out mode); input levels on HDMI (in mode, button) |
+| T4 | the full core, `dev` base variant |
+| T-SD (optional) | SD card CID read in SPI mode |
+
