@@ -45,8 +45,8 @@ The same at 0.89 and 1.79 MHz. Sample step 41.7 ns. A few 0.89 MHz timer interva
 marker loop being slower than 27.94 us, not the GIME (the on-screen count shows nothing lost).
 The core column is from before the frame-timing corrections of 2026-12-10; since then the core has 263 lines, /HS low
 72 dots, /FS low 4 lines and the measured HBORD and VBORD positions, and GTIMING in simulation matches the GIME87 rows
-(requirement 8 in `hardware/REQUIREMENTS.md`). What still differs: timer about 160-200 ns late, VBORD /IRQ about
-100 ns early, E at 0.89 MHz about 40 ns early ("0.89 MHz and the other interrupt sources", below).
+(requirement 8 in `hardware/REQUIREMENTS.md`). What still differs: E at 0.89 MHz about 40 ns early. The timer and VBORD phases
+were corrected on 2026-12-16 ("0.89 MHz and the other interrupt sources", below).
 
 | Capture | What |
 |---|---|
@@ -281,7 +281,8 @@ read-loss window lies"). Our design against them (simulation, fix A, c2fb5b1): s
 our design never loses a flag on a read (the GIME87 does in a ~100 ns window; kept as a deliberate difference, see
 hardware/REQUIREMENTS.md); and three sub-cycle phase differences, for a later change: the timer interrupt about
 160-200 ns later against E than the GIME87's (its GRACEX switch step one cycle later in 3 of 8 settings), VBORD /IRQ
-about 100 ns earlier, and E at 0.89 MHz about 40 ns early against the video.
+about 100 ns earlier, and E at 0.89 MHz about 40 ns early against the video. Since 2026-12-16 (timer countdown 20 clocks
+earlier; VBORD event and level 13 clocks later), in simulation, against E fall at 1.79 MHz: timer /IRQ 340 ns (GIME87 about 352 ns), VBORD /IRQ 227 ns (GIME87 229 ns); at 0.89 MHz VBORD 262 ns (GIME87 240 ns), because E at 0.89 MHz is still about 40 ns early. GRACEX VBORD 1.79 MHz switches at step 07, as the GIME87.
 
 ## Keyboard interrupt and timer writes: GKEY, GTIMW
 - `GKEY` (`gkeygen.py`; simulation `GTEST=13`, /IL1 held low 300-600 ms): is $FF92 bit 1 (EI1) a latched edge or a

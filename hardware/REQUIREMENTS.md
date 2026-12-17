@@ -37,9 +37,9 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
 - Raster: palette, scroll and mode written mid-line; the pixel where each change lands.
 - The virtual-cartridge bus tests.
 
-**Remaining measured differences (2026-12-15), not fixed yet** (`fpga/test/gtiming/README.md`): timer interrupts about
-160-200 ns late against E (GRACEX: the timer switch one cycle later in 3 of 8 settings); VBORD /IRQ about 100 ns early;
-E at 0.89 MHz about 40 ns early. Each to be corrected on its own branch, after the same tests on a second GIME87.
+**Remaining measured difference (2026-12-16), not fixed yet** (`fpga/test/gtiming/README.md`): E at 0.89 MHz about
+40 ns early. The timer (was about 160-200 ns late) and VBORD (was about 100 ns early) were corrected on 2026-12-16, each on
+its own branch: in simulation, against E fall at 1.79 MHz: timer /IRQ 340 ns (GIME87 about 352 ns), VBORD /IRQ 227 ns (GIME87 229 ns); at 0.89 MHz VBORD 262 ns (GIME87 240 ns), because E at 0.89 MHz is still about 40 ns early.
 
 **Known gaps (2026-12-10), to resolve against the references** (items marked FIXED or corrected have been since):
 - $FFD6/$FFD7 (SAM R0) are ignored by our core; what a GIME87 does with them is unconfirmed.
@@ -81,8 +81,8 @@ E at 0.89 MHz about 40 ns early. Each to be corrected on its own branch, after t
   and text HRES 110/111 at 1.79 MHz: about one HBORD in 526 lost when polling); VBORD and the timer never did, on
   either register. Our core (gime_registers.v since 2026-12-10) returns the flags captured at E rise and clears only
   those, so it never loses one. Matching the GIME87 was tried (2026-12-13, not kept): it is only safe when every
-  interrupt source lands where the GIME87's does, and ours do not yet (timer about 160-200 ns late, VBORD about 100 ns
-  early, E at 0.89 MHz about 40 ns early; fpga/test/gtiming/README.md), so the copy lost timer interrupts a GIME87
+  interrupt source lands where the GIME87's does, and ours did not then (timer about 160-200 ns late, VBORD about 100 ns
+  early, E at 0.89 MHz about 40 ns early; the first two corrected 2026-12-16; fpga/test/gtiming/README.md), so the copy lost timer interrupts a GIME87
   keeps (15 of 115 in the 0.89 MHz boot test). Losing none is the safe side; no software is expected to depend on
   the loss. Earlier history: CoCoTANG cleared the whole register at E fall after sampling early, which lost timer
   interrupts (fixed 2026-12-10).

@@ -9,9 +9,8 @@ branch off `dev` and is merged back once verified; `dev` goes to `main` at the n
   screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
 - **Core (`dev`, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
   the picture lines at 60 and 50 Hz match a GIME87 in every test we have (`fpga/test/gtiming/README.md`; requirement 8 in
-  `hardware/REQUIREMENTS.md`). Known differences, measured, not fixed yet: VBORD /IRQ about 100 ns early, E at 0.89 MHz
-  about 40 ns early. Timer: its /IRQ comes 340 ns after the E fall at 1.79 MHz in
-  simulation (GIME87 about 352 ns; `dev` about 160 ns later than the GIME87); not re-measured at 0.89 MHz. Deliberate difference: a $FF92/$FF93 read never loses a
+  `hardware/REQUIREMENTS.md`). Known difference, measured, not fixed yet: E at 0.89 MHz about 40 ns early. Timer and VBORD
+  phases corrected 2026-12-16: in simulation, against E fall at 1.79 MHz: timer /IRQ 340 ns (GIME87 about 352 ns), VBORD /IRQ 227 ns (GIME87 229 ns); at 0.89 MHz VBORD 262 ns (GIME87 240 ns), because E at 0.89 MHz is still about 40 ns early. Deliberate difference: a $FF92/$FF93 read never loses a
   flag (a GIME87 can). Compiled with Gowin EDA, 0 failing paths in the three sign-off option sets. Untested: everything
   on real hardware, and whether monitors accept the HDMI frames (912x526 at 59.69 Hz; 912x628 at 50.00 Hz).
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
@@ -111,8 +110,8 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   fetch-address cone into byte_address, colour index to hdmi_pixel_latched), the compatibility capture and the memory
   arbiter's refresh counter. None are in the CPU bus logic. A change elsewhere can still fail timing there through
   placement (seen with an RTL change on 2026-12-13: 6 and 55 failing paths in two option sets).
-- Tried and not kept: registering the $FF9F refill compare (fill_y == take_y): pictures identical, worst slack 0.001 ->
-  0.011 ns only; the limit moved to state -> byte_address.
+- Registering the $FF9F refill compare (fill_y == take_y): tried 2026-12-13 and not kept (worst slack 0.001 -> 0.011 ns
+  only); kept 2026-12-16 (ft_eq), when the VBORD change failed place 0 / route 1 by 0.284 ns on fill_y -> byte_address.
 - The known structural fix, not done: compute the fetch address one state earlier (registered calculated_byte_address),
   one clock per byte fetched (a line fill has about 1236 clocks spare). Do it when a needed change fails timing, with the
   picture regressions and the 7 option sets as the pass criteria.

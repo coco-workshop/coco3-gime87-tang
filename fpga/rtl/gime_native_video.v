@@ -212,10 +212,22 @@ module gime_native_video #(
     assign fs_n=(SINGLE_RASTER||compatibility_mode)?compatibility_fs_n:native_fs_n;
     assign hborder_irq_n=(SINGLE_RASTER||compatibility_mode)?
         compatibility_hborder_irq_n:native_hborder_irq_n;
-    assign vborder_irq_n=(SINGLE_RASTER||compatibility_mode)?
+    // VBORD phase (GIME-TANG, 2026-12-16): GRACEX puts the GIME87's VBORD /IRQ 229 ns after the CPU's E fall at
+    // 1.79 MHz (240 ns at 0.89 MHz); at the raster tick ours came 13 clocks (113 ns) after it. The single raster's
+    // VBORD event and level are delayed by VB87_DELAY clocks (13 = 113.5 ns), both by the same amount, so enabling
+    // VBORD while the level is active still matches the event. The frame dot itself (vb87_position) is unchanged.
+    localparam integer VB87_DELAY = 13;
+    reg [VB87_DELAY-1:0] vb87_irq_d = {VB87_DELAY{1'b1}}, vb87_level_d = {VB87_DELAY{1'b0}};
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) begin vb87_irq_d <= {VB87_DELAY{1'b1}}; vb87_level_d <= {VB87_DELAY{1'b0}}; end
+        else begin
+            vb87_irq_d <= {vb87_irq_d[VB87_DELAY-2:0], compatibility_vborder_irq_n};
+            vb87_level_d <= {vb87_level_d[VB87_DELAY-2:0], compatibility_vborder_level};
+        end
+    assign vborder_irq_n=SINGLE_RASTER ? vb87_irq_d[VB87_DELAY-1] : compatibility_mode ?
         compatibility_vborder_irq_n:native_vborder_irq_n;
     assign hborder_level=compatibility_hborder_level;   // single raster (GIME-TANG) only
-    assign vborder_level=compatibility_vborder_level;
+    assign vborder_level=vb87_level_d[VB87_DELAY-1];
     assign hblank=(SINGLE_RASTER||compatibility_mode)?compatibility_hblank:native_hblank;
     assign vblank=(SINGLE_RASTER||compatibility_mode)?compatibility_vblank:native_vblank;
     always @(posedge clk or negedge reset_n) begin

@@ -354,4 +354,13 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  end
  integer tstep_n=0;
  always @(posedge clk) if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) $display("timer steps (279 ns) so far %0d",tstep_n);
+ // VBORD phase (GRACEX calibration's measure): /IRQ drive rising for a VBORD, in clocks after the previous E fall.
+ reg [5:0] ph_pend=0; reg vb_new=0; reg vb_irqd=0; reg [63:0] vb_efall=0;
+ always @(posedge clk) begin vb_irqd<=irqd; if(Ed&!E) vb_efall<=now; end
+ always @(posedge clk) begin ph_pend<=dut.machine.registers.irq_pending;
+  if(dut.machine.registers.irq_pending[3]&&!ph_pend[3]) vb_new<=1;
+  if(irqd&&!vb_irqd&&vb_new) vb_new<=0;
+  if(irqd&&!vb_irqd&&ien==6'h08)
+   $display("VBPH /IRQ %0d clocks (%0.0f ns) after the E fall, fast=%0d turbo=%0d",now-vb_efall,(now-vb_efall)*8.7302,
+     dut.machine.registers.fast_mode,dut.machine.timing.turbo_active); end
 endmodule
