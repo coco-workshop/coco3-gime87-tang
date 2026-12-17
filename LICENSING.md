@@ -1,15 +1,15 @@
 # Licensing
 
-**This repository is private** (the owner's decision); the licences below apply when it is published.
+The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`.
 
 | What | Position |
 |---|---|
 | `fpga/rtl`, `docs/port-scripts` | Derived from [CoCoTANG](https://github.com/lfantoniosi/CoCoTANG) (lfantoniosi, commit 5ae5314). CoCoTANG is GPL-3.0-or-later (its LICENSE and README, commit 2b01dce, 2026-12-13), so these are **GPL-3.0-or-later**. Full text: `LICENSES/GPL-3.0.txt`. Each derived file has a header naming CoCoTANG and our modification (GPL-3.0 section 5a); `fpga/rtl/gime_socket_bus.v` is our own, also GPL-3.0-or-later |
 | CoCo3FPGA character and video reference used by CoCoTANG | Copyright (c) 2008 Gary Becker; redistribution allowed with notice. Full text: `fpga/COCO3FPGA_VIDEO_LICENSE.txt`; named in the headers of the files that follow it |
 | `fpga/rtl/hdmi_packets.v`, `fpga/rtl/hdmi_encoder.v` (HDMI packets and data islands) | Ported from Sameer Puri's HDMI core ([hdl-util/hdmi](https://github.com/hdl-util/hdmi), MIT OR Apache-2.0), used under MIT; notice in each file, full text `fpga/HDMI_CORE_LICENSE.txt` |
-| `hardware/` | Our own work (uses only facts from CoCoTANG's files: the Tang Nano 20K pin mapping and header spacing; `hardware/netcheck.py` reads CoCoTANG's schematic at check time, nothing copied); CERN-OHL-S-2.0 intended on release |
-| Our own scripts and test benches | GPL-3.0-or-later intended on release |
-| Documentation | CC BY-SA 4.0 intended on release |
+| `hardware/` | Our own work (uses only facts from CoCoTANG's files: the Tang Nano 20K pin mapping and header spacing; `hardware/netcheck.py` reads CoCoTANG's schematic at check time, nothing copied); **CERN-OHL-S-2.0**. Full text: `LICENSES/CERN-OHL-S-2.0.txt` |
+| Our own scripts and test benches | **GPL-3.0-or-later**. Full text: `LICENSES/GPL-3.0.txt` |
+| Documentation | **CC BY-SA 4.0**. Full text: `LICENSES/CC-BY-SA-4.0.txt` |
 
 ## Third-party code the FPGA build uses from the CoCoTANG checkout (not copied into this repository)
 | Code | Used for | Licence (as stated by its source) |

@@ -39,8 +39,9 @@ FPGA only; the boards are as v0.4.1. Simulated and compiled; not run on hardware
   of both sides of each and the copper plots; README shows both boards. No connections or positions changed.
 - Socket board: J1's part text now names the Samtec strips with all 68 positions (it still described the earlier printed
   body with 47 pins); schematic, board and parts list.
-- README and LICENSING: CoCoTANG is GPL-3.0-or-later (2026-12-13), so the derived files are too; the repository stays private
-  by the owner's decision.
+- Licensing: CoCoTANG is GPL-3.0-or-later (2026-12-13), so the derived files are too. The repository is public from
+  2026-12-17: GPL-3.0-or-later (FPGA core, scripts), CERN-OHL-S-2.0 (boards) and CC BY-SA 4.0 (documentation) now apply,
+  texts in `LICENSES/`. README, LICENSING, fpga/README and STATUS updated.
 
 ## v0.4.0 (2026-12-09)
 

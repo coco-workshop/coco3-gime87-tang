@@ -157,4 +157,4 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 3. Test print of the plug.
 4. When the Tang arrives: HDMI test alone, set its clock chip, measure its current and dimensions.
 5. A second independent review of v0.4.0, then ordering. Nothing is ordered before the Tang tests pass.
-6. ~~Ask lfantoniosi about CoCoTANG's licence~~ Done: CoCoTANG is GPL-3.0-or-later (2026-12-13); see LICENSING.md.
+6. Done: lfantoniosi applied GPL-3.0-or-later to CoCoTANG (2026-12-13); the repository is public from 2026-12-17.
