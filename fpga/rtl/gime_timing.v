@@ -22,10 +22,14 @@ module gime_timing #(
     reg [4:0] phase=0; reg [7:0] t=0;
     (* syn_preserve = 1 *) reg e_pad=0, q_pad=0;
     assign e_pin=e_pad; assign q_pin=q_pad;
-    wire q_set=fast_mode ? phase[3:0]==2 : phase==5;
-    wire e_set=fast_mode ? phase[3:0]==6 : phase==13;
-    wire q_clr=fast_mode ? phase[3:0]==10 : phase==21;
-    wire e_clr=fast_mode ? phase[3:0]==14 : phase==29;
+    // 0.89 MHz (GIME-TANG, 2026-12-16): Q and E change one master step later than CoCoTANG's 5/13/21/29, so E falls
+    // at phase 30, where it falls at 1.79 MHz (14 and 30). The GIME87 has E at the same place against the video at both
+    // speeds (gime-data gime87/README.md, 0.89 MHz section: HBORD /IRQ 735 ns after E fall at 0.89 MHz, 176 ns at
+    // 1.79 MHz); ours was 4 clocks (35 ns) early at 0.89 MHz only. The raster anchor (video_e_fall, phase 29) is unchanged.
+    wire q_set=fast_mode ? phase[3:0]==2 : phase==6;
+    wire e_set=fast_mode ? phase[3:0]==6 : phase==14;
+    wire q_clr=fast_mode ? phase[3:0]==10 : phase==22;
+    wire e_clr=fast_mode ? phase[3:0]==14 : phase==30;
     // Change mode only just after E falls, with both clocks low.
     wire may_switch=!e && !q && t<8;
     task qs; begin q<=1; q_pad<=1; end endtask

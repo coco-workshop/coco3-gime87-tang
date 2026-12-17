@@ -360,6 +360,9 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  always @(posedge clk) begin ph_pend<=dut.machine.registers.irq_pending;
   if(dut.machine.registers.irq_pending[3]&&!ph_pend[3]) vb_new<=1;
   if(irqd&&!vb_irqd&&vb_new) vb_new<=0;
+  if(irqd&&!vb_irqd&&ien==6'h10)
+   $display("HBPH /IRQ %0d clocks (%0.0f ns) after the E fall, fast=%0d turbo=%0d",now-vb_efall,(now-vb_efall)*8.7302,
+     dut.machine.registers.fast_mode,dut.machine.timing.turbo_active);
   if(irqd&&!vb_irqd&&ien==6'h08)
    $display("VBPH /IRQ %0d clocks (%0.0f ns) after the E fall, fast=%0d turbo=%0d",now-vb_efall,(now-vb_efall)*8.7302,
      dut.machine.registers.fast_mode,dut.machine.timing.turbo_active); end
