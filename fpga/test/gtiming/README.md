@@ -391,5 +391,25 @@ area identical to step 1's and step 7's to step 6's; GUNDEF2 orange with marks, 
 covered: what the GIME87 fetches from memory in CRES = 11 (the core fetches as 16 colours), and CRES = 11 in text modes
 (unchanged: there bit 0 selects attributes).
 
+## Narrowest graphics rows: GNARROW
+
+Follow-up to GUNDEF step 6 (HRES 000, 16 colours), where a GIME87 drew each one-colour 4-byte mark as 4 short dashes
+with gaps and the core drew one solid bar. Lit bytes white, the rest black; $FF98 $83 (8 lines a row, 24 bands).
+Bands 0-15: band r has only byte r lit (a staircase); 16: byte 0 = $F0; 17: byte 0 = $0F; 18: every byte lit;
+19: bytes lit and black in turn.
+
+| Step | Border | $FF99 | Mode | Row |
+|---|---|---|---|---|
+| 1 | red | $02 | HRES 000, 16 colours | 16 bytes |
+| 2 | green | $01 | HRES 000, 4 colours | 16 bytes |
+| 3 | blue | $00 | HRES 000, 2 colours | 16 bytes |
+| 4 | yellow | $06 | HRES 001, 16 colours (reference) | 20 bytes |
+| 5 | cyan | $0A | HRES 010, 16 colours (reference) | 32 bytes |
+
+Checked 2026-12-17 in XRoar through `xr` (1987 GIME): all five steps show and advance. XRoar's step 1 shows only the
+even bytes, each twice as wide, with the odd bytes black (8 staircase steps, band 18 broken into 8 dashes); steps 2-5
+show all bytes. The core (picture simulator, dev ffa82c9) shows all 16 bytes in every step, band 18 solid. GIME87: not
+yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
