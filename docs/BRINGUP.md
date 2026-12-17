@@ -52,8 +52,9 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted).
 4. **Decide the optional socket-board breakout pads** for the unused GIME pins (REQUIREMENTS, "FPGA pins for later
    features"): in or out of Rev A.
-5. **The Tang's own parts on our pins** (Sipeed schematic Tang_Nano_20K_3921 rev 1.31; which revision arrives is not
-   known yet, and Sipeed also lists a 3923 schematic, to compare): decide for each whether it needs anything.
+5. **The Tang's own parts on our pins** (Sipeed schematics Tang_Nano_20K_3921 and _3923, both rev 1.31: the same on
+   every header pin; 3923 only connects 75, 76 and 86 to different BL616 GPIOs. Which board arrives: read its
+   silkscreen): decide for each whether it needs anything.
    - 15-20 (sam_s[0], sam_s[2], mp_lo_oe_n, irq_drive, data_oe_n, mp_hi_oe_n): LED with 510 ohm to 3.3 V. It does
      not pull these low before the FPGA loads; while running each LED lights when its line is low (about 2.5 mA).
    - 25 (mp[3]): HDMI CEC, 100 ohm to the connector and a 27 k pull-up. A DRAM address bit reaches the TV's CEC bus,

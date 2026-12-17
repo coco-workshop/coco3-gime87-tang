@@ -15,7 +15,7 @@ Build: `build.sh t1|t2|t3 [out dir]` (Gowin EDA; needs `$GOWIN` and `$COCOTANG`)
 | T3, header pins (A11-A12) | **bare Tang only: it drives every header pin.** Self test: watch 10 ms with all pins released, then drive each pin low and high in turn while reading all pins. Two rows of boxes = J6 pins 1-20 and J5 pins 1-20, labelled with the FPGA pin number | S1: clear the marks. S2: identify mode (magenta bar): every pin sends bursts of 5 us pulses, the count being its pin number (J6 1-20, J5 21-40), then 500 us low | all boxes green after a few minutes. Red = joined to another pin (first pair shown at the bottom); yellow = doesn't follow its drive; blue = changes by itself. In identify mode, each pin's count on the analyser matches its place |
 | T4, full core (A14) | the `dev` base core | as the core | loads, HDMI picture, nothing gets hot |
 
-What the module itself has on our header pins (Sipeed schematic Tang_Nano_20K_3921, rev 1.31, sheets 2, 4, 6 and 7): LEDs
+What the module itself has on our header pins (Sipeed schematics Tang_Nano_20K_3921 and _3923, rev 1.31; the same on these pins in both): LEDs
 with 510 ohm to 3.3 V on 15-20 (they flicker in T3), HDMI CEC on 25 (100 ohm, 27 k pull-up), HDMI hot-plug on 26
 (2.2 k to the connector, 5.1 k to ground), HDMI DDC on 52-53 (level shifters, 2.2 k pull-ups), the RGB LED's data input
 on 79 (it may change colour in T3), the TF slot on 80 and 85 (10 k pull-ups), the audio amplifier on 51 and 54-56,
