@@ -503,5 +503,23 @@ lower down as the table restart predicts. Each mark is a pair of dots side by si
 disturbs the picture in every mode tested, including GRASTER's, where a plain STA showed no glitch. Which of CLR's two
 accesses does it: GPALGAP2.
 
+## Which palette access disturbs the picture: GPALGAP2
+
+Follow-up to GPALGAP: the same white picture, palette 0 blue, border black; each line SYNCs on HBORD, waits t cycles and
+accesses palette 15 ($FFBF) one way only. t = 4 + n/9 cycles for the n-th HBORD after VBORD (280 entries cover the
+whole frame), so there is one staircase, each step 9 lines tall.
+
+| Step | Border | $FF99 | Mode | Access |
+|---|---|---|---|---|
+| 1 | red | $08 | 2 colours, 256 pixels | STA $FFBF (write only, the value already there) |
+| 2 | green | $08 | 2 colours, 256 pixels | LDA $FFBF (read only) |
+| 3 | blue | $08 | 2 colours, 256 pixels | CLR $FFBF (read, then write) |
+| 4 | yellow | $1E | 16 colours, 320 pixels | STA $FFBF |
+| 5 | cyan | $1E | 16 colours, 320 pixels | LDA $FFBF |
+| 6 | magenta | $1E | 16 colours, 320 pixels | CLR $FFBF |
+
+Checked 2026-12-18 in XRoar through `xr` (1987 GIME): all six steps show and advance, every picture plain white.
+GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
