@@ -166,6 +166,16 @@ from the GIME's S0-S2 (codes 3, 4, 5 and 7 drive nothing), and the CPU's data bu
 the GIME's data pins on a read reaches the CPU. For a virtual cart's read, the FPGA puts out an S code that nothing decodes
 and drives the data itself. With a Multi-Pak plugged in, no slot may also answer that address.
 
+SLENB, HALT and NMI (the same Athena schematic, netlist checked 2026-12-18): none of them reaches the GIME socket.
+Cartridge /SLENB (CN1 pin 40, 4.7K pull-up R11) goes only to IC9's active-high enable, so pulling it low switches off
+everything IC9 decodes (/ROM, the PIAs' CS2, /CTS, /SCS) and nothing else; the GIME still drives its data pins for its
+own reads (RAM, its registers), so a cartridge that pulls /SLENB in those ranges meets the GIME87 driving the bus as
+well. /HALT and /NMI go only to the CPU (4.7K pull-ups R5, R4). The CPU's data buffer IC3 is enabled by BA (JP1
+bridged 1-2), so it lets go during HALT; the cartridge, the GIME's data pins, the ROM, the PIAs and the keyboard
+buffers all share the bus on its other side. GIME-TANG therefore needs none of the three: its data buffer is driven
+exactly when the FPGA, like a GIME87, answers a read. Still to check: that a Tandy CoCo 3 (schematic) wires them the
+same way.
+
 ## Confirmed
 - HLW20R-2C7LF footprint: matches FCI drawing JSA 96405 (2026-12-08): 0.7 +/- 0.05 mm holes, 1.0 mm contact pitch, rows 2.0 mm
   apart, 19.0 mm from contact 1 to contact 20, front pin row to the opening face 3.525 mm, contact 1 in the row nearest the opening.
