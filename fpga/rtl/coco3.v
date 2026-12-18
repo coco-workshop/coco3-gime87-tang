@@ -151,6 +151,7 @@ module coco3 #(
     wire [2:0] sam_video_mode;
     wire [6:0] sam_video_offset;
     wire [95:0] palettes;
+    wire pal_access, pal_access_write; wire [3:0] pal_access_idx;
     wire [9:0] raster_hx; wire [8:0] raster_line; wire raster_line_valid;
     wire hborder_irq_n;
     wire hborder_level, vborder_level;
@@ -205,6 +206,7 @@ module coco3 #(
         .compatibility_mode(compatibility_mode),
         .sam_video_mode(sam_video_mode),
         .sam_video_offset(sam_video_offset), .palettes(palettes),
+        .pal_access(pal_access),.pal_access_write(pal_access_write),.pal_access_idx(pal_access_idx),
         .mmu_task0_page_debug(mmu_task0_page_debug),
         .mmu_task1_page_debug(mmu_task1_page_debug),
         .mmu_task_debug(mmu_task_debug),
@@ -409,7 +411,7 @@ module coco3 #(
         .memory_valid(video_memory_valid),.memory_data(video_memory_data32));
     gime_scanline_buffer #(.CVBS_REGISTERED_READ_ADDRESS(CVBS_REGISTERED_READ_ADDRESS)) scanlines (
         .clk(clk),.reset_n(core_reset_n),
-        .cpu_slow(!fast_mode&&!turbo),
+        .cpu_slow(!fast_mode&&!turbo),.cpu_turbo(turbo),
         .bit_plane(effective_bit_plane),
         .hres(effective_hres),
         .cres(effective_cres),
@@ -420,6 +422,7 @@ module coco3 #(
         .video_bank(video_bank),
         .horizontal_offset(horizontal_offset),
         .palettes(palettes),
+        .pal_access(pal_access),.pal_access_write(pal_access_write),.pal_access_idx(pal_access_idx),
         .border_rgb(border_rgb),
         .raster_hx(raster_hx),.raster_line(raster_line),.raster_line_valid(raster_line_valid),
         .compatibility_mode(compatibility_mode),

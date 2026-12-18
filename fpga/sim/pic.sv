@@ -95,6 +95,16 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  always @(posedge clk) if(dut.memory.write_nonempty !== (dut.memory.write_count!=0)) begin
   if(wne_err<5) $display("WNEERR at cyc %0d: write_nonempty %0d write_count %0d",cyc,dut.memory.write_nonempty,dut.memory.write_count); wne_err<=wne_err+1; end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: write_nonempty errors %0d",wne_err);
+ // Palette-access mark: a palette change the replay sees must come with the access pulse on the same clock, and a
+ // write access that changes its entry must show as a change there (alignment of replay_acc3 and replay_changed3).
+ integer pacc_err=0, pacc_n=0;
+ always @(posedge clk) begin
+  if(dut.machine.scanlines.replay_acc3) pacc_n<=pacc_n+1;
+  if((dut.machine.scanlines.replay_changed3 && dut.machine.scanlines.replay_idx3!=5'd16 && !dut.machine.scanlines.replay_acc3) ||
+     (dut.machine.scanlines.replay_acc3 && dut.machine.scanlines.replay_changed3 &&
+      dut.machine.scanlines.replay_idx3!={1'b0,dut.machine.scanlines.replay_acci3})) begin
+   if(pacc_err<5) $display("PACCERR at cyc %0d",cyc); pacc_err<=pacc_err+1; end end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: palette accesses %0d, alignment errors %0d",pacc_n,pacc_err);
  // S0-S2 decode: the registered low-address-byte terms must equal the live compares at every S0-S2 load.
  integer slo_err=0, slo_n=0;
  always @(posedge clk) if(dut.s_load && dut.cpu_release) begin slo_n<=slo_n+1;

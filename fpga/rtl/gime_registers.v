@@ -51,6 +51,9 @@ module gime_registers #(
     output reg [2:0] sam_video_mode,
     output reg [6:0] sam_video_offset,
     output [95:0] palettes,
+    // A CPU read or write of a palette register ($FFB0-$FFBF), one clock, from the E fall that ends the access (the
+    // clock a write takes effect), with the entry number and whether it was a write: for the palette-access mark.
+    output reg pal_access = 1'b0, output reg pal_access_write = 1'b0, output reg [3:0] pal_access_idx = 4'd0,
     output [5:0] mmu_task0_page_debug,
     output [5:0] mmu_task1_page_debug,
     output mmu_task_debug,
@@ -108,6 +111,10 @@ module gime_registers #(
     reg w_ff = 1'b1, w_gime = 1'b0, w_rw_n = 1'b1; reg [7:0] w_lo = 8'hff;
     wire gime_selected = cpu_addr_hi_ff && lo >= 8'h90 && lo <= 8'hbf;
     always @(posedge clk) begin w_ff <= cpu_addr_hi_ff; w_gime <= gime_selected; w_rw_n <= cpu_rw_n; w_lo <= lo; end
+    always @(posedge clk) begin
+        pal_access <= e_fall && w_ff && w_lo[7:4] == 4'hb;
+        pal_access_write <= !w_rw_n; pal_access_idx <= w_lo[3:0];
+    end
     wire io_selected = cpu_addr_hi_ff && lo < 8'he0;
     wire vector_selected = cpu_addr_hi_ff && lo >= 8'he0;
     wire [2:0] cpu_block = cpu_addr[15:13];

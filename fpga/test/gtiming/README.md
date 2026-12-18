@@ -685,5 +685,16 @@ GIME87 results (2026-12-18, original CoCo 3, photos measured by a script, one st
   0.89 MHz.
 - Step 2 was not photographed at its restart; step 1 showed both cases.
 
+Core change (2026-12-18, `gime_scanline_buffer.v`, `gime_registers.v`, `coco3.v`): the palette-access mark. Every CPU
+read or write of $FFB0-$FFBF is recorded with the line replay; the scanout shows that entry on every picture pixel
+(never the border) for 12 dots at 0.89 MHz and 6 at 1.79 MHz, centred on the access's change point, the old colour
+before it and the new after it on a write. Turbo (2.86 MHz): 4 dots, a choice (no GIME87 equivalent). Not at 50 Hz
+(no line replay there). Per-line event table 127 entries (was 63). Simulation (dev 7ba3dae + change), dots from the
+picture's left edge: GPALGAP5 0.89 MHz write white 8-14 then yellow to 20 (GIME87 7.1 / 12.7 / about 20), read 8-20
+(GIME87 about 10-22); 1.79 MHz marks 6 dots, a write 3 + 3; GPALGAP7 step 1 no mark in the border, the edge-crossing
+mark cut to 4 dots (GIME87 about 6); text and CoCo mode 12 dots. All within 1-2 dots of the photos. BASIC's start-up
+screen unchanged, pixel for pixel. `sim/pic.sv` checks that the access pulse lines up with each palette change it
+records (one expected mismatch at power-on reset, the palette's reset values).
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.

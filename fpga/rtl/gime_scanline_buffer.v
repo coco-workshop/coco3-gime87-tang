@@ -13,6 +13,8 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  input [7:0] horizontal_offset,input [95:0] palettes,input [5:0] border_rgb,
  input [9:0] raster_hx,input [8:0] raster_line,input raster_line_valid,
  input cpu_slow,                                      // CPU at 0.89 MHz (palette replay delay)
+ input cpu_turbo,                                     // CPU at 2.86 MHz (palette-access mark width)
+ input pal_access,input pal_access_write,input [3:0] pal_access_idx,  // palette register access (gime_registers)
  input compatibility_mode,input compatibility_an_g,input [2:0] compatibility_gm,
  input [2:0] compatibility_sam_mode,
  input compatibility_css,
@@ -1340,10 +1342,18 @@ reg configuration_pending=1'b1;
  localparam [9:0] REPLAY_EARLY_SLOW=10'd8;           // palette writes at 0.89 MHz: hx - this many dots
  wire [9:0] replay_window_hx=compatibility_mode?10'd240:10'd176;  // HDMI window dot 0 (picture start - 64 if narrow)
  reg [101:0] replay_base0=0,replay_base1=0;           // {border, palettes} at the window start
- reg [5:0] replay_count0=0,replay_count1=0;
- (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [20:0] replay_events[0:127];  // {x, index, value}
+ // Palette-access mark (gtiming GPALGAP4-7, GIME87 2026-12-18): every CPU read or write of a palette register shows
+ // that entry's colour on every picture pixel (never the border) for about 3/4 of a CPU cycle, centred on the
+ // access's change point (the replay position above): 12 dots at 0.89 MHz, 6 at 1.79 MHz; a write shows the old
+ // colour before the change point and the new after it. Native graphics, native text and CoCo mode alike.
+ // Turbo (2.86 MHz, no GIME87 equivalent): 4 dots, about 3/4 of its 5-dot cycle (a choice, not a measurement).
+ // An event is {x, index, value, mark half-width code, access}: index 16 is the border; an access event with index
+ // 0-15 starts its mark half-width dots before x, applies the value at x if a write changed it, ends the mark after.
+ localparam [9:0] MARK_HALF_SLOW=10'd6,MARK_HALF_FAST=10'd3,MARK_HALF_TURBO=10'd2;
+ reg [6:0] replay_count0=0,replay_count1=0;
+ (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [23:0] replay_events[0:255];
  reg replay_recording=0,replay_parity=0,replay_event_write=0;
- reg [6:0] replay_event_addr=0;reg [20:0] replay_event_data=0;
+ reg [7:0] replay_event_addr=0;reg [23:0] replay_event_data=0;
  // Recorder, pipelined for timing (Gowin, 2026-12-11). Stage 1 registers the raster position and the palette;
  // stage 2 marks which entries differ between two registered copies; stage 3 registers the changed entry's number
  // and the start/end decisions; stage 4 records. Every input is delayed by the same three clocks, so each change
@@ -1362,7 +1372,10 @@ reg configuration_pending=1'b1;
  end
  wire replay_changed=replay_bdiff||(|replay_diff);
  reg replay_start3=0,replay_end3=0,replay_changed3=0,replay_ln3=0;reg [4:0] replay_idx3=5'd16;reg [9:0] replay_wx3=0;
- reg replay_slow1=0,replay_slow2=0;
+ reg replay_slow1=0,replay_slow2=0,replay_turbo1=0,replay_turbo2=0;
+ // The access pulse, three clocks to line up with replay_changed3 for the same write (sim/pic.sv checks it).
+ reg replay_acc1=0,replay_acc2=0,replay_acc3=0,replay_accw1=0,replay_accw2=0,replay_accw3=0;
+ reg [3:0] replay_acci1=0,replay_acci2=0,replay_acci3=0;reg [1:0] replay_half3=0;
  integer replay_j;
  always @(posedge clk)begin
   replay_pal1<=palettes;replay_pal2<=replay_pal1;replay_pal3<=replay_pal2;
@@ -1382,10 +1395,14 @@ reg configuration_pending=1'b1;
   // Recording runs 8 dots past the window so that a 0.89 MHz palette change there still lands inside it.
   replay_end3<=replay_wx2>=10'd640+REPLAY_EARLY_SLOW||!replay_lv2;
   replay_changed3<=replay_changed;replay_idx3<=replay_changed_index;
-  replay_slow1<=cpu_slow;replay_slow2<=replay_slow1;
-  // The change's replay position: 0.89 MHz palette writes earlier (not before the window start), the rest later.
-  replay_wx3<=(replay_slow2&&(|replay_diff))?(replay_wx2>=REPLAY_EARLY_SLOW?replay_wx2-REPLAY_EARLY_SLOW:10'd0)
-                                           :replay_wx2+REPLAY_DELAY;
+  replay_slow1<=cpu_slow;replay_slow2<=replay_slow1;replay_turbo1<=cpu_turbo;replay_turbo2<=replay_turbo1;
+  replay_acc1<=pal_access;replay_acc2<=replay_acc1;replay_acc3<=replay_acc2;
+  replay_accw1<=pal_access_write;replay_accw2<=replay_accw1;replay_accw3<=replay_accw2;
+  replay_acci1<=pal_access_idx;replay_acci2<=replay_acci1;replay_acci3<=replay_acci2;
+  replay_half3<=replay_slow2 ? 2'd0 : replay_turbo2 ? 2'd2 : 2'd1;
+  // The change's replay position: 0.89 MHz palette accesses earlier (not before the window start), the rest later.
+  replay_wx3<=(replay_slow2&&(replay_acc2||(|replay_diff)))
+             ?(replay_wx2>=REPLAY_EARLY_SLOW?replay_wx2-REPLAY_EARLY_SLOW:10'd0):replay_wx2+REPLAY_DELAY;
   replay_ln3<=replay_ln2;
   // Stage 4 sees that instant with replay_pal3/replay_bor3 (the palette and border at the same instant).
   if(replay_start3)begin
@@ -1394,20 +1411,28 @@ reg configuration_pending=1'b1;
    else begin replay_base0<={replay_bor3,replay_pal3};replay_count0<=0;end
   end else if(replay_recording&&replay_end3)
    replay_recording<=0;
-  else if(replay_recording&&replay_changed3&&
-          (replay_parity?replay_count1:replay_count0)!=6'd63)begin
+  else if(replay_recording&&(replay_changed3||replay_acc3)&&
+          (replay_parity?replay_count1:replay_count0)!=7'd127)begin
    replay_event_write<=1;
    replay_event_addr<={replay_parity,replay_parity?replay_count1:replay_count0};
-   replay_event_data<={replay_wx3,replay_idx3,
-                       (replay_idx3==5'd16)?replay_bor3:replay_pal3[replay_idx3*6+:6]};
+   // A palette access records the entry it touched and that entry's value now (the new one after a write); a
+   // change with no access (the border, or anything else) records the changed entry as before.
+   replay_event_data<=replay_acc3?{replay_wx3,1'b0,replay_acci3,replay_pal3[replay_acci3*6+:6],replay_half3,1'b1}
+                     :{replay_wx3,replay_idx3,
+                       (replay_idx3==5'd16)?replay_bor3:replay_pal3[replay_idx3*6+:6],2'd0,1'b0};
    if(replay_parity)replay_count1<=replay_count1+1'b1;
    else replay_count0<=replay_count0+1'b1;
   end
  end
  // Scanout side (HDMI clock). The base and counts were written a raster line earlier and are stable here.
  reg [95:0] scan_palettes=0;reg [5:0] scan_border=0;
- reg [5:0] scan_count=0,scan_ptr=0;reg [6:0] scan_event_addr=0;reg [20:0] scan_event=0;
+ reg [6:0] scan_count=0,scan_ptr=0;reg [7:0] scan_event_addr=0;reg [23:0] scan_event=0;
  reg scan_event_ok=0;reg [9:0] scan_x1=0,scan_x2=0;
+ reg scan_mark=0,scan_mark_started=0;reg [3:0] scan_mark_idx=0;reg [9:0] scan_mark_end=0;
+ wire [9:0] scan_ev_x=scan_event[23:14];
+ wire scan_ev_access=scan_event[0];
+ wire [9:0] scan_ev_half=(scan_event[2:1]==2'd0) ? MARK_HALF_SLOW : (scan_event[2:1]==2'd2) ? MARK_HALF_TURBO : MARK_HALF_FAST;
+ wire [9:0] scan_xn=scan_x2+1'b1;
  always @(posedge hdmi_read_clk)begin
   scan_event<=replay_events[scan_event_addr];
   scan_x1<=hdmi_read_x;scan_x2<=scan_x1;
@@ -1415,13 +1440,28 @@ reg configuration_pending=1'b1;
    scan_border<=hdmi_display_y[0]?replay_base1[101:96]:replay_base0[101:96];
    scan_palettes<=hdmi_display_y[0]?replay_base1[95:0]:replay_base0[95:0];
    scan_count<=hdmi_display_y[0]?replay_count1:replay_count0;
-   scan_ptr<=0;scan_event_addr<={hdmi_display_y[0],6'd0};scan_event_ok<=0;
-  end else if(!scan_event_ok)
-   scan_event_ok<=1;
-  else if(scan_ptr!=scan_count&&scan_event[20:11]<=scan_x2+1'b1)begin
-   if(scan_event[10:6]==5'd16) scan_border<=scan_event[5:0];
-   else scan_palettes[scan_event[9:6]*6+:6]<=scan_event[5:0];
-   scan_ptr<=scan_ptr+1'b1;scan_event_addr<=scan_event_addr+1'b1;scan_event_ok<=0;
+   scan_ptr<=0;scan_event_addr<={hdmi_display_y[0],7'd0};scan_event_ok<=0;
+   scan_mark<=0;scan_mark_started<=0;
+  end else begin
+   if(scan_mark&&scan_mark_end<=scan_xn)scan_mark<=0;
+   if(!scan_event_ok)
+    scan_event_ok<=1;
+   else if(scan_ptr!=scan_count)begin
+    // An access starts its mark half-width dots before its x (the half-width is less than the event spacing, one
+    // CPU cycle, so one mark at a time).
+    if(scan_ev_access&&!scan_mark_started&&scan_ev_x<=scan_xn+scan_ev_half)begin
+     scan_mark<=1;scan_mark_started<=1;scan_mark_idx<=scan_event[12:9];scan_mark_end<=scan_ev_x+scan_ev_half;
+    end
+    if(scan_ev_x<=scan_xn)begin
+     if(scan_event[13:9]==5'd16) scan_border<=scan_event[8:3];
+     else scan_palettes[scan_event[12:9]*6+:6]<=scan_event[8:3];
+     if(scan_ev_access&&!scan_mark_started)begin   // reached late (no look-ahead left): the mark starts now
+      scan_mark<=1;scan_mark_idx<=scan_event[12:9];scan_mark_end<=scan_ev_x+scan_ev_half;
+     end
+     scan_mark_started<=0;
+     scan_ptr<=scan_ptr+1'b1;scan_event_addr<=scan_event_addr+1'b1;scan_event_ok<=0;
+    end
+   end
   end
  end
  reg h_v0_m=0,h_v0_r=0,h_v1_m=0,h_v1_r=0;
@@ -1434,8 +1474,10 @@ reg configuration_pending=1'b1;
   h_q0<=hdmi_line0[h_read_addr];h_q1<=hdmi_line1[h_read_addr];
  end
  wire [23:0] h_raw=h_sel[0]?h_q0:h_sel[1]?h_q1:24'd0;
+ // A picture pixel shows the marked entry while a palette-access mark is on; the border never does.
+ wire [3:0] h_pal_idx=scan_mark?scan_mark_idx:h_raw[3:0];
  assign hdmi_pixel_data=h_raw[23:8]!=REPLAY_TAG?h_raw:
-  h_raw[4] ? expand_rgb222(scan_border):expand_rgb222(palette_rgb(scan_palettes[h_raw[3:0]*6+:6]));
+  h_raw[4] ? expand_rgb222(scan_border):expand_rgb222(palette_rgb(scan_palettes[h_pal_idx*6+:6]));
  always @(posedge hdmi_read_clk)begin
   h_read_addr<=hdmi_read_x;
   h_tag0_m<=h_tag0;h_tag0_r<=h_tag0_m;h_tag1_m<=h_tag1;h_tag1_r<=h_tag1_m;
