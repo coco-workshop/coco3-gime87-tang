@@ -580,5 +580,28 @@ then the new one. This explains GPALGAP (palette 15 black: black marks), GPALGAP
 red part is the narrower one. The exact width, where the mark starts against the write's GRASTER boundary, and the
 width at 0.89 MHz are not measured.
 
+## Width and position of the palette-access mark: GPALGAP5
+
+Follow-up to GPALGAP4, with a ruler: 256-pixel 2-colour graphics, every byte $AA, so the picture is stripes of palette 1
+(white) and palette 0 (black), one stripe pair = 4 dots. A mark paints both kinds of pixel in one colour, so its width
+can be counted in stripe pairs.
+
+| Step | Border | Speed | Access |
+|---|---|---|---|
+| 1 | red | 1.79 MHz | palette 1 set white in the border, then written yellow |
+| 2 | blue | 1.79 MHz | palette 15 (green) read |
+| 3 | magenta | 0.89 MHz | as step 1 |
+| 4 | grey | 0.89 MHz | as step 2 |
+
+In the write steps the stripes are white/black left of the mark and yellow/black right of it, so each mark shows its
+start, its old-colour (solid white) and new-colour (solid yellow) parts, and where the write took effect. The 1.79 MHz
+steps SYNC on every HBORD with GRASTER's delay table (one cycle = 8 dots every 3 lines). The 0.89 MHz steps SYNC on
+VBORD only, then run 252 lines of a loop of exactly 57 cycles (one 0.89 MHz line), the access moving one cycle (16
+dots) every 9 lines over 16 positions; a 37-cycle delay after VBORD puts the accesses in the picture.
+
+Checked 2026-12-18 in the picture simulator (the core shows the write's colour change but no marks yet): steps 1 and 3
+show staircases with vertical edges within each 3- and 9-line group, so the 0.89 MHz loop holds its position line to
+line. In XRoar through `xr` (1987 GIME) all four steps show and advance. GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
