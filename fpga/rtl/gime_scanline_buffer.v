@@ -182,8 +182,13 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   ((compatibility_gm==0||compatibility_gm==1||compatibility_gm==3||
     compatibility_gm==5)?11'd16:11'd32);
  wire [10:0] live_row_bytes=compatibility_mode?compatibility_row_bytes:native_row_bytes;
+ // Graphics HRES 001 shows 20 bytes a row but each row starts 16 bytes after
+ // the previous one, in 16, 4 and 2 colours (GIME87, GNARROW step 4 and
+ // GNARROW2 steps 1-2, measured 2026-12-17). Text HRES 001 not measured.
+ wire native_hres1_graphics=bit_plane&&hres==4'd1;
  wire [10:0] live_stride=compatibility_mode?compatibility_row_bytes:
-  horizontal_offset[7]?(hres[3]?11'd1024:11'd256):native_row_bytes;
+  horizontal_offset[7]?(hres[3]?11'd1024:11'd256):
+  {native_row_bytes[10:3],native_row_bytes[2]&!native_hres1_graphics,native_row_bytes[1:0]}; // 20 -> 16
  wire [12:0] native_graphics_width=cres==0?{native_graphics_bytes,3'b0}:
   cres==1?{1'b0,native_graphics_bytes,2'b0}:{2'b0,native_graphics_bytes,1'b0};
  wire [12:0] compatibility_width=!compatibility_an_g?13'd256:

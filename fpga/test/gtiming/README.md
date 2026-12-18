@@ -454,5 +454,11 @@ step):
 So the 16-bytes-a-row advance belongs to HRES 001 in every colour depth; the half-lit bytes only to 16 colours in
 HRES 000 and 001.
 
+Core: graphics HRES 001 now advances 16 bytes a row while showing 20 (rtl/gime_scanline_buffer.v). Checked 2026-12-17
+in the picture simulator: GNARROW2 steps 1 and 2 and GNARROW step 4 show the same layout as the GIME87 photos (in
+GNARROW step 4 still with whole bytes lit, see below); GNARROW steps 1, 2, 3 and 5 pixel-identical to the core before
+the change. Not yet in the core: the half-lit 16-colour bytes (waiting for GNARROW3: the gap colour), and HRES 111 in
+2 colours.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
