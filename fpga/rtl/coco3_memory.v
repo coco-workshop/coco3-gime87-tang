@@ -69,6 +69,10 @@ module coco3_memory #(
     reg [7:0] write_data_queue [0:WRITE_QUEUE_DEPTH-1];
     reg [3:0] write_head=0,write_tail=0;
     reg [4:0] write_count=0;
+    // write_nonempty == (write_count!=0) at every clock: written in the same clock and under the same conditions as
+    // write_count, from the value write_count takes at that edge. It feeds turbo_write_first, so the arbiter's slot
+    // decisions start from a register instead of the count compare (timing, 2026-12-18). sim/pic.sv checks it.
+    reg write_nonempty=0;
     reg pending_read_valid=0;
     reg [22:0] pending_read_addr=0;
     wire write_push=e_fall && cycle_write;
@@ -120,7 +124,7 @@ module coco3_memory #(
             response_data<=8'hff; response_addr<=23'h7fffff;
             response_valid<=0;
             pending_read_valid<=0; pending_read_addr<=0;
-            write_head<=0; write_tail<=0; write_count<=0;
+            write_head<=0; write_tail<=0; write_count<=0; write_nonempty<=0;
             read_hold<=0;
             req_eq<=1; pend_eq<=1; resp_eq<=0; cr_eq<=0; rc_eq<=0;
         end else if (!cpu_access_enable) begin
@@ -128,7 +132,7 @@ module coco3_memory #(
             cycle_read<=0; cycle_write<=0;
             cycle_rom<=0;
             cycle_snapshot_seen<=0; pending_read_valid<=0;
-            write_head<=0; write_tail<=0; write_count<=0;
+            write_head<=0; write_tail<=0; write_count<=0; write_nonempty<=0;
             read_hold<=0;
         end else begin
             selected_addr_pipe<=selected_addr;
@@ -169,10 +173,11 @@ module coco3_memory #(
                 pending_read_valid<=0;
             end
             if (write_push != write_pop) begin
-                if (write_push && write_count<WRITE_QUEUE_CAPACITY)
-                    write_count<=write_count+1'b1;
-                else if (write_pop)
-                    write_count<=write_count-1'b1;
+                if (write_push && write_count<WRITE_QUEUE_CAPACITY) begin
+                    write_count<=write_count+1'b1; write_nonempty<=1'b1;
+                end else if (write_pop) begin
+                    write_count<=write_count-1'b1; write_nonempty<=write_count!=5'd1;
+                end
             end
             // The high address bank is trustworthy well before the control
             // bank has completed its scan.  Speculatively fetch that byte;
@@ -388,7 +393,7 @@ module coco3_memory #(
     // write_push (E fall) is not needed here: in turbo the slot count has run out by E fall (a turbo cycle is at least
     // 40 clocks, the count lasts 31), so the slot first opens the clock after, when write_count already counts the
     // write. Left out for timing (2026-12-12); sim/pic.sv checks that the slot is never open on a turbo E fall.
-    wire turbo_write_first = turbo && (write_count!=0 || (cpu_req && cpu_wr));
+    wire turbo_write_first = turbo && (write_nonempty || (cpu_req && cpu_wr));
     // The video request is registered before the arbiter (timing, Gowin 2026-12-12: the renderer/capture request
     // selector fed the arbiter's same-clock decisions). Every video fetch starts one clock later and the arbiter's
     // request-drop wait lasts one clock longer. At 0.89/1.79 MHz the CPU's read data is still ready 25+ clocks early.

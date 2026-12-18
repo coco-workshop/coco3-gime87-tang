@@ -90,6 +90,11 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
   if(dut.machine.scanlines.artifact_active_r!=dut.machine.scanlines.artifact_active) begin
    if(art_err<5) $display("ARTERR at cyc %0d",cyc); art_err<=art_err+1; end end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: artifact %0d/%0d errors, slot errors %0d",art_n,art_err,slot_err);
+ // write_nonempty must equal write_count!=0 at every clock (coco3_memory.v).
+ integer wne_err=0;
+ always @(posedge clk) if(dut.memory.write_nonempty !== (dut.memory.write_count!=0)) begin
+  if(wne_err<5) $display("WNEERR at cyc %0d: write_nonempty %0d write_count %0d",cyc,dut.memory.write_nonempty,dut.memory.write_count); wne_err<=wne_err+1; end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: write_nonempty errors %0d",wne_err);
  // Fill timing: per row, fill start/end and HDMI display start (clocks); every row must be filled before HDMI shows it.
  integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [18:0] st_d=19'd1; reg [7:0] hy_d=0; reg hv_d=0;
  reg [9:0] fs_hx[0:255]; reg [8:0] fs_ln[0:255]; integer refills=0, fill_err=0; integer fteq_err=0, fteq_changes=0; reg ft_eq_d=1;   // ft_eq vs the live fill_y==take_y
