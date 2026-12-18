@@ -571,7 +571,14 @@ Look for the colour of the marks: green in steps 1 and 2 and cyan in step 4 woul
 step 3 tells whether a write shows the old value (red), the new one (yellow) or something else.
 
 Checked 2026-12-18 in XRoar through `xr` (1987 GIME): all four steps show and advance, every picture plain white.
-GIME87: not yet run.
+
+GIME87, measured 2026-12-18 on the stock CoCo 3 (disk gtiming-tests-dev-26d551d, one photo per step): step 1 green
+marks, step 2 green, step 4 cyan; in step 3 each mark is red on its left part and yellow on its right part. So during
+a palette register access the picture shows the accessed entry's colour; during a write it shows the old value first,
+then the new one. This explains GPALGAP (palette 15 black: black marks), GPALGAP2 (one mark per access) and GPALGAP3
+(palette 0: invisible). Read from the photos only: the mark is about one CPU cycle wide at 1.79 MHz, and in step 3 the
+red part is the narrower one. The exact width, where the mark starts against the write's GRASTER boundary, and the
+width at 0.89 MHz are not measured.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
