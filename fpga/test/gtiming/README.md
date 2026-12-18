@@ -420,7 +420,39 @@ GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-165f3d5,
 | 5, HRES 010 16 colours | as expected |
 
 XRoar matches neither step 1 nor step 4; the core matches steps 2, 3 and 5 only. HRES 001 in 4 and 2 colours and the
-widths HRES 011 and 111: not yet measured.
+widths HRES 011 and 111: GNARROW2.
+
+## Rows of 20, 40 and 160 bytes: GNARROW2
+
+Follow-up to GNARROW: the same picture (staircase with the row stride the mode should have, bands 16-19 as GNARROW)
+in the widths that are not powers of two. A staircase of 16 steps touching corner to corner means the row length is
+right.
+
+| Step | Border | $FF99 | Mode | Row |
+|---|---|---|---|---|
+| 1 | red | $05 | HRES 001, 4 colours | 20 bytes |
+| 2 | green | $04 | HRES 001, 2 colours | 20 bytes |
+| 3 | blue | $0E | HRES 011, 16 colours | 40 bytes |
+| 4 | yellow | $0D | HRES 011, 4 colours | 40 bytes |
+| 5 | cyan | $0C | HRES 011, 2 colours | 40 bytes |
+| 6 | magenta | $1E | HRES 111, 16 colours | 160 bytes |
+| 7 | white | $1D | HRES 111, 4 colours | 160 bytes |
+| 8 | orange | $1C | HRES 111, 2 colours (1280 dots, beyond the documented 2-colour widths) | 160 bytes |
+
+Checked 2026-12-17 in XRoar through `xr` (1987 GIME): all eight steps show and advance; XRoar draws every step as a
+plain staircase.
+
+GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-165f3d5-gnarrow2-uncommitted, one photo per
+step):
+
+| Step | GIME87 |
+|---|---|
+| 1, 2, HRES 001 4 and 2 colours | the same scattered picture as GNARROW step 4: 20 bytes shown a row, each row starting 16 bytes after the previous one; here each byte fills its whole space |
+| 3-7, HRES 011 in 16, 4 and 2 colours, HRES 111 in 16 and 4 colours | as expected: 16 steps touching corner to corner, band 18 solid, band 19 even stripes |
+| 8, HRES 111 2 colours | 8 staircase steps (bands 0, 2 ... 14), each about two bytes wide; band 16 ($F0) shows, band 17 ($0F) does not; bands 18 and 19 both solid. As if only the left half of each even byte is shown, spread over two byte spaces (640 dots), and odd bytes not at all: an outside-the-documents mode, read from one photo |
+
+So the 16-bytes-a-row advance belongs to HRES 001 in every colour depth; the half-lit bytes only to 16 colours in
+HRES 000 and 001.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
