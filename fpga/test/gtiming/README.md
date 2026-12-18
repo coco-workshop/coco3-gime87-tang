@@ -473,5 +473,27 @@ black, as GNARROW's palette 0 was black. Same picture as GNARROW with palette 0 
 Orange gaps beside the white bytes: palette 0. Black gaps on the orange picture: forced black. Checked 2026-12-17 in
 XRoar through `xr` (1987 GIME): both steps show and advance (XRoar has no gaps of this kind). GIME87: not yet run.
 
+## Palette writes and the screen fetch: GPALGAP
+
+Does a palette write disturb the picture in the modes that fetch the most screen data? GRASTER (2-colour, 256 pixels)
+showed no glitch where its writes landed. GPALGAP fills the picture with colour 1 (white), palette 0 blue, border black,
+and on every line writes palette 15 - a colour no pixel uses - with the same value, at a time that grows by one CPU cycle
+every 3 lines (GRASTER's delay table, 1.79 MHz). The writes change nothing on screen, so any dot that is not white
+(blue: palette 0; black: no colour) is a disturbance, and a staircase of them would show where each write landed.
+
+| Step | Border | $FF99 | Mode |
+|---|---|---|---|
+| 1 | red | $1E | 16 colours, 320 pixels (160 bytes) |
+| 2 | green | $1D | 4 colours, 640 pixels (160 bytes) |
+| 3 | blue | $14 | 2 colours, 640 pixels (80 bytes) |
+| 4 | yellow | $1A | 16 colours, 256 pixels (128 bytes) |
+| 5 | cyan | $08 | 2 colours, 256 pixels (32 bytes), GRASTER's mode |
+
+The write times cover GRASTER's range (from the left edge of its 256-pixel picture to about 57 dots before HBORD); where
+they fall in the wider pictures is not measured. A key press moves to the next step, read in VBORD.
+
+Checked 2026-12-18 in XRoar through `xr` (1987 GIME): all five steps show and advance, every picture plain white.
+The core does not model any disturbance either. GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
