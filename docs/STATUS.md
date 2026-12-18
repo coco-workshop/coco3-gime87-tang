@@ -24,7 +24,21 @@ branch off `dev` and is merged back once verified; `dev` goes to `main` at the n
   plug board with our own router (Freerouting left 2 nets unrouted on it).
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
-- **Tang Nano 20K:** ordered by the owner, due around 2027-01-07.
+- **Tang Nano 20K:** arrived 2026-12-18 (early); bring-up started, see below.
+
+## Tang bring-up (docs/BRINGUP.md part A; started 2026-12-18, headers not yet fitted)
+Bitstreams from `dev` d1c4282 plus the HDMI encoder fix (T1-T4 "encfix"), loaded to SRAM with Gowin Programmer
+V1.9.11.03 Education (Windows).
+| Test | Result |
+|---|---|
+| A1 | pass: USB Debugger A channel 0 (A/0) finds one device; chosen as GW2AR-18C (the Programmer offers GW2A-18C too: same ID); ID code 0x0000081B; T1 user code 0x000074E6 |
+| A5 | pass (setting): this board's BL616 firmware has no `pll_clk`; its command is `clk` (`clk set <chip> <clk> <freq>[k\|M]`, `clk save`, `clk forget`, `clk ssc`, `clk regs`; reached from the FPGA's terminal on the first USB serial port, 115200 baud, with Ctrl+X, Ctrl+C, Enter). `clk set 0 0 28.63636M` set CLK0 to 28636360 Hz on PLL A (target 28636363.6 Hz: -0.13 ppm); saved with `clk save`. Not yet measured: the clock pins 73/74 (needs the headers) |
+| A6 | pass: after a power cycle `clk` still shows CLK0 28636360 Hz, PLL A; T1 loads and shows its picture |
+| A7 | pass: monitor reports 720x480 at 60 Hz; colour bars and frame counter stable |
+| A8 | pass: monitor reports 720x576 at 50 Hz (S2); stable |
+| A9 | pass: test tone heard (S1) |
+| HDMI first column | found on T1: the left edge of the white frame was missing. Our HDMI encoder sent column cx+1 in column cx (the colour one clock ahead of the encoder's active-picture timing; as the original encoder), so column 0 never went out. Fixed in `rtl/hdmi_encoder.v` (simulation: columns 0-719 sent, 720 per line); with the fix all four edges show at 60 and 50 Hz on the monitor |
+| A10 | running (T2, SDRAM) |
 
 ## Decisions (owner)
 - HDMI only first.
@@ -148,7 +162,8 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 1. ~~Second stock CoCo 3 (GIME87): GVPOS, GCOCO, GRACEB, GRACEX~~ Done 2026-12-15: the same as the first chip within
    the analyser's 41.7 ns step (`fpga/test/gtiming/README.md`).
 2. Each on its own branch: timer phase, VBORD /IRQ phase, E phase at 0.89 MHz.
-3. When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.
+3. ~~When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.~~ Done 2026-12-18
+   (T1; Tang bring-up above).
 4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
 
 ## Next (boards)

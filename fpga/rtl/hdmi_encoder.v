@@ -76,13 +76,18 @@ module hdmi_encoder #(
         assign packet_data = 9'd0; assign packet_counter = 5'd0;
     end endgenerate
 
-    // Stage 2: mode and channel data, as the original encoder (video data and syncs one clock after cx).
+    // Stage 2: mode and channel data (syncs one clock after cx, as the original encoder).
+    // The pixel colour is registered once more (rgb_s1) so that it lines up with de: mode at stage 2 comes from de,
+    // which stage 1 made from cx, so the colour must be stage 1's too. Taking rgb straight into vd (as the original
+    // encoder did) sent column cx+1 in column cx: column 0 never went out (Tang T1 on a monitor, 2026-12-18).
+    reg [23:0] rgb_s1 = 0;
+    always @(posedge clk_pixel) rgb_s1 <= rgb;
     reg [2:0] mode = 0; reg [23:0] vd = 0; reg [5:0] ctrl = 0; reg [11:0] di = 0;
     always @(posedge clk_pixel)
         if (reset) begin mode <= AUDIO ? 3'd2 : 3'd0; vd <= 0; ctrl <= 0; di <= 0; end
         else begin
             mode <= di_guard ? 3'd4 : di_period ? 3'd3 : video_guard ? 3'd2 : de ? 3'd1 : 3'd0;
-            vd <= rgb;
+            vd <= rgb_s1;
             ctrl <= {1'b0, di_preamble, 1'b0, video_preamble || di_preamble, vsync, hsync};
             di <= {packet_data[8:1], cx != 0, packet_data[0], vsync, hsync};
         end
