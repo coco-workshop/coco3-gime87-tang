@@ -535,5 +535,20 @@ Read from the photos, a mark is about 4 pixels wide in both modes (256 pixels ac
 written mid-line with STA, were read as showing no glitch at the blue/white boundary; they have not been re-checked
 for a black mark there. The core does not model this yet.
 
+## Where the palette-access mark falls: GPALGAP3
+
+Follow-up to GPALGAP2: GRASTER's picture and timing (256-pixel 2-colour graphics, every pixel palette 0, 1.79 MHz,
+GRASTER's delay table), accessing palette 0 itself. Step 1 (red border): palette 0 is set blue in the border and written
+white with STA, so the blue/white boundary marks the dot where the write took effect, and a black mark from the write
+would show there. Step 2 (green border): palette 0 is set white in the border and read with LDA, so the read's mark
+shows on white at the same times. Compare the mark's width and where the read's mark sits against step 1's boundary.
+
+0.89 MHz is left out: this per-line loop needs more than the 57 cycles of a 0.89 MHz line, and the versions tried drifted
+across lines in the picture simulator. Whether the mark is fixed in dots or one CPU cycle wide needs another test.
+
+Checked 2026-12-18 in XRoar through `xr` (1987 GIME): both steps show and advance; step 1 shows GRASTER's staircase,
+step 2 plain white. In the picture simulator step 1 also shows GRASTER's staircase (the core has no marks yet).
+GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
