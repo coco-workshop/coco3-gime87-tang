@@ -460,5 +460,18 @@ GNARROW step 4 still with whole bytes lit, see below); GNARROW steps 1, 2, 3 and
 the change. Not yet in the core: the half-lit 16-colour bytes (waiting for GNARROW3: the gap colour), and HRES 111 in
 2 colours.
 
+## Gap colour in 16-colour HRES 000 and 001: GNARROW3
+
+Follow-up to GNARROW: the dark right half of each byte in 16-colour HRES 000 and 001 could be palette 0 or forced
+black, as GNARROW's palette 0 was black. Same picture as GNARROW with palette 0 orange and 1-15 white.
+
+| Step | Border | $FF99 | Mode |
+|---|---|---|---|
+| 1 | red | $02 | HRES 000, 16 colours |
+| 2 | green | $06 | HRES 001, 16 colours |
+
+Orange gaps beside the white bytes: palette 0. Black gaps on the orange picture: forced black. Checked 2026-12-17 in
+XRoar through `xr` (1987 GIME): both steps show and advance (XRoar has no gaps of this kind). GIME87: not yet run.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
