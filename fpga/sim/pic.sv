@@ -105,7 +105,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
    if(slo_err<5) $display("SLOERR at cyc %0d addr %h",cyc,dut.address); slo_err<=slo_err+1; end end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: S0-S2 low-byte terms %0d loads, %0d errors",slo_n,slo_err);
  // Fill timing: per row, fill start/end and HDMI display start (clocks); every row must be filled before HDMI shows it.
- integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [18:0] st_d=19'd1; reg [7:0] hy_d=0; reg hv_d=0;
+ integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [19:0] st_d=20'd1; reg [7:0] hy_d=0; reg hv_d=0;
  reg [9:0] fs_hx[0:255]; reg [8:0] fs_ln[0:255]; integer refills=0, fill_err=0; integer fteq_err=0, fteq_changes=0; reg ft_eq_d=1;   // ft_eq vs the live fill_y==take_y
  always @(posedge clk) begin ft<=ft+1; st_d<=dut.machine.scanlines.state; hv_d<=dut.machine.scanlines.hd_v_s; hy_d<=dut.machine.scanlines.hd_y_s;
   if(st_d==dut.machine.scanlines.IDLE && dut.machine.scanlines.state!=dut.machine.scanlines.IDLE) begin fs_t[dut.machine.scanlines.h_pending_y]<=ft;

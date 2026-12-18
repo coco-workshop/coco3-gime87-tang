@@ -387,6 +387,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  // write happens while reset is held, as before.
  always @(posedge clk) if(artifact_bit_write_pending) artifact_bits[artifact_bit_write_addr]<=artifact_bit_write_data;
  reg [18:0] row_address=0,line_address=0,byte_address=0;
+ reg [18:0] prep_byte_address=0; reg prep_graphics_hit=0,prep_text_hit=0;
  reg [31:0] word_cache=0;reg [18:0] word_tag=0;reg word_valid=0;
  reg [7:0] character=0,attribute=0,glyph_cache=0;reg fill_dirty=0;
  reg text_cache_valid=0,graphics_cache_valid=0;
@@ -622,9 +623,9 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  // Renderer state, one-hot (2026-12-15, timing: the 5-bit binary state was decoded into many renderer registers and
  // set the closest paths in Gowin place 0 / route 1). Same states and transitions; NAME is the one-hot value, NAME_B
  // its bit. debug_state still gives the old 0-18 number.
- localparam IDLE_B=0,DIVIDE_ROW_B=1,ROW_ADDRESS_B=2,LINE_ADDRESS_B=3,PIXEL_ADDRESS_B=4,CHECK_WORD_B=5,WAIT_WORD_B=6,FINALIZE_LINE_B=7,CHECK_ATTRIBUTE_B=8,WAIT_ATTRIBUTE_B=9,FONT_WAIT1_B=10,FONT_WAIT2_B=11,DECODE_PIXEL_B=12,COLOR_LOOKUP_B=13,WRITE_PIXEL_B=14,ARTIFACT_WRITE_B=15,ARTIFACT_DECODE_B=16,SNAPSHOT_WAIT_B=17,SNAPSHOT_WAIT2_B=18;
- localparam [18:0] IDLE=19'd1<<IDLE_B,DIVIDE_ROW=19'd1<<DIVIDE_ROW_B,ROW_ADDRESS=19'd1<<ROW_ADDRESS_B,LINE_ADDRESS=19'd1<<LINE_ADDRESS_B,PIXEL_ADDRESS=19'd1<<PIXEL_ADDRESS_B,CHECK_WORD=19'd1<<CHECK_WORD_B,WAIT_WORD=19'd1<<WAIT_WORD_B,FINALIZE_LINE=19'd1<<FINALIZE_LINE_B,CHECK_ATTRIBUTE=19'd1<<CHECK_ATTRIBUTE_B,WAIT_ATTRIBUTE=19'd1<<WAIT_ATTRIBUTE_B,FONT_WAIT1=19'd1<<FONT_WAIT1_B,FONT_WAIT2=19'd1<<FONT_WAIT2_B,DECODE_PIXEL=19'd1<<DECODE_PIXEL_B,COLOR_LOOKUP=19'd1<<COLOR_LOOKUP_B,WRITE_PIXEL=19'd1<<WRITE_PIXEL_B,ARTIFACT_WRITE=19'd1<<ARTIFACT_WRITE_B,ARTIFACT_DECODE=19'd1<<ARTIFACT_DECODE_B,SNAPSHOT_WAIT=19'd1<<SNAPSHOT_WAIT_B,SNAPSHOT_WAIT2=19'd1<<SNAPSHOT_WAIT2_B;
- reg [18:0] state=IDLE;reg [5:0] pixel_latched;
+ localparam IDLE_B=0,DIVIDE_ROW_B=1,ROW_ADDRESS_B=2,LINE_ADDRESS_B=3,PIXEL_ADDRESS_B=4,CHECK_WORD_B=5,WAIT_WORD_B=6,FINALIZE_LINE_B=7,CHECK_ATTRIBUTE_B=8,WAIT_ATTRIBUTE_B=9,FONT_WAIT1_B=10,FONT_WAIT2_B=11,DECODE_PIXEL_B=12,COLOR_LOOKUP_B=13,WRITE_PIXEL_B=14,ARTIFACT_WRITE_B=15,ARTIFACT_DECODE_B=16,SNAPSHOT_WAIT_B=17,SNAPSHOT_WAIT2_B=18,PIXEL_PREP_B=19;
+ localparam [19:0] IDLE=20'd1<<IDLE_B,DIVIDE_ROW=20'd1<<DIVIDE_ROW_B,ROW_ADDRESS=20'd1<<ROW_ADDRESS_B,LINE_ADDRESS=20'd1<<LINE_ADDRESS_B,PIXEL_ADDRESS=20'd1<<PIXEL_ADDRESS_B,CHECK_WORD=20'd1<<CHECK_WORD_B,WAIT_WORD=20'd1<<WAIT_WORD_B,FINALIZE_LINE=20'd1<<FINALIZE_LINE_B,CHECK_ATTRIBUTE=20'd1<<CHECK_ATTRIBUTE_B,WAIT_ATTRIBUTE=20'd1<<WAIT_ATTRIBUTE_B,FONT_WAIT1=20'd1<<FONT_WAIT1_B,FONT_WAIT2=20'd1<<FONT_WAIT2_B,DECODE_PIXEL=20'd1<<DECODE_PIXEL_B,COLOR_LOOKUP=20'd1<<COLOR_LOOKUP_B,WRITE_PIXEL=20'd1<<WRITE_PIXEL_B,ARTIFACT_WRITE=20'd1<<ARTIFACT_WRITE_B,ARTIFACT_DECODE=20'd1<<ARTIFACT_DECODE_B,SNAPSHOT_WAIT=20'd1<<SNAPSHOT_WAIT_B,SNAPSHOT_WAIT2=20'd1<<SNAPSHOT_WAIT2_B,PIXEL_PREP=20'd1<<PIXEL_PREP_B;
+ reg [19:0] state=IDLE;reg [5:0] pixel_latched;
  reg [23:0] hdmi_pixel_latched=0;
  reg [5:0] artifact_pixel_latched=0;
  reg [3:0] artifact_color_latched=0;
@@ -1080,6 +1081,13 @@ reg configuration_pending=1'b1;
      scale_phase<=0;hdmi_filter_phase<=0;
      state<=LINE_ADDRESS;end
     state[LINE_ADDRESS_B]:begin line_address<=fill_base+row_address;
+     state<=PIXEL_PREP;end
+    // One clock to register the pixel's byte address and the cache-hit compares (timing, 2026-12-18: the
+    // source_byte_index -> address adder -> byte_address path was the slowest in the design). Costs one clock per
+    // pixel; sim/pic.sv's fill-timing check shows every line still filled before it is displayed.
+    state[PIXEL_PREP_B]:begin prep_byte_address<=calculated_byte_address;
+     prep_graphics_hit<=graphics_cache_valid&&graphics_cache_index==source_byte_index;
+     prep_text_hit<=text_cache_valid&&text_cache_column==source_character_column;
      state<=PIXEL_ADDRESS;end
     state[PIXEL_ADDRESS_B]:if(refill_pending&&ft_eq)begin
      // Refill requested mid-fill: start the row again (no SDRAM request is outstanding in this state).
@@ -1096,13 +1104,12 @@ reg configuration_pending=1'b1;
       state<=WRITE_PIXEL;
      end else if(fill_bitmap_valid)begin
       state<=SNAPSHOT_WAIT;
-     end else if(fill_bit_plane&&graphics_cache_valid&&graphics_cache_index==source_byte_index)begin
+     end else if(fill_bit_plane&&prep_graphics_hit)begin
       state<=DECODE_PIXEL;
      end
-     else if(!fill_bit_plane&&text_cache_valid&&
-             text_cache_column==source_character_column)
+     else if(!fill_bit_plane&&prep_text_hit)
       state<=DECODE_PIXEL;
-     else begin byte_address<=calculated_byte_address;state<=CHECK_WORD;end
+     else begin byte_address<=prep_byte_address;state<=CHECK_WORD;end
     end
     state[SNAPSHOT_WAIT_B]:state<=SNAPSHOT_WAIT2;
     state[SNAPSHOT_WAIT2_B]:state<=CHECK_WORD;
@@ -1194,7 +1201,7 @@ reg configuration_pending=1'b1;
                     (next_scale_phase_sum-(fill_narrow_aperture?11'd512:11'd640)):
                     next_scale_phase_sum[9:0];
       end
-      state<=PIXEL_ADDRESS;
+      state<=PIXEL_PREP;
      end
     end
     state[ARTIFACT_DECODE_B]:begin
