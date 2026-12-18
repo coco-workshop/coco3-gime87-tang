@@ -601,7 +601,28 @@ dots) every 9 lines over 16 positions; a 37-cycle delay after VBORD puts the acc
 
 Checked 2026-12-18 in the picture simulator (the core shows the write's colour change but no marks yet): steps 1 and 3
 show staircases with vertical edges within each 3- and 9-line group, so the 0.89 MHz loop holds its position line to
-line. In XRoar through `xr` (1987 GIME) all four steps show and advance. GIME87: not yet run.
+line. In XRoar through `xr` (1987 GIME) all four steps show and advance.
+
+GIME87 results (2026-12-18, original CoCo 3, wide and close-up photos of all four steps; widths measured by a script
+from colour runs across each mark, using one staircase step = one CPU cycle as the ruler. Ruler check: steps measured
+16.0 dots ±0.3 at 0.89 MHz and 8 dots at 1.79 MHz, from the stripe pitch):
+
+| Step | Measured |
+|---|---|
+| 2: read, 1.79 MHz | solid green, 6.1-6.6 dots (7 marks) |
+| 4: read, 0.89 MHz | solid green, 11-12 dots (8 marks) |
+| 3: write, 0.89 MHz | solid white 5.8-6.7 dots (6 marks), then solid yellow; whole mark 12-13 dots (end ±2 dots, it runs into the yellow stripes) |
+| 1: write, 1.79 MHz | only the black stripe inside the mark changes, so the mark is seen partly; the black stripes either side stay fully black, which bounds the mark to about 6 dots; white to yellow about 2.4 dots in (±1) |
+
+- Measured: every palette access shows the accessed entry's colour for about three quarters of a CPU cycle (6 of 8
+  dots at 1.79 MHz, 12 of 16 at 0.89 MHz), for reads and writes alike.
+- Measured: a write shows the old colour first, then the new; the change comes about a third of the way into the mark
+  at 1.79 MHz (±1 dot) and about halfway at 0.89 MHz. Whether that is the same point in the bus cycle at both speeds
+  is not settled by these figures.
+- Not measured: where the mark starts relative to the bus cycle. This test gives widths only.
+- Test layout, not the GIME: delays of 1 and 16 cycles can't be made on a 6809 (no 1-cycle instruction), so the 0.89
+  MHz staircases have a two-cycle jump at each of those gaps; the full-width yellow band in step 1 is where the delay
+  table starts over, and the yellow lines at the bottom of step 3 follow the end of the 252-line loop.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
