@@ -38,7 +38,9 @@ V1.9.11.03 Education (Windows).
 | A8 | pass: monitor reports 720x576 at 50 Hz (S2); stable |
 | A9 | pass: test tone heard (S1) |
 | HDMI first column | found on T1: the left edge of the white frame was missing. Our HDMI encoder sent column cx+1 in column cx (the colour one clock ahead of the encoder's active-picture timing; as the original encoder), so column 0 never went out. Fixed in `rtl/hdmi_encoder.v` (simulation: columns 0-719 sent, 720 per line); with the fix all four edges show at 60 and 50 Hz on the monitor |
-| A10 | running (T2, SDRAM) |
+| A10 | pass: T2 (SDRAM, all 8 MB, the core's controller and settings) ran over 30 minutes with the status bar green and 0 errors; S2 (one word written wrong on purpose) turned the bar red and the error count to exactly 1 |
+| A14 | pass: T4 (the full core, `dev` base, no CoCo connected) loads; the monitor reports 720x480 at 60 Hz, steady with no flicker or loss of sync; the whole screen CoCo-mode green (the core's reset state with no CPU to set up the video); the FPGA between cool and slightly warm to the touch after a few minutes |
+| A13 | with T2: 0.21 A at 4.87 V, 1.02 W at the Tang's USB input (USB tester, 0.01 A steps); with T4 (the full core, `dev` base, no CoCo connected): also 0.21 A at 4.87 V, 1.02 W. The carrier's budget assumes 0.3 A. Not measured: the core with a running CPU (bus pins switching; needs the carrier) |
 
 ## Decisions (owner)
 - HDMI only first.
