@@ -408,8 +408,19 @@ Bands 0-15: band r has only byte r lit (a staircase); 16: byte 0 = $F0; 17: byte
 
 Checked 2026-12-17 in XRoar through `xr` (1987 GIME): all five steps show and advance. XRoar's step 1 shows only the
 even bytes, each twice as wide, with the odd bytes black (8 staircase steps, band 18 broken into 8 dashes); steps 2-5
-show all bytes. The core (picture simulator, dev ffa82c9) shows all 16 bytes in every step, band 18 solid. GIME87: not
-yet run.
+show all bytes. The core (picture simulator, dev ffa82c9) shows all 16 bytes in every step, band 18 solid.
+
+GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-165f3d5, one photo per step):
+
+| Step | GIME87 |
+|---|---|
+| 1, HRES 000 16 colours | 16 staircase steps, but each byte lit only in the left half of its space, the right half black: the steps do not touch, band 18 is 16 dashes. Band 16 ($F0) lights the first quarter of byte 0's space, band 17 ($0F) the second quarter |
+| 2, 3, HRES 000 4 and 2 colours | as expected: 16 steps touching corner to corner, band 18 solid, band 19 even stripes |
+| 4, HRES 001 16 colours | 20 bytes shown a row, each in the left half of its space as in step 1, but each row starts 16 bytes after the previous one, not 20. Read from the photo: the lit bytes checked sit where that rule puts them, and bands 4, 8 and 12, which the rule leaves empty, are empty |
+| 5, HRES 010 16 colours | as expected |
+
+XRoar matches neither step 1 nor step 4; the core matches steps 2, 3 and 5 only. HRES 001 in 4 and 2 colours and the
+widths HRES 011 and 111: not yet measured.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
