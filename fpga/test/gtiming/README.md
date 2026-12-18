@@ -519,7 +519,14 @@ whole frame), so there is one staircase, each step 9 lines tall.
 | 6 | magenta | $1E | 16 colours, 320 pixels | CLR $FFBF |
 
 Checked 2026-12-18 in XRoar through `xr` (1987 GIME): all six steps show and advance, every picture plain white.
-GIME87: not yet run.
+
+GIME87, measured 2026-12-18 on the stock CoCo 3 (disk gtiming-tests-dev-51a3752, one photo per step): every step shows
+one staircase of black marks (no colour, not palette 0). STA and LDA leave a single mark per line, CLR a pair side by
+side, in both modes. So each read and each write of a palette register disturbs the picture, one mark per access.
+Read from the photos, a mark is about 4 pixels wide in both modes (256 pixels across in step 1, 320 in step 4), about
+8 dots, which is one CPU cycle at 1.79 MHz; not measured more exactly. GRASTER's photos, where palette 0 itself was
+written mid-line with STA, were read as showing no glitch at the blue/white boundary; they have not been re-checked
+for a black mark there. The core does not model this yet.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
