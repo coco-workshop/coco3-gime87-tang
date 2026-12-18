@@ -45,4 +45,4 @@
 (fp_rect (start 8.89 -25.4) (end 11.43 25.4) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab"))
 (fp_rect (start 8.66 -25.7) (end 11.66 25.7) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
 (fp_rect (start 8.76 -25.5) (end 11.56 25.5) (stroke (width 0.12) (type solid)) (fill no) (layer "F.SilkS"))
-(fp_rect (start -11.275 -27.02) (end 11.275 27.02) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab")))
+(fp_rect (start -11.275 -27.304) (end 11.275 26.737) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab")))
