@@ -182,11 +182,15 @@ same way.
 - SN74LVC245A: inputs and outputs tolerate 5 V with a 3.3 V supply, partial-power-down safe, 6.3 ns max (TI SCAS218).
 - SN74AHCT245: 3.8 V or more out at 8 mA, 8.5 ns max at 15 pF (TI SCLS233). Through-hole versions of both exist.
 
+- Tang Nano 20K (owner's board v3923, against Sipeed's v3921 drawing and STEP model, 2026-12-18): 54.04 x 22.55 x 1.61 mm
+  board; header rows 20.32 mm apart, centred across the width; first hole centre 2.61 mm from the USB-C end, last
+  3.17 mm from the HDMI end (not centred along the length); HDMI socket 5.75 mm above the board (calipers).
+
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
 - Tang supply current: ASSUMED 0.3 A from CN6 pin 11. Measure.
 - That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
-- Tang header rows centred on its board: ASSUMED. Plug pin rows at 12.30 mm (Samtec TMS strips): ASSUMED until the test print.
+- Plug pin rows at 12.30 mm (Samtec TMS strips): ASSUMED until the test print. (Tang header positions: measured 2026-12-18, see Confirmed.)
 - Cable runs about 58 mm (J3) and 108 mm (J4): ASSUMED until the paper-strip test.
 - Future features: an SD card in SPI mode leaves IO80/IO85 (DAT2/DAT1) undriven while the buffer drives /IL1 and /IL2
   (bench test); a Tandy CoCo 3 decodes /CTS and /SCS the same way as the Athena (check the Tandy schematic).
