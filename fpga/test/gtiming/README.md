@@ -653,5 +653,11 @@ a script, stripe pitch steady across the picture; simulation: dev a207456, the c
   of the write's bus cycle (1.79 MHz: E fall + 4; 0.89 MHz: E fall - 4 or - 5).
 - Not explained yet: the remaining 5 dots or so of GPALGAP5's 14 (its VBORD-SYNC path).
 
+Core change (2026-12-18, `gime_scanline_buffer.v`): at 0.89 MHz a palette write is replayed 8 dots before the dot it
+was recorded at instead of 4 after (GIME-TANG CPU at 0.89 MHz only; 1.79 MHz, turbo and $FF9A unchanged). Simulation
+after it: GPALGAP6 94 / 126 / 142 dots (GIME87 94.1 / 126.1 / 141.7); GPALGAP5 step 3 now within 13-16 dots + 16 per
+step (GIME87 about 12.7), so the VBORD-SYNC path's remaining gap is 3 dots or less. Unchanged, pixel for pixel: BASIC's
+start-up screen and GPALGAP5 steps 1, 2 and 4.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.

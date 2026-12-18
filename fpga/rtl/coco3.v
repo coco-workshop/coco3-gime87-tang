@@ -409,6 +409,7 @@ module coco3 #(
         .memory_valid(video_memory_valid),.memory_data(video_memory_data32));
     gime_scanline_buffer #(.CVBS_REGISTERED_READ_ADDRESS(CVBS_REGISTERED_READ_ADDRESS)) scanlines (
         .clk(clk),.reset_n(core_reset_n),
+        .cpu_slow(!fast_mode&&!turbo),
         .bit_plane(effective_bit_plane),
         .hres(effective_hres),
         .cres(effective_cres),

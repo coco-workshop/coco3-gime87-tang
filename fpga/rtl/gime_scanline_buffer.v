@@ -12,6 +12,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  input [18:0] screen_base,input [3:0] video_bank,
  input [7:0] horizontal_offset,input [95:0] palettes,input [5:0] border_rgb,
  input [9:0] raster_hx,input [8:0] raster_line,input raster_line_valid,
+ input cpu_slow,                                      // CPU at 0.89 MHz (palette replay delay)
  input compatibility_mode,input compatibility_an_g,input [2:0] compatibility_gm,
  input [2:0] compatibility_sam_mode,
  input compatibility_css,
@@ -1323,7 +1324,11 @@ reg configuration_pending=1'b1;
   cvbs_vertical_border_valid<=compatibility_mode&&cvbs_border_valid_s;
  end
  // Mid-line palette and border replay (requirement 8). A GIME87 applies a palette or $FF9A write at the dot the
- // beam has reached, about 4 dots after the write's E fall (GRASTER photos, 2026-12-10; RGB2HDMI-limited, +-3 dots).
+ // beam has reached, about 4 dots after the write's E fall at 1.79 MHz (GRASTER photos, 2026-12-10; RGB2HDMI-limited,
+ // +-3 dots). At 0.89 MHz a GIME87 palette write takes effect 11 dots earlier than that (GPALGAP6, 2026-12-18: the
+ // change 94.1 dots from the picture edge at its first step, against a stripe ruler; this core gave 105 with +4 and
+ // gives 94 with -8). The replay is a raster later, so a position before the recorded dot is fine. $FF9A at 0.89 MHz
+ // and turbo are not measured: +4.
  // The fill renders a line ahead of the beam, so palette pixels carry their index (REPLAY_TAG) instead of a colour
  // (60 Hz only; see COLOR_LOOKUP).
  // While the beam draws picture line p, the palette and border are recorded: their state at the start of the
@@ -1332,6 +1337,7 @@ reg configuration_pending=1'b1;
  localparam [15:0] REPLAY_TAG=16'h1337;               // R=$13: never an expanded colour (00/55/AA/FF)
  localparam [23:0] REPLAY_TAG_BORDER={REPLAY_TAG,8'd16};
  localparam [9:0] REPLAY_DELAY=10'd4;                // change seen by the replay at hx + this many dots
+ localparam [9:0] REPLAY_EARLY_SLOW=10'd8;           // palette writes at 0.89 MHz: hx - this many dots
  wire [9:0] replay_window_hx=compatibility_mode?10'd240:10'd176;  // HDMI window dot 0 (picture start - 64 if narrow)
  reg [101:0] replay_base0=0,replay_base1=0;           // {border, palettes} at the window start
  reg [5:0] replay_count0=0,replay_count1=0;
@@ -1356,6 +1362,7 @@ reg configuration_pending=1'b1;
  end
  wire replay_changed=replay_bdiff||(|replay_diff);
  reg replay_start3=0,replay_end3=0,replay_changed3=0,replay_ln3=0;reg [4:0] replay_idx3=5'd16;reg [9:0] replay_wx3=0;
+ reg replay_slow1=0,replay_slow2=0;
  integer replay_j;
  always @(posedge clk)begin
   replay_pal1<=palettes;replay_pal2<=replay_pal1;replay_pal3<=replay_pal2;
@@ -1372,9 +1379,14 @@ reg configuration_pending=1'b1;
   // Stage 3 registers, for the same instant: replay_diff's entry number and whether anything changed, the window
   // start (first clock of the window dot on a valid line) and end, the window x and the line parity.
   replay_start3<=replay_lv2&&replay_hx2==replay_win2&&replay_hx3!=replay_hx2;
-  replay_end3<=replay_wx2>=10'd640||!replay_lv2;
+  // Recording runs 8 dots past the window so that a 0.89 MHz palette change there still lands inside it.
+  replay_end3<=replay_wx2>=10'd640+REPLAY_EARLY_SLOW||!replay_lv2;
   replay_changed3<=replay_changed;replay_idx3<=replay_changed_index;
-  replay_wx3<=replay_wx2;replay_ln3<=replay_ln2;
+  replay_slow1<=cpu_slow;replay_slow2<=replay_slow1;
+  // The change's replay position: 0.89 MHz palette writes earlier (not before the window start), the rest later.
+  replay_wx3<=(replay_slow2&&(|replay_diff))?(replay_wx2>=REPLAY_EARLY_SLOW?replay_wx2-REPLAY_EARLY_SLOW:10'd0)
+                                           :replay_wx2+REPLAY_DELAY;
+  replay_ln3<=replay_ln2;
   // Stage 4 sees that instant with replay_pal3/replay_bor3 (the palette and border at the same instant).
   if(replay_start3)begin
    replay_recording<=1;replay_parity<=replay_ln3;
@@ -1386,7 +1398,7 @@ reg configuration_pending=1'b1;
           (replay_parity?replay_count1:replay_count0)!=6'd63)begin
    replay_event_write<=1;
    replay_event_addr<={replay_parity,replay_parity?replay_count1:replay_count0};
-   replay_event_data<={replay_wx3+REPLAY_DELAY,replay_idx3,
+   replay_event_data<={replay_wx3,replay_idx3,
                        (replay_idx3==5'd16)?replay_bor3:replay_pal3[replay_idx3*6+:6]};
    if(replay_parity)replay_count1<=replay_count1+1'b1;
    else replay_count0<=replay_count0+1'b1;
