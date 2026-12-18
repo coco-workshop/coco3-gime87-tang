@@ -548,6 +548,29 @@ across lines in the picture simulator. Whether the mark is fixed in dots or one 
 
 Checked 2026-12-18 in XRoar through `xr` (1987 GIME): both steps show and advance; step 1 shows GRASTER's staircase,
 step 2 plain white. In the picture simulator step 1 also shows GRASTER's staircase (the core has no marks yet).
+
+GIME87, measured 2026-12-18 on the stock CoCo 3 (disk gtiming-tests-dev-6512b7e, one photo per step): step 1 shows
+GRASTER's clean staircase with no mark at the blue/white boundary; step 2 is plain white, no marks. So accessing palette 0,
+the colour every pixel uses, leaves nothing visible, where accessing palette 15 (black) in GPALGAP and GPALGAP2 left black
+marks. One explanation fits all three: during the access the picture shows the accessed entry's colour. Not yet
+established: GPALGAP4 tests it.
+
+## Is the mark the accessed entry's colour: GPALGAP4
+
+2-colour 256-pixel picture, every pixel colour 1 (white), palette 0 black, 1.79 MHz. Each line sets the accessed entry
+in the border, waits t cycles (one step per 9 lines, as GPALGAP2) and accesses it once.
+
+| Step | Border | Access | Entry holds |
+|---|---|---|---|
+| 1 | blue | read palette 15 ($FFBF) | green |
+| 2 | magenta | write palette 15 with green | green |
+| 3 | grey | write palette 15 with yellow | red (set each line in the border) |
+| 4 | orange | read palette 8 ($FFB8) | cyan |
+
+Look for the colour of the marks: green in steps 1 and 2 and cyan in step 4 would show the accessed entry's colour;
+step 3 tells whether a write shows the old value (red), the new one (yellow) or something else.
+
+Checked 2026-12-18 in XRoar through `xr` (1987 GIME): all four steps show and advance, every picture plain white.
 GIME87: not yet run.
 
 ## Simulation
