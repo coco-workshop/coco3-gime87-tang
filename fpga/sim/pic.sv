@@ -95,6 +95,15 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  always @(posedge clk) if(dut.memory.write_nonempty !== (dut.memory.write_count!=0)) begin
   if(wne_err<5) $display("WNEERR at cyc %0d: write_nonempty %0d write_count %0d",cyc,dut.memory.write_nonempty,dut.memory.write_count); wne_err<=wne_err+1; end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: write_nonempty errors %0d",wne_err);
+ // S0-S2 decode: the registered low-address-byte terms must equal the live compares at every S0-S2 load.
+ integer slo_err=0, slo_n=0;
+ always @(posedge clk) if(dut.s_load && dut.cpu_release) begin slo_n<=slo_n+1;
+  if(dut.idle_cycle_s!==dut.idle_cycle || dut.dev_read_s_pad!==dut.dev_read_s || dut.ide_s_pad!==dut.ide_s ||
+     dut.machine.registers.rom_selected_s_pad!==dut.machine.registers.rom_selected_s ||
+     dut.machine.registers.s_lo_pia!==(dut.machine.registers.lo[7:6]==2'b00) ||
+     dut.machine.registers.s_lo_scs!==(dut.machine.registers.lo[7:5]==3'b010)) begin
+   if(slo_err<5) $display("SLOERR at cyc %0d addr %h",cyc,dut.address); slo_err<=slo_err+1; end end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: S0-S2 low-byte terms %0d loads, %0d errors",slo_n,slo_err);
  // Fill timing: per row, fill start/end and HDMI display start (clocks); every row must be filled before HDMI shows it.
  integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [18:0] st_d=19'd1; reg [7:0] hy_d=0; reg hv_d=0;
  reg [9:0] fs_hx[0:255]; reg [8:0] fs_ln[0:255]; integer refills=0, fill_err=0; integer fteq_err=0, fteq_changes=0; reg ft_eq_d=1;   // ft_eq vs the live fill_y==take_y

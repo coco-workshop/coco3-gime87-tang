@@ -192,6 +192,13 @@ module gime_registers #(
                                     ((!rom_map[1] && slot_k[1]) || rom_map == 2'b11);
         end
     wire rom_selected_s = vector_selected || (!cpu_addr_hi_ff && !constant_fe_page && cpu_slot_rom);
+    // Low-address-byte terms of the S0-S2 decode, as registers (timing, 2026-12-18). The socket bus captures the low
+    // byte at its scan step 1 and loads S0-S2 at step T_HI+1, at least four clocks later, so these equal the live
+    // compares whenever S0-S2 load (sim/pic.sv checks this at every load). The bus-to-S0-S2 path was the slowest in
+    // the timing survey.
+    reg s_lo_vec = 1'b1, s_lo_pia = 1'b0, s_lo_scs = 1'b0;
+    always @(posedge clk) begin s_lo_vec <= lo >= 8'he0; s_lo_pia <= lo[7:6] == 2'b00; s_lo_scs <= lo[7:5] == 3'b010; end
+    wire rom_selected_s_pad = (cpu_addr_hi_ff && s_lo_vec) || (!cpu_addr_hi_ff && !constant_fe_page && cpu_slot_rom);
     wire external_rom_selected_s = !cpu_addr_hi_ff && !constant_fe_page && cpu_slot_ext;
     // The card supplies D7:D6 externally.  It has no GIME MMU-enable input,
     // so those two latched bits remain active over the GIME's fixed $38-$3f
@@ -279,10 +286,10 @@ module gime_registers #(
             //   0=/ROM  1=/CTS  2=PIAs (A5 picks one)  6=/SCS  7=none.
             // IC2's /OE is grounded, so ROM codes are issued for reads only.
             sam_s = 3'd7;
-            if (cpu_rw_n && rom_selected_s) sam_s = 3'd0;
+            if (cpu_rw_n && rom_selected_s_pad) sam_s = 3'd0;
             else if (cpu_rw_n && external_rom_selected_s) sam_s = 3'd1;
-            else if (cpu_addr_hi_ff && lo[7:6] == 2'b00) sam_s = 3'd2;
-            else if (cpu_addr_hi_ff && lo[7:5] == 3'b010) sam_s = 3'd6;
+            else if (cpu_addr_hi_ff && s_lo_pia) sam_s = 3'd2;
+            else if (cpu_addr_hi_ff && s_lo_scs) sam_s = 3'd6;
         end else if (external_rom_selected)
             sam_s = 3'd3;
         else if (!cpu_addr_hi_ff)

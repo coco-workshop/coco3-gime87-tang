@@ -413,6 +413,14 @@ module gime_tang_top #(
     always @(posedge clk108) acc_no_wait<=!(rw_n && cpu_mem_read) || idle_cycle;
     assign acc_ready=acc_no_wait || ready_count>=TURBO_SETUP;
 
+    // Low-address-byte terms of the S0-S2 exceptions, as registers (timing, 2026-12-18): the low byte is captured at
+    // least four clocks before s_load, so at every load these equal the live idle_cycle, dev_read_s and ide_s
+    // (sim/pic.sv checks this).
+    reg s_lo_ff=1, s_lo_f0=0, s_lo_5x=0;
+    always @(posedge clk108) begin s_lo_ff<=address[7:0]==8'hff; s_lo_f0<=address[7:0]==8'hf0; s_lo_5x<=address[7:4]==4'h5; end
+    wire idle_cycle_s=rw_n && (a_hi_ff && s_lo_ff) && !last_fffe;
+    wire dev_read_s_pad=rw_n && (a_hi_ff && s_lo_f0) && dev_key[1];
+    wire ide_s_pad=ide_on && (a_hi_ff && s_lo_5x);
     // S0-S2: released to 7 after every E fall so that a motherboard ROM can
     // not still be driving D0-D7 when the next cycle turns out to be a write.
     reg [2:0] s_hold=0;
@@ -421,7 +429,7 @@ module gime_tang_top #(
         else if (e_fall) s_hold<=(sam_s<=3'd1) ? S_HOLD_ROM : S_HOLD_IO;
         else if (s_hold!=0) begin
             s_hold<=s_hold-1'b1; if (s_hold==1) sam_s<=3'd7;
-        end else if (s_load && cpu_release) sam_s<=(idle_cycle || dev_read_s || ide_s) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
+        end else if (s_load && cpu_release) sam_s<=(idle_cycle_s || dev_read_s_pad || ide_s_pad) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
