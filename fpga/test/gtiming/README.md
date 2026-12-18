@@ -457,8 +457,7 @@ HRES 000 and 001.
 Core: graphics HRES 001 now advances 16 bytes a row while showing 20 (rtl/gime_scanline_buffer.v). Checked 2026-12-17
 in the picture simulator: GNARROW2 steps 1 and 2 and GNARROW step 4 show the same layout as the GIME87 photos (in
 GNARROW step 4 still with whole bytes lit, see below); GNARROW steps 1, 2, 3 and 5 pixel-identical to the core before
-the change. Not yet in the core: the half-lit 16-colour bytes (waiting for GNARROW3: the gap colour), and HRES 111 in
-2 colours.
+the change. The half-lit 16-colour bytes are in the core too (see GNARROW3); not yet: HRES 111 in 2 colours.
 
 ## Gap colour in 16-colour HRES 000 and 001: GNARROW3
 
@@ -471,7 +470,15 @@ black, as GNARROW's palette 0 was black. Same picture as GNARROW with palette 0 
 | 2 | green | $06 | HRES 001, 16 colours |
 
 Orange gaps beside the white bytes: palette 0. Black gaps on the orange picture: forced black. Checked 2026-12-17 in
-XRoar through `xr` (1987 GIME): both steps show and advance (XRoar has no gaps of this kind). GIME87: not yet run.
+XRoar through `xr` (1987 GIME): both steps show and advance (XRoar has no gaps of this kind).
+
+GIME87, measured 2026-12-17 on the stock CoCo 3 (disk gtiming-tests-dev-853705a, photos of both steps): the gaps are
+orange, so the second half of each byte's space shows palette 0.
+
+Core: in native graphics with 16 colours and HRES 000 or 001, each byte now draws its two pixels followed by two
+pixels of palette 0, at the pixel width of HRES 010/011 (rtl/gime_scanline_buffer.v). Checked 2026-12-18 in the
+picture simulator: GNARROW steps 1 and 4 and both GNARROW3 steps show the half-lit bytes and orange gaps of the GIME87
+photos; GNARROW steps 2, 3 and 5 pixel-identical to the core before the change.
 
 ## Palette writes and the screen fetch: GPALGAP
 

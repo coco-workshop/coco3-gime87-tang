@@ -189,8 +189,12 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  wire [10:0] live_stride=compatibility_mode?compatibility_row_bytes:
   horizontal_offset[7]?(hres[3]?11'd1024:11'd256):
   {native_row_bytes[10:3],native_row_bytes[2]&!native_hres1_graphics,native_row_bytes[1:0]}; // 20 -> 16
+ // 16 colours in HRES 000 and 001: each byte's two pixels are followed by
+ // two pixels of palette 0, at the pixel width of HRES 010/011 (GIME87,
+ // GNARROW and GNARROW3, measured 2026-12-17).
+ wire native_wide16=bit_plane&&cres==2'd2&&hres[2:1]==2'd0;
  wire [12:0] native_graphics_width=cres==0?{native_graphics_bytes,3'b0}:
-  cres==1?{1'b0,native_graphics_bytes,2'b0}:{2'b0,native_graphics_bytes,1'b0};
+  (cres==1||native_wide16)?{1'b0,native_graphics_bytes,2'b0}:{2'b0,native_graphics_bytes,1'b0};
  wire [12:0] compatibility_width=!compatibility_an_g?13'd256:
   compatibility_gm==0?13'd64:compatibility_gm==7?13'd256:13'd128;
  wire [12:0] live_source_width=compatibility_mode?compatibility_width:
@@ -321,7 +325,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  reg fill_hdmi=0,fill_cvbs=0,fill_h_bank=0;
  reg [1:0] fill_c_bank=0;
  reg fill_sequential=0;
- reg [7:0] fill_y=0; reg fill_bit_plane=0; reg [1:0] fill_cres=0;
+ reg [7:0] fill_y=0; reg fill_bit_plane=0; reg [1:0] fill_cres=0; reg fill_wide16=0;
  reg fill_attributes=0;reg [2:0] fill_gm=0;reg fill_css=0;
  reg fill_compatibility=0,fill_blink=0;reg [1:0] fill_artifact_mode=0;
  reg fill_bitmap_valid=0;
@@ -513,7 +517,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  wire in_fill_aperture=!fill_narrow_aperture||
                        (out_x>=10'd64&&out_x<10'd576);
  wire [11:0] next_source_byte_index=fill_cres==0?next_source_x[12:3]:
-  fill_cres==1?next_source_x[12:2]:next_source_x[12:1];
+  (fill_cres==1||fill_wide16)?next_source_x[12:2]:next_source_x[12:1];
  wire [18:0] pixel_byte_index=fill_bit_plane?{7'd0,source_byte_index}:
   fill_attributes?{10'd0,source_character_column,1'b0}:
                   {11'd0,source_character_column};
@@ -571,6 +575,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
    // measured 2026-12-17). Row width and fetch stay as 16 colours (the
    // GIME87's fetch in this mode is not measured).
    if(fill_bit_plane&&fill_cres==2'd3)decoded_index=0;
+   if(fill_wide16)decoded_index=source_x[1]?4'd0:source_x[0]?cached_byte[3:0]:cached_byte[7:4];
    if(!fill_bit_plane) begin
     if(fill_attributes) begin
      if(attribute[7]&&fill_blink)decoded_pixel=0;
@@ -1009,6 +1014,7 @@ reg configuration_pending=1'b1;
                   (c_valid1&&c_tag1==h_pending_y)?1:
                   (c_valid2&&c_tag2==h_pending_y)?2:c_replacement_bank_q;
      fill_bit_plane<=bit_plane;
+     fill_wide16<=!compatibility_mode&&native_wide16;
      fill_cres<=compatibility_mode&&compatibility_an_g?
       ((compatibility_gm==0||compatibility_gm==2||compatibility_gm==4||compatibility_gm==6)?1:0):cres;
      fill_attributes<=!compatibility_mode&&native_attributes;
