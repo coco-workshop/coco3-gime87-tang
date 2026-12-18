@@ -489,11 +489,19 @@ every 3 lines (GRASTER's delay table, 1.79 MHz). The writes change nothing on sc
 | 4 | yellow | $1A | 16 colours, 256 pixels (128 bytes) |
 | 5 | cyan | $08 | 2 colours, 256 pixels (32 bytes), GRASTER's mode |
 
-The write times cover GRASTER's range (from the left edge of its 256-pixel picture to about 57 dots before HBORD); where
-they fall in the wider pictures is not measured. A key press moves to the next step, read in VBORD.
+The delay table is GRASTER's, indexed by HBORDs counted from VBORD: the bottom and top border lines take its first
+entries, so the picture starts part-way up the staircase, and the table's restart (t back to 4 after 174 lines)
+falls inside the picture, drawing a second staircase lower down. A key press moves to the next step, read in VBORD.
+The access is CLR, which on the 6809 reads the register and then writes it.
 
 Checked 2026-12-18 in XRoar through `xr` (1987 GIME): all five steps show and advance, every picture plain white.
-The core does not model any disturbance either. GIME87: not yet run.
+The core does not model any disturbance either.
+
+GIME87, measured 2026-12-18 on the stock CoCo 3 (disk gtiming-tests-dev-3f016d7, one photo per step): in all five
+steps the white picture carries black marks (not blue: no colour, not palette 0) along two staircases, the second
+lower down as the table restart predicts. Each mark is a pair of dots side by side. So a CLR of a palette register
+disturbs the picture in every mode tested, including GRASTER's, where a plain STA showed no glitch. Which of CLR's two
+accesses does it: GPALGAP2.
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
