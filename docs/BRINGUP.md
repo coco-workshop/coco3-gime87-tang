@@ -86,7 +86,7 @@ Checks added by the independent review (2026-12-19), in the CoCo with the full c
 |---|---|---|---|
 | C1 | /RESET high level | multimeter, GIME socket pin 9 (or CN4 pin 8) to GND, after the FPGA has released reset | 4.0 V or more (MC6809E VIHR, Motorola data sheet). R1 is 100 k and the Z5 trace also reaches four DRAM address inputs, so their leakage lowers it. If short: a pull-up on the carrier, through the circuit pipeline |
 | C2 | Tang 5 V | multimeter, Tang header pin 40 to GND | record (CoCo 5 V less D1, about 0.4 V). Check the HDMI picture is steady at that level |
-| C3 | Read-then-write turnaround | not measurable with the 24 MHz analyser (about 20 ns); the FPGA hold change (data released 1 clock after E falls, not 3) removes it by design. Here: memtest and BASIC programs that read and write memory back to back, at 0.89, 1.79 MHz and turbo | no errors |
+| C3 | Read-then-write turnaround | not measurable with the 24 MHz analyser (about 20 ns; see REQUIREMENTS, "Data bus after a read"). Here: memtest and BASIC programs that read and write memory back to back, at 0.89, 1.79 MHz and turbo | no errors |
 | C4 | The Tang's parts on bus pins (B5) | run C3 with a CEC-capable TV, then with a PC monitor | no errors; nothing odd on the TV |
 
 ## Test bitstreams (to build before Jan 7)

@@ -199,6 +199,16 @@ same way.
   HDMI socket top about 15.5 mm. The 0.9 mm gap was measured in the DIP socket, not in the strips: ASSUMED the same.
   Room above the memory connectors measured at 36 mm or more (owner, original CoCo 3 case, 2026-12-18).
 
+## Data bus after a read (2026-12-19)
+The FPGA drives D0-D7 (and keeps U4 on) until 3 clocks after its E pin falls (READ_HOLD=3). U4's direction is the CPU's
+R/W line, so if the next cycle is a write, U4 can turn round while the FPGA still drives, for up to about 13 ns: a
+current-limited overlap (the FPGA pins drive 8 mA), not damaging. It cannot be removed from data-sheet limits alone:
+the MC6809E needs read data held 10 ns after E falls at the CPU (tDHR) and keeps R/W only 20 ns after it (tAH), and
+U6's delay (up to 8.5 ns) and U4's disable time (up to 7.5 ns) leave about 1 ns of window against an 8.7 ns clock.
+READ_HOLD=1 fails sim/boot_sync.sv (it models E reaching the CPU 2 clocks after the pin and reads undriven data).
+Kept at 3, favouring correct reads; bring-up C3 checks it; U6's real E delay, measured once the carrier exists, can
+set it later. Not yet tried: releasing the FPGA pins earlier than U4's enable.
+
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
 - Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13).

@@ -96,12 +96,15 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(Ed&!E&nres) begin cyc<=cyc+1; if(dut.address!=A||dut.rw_n!=RW) xerr<=xerr+1; if(RW&&A<16'hff00&&!df&&!drom&&sd!=1) xerr<=xerr+32'h10000;
    if(sd==2) begin if(!RW) begin if(pa[0]||!pr[{pa[2:1],1'b1}][2]&&0) pr[pa]<=WD; else if(pr[{pa[2:1],1'b1}][2]) pr[pa]<=WD; else dr[pa]<=WD; end
     else begin if(pa==2) fsf<=0; if(pa==0) hsf<=0; end end end end
- gime_tang_top #(.RESET_HOLD_CYCLES(2000)) dut(.clkin(clk),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RW),.reset_pin(nres),.il_n(ilv),.e_out(e),.q_out(q),.sam_s(s),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),.O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(sdqm));
+ `ifndef RH
+ `define RH 3
+ `endif
+ gime_tang_top #(.RESET_HOLD_CYCLES(2000),.READ_HOLD(`RH)) dut(.clkin(clk),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RW),.reset_pin(nres),.il_n(ilv),.e_out(e),.q_out(q),.sam_s(s),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),.O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(sdqm));
  sdram_model ram(sck,ras,cas,we,sa,sba,sdqm,dq);
  assign Ao=A; assign fast=dut.machine.fast_mode;
  // Cycle signature (requirement 8): every bus cycle's address, R/W, data and its length in FPGA clocks, folded into
  // one number. Two builds whose signatures match ran the same cycles with the same timing.
- reg [63:0] sig=0; reg [15:0] len=0;
+ reg [63:0] sig=0; reg [15:0] len=0; reg [7:0] es=8'hff,dmax=0,omax=0;
  // Timing suite monitors (requirement 8). Cycle length (FPGA clocks, E fall to E fall) per access class, smallest and
  // largest: 0 RAM, 1 ROM, 2 cartridge /CTS, 3 PIA, 4 cartridge /SCS, 5 GIME $FF90-$FFBF, 6 SAM $FFC0-$FFDF,
  // 7 other $FFxx (virtual devices, $FFE0+), excluding idle $FFFF cycles.
@@ -262,8 +265,13 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  always @(posedge clk) begin Dp<=D; stable<=(D!=Dp)?16'd0:stable+1'b1;
   if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(stable<min_io) min_io<=stable; end else if(stable<min_ram) min_ram<=stable; end end
  always @(posedge clk) if(nres) begin
+  // Data-bus drive after E falls (independent review 2026-12-19): the most clocks after the E pad falls that the FPGA
+  // still drives D0-D7 (pins enabled) and that the transceiver is still enabled (data_oe_n low).
+  if(Ed&!E) es<=0; else if(es!=8'hff) es<=es+1'b1;
+  if(nres&&dut.cpu_pin_oen!=8'hff&&!(Ed&!E)&&es<8'd40&&es+1>dmax) dmax<=es+1;
+  if(nres&&!doe_n&&!(Ed&!E)&&es<8'd40&&es+1>omax) omax<=es+1;
   if(Ed&!E) begin sig<=(sig<<5)+(sig>>59)+{31'd0,len,A,RW,D}; len<=0; end else len<=len+1'b1;
-  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d",cyc,sig,min_ram,min_io); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d fast=%0d/%0d tf_err=%0d tm_err=%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err,fn_n,fn_err,tf_err,tm_err); end
+  if(Ed&!E&&cyc%64'd100000==0&&cyc!=0) begin $display("sig cyc=%0d %h  margin ram=%0d io=%0d  drive after E fall: pins %0d oe %0d clocks",cyc,sig,min_ram,min_io,dmax,omax); report_timing; $display("checks meq=%0d err=%0d flag_err=%0d reg_err=%0d s=%0d/%0d pg=%0d/%0d fast=%0d/%0d tf_err=%0d tm_err=%0d",meq_checks,meq_err,flag_err,reg_err,s_checks,s_err,pg_checks,pg_err,fn_n,fn_err,tf_err,tm_err); end
  end
  // The screen as the core displays it: 512 bytes from the core's own video start address (not a fixed $70400, which
  // hid a wrong $FF9D in GTIMING's first version).
