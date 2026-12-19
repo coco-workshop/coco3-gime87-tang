@@ -170,6 +170,16 @@ GCOCO, below).
   0A46 10 / 0C; native 0A46 0A46 0FFF 0A46; `H:` and `V:` rows; latch 00/12, 00/09, 00/01). The 11 / 08 latch counts
   reported earlier came from a shortened program that starts the trials at a different point in the frame.
 
+## Photographing the screen
+
+For a reference photo that is clean enough to keep:
+- Shoot head-on: phone square to the screen and level with its centre, not from above or to one side.
+- Step back and zoom about 2x instead of standing close: it cuts the moire from the monitor's pixel grid.
+- Turn the room lights down, so there are no reflections on the screen.
+- Fill most of the frame with the screen (picture and border); keep the room out of it.
+- One photo per step, with the whole border in view (the border colour names the step); close-ups in addition, not
+  instead.
+
 ## Logic analyser (8 channels, 24 MHz is enough)
 | Ch | Owner's lead | Signal | Pin |
 |---|---|---|---|
