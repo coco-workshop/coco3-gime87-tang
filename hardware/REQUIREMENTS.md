@@ -182,6 +182,10 @@ same way.
 - SN74LVC245A: inputs and outputs tolerate 5 V with a 3.3 V supply, partial-power-down safe, 6.3 ns max (TI SCAS218).
 - SN74AHCT245: 3.8 V or more out at 8 mA, 8.5 ns max at 15 pF (TI SCLS233). Through-hole versions of both exist.
 
+- Address pull-ups are on the motherboard (Athena schematic coco_motherboards 26-3334/coco3, commit 7fb3883, netlist read
+  2026-12-19): MP1 (4.7 k, 9 bussed) to +5 V on A1, A3, A5, A7, A9, A11, A13, A15 and R/W; MP2 (4.7 k, 8 bussed) to +5 V
+  on A0, A2, A4, A6, A8, A10, A12, A14. They cover the NMOS 6809's weak high and the bus floating during HALT/DMA, so
+  GIME-TANG adds none (a second set would double the load on the CPU).
 - Tang Nano 20K (owner's board v3923, against Sipeed's v3921 drawing and STEP model, 2026-12-18): 54.04 x 22.55 x 1.61 mm
   board; header rows 20.32 mm apart, centred across the width; first hole centre 2.61 mm from the USB-C end, last
   3.17 mm from the HDMI end (not centred along the length); HDMI socket 5.75 mm above the board (calipers).
