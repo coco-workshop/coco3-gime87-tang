@@ -162,6 +162,13 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   near the 8.73 ns limit everywhere at 114.5 MHz (4 x 28.636 MHz, needed for the GIME87's edges); real margin would
   need parts of the design (virtual cartridges, possibly the renderer) on a slower clock. The full variant, compiled
   for the first time since the Gowin timing work, also passes all three sets.
+- 2026-12-19, full variant at b33fee6 (before a release to `main`): place 2/route 1 passes (+0.003 ns, 114.59 MHz),
+  place 2/route 2 passes (+0.010 ns, 114.67 MHz), place 0/route 1 fails (25 endpoints, total -6.678 ns, worst -0.615 ns,
+  107.0 MHz). Failing paths: the IDE LBA register (-0.615 ns), the sound mixer's held samples (to -0.388 ns), the speech
+  chip's effect logic, and, in this placement only, two core paths (R/W to the SAM-select state -0.536 ns, one renderer
+  path -0.141 ns). Decision (owner, 2026-12-19): `dev` stays unmerged until the code has also run in a CoCo on the
+  carrier; real margin (virtual cartridges on a slower clock, branch `clock-split`, or the renderer fetch-address change)
+  is a later, separate change.
 
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
