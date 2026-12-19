@@ -184,7 +184,9 @@ same way.
 
 - Address pull-ups are on the motherboard (Athena schematic coco_motherboards 26-3334/coco3, commit 7fb3883, netlist read
   2026-12-19): MP1 (4.7 k, 9 bussed) to +5 V on A1, A3, A5, A7, A9, A11, A13, A15 and R/W; MP2 (4.7 k, 8 bussed) to +5 V
-  on A0, A2, A4, A6, A8, A10, A12, A14. They cover the NMOS 6809's weak high and the bus floating during HALT/DMA, so
+  on A0, A2, A4, A6, A8, A10, A12, A14. Tandy's own 26-3334 service manual agrees (read 2026-12-19): parts list
+  "resistor blocks" MP1 RGLD9X472J and MP2 RGLD8X472J (9 and 8 x 4.7 k); schematic, CPU IC1: "MP1, MP2 4.7K" from
+  pins 8-23 (A0-A15) to +5 V and "MP1 4.7K" on pin 32 (R/W). So every stock CoCo 3 has them. They cover the NMOS 6809's weak high and the bus floating during HALT/DMA, so
   GIME-TANG adds none (a second set would double the load on the CPU).
 - The Tang's 5 V header pin joins its USB 5 V (STATUS A3: continuity, 4.931 V on both), which is why D1 is fitted.
 - Tang Nano 20K (owner's board v3923, against Sipeed's v3921 drawing and STEP model, 2026-12-18): 54.04 x 22.55 x 1.61 mm
