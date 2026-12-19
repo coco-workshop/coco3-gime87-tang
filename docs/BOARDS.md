@@ -28,7 +28,8 @@ and copper plots, regenerated 2026-12-19.
 | Routing | Freerouting through the shared pipeline (`hardware/fr/`, best of 4 runs, 2026-12-19), 29 vias, worst detour 1.69x (S1) |
 | Power | the CoCo's 5 V (CN6 pin 11, via J7) feeds the 5 V parts directly and the Tang through D1, which stops the Tang's USB 5 V feeding back into the CoCo; the Tang supplies the 3.3 V |
 
-Layout ("flow" placement): the Tang at the left (HDMI end at the top, USB end at the bottom); address buffers U2 and U3 and
+Layout ("flow" placement): the Tang at the left (HDMI end at the top, USB end at the bottom; its full outline, both
+ends and pin 1 are marked on the silkscreen, since nothing keys it: check its direction before power, docs/BRINGUP.md); address buffers U2 and U3 and
 data buffer U4 in a row; input and output buffers U5 and U6 below them; data resistors R1-R8 at the right; the cable
 connectors J3 (right) and J4 (left) at the bottom right; the memory-connector strips J5-J7 along the left and bottom edges.
 

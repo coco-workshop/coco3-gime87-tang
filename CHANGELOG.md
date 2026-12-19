@@ -16,6 +16,10 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Carrier: full Tang outline on the silkscreen (both long edges and the USB-C end, was the inner edge and the USB-C end
+  only), "TANG HDMI END OVERHANGS HERE" at the rear edge, "TANG USB-C END", and a pin-1 dot (independent review M2:
+  the Tang can be fitted backwards). No key is possible: all 40 Tang pins are used. Checked at bring-up instead
+  (docs/BRINGUP.md). D1's K marks moved off the new outline line. No copper change.
 - Tang socket strips chosen: Mill-Max 310-43-120-41-001000 (gold contacts, tin tails); heights recorded from its drawing,
   Tang underside 7.2-8.2 mm above the board depending on the header-to-strip gap.
 

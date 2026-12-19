@@ -14,7 +14,7 @@ branch off `dev` and is merged back once verified; `dev` goes to `main` at the n
   on real hardware, and whether monitors accept the HDMI frames (912x526 at 59.69 Hz; 912x628 at 50.00 Hz).
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 252 connection and position
-  checks pass, 0 silkscreen findings (2026-12-19, after U7 replaced Q1-Q3 and the carrier was re-routed). Warnings: courtyards
+  checks pass, 0 silkscreen findings (2026-12-19, after U7 replaced Q1-Q3, the carrier was re-routed and the full Tang outline was added). Warnings: courtyards
   touching by design (main 41: resistors at 2.54 mm, decoupling caps beside their chips, chips end to end, U7 beside R17; plug 1);
   short track pieces under 0.15 mm (main 8, review tool). Main board 29 vias, worst detour 1.69x (S1). Plug: A12 runs 3.4x its direct length (over the 2.5x target; better than before). **Not for ordering yet: see Review.**
 - **Layout and routing (2026-12-09):** "flow" placement: Tang at the left, address buffers U2 U3 and data buffer U4 in a row, input

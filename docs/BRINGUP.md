@@ -87,6 +87,11 @@ Before any power with the carrier fitted (independent review, 2026-12-19):
 - **U7 under the Tang:** with the Tang fitted, look along the gap between U7's top and the Tang's underside (the TF slot
   side): it must not touch. Designed clearance about 0.9 mm worst case (REQUIREMENTS, "/IRQ, /FIRQ and /RESET drivers").
 - **No card in the Tang's TF slot.**
+- **Tang the right way round (independent review M2):** its socket strips are symmetric and all 40 pins are used, so
+  nothing stops it going in backwards, and backwards puts the Tang's ground pins on its 5 V feed. The HDMI socket must
+  hang over the carrier's rear edge, under the silkscreen line "TANG HDMI END OVERHANGS HERE", and the USB-C socket must
+  sit at the "TANG USB-C END" line beside D1. The first time it is fitted the right way, put a paint dot on the Tang
+  beside the carrier's dot (next to "1"); from then on the two dots must meet.
 
 Checks added by the independent review (2026-12-19), in the CoCo with the full core running:
 
