@@ -18,6 +18,9 @@ if B=='main':
     for k,(x,y,f) in pl['R'].items():
         h=1.27 if int(k[1:])<=8 else 5.08; P[k]=(x+h if f else x-h,y,180 if f else 0)
     for q,(x,y) in QPOS.items(): P[q]=(x-2.54,y,0) if q in QH else (x,y-2.54,270)
+    P['U7']=(*U7PIN1,180)
+    for k,(x,y) in SPOTL.items(): P[k]=(x,y,90)
+    for k,x in SPOTS.items(): P[k]=(x,-25.06,90)
     P['R29']=(-100,-26.5,0); P['R30']=(-100,-24.0,0)   # HSYNC, VSYNC series; lying low under the Tang's USB plug path
     for c,u in(('C3','U2'),('C4','U3'),('C5','U4'),('C6','U5'),('C7','U6')):
         x,y,r=pl['U'][u]; px,py=dip((x,y),r,20); left=x<-95
@@ -32,9 +35,11 @@ for c in root.find('components'):
         if (ref,p.GetNumber()) in pn: p.SetNet(pn[(ref,p.GetNumber())])
     t=f.Reference(); t.SetTextSize(pcbnew.VECTOR2I(MM(.8),MM(.8))); t.SetTextThickness(MM(.12)); f.Value().SetVisible(False)
     k=ref[0]; n=int(ref[1:]); c=f.GetBoundingBox(False).GetCenter(); at=None
-    if k=='U' and n>1 or k=='R' and n>8 or ref=='D1': at=(c.x,c.y)
+    if k=='R' and ref in SPOTS: at=(c.x,int(W(0,-28.9).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.6),MM(.6))); t.SetTextThickness(MM(.09))
+    elif k=='U' and n>1 or k=='R' and 8<n<31 or ref=='D1': at=(c.x,c.y)
     elif k=='R': at=(min(p.GetPosition().x for p in f.Pads())-MM(1.9),c.y) if n<=8 else (int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # R1-R8: left of their pads
     elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y-MM(1.6)) if ref in QH else (p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif ref=='C9': at=(c.x,c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif k=='C' and n in(1,2,8): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7))); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     else: t.SetVisible(False)
@@ -54,7 +59,7 @@ for c in root.find('components'):
                 for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
                     p=get()
                     if p.y<W(0,-18.6).y: put(pcbnew.VECTOR2I(p.x,W(0,-18.6).y))
-    if ref in('U3','U4'):   # top-row chips: their bottom outline edge would sit on the chip below (U5, U6)
+    if ref in('U3','U4','U5'):   # top-row chips: their bottom outline edge would sit on the chip below (U5, U6); U5: on the labels of R24-R27
         yb=max(gi.GetBoundingBox().GetBottom() for gi in f.GraphicalItems() if gi.GetLayer()==pcbnew.F_SilkS)
         for gi in list(f.GraphicalItems()):
             if gi.GetLayer()!=pcbnew.F_SilkS: continue
@@ -102,11 +107,11 @@ if routes:
     if not os.environ.get('PRE'): [zone(l,'/GND') for l in LY]   # PRE: board for Freerouting (outer pours added after routing)
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='main':
-        txt('GIME-TANG main board  Rev A DRAFT  2026-12-09',TANG[0]+7.6,TANG[1],pcbnew.B_SilkS,1.0,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
+        txt('GIME-TANG main  Rev A DRAFT  2026-12-19',TANG[0]+7.6,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
         tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
-        txt('HDMI END',tx,-85.3,sz=.7); txt('USB END',tx,-33.26,sz=.7); txt('TANG NANO 20K (U1)',tx+7.6,ty,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
+        txt('HDMI END',tx,-85.3,sz=.7); txt('USB END',tx+7.3,-33.26,sz=.6); txt('TANG NANO 20K (U1)',tx+7.6,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
         txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-41,sz=.8,rot=90)
-        txt('J5 to CN4',-60.3,-24.9,sz=.8); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
+        txt('J5 to CN4',-50.0,-24.9,pcbnew.B_SilkS,.7); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
         for a,c in(((tx+11.3,ty-26.9),(tx+11.3,ty+26.737)),((tx-1.5,ty+26.737),(tx+11.3,ty+26.737))):   # Tang outline: inner long edge and the USB-C end (Sipeed v3921 drawing; the HDMI end overhangs the board's rear edge)
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.12)); b.Add(s)
     else:

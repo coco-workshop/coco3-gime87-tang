@@ -1,4 +1,4 @@
-# The boards (Rev A draft, v0.4.0, 2026-12-09)
+# The boards (Rev A draft, 2026-12-19)
 
 GIME-TANG uses two boards joined by two flat cables:
 
@@ -10,8 +10,8 @@ GIME-TANG uses two boards joined by two flat cables:
 **Draft. Not ordered, not built, nothing has run on real hardware.** See [STATUS.md](STATUS.md) for what is still to check
 before ordering. Both boards are all through-hole. `hardware/build.sh` regenerates the KiCad files and runs the checks.
 
-Pictures: KiCad 10 renders of the v0.4.0 files (bare boards: parts that have no 3D model in the library are not drawn),
-and copper plots.
+Pictures: KiCad 10 renders of the current files (bare boards: parts that have no 3D model in the library are not drawn),
+and copper plots, regenerated 2026-12-19.
 
 ## Carrier (main board)
 
@@ -24,8 +24,8 @@ and copper plots.
 |---|---|
 | Size | about 74 x 65 mm |
 | Layers | 4: outer layers ground fill, inner 1 ground, inner 2 +3.3 V |
-| Parts | 53: Tang Nano 20K (U1) on two 1 x 20 machined round-pin socket strips (Mill-Max 310-43-120-41-001000); SN74LVC245A x 4 (U2-U5), SN74AHCT245 (U6); 2N3904 x 3 (Q1-Q3); 1N5817 (D1); 30 resistors; 8 capacitors; 2 cable connectors (J3, J4: Amphenol HLW20R-2C7LF, 20-way 1.0 mm); 3 x 12-pin strips to the memory connectors (J5-J7, fitted from below) |
-| Routing | Freerouting through the shared pipeline (`hardware/fr/`), 35 vias, worst detour 1.69x (A0) |
+| Parts | 53: Tang Nano 20K (U1) on two 1 x 20 machined round-pin socket strips (Mill-Max 310-43-120-41-001000); SN74LVC245A x 4 (U2-U5), SN74AHCT245 (U6); CD74ACT05E (U7, under the Tang's USB-C end); 1N5817 (D1); 31 resistors; 9 capacitors; 2 cable connectors (J3, J4: Amphenol HLW20R-2C7LF, 20-way 1.0 mm); 3 x 12-pin strips to the memory connectors (J5-J7, fitted from below) |
+| Routing | Freerouting through the shared pipeline (`hardware/fr/`, best of 4 runs, 2026-12-19), 29 vias, worst detour 1.69x (S1) |
 | Power | the CoCo's 5 V (CN6 pin 11, via J7) feeds the 5 V parts directly and the Tang through D1, which stops the Tang's USB 5 V feeding back into the CoCo; the Tang supplies the 3.3 V |
 
 Layout ("flow" placement): the Tang at the left (HDMI end at the top, USB end at the bottom); address buffers U2 and U3 and
@@ -40,7 +40,7 @@ What each block is for:
 | Data bus | U4, R1-R8 (33 ohm) | 5 V bus; the resistors tame ringing on the cable |
 | Control in | U5 | R/W, /RESET, /IL0-2 are 5 V |
 | Outputs | U6 | MC6809E: E high VCC - 0.75 V (4.25 V at 5 V), E low 0.4 V; Q high 2.0 V, low 0.6 V (Motorola data sheet). HD63C09E figures not yet checked |
-| Open-collector | Q1-Q3, R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA has loaded |
+| Open-drain | U7 (CD74ACT05E), R23 R25 R28 (10 k input pull-ups), R24 R26 (100 ohm), R27 (220 ohm), R31 (4.7 k /RESET pull-up), C9 | lines shared with the PIAs; CPU held in reset until the FPGA has loaded; replaces Q1-Q3 (2026-12-19: the transistors released /IRQ about 200 ns late) |
 | Power-up defaults | R9-R18 | no chip selected, clocks low, buffers off while the FPGA loads |
 | Stock RAM off | R19-R22 | /RAS, /CAS, /WE0, /WE1 pulled high so the motherboard RAM stays idle |
 | HSYNC, VSYNC | R29 R30 (220 ohm) | stop ringing on the motherboard traces giving the PIA false edges (simulation) |

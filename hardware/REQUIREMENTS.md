@@ -124,7 +124,7 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
 | Data bus | U4 R1-R8 | 5 V bus; resistors tame ringing on the cable |
 | Control in | U5 | R/W, /RESET, /IL0-2 are 5 V |
 | Outputs | U6 | MC6809E: E high VCC - 0.75 V (4.25 V at 5 V), E low 0.4 V; Q high 2.0 V, low 0.6 V (Motorola data sheet). HD63C09E figures not yet checked |
-| Open-collector | Q1-Q3 R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA runs |
+| Open-drain | U7 (CD74ACT05, replaces Q1-Q3, 2026-12-19) R23-R28 R31 C9 | lines shared with the PIAs; CPU held in reset until the FPGA runs; /RESET pull-up |
 | Power-up defaults | R9-R18 | no chip selected, clocks low, buffers off while the FPGA loads |
 | RAM off | R19-R22 | stock DRAM must not respond |
 | Power | D1 C1-C8 | 5 V from CN6 pin 11; D1 stops back-feed from USB |
@@ -210,6 +210,37 @@ same way.
   connectors is 36 mm or more (owner, original CoCo 3 case, 2026-12-18), so the gap does not affect the fit. Contact: the
   header pin (4.6 mm) reaches the contact fingers (2.41 mm down) for any gap under 2.2 mm. The real gap is checked when
   the strips are fitted (it changes nothing in the design).
+
+## /IRQ, /FIRQ and /RESET drivers (2026-12-19, independent review M3-M5)
+Q1-Q3 (2N3904) are replaced by U7, a CD74ACT05 hex open-drain inverter on +5V (FPGA pin high = line low, as before;
+no RTL change). Reasons, from hardware/sim/od_drivers.py (ngspice; 2N3904 classic SPICE model; ACT05 from TI's data
+sheet): the transistors are driven deep into saturation (about 0.48 mA base for about 1.1 mA collector, about 0.22 mA
+pulled out at turn-off) and release the line about 200 ns late (to 1.4 V: 342 ns typical, 386 ns worst, against
+136 ns for an ideal switch on the same line); the ACT05 adds only its gate delay (data sheet: tPZL 2.4-8.5 ns, tPLZ
+2.8-9.8 ns, CL 50 pF, 500 ohm, 5 V +/-0.5 V, -40 to 85 C). Its inputs are TTL level (VIH 2.0 V), so 3.3 V drives them.
+- Inputs: 10 k pull-ups to +3V3 hold all three lines low while the FPGA loads (CPU in reset). With the CoCo off and the
+  Tang on USB, the pull-ups limit current into the unpowered U7 to 0.3 mA (U7 has no Ioff rating; as for U6).
+- /RESET: R31, 4.7 k to +5V on the carrier. Worst-case leakage on the line about 58 uA: CPU 2.5 uA (MC6809E data sheet),
+  two PIAs 5 uA (ASSUMED), four DRAM address inputs 40 uA (10 uA each: UD61464 data sheet, a 41464-type part; the
+  TMS4464's own figure not read), U5 5 uA (TI), U7 output off 5 uA (ASSUMED, not in the data sheet). With the
+  motherboard's 100 k alone the 4.0 V VIHR of the MC6809E is not met at worst case; with R31 the line sits at about
+  4.74 V and meets 4.0 V up to about 220 uA. After reset the line returns in about 7 ms (R31 with the motherboard's
+  1 uF C3) instead of about 0.7 s; the FPGA holds reset about 94 ms after loading anyway.
+- Line loads (ASSUMED, from z_slow_signals.py): about 89 pF on our lines (the Z traces add four DRAM inputs) against
+  about 50 pF on a stock CoCo 3. Even with an ideal driver our /IRQ release reaches 1.4 V about 60 ns later than a
+  stock board's (136 against 76 ns). Inherent in carrying these lines on the Z traces; it matters only if software needs
+  the line high again within a few hundred ns of clearing it.
+- Series resistors (limit the current if a GIME87 is left in its socket while the carrier is fitted): R24 and R26
+  100 ohm on /IRQ and /FIRQ, R27 220 ohm on /RESET (keeps the current that discharges the motherboard's 1 uF C3 within
+  U7's rating). Pull-low times to 0.8 V with 0 / 100 / 220 ohm: 8 / 25 / 47 ns typical (14 / 37 / 67 ns worst); a
+  constant delay the RTL can absorb once measured on hardware.
+- Package and place (owner, 2026-12-19: all through-hole; an SMD version later): CD74ACT05E (DIP-14, TI, active). No
+  DIP fits where Q1/Q2 were, so U7 sits under the Tang's USB-C end, between the strips, in place of the bottom resistor
+  slots. Clearance to the Tang's underside: 7.2-8.2 mm to the Tang board less its own parts there (Sipeed v3921 STEP
+  model: TF slot 0.89 mm, parts to 1.0 mm below it) less a PDIP's 5.08 mm (TI) or 5.33 mm (JEDEC) maximum height: about
+  0.9 mm worst case (0.4 mm if the strips seat 0.48 mm lower). The owner's board is v3923: its underside not measured.
+  The input pull-ups and C9 lie beside U7 (1.6-2.6 mm tall); R24 R26 R27 R31 stand above J5.
+- To measure at bring-up: the line capacitances, U7's delays in place, /RESET high level (C1).
 
 ## Data bus after a read (2026-12-19)
 The FPGA drives D0-D7 (and keeps U4 on) until 3 clocks after its E pin falls (READ_HOLD=3). U4's direction is the CPU's

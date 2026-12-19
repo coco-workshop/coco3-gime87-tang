@@ -80,11 +80,19 @@ the bench with USB only (no CoCo); then in the CoCo with the GIME removed, the f
 GIME87 test programs (GTIMING, GCOCO, GRACEX, GVPOS ...) with the analyser at the same points as on the GIME87,
 compared with the gime-data figures.
 
+Before any power with the carrier fitted (independent review, 2026-12-19):
+- **The GIME must be out of its socket.** With the carrier on CN4-CN6 and a GIME in the socket, U7 pulls /RESET (Z5) low
+  against the GIME's own Z5 output while the FPGA loads (current limited to about 23 mA by R27), and U6 drives HSYNC and
+  VSYNC into its Z4 and Z7 outputs through 220 ohm.
+- **U7 under the Tang:** with the Tang fitted, look along the gap between U7's top and the Tang's underside (the TF slot
+  side): it must not touch. Designed clearance about 0.9 mm worst case (REQUIREMENTS, "/IRQ, /FIRQ and /RESET drivers").
+- **No card in the Tang's TF slot.**
+
 Checks added by the independent review (2026-12-19), in the CoCo with the full core running:
 
 | # | Check | How | Pass |
 |---|---|---|---|
-| C1 | /RESET high level | multimeter, GIME socket pin 9 (or CN4 pin 8) to GND, after the FPGA has released reset | 4.0 V or more (MC6809E VIHR, Motorola data sheet). R1 is 100 k and the Z5 trace also reaches four DRAM address inputs, so their leakage lowers it. If short: a pull-up on the carrier, through the circuit pipeline |
+| C1 | /RESET high level | multimeter, GIME socket pin 9 (or CN4 pin 8) to GND, after the FPGA has released reset | 4.0 V or more (MC6809E VIHR, Motorola data sheet). R31 (4.7 k, added 2026-12-19) sets it at about 4.7 V; below 4.5 V means unexpected leakage on the line |
 | C2 | Tang 5 V | multimeter, Tang header pin 40 to GND | record (CoCo 5 V less D1, about 0.4 V). Check the HDMI picture is steady at that level |
 | C3 | Read-then-write turnaround | not measurable with the 24 MHz analyser (about 20 ns; see REQUIREMENTS, "Data bus after a read"). Here: memtest and BASIC programs that read and write memory back to back, at 0.89, 1.79 MHz and turbo | no errors |
 | C4 | The Tang's parts on bus pins (B5) | run C3 with a CEC-capable TV, then with a PC monitor | no errors; nothing odd on the TV |

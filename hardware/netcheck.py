@@ -47,6 +47,10 @@ for pos,nm in hdr.items():
                 far=M.get((r,str(20-p)))
                 if far and (far.startswith('DX') or far in('HS_5V','VS_5V')): far=[M[(a,'3' if 0 else ('2' if b=='1' else '1'))] for a,b in MP[far] if a[0]=='R'][0]
                 got|=sock(far)
+        if r=='U7':   # open-drain inverter (2026-12-19): input -> output -> series resistor -> line
+            o=M[('U7',str({1:2,3:4,5:6,9:8,11:10,13:12}[p]))]
+            for a,b in MP[o]:
+                if a[0]=='R': got|=sock(M[(a,'2' if b=='1' else '1')])
         if r[0]=='R':
             far=M[(r,'2' if p==1 else '1')]
             if far.endswith('_B'):
@@ -55,6 +59,7 @@ for pos,nm in hdr.items():
     want={'mp':{f'A{i}',f'A{i+8}'},'cpu_data':{f'D{i}'},'sam_s':{f'S{i}'},'il_n':{f'~{{IL{i}}}'}}[b[1]] if b else {'mp_lo_oe_n':set(),'mp_hi_oe_n':set(),'data_oe_n':set(),'rw_pin':{'R~{W}'},'reset_pin':{'~{RESET}'},'e_out':{'E'},'q_out':{'Q'},'hs_n':{'~{HSYNC}'},'fs_n':{'~{VSYNC}'},'irq_drive':{'~{IRQ}'},'firq_drive':{'~{FIRQ}'},'reset_drive':{'~{RESET}'}}[s]
     chk(got==want,(pos,s,got,want))
     if s.endswith('oe_n'): chk(oe=={{'mp_lo_oe_n':'U2','mp_hi_oe_n':'U3','data_oe_n':'U4'}[s]},(s,oe))
+chk((M[('U7','14')],M[('U7','7')])==('+5V','GND'),'U7 supply')
 for u,d,v in(('U2','GND','+3V3'),('U3','GND','+3V3'),('U4','RW','+3V3'),('U5','GND','+3V3'),('U6','+5V','+5V')): chk((M[(u,'1')],M[(u,'20')],M[(u,'10')])==(d,v,'GND'),u)
 for j in('J3','J4'):
     for i in range(1,21): chk(M[(j,str(i))]==P[(j,str(i))],(j,i)); chk((P[(j,str(i))]=='GND') or len(sock(M[(j,str(i))]))==1,(j,i,'socket'))

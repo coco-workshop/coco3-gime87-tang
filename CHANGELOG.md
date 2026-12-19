@@ -10,6 +10,12 @@ Boards:
 - Carrier: the Tang sits on machined round-pin socket strips (Mill-Max 310 series or equal) instead of Samtec SLW
   low-profile sockets, with round gold headers on the Tang; holes 0.8 mm (were 1.0); Tang underside about 8.1 mm above
   the board (was about 7).
+- Carrier: Q1-Q3 (2N3904) replaced by U7, a CD74ACT05E open-drain inverter (independent review M3-M5). The
+  transistors released /IRQ about 200 ns late (simulation, hardware/sim/od_drivers.py). New: 10 k input pull-ups
+  (R23 R25 R28, CPU held in reset while the FPGA loads), series resistors R24 R26 (100 ohm) and R27 (220 ohm), R31
+  (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
+  C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
+  is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
 - Tang socket strips chosen: Mill-Max 310-43-120-41-001000 (gold contacts, tin tails); heights recorded from its drawing,
   Tang underside 7.2-8.2 mm above the board depending on the header-to-strip gap.
 
