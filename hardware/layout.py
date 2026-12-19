@@ -3,7 +3,7 @@
 MAIN=[(-109,-86),(-60.8,-86),(-55.3,-80.5),(-40.2,-80.5),(-38.2,-78.5),(-38.2,-46.1),(-36.1,-44),(-36.1,-21.8),(-37.3,-20.6),(-109,-20.6),(-110.2,-21.8),(-110.2,-84.8)]
 PLUG=[(-13.6,-19.6),(8,-19.6),(14.8,-12.8),(14.8,14.8),(9.4,20.2),(-13.6,20.2),(-14.8,19),(-14.8,-18.4)]   # rear right corner cut away for C9
 PLUGPINS=[1,6,7,8,9]+list(range(12,35))+[36,37,38,40,41]+list(range(43,57))  # unused GIME pins are left out
-TANG=(-95.2,-59)   # on Samtec SLW-120-01-G-S low-profile sockets (4.57 mm): Tang underside about 7 mm above the board
+TANG=(-95.2,-59)   # on machined round-pin socket strips (4.19 mm above the board): Tang underside about 8.1 mm above the board
 USLOT=[(-78,-67.6),(-66,-67.6),(-54,-67.6),(-78,-42.1),(-66,-42.1)]   # TRIAL: buffers between the Tang and the cable connectors
 RSLOT=[(-95.2,round(-83.7+2.54*i,2)) for i in range(20)]      # under the Tang, 10.16 mm, lying left-right
 DSLOT=[(-43,round(-78.0+2.54*i,2)) for i in range(8)]      # data resistors, standing, pads 2.54 apart left-right

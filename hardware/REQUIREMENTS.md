@@ -5,7 +5,7 @@
 | 1 | Plugs into the CoCo 3 / Athena GIME socket (IC6); nothing on the motherboard changed; reversible | owner |
 | 2 | HDMI only; RGB, composite not driven | owner 2026-12-07 |
 | 3 | 1987 GIME behaviour; 8 MB in the FPGA; 2.86 MHz turbo | owner |
-| 4 | Tang Nano 20K dev board on sockets, removable (Samtec SLW-120-01-G-S low-profile, 2026-12-09) | owner |
+| 4 | Tang Nano 20K dev board on sockets, removable: round gold pin headers on the Tang, machined round-pin socket strips on the carrier (2026-12-19; replaces Samtec SLW-120-01-G-S) | owner |
 | 5 | Motherboard RAM and Triad not used; Triad removed | design |
 | 6 | Fits both the Neo case and an original CoCo 3 case | owner 2026-12-08 |
 | 7 | Surface mount allowed; through-hole preferred where it fits | owner 2026-12-08 |
@@ -185,11 +185,21 @@ same way.
 - Tang Nano 20K (owner's board v3923, against Sipeed's v3921 drawing and STEP model, 2026-12-18): 54.04 x 22.55 x 1.61 mm
   board; header rows 20.32 mm apart, centred across the width; first hole centre 2.61 mm from the USB-C end, last
   3.17 mm from the HDMI end (not centred along the length); HDMI socket 5.75 mm above the board (calipers).
+- Tang pin headers (owner's round gold headers, soldered to the Tang 2026-12-18, calipers): pins 0.51 mm round; plastic 3.0 mm;
+  long (mating) end 4.6 mm, conical where it leaves the plastic. In a machined 40-pin DIP socket the header's plastic stopped
+  just under 1 mm above the socket's (the cone holds it off), with a firm grip.
+- Machined socket strips, Mill-Max 310 series (Mill-Max data sheet, 310-41-137-41-001000): accepts 0.381-0.635 mm leads,
+  4.19 mm above the board (insulator 2.79 mm), 0.51 mm tails 3.18 mm long, 0.71 mm hole recommended.
+- Stack above the carrier (socket 4.19 + gap 0.9 + header plastic 3.0): Tang underside about 8.1 mm, Tang top about 9.7 mm,
+  HDMI socket top about 15.5 mm. The 0.9 mm gap was measured in the DIP socket, not in the strips: ASSUMED the same.
+  Room above the memory connectors measured at 36 mm or more (owner, original CoCo 3 case, 2026-12-18).
 
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
 - Tang supply current: ASSUMED 0.3 A from CN6 pin 11. Measure.
 - That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
+- Tang socket strips: the exact part (Mill-Max 310-xx-120-41-001000 plating, or another machined 1 x 20 strip with the same
+  heights) is chosen with live stock at ordering; the gap between the header and strip plastics to be checked on the real parts.
 - Plug pin rows at 12.30 mm (Samtec TMS strips): ASSUMED until the test print. (Tang header positions: measured 2026-12-18, see Confirmed.)
 - Cable runs about 58 mm (J3) and 108 mm (J4): ASSUMED until the paper-strip test.
 - Future features: an SD card in SPI mode leaves IO80/IO85 (DAT2/DAT1) undriven while the buffer drives /IL1 and /IL2

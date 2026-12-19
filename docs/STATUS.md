@@ -59,8 +59,10 @@ V1.9.11.03 Education (Windows).
   J4 (data) from the main board's left connector, over J3, to the plug's front one. Each cable folds on its own, J4's over J3's,
   so the stack never flips. J3 3 in (Molex 0151670360), J4 5 in (0151670364). Estimated runs about 58 and 108 mm (ASSUMED;
   the paper-strip test on the fit template decides).
-- **Tang on low-profile sockets (2026-12-09):** Samtec SLW-120-01-G-S (4.57 mm): Tang underside about 7 mm above the board, top
-  about 15 mm. The Tang's own header pins need trimming to about 3 mm (SLW insertion depth 2.16-2.92 mm, Samtec catalogue). All through-hole. Connector: Amphenol HLW20R-2C7LF,
+- **Tang on machined round-pin sockets (2026-12-19, replaces the Samtec SLW low-profile sockets of 2026-12-09):** the owner's
+  round gold headers are soldered to the Tang; the carrier has two 1 x 20 machined socket strips (Mill-Max 310 series or equal,
+  0.8 mm holes). Tang underside about 8.1 mm above the board, HDMI top about 15.5 mm, with 36 mm or more available
+  (`hardware/REQUIREMENTS.md`). All through-hole. Connector: Amphenol HLW20R-2C7LF,
   as on the keyboard boards; rated 10 (series data sheet) or 30 (product page) cycles, so leave the cables plugged into the main
   board and unplug only at the plug board. Early mock-up, since superseded: `img/mockup-memory-area.png`.
 

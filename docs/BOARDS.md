@@ -24,7 +24,7 @@ and copper plots.
 |---|---|
 | Size | about 74 x 65 mm |
 | Layers | 4: outer layers ground fill, inner 1 ground, inner 2 +3.3 V |
-| Parts | 53: Tang Nano 20K (U1) on two Samtec SLW-120-01-G-S low-profile sockets; SN74LVC245A x 4 (U2-U5), SN74AHCT245 (U6); 2N3904 x 3 (Q1-Q3); 1N5817 (D1); 30 resistors; 8 capacitors; 2 cable connectors (J3, J4: Amphenol HLW20R-2C7LF, 20-way 1.0 mm); 3 x 12-pin strips to the memory connectors (J5-J7, fitted from below) |
+| Parts | 53: Tang Nano 20K (U1) on two 1 x 20 machined round-pin socket strips; SN74LVC245A x 4 (U2-U5), SN74AHCT245 (U6); 2N3904 x 3 (Q1-Q3); 1N5817 (D1); 30 resistors; 8 capacitors; 2 cable connectors (J3, J4: Amphenol HLW20R-2C7LF, 20-way 1.0 mm); 3 x 12-pin strips to the memory connectors (J5-J7, fitted from below) |
 | Routing | Freerouting through the shared pipeline (`hardware/fr/`), 35 vias, worst detour 1.69x (A0) |
 | Power | the CoCo's 5 V (CN6 pin 11, via J7) feeds the 5 V parts directly and the Tang through D1, which stops the Tang's USB 5 V feeding back into the CoCo; the Tang supplies the 3.3 V |
 

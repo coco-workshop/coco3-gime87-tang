@@ -4,7 +4,14 @@ Versions follow vMAJOR.MINOR.PATCH.
 
 ## Unreleased (branch `dev`, formerly `virtual-carts`)
 
-FPGA only; the boards are as v0.4.1. Simulated and compiled; not run on hardware.
+FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
+
+Boards:
+- Carrier: the Tang sits on machined round-pin socket strips (Mill-Max 310 series or equal) instead of Samtec SLW
+  low-profile sockets, with round gold headers on the Tang; holes 0.8 mm (were 1.0); Tang underside about 8.1 mm above
+  the board (was about 7).
+
+FPGA:
 
 - Virtual cartridges and HDMI sound: HDMI carries the CoCo's own sound; Orchestra-90; Speech/Sound Cartridge with
   text-to-speech; Glenside IDE on the TF card (planned for much later, not in the base build). Switched and identified

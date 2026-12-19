@@ -4,7 +4,8 @@ ASSUMED until a test print is tried); Samtec TMS 0.46 mm pins in rows at 12.30 (
 Every position has a hole, because the TMS strips carry all 17 pins per side; unused ones are unnumbered and unconnected. Pin 1 mid-left seen from above, counting down the left side (Athena IC6).
 TangNano20K_Sockets: component side up, HDMI end up: pin 1 bottom right, pins 21-40 down the left. Board outline (F.Fab) from
 Sipeed's v3921 drawing and STEP model, checked on a v3923 board (2026-12-18): 54.04 x 22.55 mm; first hole centre 2.61 mm from
-the USB-C end, last 3.17 mm from the HDMI end (not centred along the length)."""
+the USB-C end, last 3.17 mm from the HDMI end (not centred along the length). Holes 0.8 mm for machined round-pin socket
+strips (Mill-Max 310 series: 0.51 mm tails, 0.71 mm hole recommended; CoCoTANG uses 0.8 mm for its machined strips)."""
 from layout import PLUGPINS
 H='(footprint "%s" (version 20240108) (generator "gen_fp") (layer "F.Cu") (attr through_hole) (property "Reference" "REF**" (at 0 %s 0) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12)))) (property "Value" "V" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))'
 def rc(x1,y1,x2,y2,l,w=.05): return f'(fp_rect (start {x1} {y1}) (end {x2} {y2}) (stroke (width {w}) (type solid)) (fill no) (layer "{l}"))'
@@ -18,7 +19,7 @@ open('GT.pretty/PLCC68_Plug_THT.kicad_mod','w').write('\n'.join(o)+')\n')
 o=[H%('TangNano20K_Sockets',0)]
 for n in range(1,41):
     x,y=(10.16,24.13-(n-1)*2.54) if n<=20 else (-10.16,-24.13+(n-21)*2.54)
-    o.append(f'(pad "{n}" thru_hole {"rect" if n in(1,) else "circle"} (at {x} {round(y,3)}) (size 1.7 1.7) (drill 1) (layers "*.Cu" "*.Mask"))')
+    o.append(f'(pad "{n}" thru_hole {"rect" if n in(1,) else "circle"} (at {x} {round(y,3)}) (size 1.7 1.7) (drill 0.8) (layers "*.Cu" "*.Mask"))')
 for x in(-10.16,10.16): o+=[rc(x-1.27,-25.4,x+1.27,25.4,'F.Fab',.1),rc(x-1.5,-25.7,x+1.5,25.7,'F.CrtYd'),rc(x-1.4,-25.5,x+1.4,25.5,'F.SilkS',.12)]
 o.append(rc(-11.275,-27.304,11.275,26.737,'F.Fab',.1))   # HDMI end (top) 24.13+3.174, USB-C end (bottom) 24.13+2.607
 open('GT.pretty/TangNano20K_Sockets.kicad_mod','w').write('\n'.join(o)+')\n')
