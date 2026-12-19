@@ -193,11 +193,21 @@ same way.
 - Tang pin headers (owner's round gold headers, soldered to the Tang 2026-12-18, calipers): pins 0.51 mm round; plastic 3.0 mm;
   long (mating) end 4.6 mm, conical where it leaves the plastic. In a machined 40-pin DIP socket the header's plastic stopped
   just under 1 mm above the socket's (the cone holds it off), with a firm grip.
-- Machined socket strips, Mill-Max 310 series (Mill-Max data sheet, 310-41-137-41-001000): accepts 0.381-0.635 mm leads,
-  4.19 mm above the board (insulator 2.79 mm), 0.51 mm tails 3.18 mm long, 0.71 mm hole recommended (the footprint uses 0.8 mm, as CoCoTANG does).
-- Stack above the carrier (socket 4.19 + gap 0.9 + header plastic 3.0): Tang underside about 8.1 mm, Tang top about 9.7 mm,
-  HDMI socket top about 15.5 mm. The 0.9 mm gap was measured in the DIP socket, not in the strips: ASSUMED the same.
-  Room above the memory connectors measured at 36 mm or more (owner, original CoCo 3 case, 2026-12-18).
+- Tang socket strips chosen (2026-12-19): 2 x Mill-Max 310-43-120-41-001000, 1 x 20 standard solder tail. Mill-Max product
+  page (read 2026-12-19): sleeve 200 u" matte tin over nickel, inner contact 30 u" gold over nickel (contact #30, 4-finger
+  beryllium copper; loose pin 1001), accepts 0.381-0.635 mm leads (the Tang's header pins are 0.51 mm), lifecycle Active.
+  Stock 2026-12-19: Mouser 575-143120, 4,698 in stock; Digi-Key lists it (ED6264-20-ND) as discontinued at Digi-Key.
+  Tin tails for soldering, gold contact to mate the gold headers.
+- Its drawing (same page), each dimension from the insulator's top face: to the insulator's bottom face 2.79 mm (.110"); to
+  the bottom of the sleeve's body 3.71 mm (.146"); to the step where the tail starts 4.19 mm (.165"); to the contact
+  fingers 2.41 mm (.095"). Tail 0.51 mm (.020") diameter, 3.18 mm (.125") from that step. The drawing does not mark the
+  seating plane: taken as the 4.19 mm step (ASSUMED; if the sleeve body sits on the board instead, everything above is
+  0.48 mm lower). Hole: 0.71 mm recommended by the series data sheet; the footprint uses 0.8 mm, as CoCoTANG does.
+- Stack above the carrier (socket 4.19 + gap + header plastic 3.0): Tang underside 7.2-8.2 mm, HDMI socket top 14.6-15.6 mm,
+  for a gap of 0 to 1 mm (0.9 mm measured in a machined DIP socket, not in these strips). Room above the memory
+  connectors is 36 mm or more (owner, original CoCo 3 case, 2026-12-18), so the gap does not affect the fit. Contact: the
+  header pin (4.6 mm) reaches the contact fingers (2.41 mm down) for any gap under 2.2 mm. The real gap is checked when
+  the strips are fitted (it changes nothing in the design).
 
 ## Data bus after a read (2026-12-19)
 The FPGA drives D0-D7 (and keeps U4 on) until 3 clocks after its E pin falls (READ_HOLD=3). U4's direction is the CPU's
@@ -214,8 +224,8 @@ set it later. Not yet tried: releasing the FPGA pins earlier than U4's enable.
 - Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13).
 - /RESET high level in a CoCo: an MC6809E needs 4.0 V; R1 is 100 k and the Z5 trace also reaches four DRAM address
   inputs (IC16-IC19 pin 7), so their leakage drops voltage across R1. Measure.
-- Tang socket strips: the exact part (Mill-Max 310-xx-120-41-001000 plating, or another machined 1 x 20 strip with the same
-  heights) is chosen with live stock at ordering; the gap between the header and strip plastics to be checked on the real parts.
+- Tang socket strips (Mill-Max 310-43-120-41-001000, chosen 2026-12-19): stock to be checked again on the day of ordering;
+  the gap between the header and strip plastics measured when fitted (no effect on the design, see above).
 - Plug pin rows at 12.30 mm (Samtec TMS strips): ASSUMED until the test print. (Tang header positions: measured 2026-12-18, see Confirmed.)
 - Cable runs about 58 mm (J3) and 108 mm (J4): ASSUMED until the paper-strip test.
 - Future features: an SD card in SPI mode leaves IO80/IO85 (DAT2/DAT1) undriven while the buffer drives /IL1 and /IL2

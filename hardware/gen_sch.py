@@ -101,7 +101,7 @@ def finish(proj,title):
 HDR='Connector_PinHeader_2.54mm:PinHeader_'
 # ================= main board
 DIP='Package_DIP:DIP-20_W7.62mm'; RH='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal'; RV='Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'
-place('TANG','U1','Tang Nano 20K on 2 x 20-pin machined round-pin socket strips (Mill-Max 310 series or equal)',355,66,tn,'GT:TangNano20K_Sockets')
+place('TANG','U1','Tang Nano 20K on 2 x 1x20 machined socket strips Mill-Max 310-43-120-41-001000',355,66,tn,'GT:TangNano20K_Sockets')
 def c20(ref,l,x,y): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',x,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
 c20('J3',J3,60,45); c20('J4',J4,60,90)
 n4={str(i):None for i in range(1,13)}; n4['1']=n4['12']='GND'; n4['2']='~{RAS}'

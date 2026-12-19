@@ -10,6 +10,8 @@ Boards:
 - Carrier: the Tang sits on machined round-pin socket strips (Mill-Max 310 series or equal) instead of Samtec SLW
   low-profile sockets, with round gold headers on the Tang; holes 0.8 mm (were 1.0); Tang underside about 8.1 mm above
   the board (was about 7).
+- Tang socket strips chosen: Mill-Max 310-43-120-41-001000 (gold contacts, tin tails); heights recorded from its drawing,
+  Tang underside 7.2-8.2 mm above the board depending on the header-to-strip gap.
 
 FPGA:
 

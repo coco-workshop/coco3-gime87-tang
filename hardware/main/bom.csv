@@ -1,5 +1,5 @@
 Reference,Value,Footprint
-U1,"Tang Nano 20K on 2 x 20-pin machined round-pin socket strips (Mill-Max 310 series or equal)",GT:TangNano20K_Sockets
+U1,"Tang Nano 20K on 2 x 1x20 machined socket strips Mill-Max 310-43-120-41-001000",GT:TangNano20K_Sockets
 J3,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J4,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J5,"1x12 pins to CN4 (underside)",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
