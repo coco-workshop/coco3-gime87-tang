@@ -123,7 +123,7 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
 | Address in, two halves | U2 U3 | 34 FPGA pins only, 5 V bus |
 | Data bus | U4 R1-R8 | 5 V bus; resistors tame ringing on the cable |
 | Control in | U5 | R/W, /RESET, /IL0-2 are 5 V |
-| Outputs | U6 | E and Q need 3.0 V or more (HD63C09E), more on a 68B09E |
+| Outputs | U6 | MC6809E: E high VCC - 0.75 V (4.25 V at 5 V), E low 0.4 V; Q high 2.0 V, low 0.6 V (Motorola data sheet). HD63C09E figures not yet checked |
 | Open-collector | Q1-Q3 R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA runs |
 | Power-up defaults | R9-R18 | no chip selected, clocks low, buffers off while the FPGA loads |
 | RAM off | R19-R22 | stock DRAM must not respond |
@@ -170,7 +170,7 @@ SLENB, HALT and NMI (the same Athena schematic, netlist checked 2026-12-18): non
 Cartridge /SLENB (CN1 pin 40, 4.7K pull-up R11) goes only to IC9's active-high enable, so pulling it low switches off
 everything IC9 decodes (/ROM, the PIAs' CS2, /CTS, /SCS) and nothing else; the GIME still drives its data pins for its
 own reads (RAM, its registers), so a cartridge that pulls /SLENB in those ranges meets the GIME87 driving the bus as
-well. /HALT and /NMI go only to the CPU (4.7K pull-ups R5, R4). The CPU's data buffer IC3 is enabled by BA (JP1
+well. /HALT and /NMI go only to the CPU and the cartridge port (CN1 pins 3 and 4; 4.7K pull-ups R5, R4). The CPU's data buffer IC3 is enabled by BA (JP1
 bridged 1-2), so it lets go during HALT; the cartridge, the GIME's data pins, the ROM, the PIAs and the keyboard
 buffers all share the bus on its other side. GIME-TANG therefore needs none of the three: its data buffer is driven
 exactly when the FPGA, like a GIME87, answers a read. Still to check: that a Tandy CoCo 3 (schematic) wires them the
@@ -186,6 +186,7 @@ same way.
   2026-12-19): MP1 (4.7 k, 9 bussed) to +5 V on A1, A3, A5, A7, A9, A11, A13, A15 and R/W; MP2 (4.7 k, 8 bussed) to +5 V
   on A0, A2, A4, A6, A8, A10, A12, A14. They cover the NMOS 6809's weak high and the bus floating during HALT/DMA, so
   GIME-TANG adds none (a second set would double the load on the CPU).
+- The Tang's 5 V header pin joins its USB 5 V (STATUS A3: continuity, 4.931 V on both), which is why D1 is fitted.
 - Tang Nano 20K (owner's board v3923, against Sipeed's v3921 drawing and STEP model, 2026-12-18): 54.04 x 22.55 x 1.61 mm
   board; header rows 20.32 mm apart, centred across the width; first hole centre 2.61 mm from the USB-C end, last
   3.17 mm from the HDMI end (not centred along the length); HDMI socket 5.75 mm above the board (calipers).
@@ -193,15 +194,16 @@ same way.
   long (mating) end 4.6 mm, conical where it leaves the plastic. In a machined 40-pin DIP socket the header's plastic stopped
   just under 1 mm above the socket's (the cone holds it off), with a firm grip.
 - Machined socket strips, Mill-Max 310 series (Mill-Max data sheet, 310-41-137-41-001000): accepts 0.381-0.635 mm leads,
-  4.19 mm above the board (insulator 2.79 mm), 0.51 mm tails 3.18 mm long, 0.71 mm hole recommended.
+  4.19 mm above the board (insulator 2.79 mm), 0.51 mm tails 3.18 mm long, 0.71 mm hole recommended (the footprint uses 0.8 mm, as CoCoTANG does).
 - Stack above the carrier (socket 4.19 + gap 0.9 + header plastic 3.0): Tang underside about 8.1 mm, Tang top about 9.7 mm,
   HDMI socket top about 15.5 mm. The 0.9 mm gap was measured in the DIP socket, not in the strips: ASSUMED the same.
   Room above the memory connectors measured at 36 mm or more (owner, original CoCo 3 case, 2026-12-18).
 
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
-- Tang supply current: ASSUMED 0.3 A from CN6 pin 11. Measure.
-- That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
+- Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13).
+- /RESET high level in a CoCo: an MC6809E needs 4.0 V; R1 is 100 k and the Z5 trace also reaches four DRAM address
+  inputs (IC16-IC19 pin 7), so their leakage drops voltage across R1. Measure.
 - Tang socket strips: the exact part (Mill-Max 310-xx-120-41-001000 plating, or another machined 1 x 20 strip with the same
   heights) is chosen with live stock at ordering; the gap between the header and strip plastics to be checked on the real parts.
 - Plug pin rows at 12.30 mm (Samtec TMS strips): ASSUMED until the test print. (Tang header positions: measured 2026-12-18, see Confirmed.)

@@ -1,4 +1,4 @@
-# Status (2026-12-15)
+# Status (2026-12-19)
 
 Branches: `main` = v0.4.0 (boards, 2026-12-09). `dev` (formerly `virtual-carts`) = all FPGA work since: virtual
 cartridges and HDMI sound, GIME87 timing match, turbo, the $FF9F take point, 50 Hz. Each new change gets its own short
@@ -92,13 +92,13 @@ GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the 
 
 | Signal | Direction | GIME pin | Z (GIME pin) | CN4 pin |
 |---|---|---|---|---|
-| /IL0 | to CPU | 22 | Z0 (32) | 3 |
-| /IL1 | to CPU | 23 | Z1 (33) | 4 |
+| /IL0 | to GIME, from the cartridge port (/CART, CN1 pin 8) | 22 | Z0 (32) | 3 |
+| /IL1 | to GIME, from IC15 (74LS04) | 23 | Z1 (33) | 4 |
 | /FIRQ | to CPU, open collector | 20 | Z2 (34) | 5 |
 | /IRQ | to CPU, open collector | 21 | Z3 (36) | 6 |
 | /HSYNC | to PIA (R29, 220 ohm series) | 56 | Z4 (37) | 9 |
 | /RESET | from motherboard; held low until the FPGA is loaded | 9 | Z5 (38) | 8 |
-| /IL2 | to CPU | 24 | Z6 (40) | 7 |
+| /IL2 | to GIME, from IC15 (74LS04) | 24 | Z6 (40) | 7 |
 | /VSYNC | to PIA (R30, 220 ohm series) | 55 | Z7 (41) | 10 |
 
 **Memory connectors only:** +5 V CN6-11 (through D1); GND pins 1 and 12 of each; /RAS CN4-2, /CAS CN5-6, /WE0 CN5-8, /WE1 CN6-2 pulled high, so the stock RAM stays idle.
@@ -107,7 +107,8 @@ GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the 
 
 ## Slow-signal simulation (2026-12-08)
 - HSYNC and VSYNC ring badly on the Z traces: in the worst case the PIA sees false edges. **220 ohms in series with each fixes it.**
-- With those, IRQ, FIRQ and RESET stay well above 2 V. IRQ takes 0.25 us to rise after release, quick enough for turbo.
+- With those, IRQ, FIRQ and RESET stay well above 2 V. 2 V is the right limit for IRQ and FIRQ, but an MC6809E needs
+  4.0 V on /RESET (VIHR, Motorola MC6809E data sheet), which this simulation did not check: measured at bring-up instead. IRQ takes 0.25 us to rise after release, quick enough for turbo.
   (`hardware/sim/z_slow_signals.py`; trace and coupling values ASSUMED.)
 
 ## Review (2026-12-08, independent)

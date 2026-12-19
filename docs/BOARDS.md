@@ -39,7 +39,7 @@ What each block is for:
 | Address in, two halves | U2 U3 | 5 V bus into 3.3 V FPGA pins; 34 FPGA pins only |
 | Data bus | U4, R1-R8 (33 ohm) | 5 V bus; the resistors tame ringing on the cable |
 | Control in | U5 | R/W, /RESET, /IL0-2 are 5 V |
-| Outputs | U6 | E and Q need 3.0 V or more (HD63C09E), more on a 68B09E |
+| Outputs | U6 | MC6809E: E high VCC - 0.75 V (4.25 V at 5 V), E low 0.4 V; Q high 2.0 V, low 0.6 V (Motorola data sheet). HD63C09E figures not yet checked |
 | Open-collector | Q1-Q3, R23-R28 | lines shared with the PIAs; CPU held in reset until the FPGA has loaded |
 | Power-up defaults | R9-R18 | no chip selected, clocks low, buffers off while the FPGA loads |
 | Stock RAM off | R19-R22 | /RAS, /CAS, /WE0, /WE1 pulled high so the motherboard RAM stays idle |
@@ -86,6 +86,7 @@ length (over the 2.5x target). The reports are `hardware/main/drc.rpt`, `erc.rpt
 
 - Cable lengths: runs of about 58 mm (J3) and 108 mm (J4) are ASSUMED until the paper-strip test on the fit template.
 - Space above the GIME in an original CoCo 3 case (the cable connectors are 3.9 mm tall).
-- Tang header rows centred on its board, and the plug pin rows at 12.30 mm: ASSUMED until the test print.
-- Tang supply current: ASSUMED 0.3 A. That the Tang's 5 V header pin joins its USB 5 V (why D1 is fitted).
+- Plug pin rows at 12.30 mm: ASSUMED until the test print. (Tang header rows: measured, STATUS A2.)
+- Tang supply current in a CoCo (0.21 A measured on USB with test designs, STATUS A13). /RESET high level in a CoCo (4.0 V needed
+  by an MC6809E; see REQUIREMENTS).
 - HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.
