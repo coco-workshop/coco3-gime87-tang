@@ -36,6 +36,11 @@ Boards:
 
 FPGA:
 
+- Renderer timing margin (2026-12-20): the graphics dot's colour index is taken from the cached byte one clock before
+  DECODE_PIXEL (registered copy; every way into DECODE_PIXEL for graphics comes from a state that already holds the
+  pixel's byte and position). 19 picture regressions identical, old and new build. Base variant 120.16 / 120.69 /
+  123.90 MHz in the three sign-off sets (needs 114.55; was about 114.6); full variant passes place 2/route 1 and
+  2/route 2, place 0/route 1 still fails in the IDE and speech cartridge logic (17 endpoints, worst -0.168 ns).
 - Virtual cartridges and HDMI sound: HDMI carries the CoCo's own sound; Orchestra-90; Speech/Sound Cartridge with
   text-to-speech; Glenside IDE on the TF card (planned for much later, not in the base build). Switched and identified
   through $FFF0 (`docs/REGISTERS.md`).

@@ -554,17 +554,26 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   .reverse_phase(fill_artifact_mode==2),.css(fill_css),
   .color_index(artifact_color_index),.rgb(artifact_rgb));
 
+ // Graphics dot index, registered (timing, 2026-12-20: byte_address and source_x through the byte select and dot
+ // select into color_index_latched were the closest paths). Every way into DECODE_PIXEL for graphics comes from a
+ // state whose byte_address, word_cache, bitmap data and source_x already hold this pixel's values (a cache hit from
+ // PIXEL_ADDRESS, or CHECK_WORD), so the registered copy equals the combinational one there.
+ reg [3:0] graphics_index_r=0,wide16_index_r=0;
+ always @(posedge clk) begin
+  case(fill_cres)
+   0:graphics_index_r<={3'b0,cached_byte[7-source_x[2:0]]};
+   1:case(source_x[1:0])
+    0:graphics_index_r<={2'b0,cached_byte[7:6]};1:graphics_index_r<={2'b0,cached_byte[5:4]};
+    2:graphics_index_r<={2'b0,cached_byte[3:2]};default:graphics_index_r<={2'b0,cached_byte[1:0]};
+   endcase
+   default:graphics_index_r<=source_x[0]?cached_byte[3:0]:cached_byte[7:4];
+  endcase
+  wide16_index_r<=source_x[1]?4'd0:source_x[0]?cached_byte[3:0]:cached_byte[7:4];
+ end
  reg [3:0] decoded_index;reg decoded_pixel;reg [5:0] decoded_code;
  reg semigraphics_pixel;reg inverse_character;reg [2:0] semigraphics_color;
  always @(*) begin
-  case(fill_cres)
-   0:decoded_index={3'b0,cached_byte[7-source_x[2:0]]};
-   1:case(source_x[1:0])
-    0:decoded_index={2'b0,cached_byte[7:6]};1:decoded_index={2'b0,cached_byte[5:4]};
-    2:decoded_index={2'b0,cached_byte[3:2]};default:decoded_index={2'b0,cached_byte[1:0]};
-   endcase
-   default:decoded_index=source_x[0]?cached_byte[3:0]:cached_byte[7:4];
-  endcase
+  decoded_index=graphics_index_r;
   // Character rows retain their normal MSB-to-LSB horizontal order.  The
   // compatibility character set in the CoCo 3 ROM stores the dot polarity
   // inverted; that polarity correction is applied only in the VDG alpha
@@ -578,7 +587,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
    // measured 2026-12-17). Row width and fetch stay as 16 colours (the
    // GIME87's fetch in this mode is not measured).
    if(fill_bit_plane&&fill_cres==2'd3)decoded_index=0;
-   if(fill_wide16)decoded_index=source_x[1]?4'd0:source_x[0]?cached_byte[3:0]:cached_byte[7:4];
+   if(fill_wide16)decoded_index=wide16_index_r;
    if(!fill_bit_plane) begin
     if(fill_attributes) begin
      if(attribute[7]&&fill_blink)decoded_pixel=0;

@@ -135,9 +135,8 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   placement (seen with an RTL change on 2026-12-13: 6 and 55 failing paths in two option sets).
 - Registering the $FF9F refill compare (fill_y == take_y): tried 2026-12-13 and not kept (worst slack 0.001 -> 0.011 ns
   only); kept 2026-12-16 (ft_eq), when the VBORD change failed place 0 / route 1 by 0.284 ns on fill_y -> byte_address.
-- The known structural fix, not done: compute the fetch address one state earlier (registered calculated_byte_address),
-  one clock per byte fetched (a line fill has about 1236 clocks spare). Do it when a needed change fails timing, with the
-  picture regressions and the 7 option sets as the pass criteria.
+- The known structural fix: compute the fetch address one state earlier (registered calculated_byte_address). Done
+  2026-12-18 (PIXEL_PREP state, one clock per pixel; a line fill has about 1236 clocks spare).
 - 2026-12-14: the 50 Hz change (no logic in the renderer) failed place 0 / route 1 by 0.726 ns, through placement:
   `vertical_scroll` -> top-border setup-change compare -> renderer DMA registers, and fill_attributes -> byte_address
   (-0.223 ns). Fixed by giving the renderer its own copy of $FF9C one clock after the register (a $FF9C write reaches
@@ -169,6 +168,13 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   path -0.141 ns). Decision (owner, 2026-12-19): `dev` stays unmerged until the code has also run in a CoCo on the
   carrier; real margin (virtual cartridges on a slower clock, branch `clock-split`, or the renderer fetch-address change)
   is a later, separate change.
+- 2026-12-19/20: moving reset_drive onto the HDMI DDC clock pin (review m4) failed base place 0/route 1 (2 endpoints,
+  -0.085 ns) in the renderer: byte_address and source_x through the byte and dot select into color_index_latched.
+  Fixed by registering the graphics dot index one clock before DECODE_PIXEL (graphics_index_r, wide16_index_r): 19
+  picture regressions identical (old and new build, sim/run_pic.sh). With the pin move: base 0 failing paths in all
+  three sets, 120.16 / 120.69 / 123.90 MHz (place 0/route 1, 2/1, 2/2), the first real margin (about 5 %); full
+  variant passes 2/1 (115.56 MHz) and 2/2 (115.19), fails 0/1 (17 endpoints, worst -0.168 ns, IDE LBA and the speech
+  mixer only).
 
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
