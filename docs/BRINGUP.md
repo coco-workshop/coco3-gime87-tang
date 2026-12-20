@@ -81,6 +81,12 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 
 ## C. First power-up in a CoCo (after the boards are built; outline only)
 
+Socket board assembly (independent review m6, 2026-12-20): the TMS strips' solder tails come up through the board
+(tail 3.05 mm minimum, Samtec; board 1.6 mm), and the J4 cable comes in across the top of the board, over them.
+After soldering, trim all 68 tails to about 0.5 mm above the joints with flush cutters, then cover the solder side
+under the J4 cable's path with one layer of Kapton (polyimide) tape. Otherwise a cut end can wear through the cable's
+insulation with the case closed.
+
 Separate plan when the boards exist: carrier and socket board continuity and resistance checks unpowered; carrier on
 the bench with USB only (no CoCo); then in the CoCo with the GIME removed, the full core, BASIC to the screen; then the
 GIME87 test programs (GTIMING, GCOCO, GRACEX, GVPOS ...) with the analyser at the same points as on the GIME87,

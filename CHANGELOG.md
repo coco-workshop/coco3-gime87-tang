@@ -16,6 +16,8 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Socket board assembly (independent review m6): the plug strips' solder tails stand about 1.5-1.9 mm above the board,
+  under the J4 cable; trim to about 0.5 mm and cover with Kapton tape (BRINGUP, BOARDS). No board change.
 - Carrier: safe in every power state (independent review m5). With the Tang on USB and the CoCo off, the FPGA drove U6's
   data pins (and U7's inputs) into unpowered chips, through their clamp diodes into the CoCo's 5 V rail. U6 and U7 now
   run from the Tang's 5 V (after D1), and U7's spare gate 4 (R32, R33) turns U6's outputs off while the CoCo is off.

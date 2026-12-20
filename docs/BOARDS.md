@@ -61,6 +61,7 @@ What each block is for:
 | Parts | J1, the 68-pin plug: Samtec TMS-117-01-L-S pin strips (0.46 mm square), four per plug, every position drilled 0.65 mm, rows at 12.30 mm; the strips' 2.5 mm plastic holds the board clear of the socket rim. J3 and J4, the same cable connectors as the carrier |
 | Routing | our own router (Freerouting left 2 nets unrouted on this board) |
 | Markings | pin 1 and the chamfered corner; "rear of computer"; "REMOVE THE GIME FIRST" |
+| Assembly | the plug strips' tails come up through the board under the J4 cable: trim them to about 0.5 mm and cover them with Kapton tape (docs/BRINGUP.md, "Socket board assembly") |
 
 The socket board joins each GIME pin either to a cable contact (the 30 fast signals: address, data, E, Q, R/W, S0-S2) or to
 an unused Z pin of the socket (8 slow signals: /IL0-2, /FIRQ, /IRQ, /HSYNC, /VSYNC, /RESET), whose motherboard trace
