@@ -1,12 +1,12 @@
 ** Drc report for plug.kicad_pcb **
-** Created on 2026-12-20T01:37:50 **
+** Created on 2026-12-20T17:46:40 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 1 DRC violations **
 [courtyards_overlap]: Courtyards overlap
     Rule: board setup constraints courtyard; warning
-    @(97.0000 mm, 116.9500 mm): Footprint J4
     @(100.0000 mm, 100.0000 mm): Footprint J1
+    @(97.0000 mm, 116.9500 mm): Footprint J4
 
 ** Found 0 unconnected pads **
 

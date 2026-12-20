@@ -12,7 +12,7 @@ QPOS={}   # Q1-Q3 replaced by U7 (2026-12-19); kept empty for place_opt.py
 # Under the Tang there is 7.2-8.2 mm to its underside; Sipeed's v3921 STEP model has parts down to 1.0 mm below it there
 # (the TF slot 0.89 mm): about 6.2 mm, against a PDIP's 5.08-5.33 mm maximum height. Lying parts beside it, 1.6-2.6 mm tall.
 U7PIN1=(-91.39,-34.17)   # rotated 180: pins 1-7 run to the rear along x -91.39, pins 8-14 along x -99.01
-SPOTL={'R23':(-88.2,-46.88),'R25':(-88.2,-36.68),'R28':(-102.2,-46.88),'C9':(-102.2,-36.68)}   # pad 1; pad 2 7.62 (C9 7.5) mm to the rear
+SPOTL={'R23':(-88.2,-46.88),'R25':(-88.2,-36.68),'R28':(-102.2,-46.88),'C9':(-102.2,-36.68),'R32':(-87.8,-57.08),'R33':(-87.8,-67.28)}   # R32, R33 (2026-12-20, m5): under the Tang, right of R9-R22   # pad 1; pad 2 7.62 (C9 7.5) mm to the rear
 SPOTS={'R24':-68.7,'R26':-65.9,'R27':-63.1,'R31':-71.5,'R18':-60.3}   # standing, pad 1 at (x,-25.06), pad 2 2.54 to the rear
 QH={'Q1','Q2','Q3'}   # pins run left-right (rounded side to the rear); Q1's run front-back
 def qpin(q,p): c=QPOS[q]; return (c[0]+(p-2)*2.54,c[1]) if q in QH else (c[0],c[1]+(p-2)*2.54)

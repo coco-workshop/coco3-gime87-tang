@@ -16,6 +16,12 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Carrier: safe in every power state (independent review m5). With the Tang on USB and the CoCo off, the FPGA drove U6's
+  data pins (and U7's inputs) into unpowered chips, through their clamp diodes into the CoCo's 5 V rail. U6 and U7 now
+  run from the Tang's 5 V (after D1), and U7's spare gate 4 (R32, R33) turns U6's outputs off while the CoCo is off.
+  Measured CoCo 5 V (CN6 pin 11): Athena 4.962 V, CoCo 1 5.046 V, CoCo 2 5.043 V; U6/U7 at 4.51 V or more worst case.
+  REQUIREMENTS "Every power state"; BRINGUP C2, C2b. Re-routed (best of 12 runs: 45 vias, worst detour 1.60x);
+  the Tang's label and the back title moved to make room for R32 and R33 under the Tang; netcheck covers the U6 enable.
 - HDMI DDC clock pin (independent review m4): reset_drive moved to IO53 (the DDC clock) and D6 to IO42 (pin files and
   carrier; schematic follows the pin file). With D6 there, a monitor's EDID chip saw a clock and random data and
   could be written, or answer and pull D7 low. Carrier re-routed (best of 12 runs: 41 vias, worst detour 1.89x); FPGA

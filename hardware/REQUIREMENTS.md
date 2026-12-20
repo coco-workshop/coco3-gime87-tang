@@ -218,8 +218,8 @@ sheet): the transistors are driven deep into saturation (about 0.48 mA base for 
 pulled out at turn-off) and release the line about 200 ns late (to 1.4 V: 342 ns typical, 386 ns worst, against
 136 ns for an ideal switch on the same line); the ACT05 adds only its gate delay (data sheet: tPZL 2.4-8.5 ns, tPLZ
 2.8-9.8 ns, CL 50 pF, 500 ohm, 5 V +/-0.5 V, -40 to 85 C). Its inputs are TTL level (VIH 2.0 V), so 3.3 V drives them.
-- Inputs: 10 k pull-ups to +3V3 hold all three lines low while the FPGA loads (CPU in reset). With the CoCo off and the
-  Tang on USB, the pull-ups limit current into the unpowered U7 to 0.3 mA (U7 has no Ioff rating; as for U6).
+- Inputs: 10 k pull-ups to +3V3 hold all three lines low while the FPGA loads (CPU in reset). U7 runs from the Tang's
+  5 V since 2026-12-20 (see "Every power state" below), so it is powered whenever the FPGA is.
 - /RESET: R31, 4.7 k to +5V on the carrier. Worst-case leakage on the line about 58 uA: CPU 2.5 uA (MC6809E data sheet),
   two PIAs 5 uA (ASSUMED), four DRAM address inputs 40 uA (10 uA each: UD61464 data sheet, a 41464-type part; the
   TMS4464's own figure not read), U5 5 uA (TI), U7 output off 5 uA (ASSUMED, not in the data sheet). With the
@@ -274,6 +274,32 @@ pull-ups to the HDMI socket; IO25 goes through 100 ohm to CEC, with a 27 k pull-
   D6 moved to IO42 (no on-board parts). Its track is about 35 mm longer (about 0.2 ns, a few pF: ASSUMED), on one bit.
 - CEC: kept on MP3, as a known limitation. A TV using CEC pulls the line low at times, against MP3; every other
   signal we could put there is driven too. On a TV, turn HDMI-CEC off. Not measured: what a given TV does.
+
+## Every power state (2026-12-20, independent review m5)
+Requirement (owner, 2026-12-20): nothing on the boards is stressed in any power state, including the Tang on USB with
+the CoCo off (programming in place, or the CoCo switched off with USB still plugged in); no usage rule or label instead.
+Before: U6 and U7 ran from the CoCo's +5V, so with the CoCo off the FPGA drove seven U6 data pins (E, Q, S0-S2, HSYNC,
+VSYNC) through their clamp diodes into the CoCo's 5 V rail (SN74AHCT245: data pins -0.5 to VCC + 0.5 V, output clamp
++/-20 mA, no Ioff; CD74ACT05: input clamp +/-20 mA for VI > VCC). Now:
+- U6 (supply and DIR) and U7 run from TANG_5V, the Tang's 5 V: USB when plugged in, otherwise the CoCo's 5 V through D1.
+  The FPGA only ever drives powered chips. Decoupling C7 and C9 moved with them.
+- U6's /OE (pin 19, was GND) is driven by U7 gate 4 (pin 9 in, pin 8 out, open drain), input from the CoCo's +5V through
+  R32 (10 k), output pulled up to TANG_5V by R33 (10 k): CoCo on, U6 enabled; CoCo off, U6's outputs open, so nothing
+  drives the unpowered CoCo. U7's outputs only pull lines low (open drain, no diode to VCC listed; outputs 0 to 5.5 V).
+
+| CoCo | USB | U6/U7 supply | U6 outputs | Notes |
+|---|---|---|---|---|
+| on | out | CoCo 5 V less D1 | driving | normal use |
+| on | in | USB 5 V | driving | U6 may run up to about 0.5 V above or below the CoCo's 5 V at the supplies' limits; normal supplies differ far less |
+| off | in | USB 5 V | open | FPGA loaded and running from USB; no current into the CoCo |
+| off | out | none | - | everything off |
+
+Supply margin: U6 and U7 need 4.5 V minimum (CD74ACT05 data sheet: 4.5-5.5 V; SN74AHCT245 assumed the same). D1
+(1N5817) drops at most 0.32 V at 0.1 A and 0.45 V at 1 A (onsemi); the Tang draws about 0.25 A. Measured CoCo 5 V at
+CN6 pin 11 to pin 12, running, no carrier (owner, 2026-12-20): Athena 4.962 V, CoCo 1 5.046 V, CoCo 2 5.043 V. Worst
+case (0.45 V drop): 4.51 / 4.60 / 4.59 V. Checked with the carrier fitted at bring-up (C2). E high stays within the
+MC6809E's VCC - 0.75 V. A 1N5820 (0.37 V max at 1 A, DO-201AD) would add about 0.08 V but needs D1, R29 and R30
+rearranged; not taken.
 
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).

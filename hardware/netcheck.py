@@ -59,8 +59,11 @@ for pos,nm in hdr.items():
     want={'mp':{f'A{i}',f'A{i+8}'},'cpu_data':{f'D{i}'},'sam_s':{f'S{i}'},'il_n':{f'~{{IL{i}}}'}}[b[1]] if b else {'mp_lo_oe_n':set(),'mp_hi_oe_n':set(),'data_oe_n':set(),'rw_pin':{'R~{W}'},'reset_pin':{'~{RESET}'},'e_out':{'E'},'q_out':{'Q'},'hs_n':{'~{HSYNC}'},'fs_n':{'~{VSYNC}'},'irq_drive':{'~{IRQ}'},'firq_drive':{'~{FIRQ}'},'reset_drive':{'~{RESET}'}}[s]
     chk(got==want,(pos,s,got,want))
     if s.endswith('oe_n'): chk(oe=={{'mp_lo_oe_n':'U2','mp_hi_oe_n':'U3','data_oe_n':'U4'}[s]},(s,oe))
-chk((M[('U7','14')],M[('U7','7')])==('+5V','GND'),'U7 supply')
-for u,d,v in(('U2','GND','+3V3'),('U3','GND','+3V3'),('U4','RW','+3V3'),('U5','GND','+3V3'),('U6','+5V','+5V')): chk((M[(u,'1')],M[(u,'20')],M[(u,'10')])==(d,v,'GND'),u)
+chk((M[('U7','14')],M[('U7','7')])==('TANG_5V','GND'),'U7 supply')   # 2026-12-20 (m5): U6 and U7 on the Tang's 5 V
+# U6 enable (m5): U7 gate 4 input from the CoCo's +5V through a resistor, output to U6 /OE with a pull-up to TANG_5V
+cin,cout=M[('U7','9')],M[('U7','8')]
+chk(cout==M[('U6','19')] and any(r[0]=='R' and {M[(r,'1')],M[(r,'2')]}=={cin,'+5V'} for r,_ in MP[cin]) and any(r[0]=='R' and {M[(r,'1')],M[(r,'2')]}=={cout,'TANG_5V'} for r,_ in MP[cout]),'U6 enable from U7 gate 4')
+for u,d,v in(('U2','GND','+3V3'),('U3','GND','+3V3'),('U4','RW','+3V3'),('U5','GND','+3V3'),('U6','TANG_5V','TANG_5V')): chk((M[(u,'1')],M[(u,'20')],M[(u,'10')])==(d,v,'GND'),u)
 for j in('J3','J4'):
     for i in range(1,21): chk(M[(j,str(i))]==P[(j,str(i))],(j,i)); chk((P[(j,str(i))]=='GND') or len(sock(M[(j,str(i))]))==1,(j,i,'socket'))
 for j,c in CN.items():

@@ -51,7 +51,7 @@ box('CONN2','J',[('1','1'),('2','2')],[],7.62)
 # Tang Nano 20K: header position -> FPGA pin (CoCoTANG symbol, Sipeed pinout)
 HL=[73,74,75,85,77,15,16,27,28,25,26,29,30,31,17,20,19,18,'3V3','GND']
 HR=[52,53,71,72,'3V3','GND',79,86,49,55,48,51,54,56,41,42,80,76,'GND','5V']  # positions 21..40
-def tp(pos,v): return (str(pos),('IO'+str(v)) if isinstance(v,int) else v,'power_out' if (v=='3V3' and pos==19) else 'passive')
+def tp(pos,v): return (str(pos),('IO'+str(v)) if isinstance(v,int) else v,'power_out' if (v=='3V3' and pos==19) or (v=='5V' and pos==40) else 'passive')   # 40: the Tang's 5 V (USB, or the CoCo through D1) feeds U6 and U7 since 2026-12-20
 box('TANG','U',[tp(i+1,v) for i,v in enumerate(HL)],[tp(40-i,v) for i,v in enumerate(reversed(HR))],25.4)
 GIME={1:'GND',2:None,3:None,4:'~{RAS}',5:'~{CAS}',6:'E',7:'Q',8:'RW',9:'~{RESET}',10:'~{WE0}',11:'~{WE1}',20:'~{FIRQ}',21:'~{IRQ}',22:'~{IL0}',23:'~{IL1}',24:'~{IL2}',29:'S2',30:'S1',31:'S0',35:'+5V',39:None,55:'~{VSYNC}',56:'~{HSYNC}',65:None,66:None,67:None,68:None,42:None}
 for i in range(8): GIME[12+i]=f'D{i}'
@@ -121,7 +121,7 @@ x245('U2',LV,150,50,'GND','~{MP_LO_OE}',[f'MP{i}' for i in range(8)],[f'A{i}' fo
 x245('U3',LV,150,95,'GND','~{MP_HI_OE}',[f'MP{i}' for i in range(8)],[f'A{8+i}' for i in range(8)],'+3V3')
 x245('U4',LV,150,140,'RW','~{DATA_OE}',[f'FD{i}' for i in range(8)],[f'DX{i}' for i in range(8)],'+3V3')
 x245('U5',LV,150,185,'GND','GND',['RW_3V','RESET_3V','IL0_3V','IL1_3V','IL2_3V',None,None,None],['RW','~{RESET}','~{IL0}','~{IL1}','~{IL2}','GND','GND','GND'],'+3V3')
-x245('U6','SN74AHCT245N',150,230,'+5V','GND',['E_3V','Q_3V','S0_3V','S1_3V','S2_3V','HS_3V','VS_3V','GND'],['E','Q','S0','S1','S2','HS_5V','VS_5V',None],'+5V')
+x245('U6','SN74AHCT245N',150,230,'TANG_5V','~{U6_OE}',['E_3V','Q_3V','S0_3V','S1_3V','S2_3V','HS_3V','VS_3V','GND'],['E','Q','S0','S1','S2','HS_5V','VS_5V',None],'TANG_5V')
 text('Address, low half (read at rest)',132,28); text('Address, high half',132,73); text('CPU data; direction is the CPU R/W line',132,118); text('Inputs, 5 V to 3.3 V',132,163); text('Outputs, 3.3 V to 5 V',132,208)
 rn=[1]
 RL='Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal'   # small, lying: fits beside U7 under the Tang
@@ -137,15 +137,17 @@ text('Motherboard RAM held off',215,220,1.6,True)
 y=230
 for n in('~{RAS}','~{CAS}','~{WE0}','~{WE1}'): R('4.7k','+5V',n,230,y); y+=9
 text('Open-drain drivers (2026-12-19, replace Q1-Q3): an inverter, so pin high = line low. The 10 k input pull-ups\\nhold all three lines low (CPU in reset) until the FPGA drives its pins. Series resistors limit the current if a GIME\\nis left in its socket; R31 is the /RESET pull-up (the motherboard has only 100 k).',290,114,1.5)
-place('X05','U7','CD74ACT05E',345,140,{'1':'IRQ_DRV','2':'IRQ_OD','3':'FIRQ_DRV','4':'FIRQ_OD','5':'RESET_DRV','6':'RESET_OD','9':'GND','8':None,'11':'GND','10':None,'13':'GND','12':None,'14':'+5V','7':'GND'},'Package_DIP:DIP-14_W7.62mm')
+place('X05','U7','CD74ACT05E',345,140,{'1':'IRQ_DRV','2':'IRQ_OD','3':'FIRQ_DRV','4':'FIRQ_OD','5':'RESET_DRV','6':'RESET_OD','9':'COCO_ON','8':'~{U6_OE}','11':'GND','10':None,'13':'GND','12':None,'14':'TANG_5V','7':'GND'},'Package_DIP:DIP-14_W7.62mm')
 for val,a,b,x,y in(('10k','+3V3','IRQ_DRV',300,134),('100','IRQ_OD','~{IRQ}',390,134),('10k','+3V3','FIRQ_DRV',300,143),('100','FIRQ_OD','~{FIRQ}',390,143),('220','RESET_OD','~{RESET}',390,152),('10k','+3V3','RESET_DRV',300,152)): R(val,a,b,x,y)
 text('Sync series resistors (ringing on the memory-address traces)',290,166,1.5)
 R('220','HS_5V','~{HSYNC}',300,175,'Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal'); R('220','VS_5V','~{VSYNC}',345,175,'Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal')
 R('4.7k','+5V','~{RESET}',390,175,RV)
+text('U6 and U7 run from the Tang 5 V (D1 side), so the FPGA never drives an unpowered chip (USB on, CoCo off).\\nU7 gate 4 enables U6 only while the CoCo 5 V is up (2026-12-20, review m5).',290,232,1.4)
+R('10k','+5V','COCO_ON',300,242,RL); R('10k','TANG_5V','~{U6_OE}',345,242,RL)
 text('Power',290,186,1.6,True)
 place('D','D1','1N5817',305,198,{'2':'+5V','1':'TANG_5V'},'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal',rv=(0,-5))
 cn=1
-for i,(val,a) in enumerate((('47uF 10V','+5V'),('22uF 10V','TANG_5V'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+5V'),('10uF 10V','+3V3'),('100nF','+5V'))):
+for i,(val,a) in enumerate((('47uF 10V','+5V'),('22uF 10V','TANG_5V'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','TANG_5V'),('10uF 10V','+3V3'),('100nF','TANG_5V'))):
     place('C',f'C{cn}',val,305+(i%2)*55,215+(i//2)*11,{'1':a,'2':'GND'},'Capacitor_THT:CP_Radial_D5.0mm_P2.00mm' if 'uF' in val else 'Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal' if cn==9 else 'Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm',rv=(0,-5)); cn+=1   # C9 lies flat under the Tang
 text('GIME-TANG main board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
 text('Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\\nNo card in the Tang TF slot (IO80 and IO85 are shared with it).',20,19,1.6)

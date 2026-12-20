@@ -104,7 +104,8 @@ Checks added by the independent review (2026-12-19), in the CoCo with the full c
 | # | Check | How | Pass |
 |---|---|---|---|
 | C1 | /RESET high level | multimeter, GIME socket pin 9 (or CN4 pin 8) to GND, after the FPGA has released reset | 4.0 V or more (MC6809E VIHR, Motorola data sheet). R31 (4.7 k, added 2026-12-19) sets it at about 4.7 V; below 4.5 V means unexpected leakage on the line |
-| C2 | Tang 5 V | multimeter, Tang header pin 40 to GND | record (CoCo 5 V less D1, about 0.4 V). Check the HDMI picture is steady at that level |
+| C2 | Tang 5 V, U6 and U7 supply | multimeter, Tang header pin 40 to GND (also U6 pin 20), USB unplugged, on the Athena first (lowest 5 V: 4.962 V) | 4.5 V or more (U6, U7 minimum; REQUIREMENTS, "Every power state"). Check the HDMI picture is steady at that level |
+| C2b | CoCo off, Tang on USB | CoCo switched off, USB plugged in, FPGA loaded: multimeter on CN6 pin 11 to GND, and on U6 pin 19 | CoCo 5 V stays near 0 V (no feed back from the carrier); U6 pin 19 high (outputs off) |
 | C3 | Read-then-write turnaround | not measurable with the 24 MHz analyser (about 20 ns; see REQUIREMENTS, "Data bus after a read"). Here: memtest and BASIC programs that read and write memory back to back, at 0.89, 1.79 MHz and turbo | no errors |
 | C4 | The Tang's parts on bus pins (B5) | run C3 with a CEC-capable TV, then with a PC monitor | no errors; nothing odd on the TV |
 

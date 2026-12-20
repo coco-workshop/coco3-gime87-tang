@@ -36,7 +36,7 @@ for c in root.find('components'):
     t=f.Reference(); t.SetTextSize(pcbnew.VECTOR2I(MM(.8),MM(.8))); t.SetTextThickness(MM(.12)); f.Value().SetVisible(False)
     k=ref[0]; n=int(ref[1:]); c=f.GetBoundingBox(False).GetCenter(); at=None
     if k=='R' and ref in SPOTS: at=(c.x,int(W(0,-28.9).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.6),MM(.6))); t.SetTextThickness(MM(.09))
-    elif k=='U' and n>1 or k=='R' and 8<n<31 or ref=='D1': at=(c.x,c.y)
+    elif k=='U' and n>1 or k=='R' and (8<n<31 or n in(32,33)) or ref=='D1': at=(c.x,c.y)
     elif k=='R': at=(min(p.GetPosition().x for p in f.Pads())-MM(1.9),c.y) if n<=8 else (int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # R1-R8: left of their pads
     elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y-MM(1.6)) if ref in QH else (p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif ref=='C8': at=(c.x,c.y+MM(3.5)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # below its circle: the pads are too close for a label between them
@@ -112,9 +112,9 @@ if routes:
     if not os.environ.get('PRE'): [zone(l,'/GND') for l in LY]   # PRE: board for Freerouting (outer pours added after routing)
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='main':
-        txt('GIME-TANG main  Rev A DRAFT  2026-12-19',TANG[0]+7.6,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
+        txt('GIME-TANG main  Rev A DRAFT  2026-12-20',TANG[0]-7.8,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
         tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
-        txt('^ TANG HDMI END OVERHANGS HERE ^',tx,-84.9,sz=.6); txt('TANG USB-C END',tx,-31.55,sz=.6); txt('TANG NANO 20K (U1)',tx+7.6,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
+        txt('^ TANG HDMI END OVERHANGS HERE ^',tx,-84.9,sz=.6); txt('TANG USB-C END',tx,-31.55,sz=.6); txt('TANG NANO 20K (U1)',tx-7.8,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
         txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-41,sz=.8,rot=90)
         txt('J5 to CN4',-50.0,-24.9,pcbnew.B_SilkS,.7); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
         # Tang outline, full (review M2, 2026-12-19): both long edges and the USB-C end (Sipeed v3921 drawing: 22.55 mm wide,
