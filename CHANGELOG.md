@@ -16,6 +16,10 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Carrier: U3 and U4 (with C4 and C5) moved up one pin, 2.54 mm (independent review m1): the chips standing end to end
+  (U4 over U6, U3 over U5) had their end pins 2.64 mm apart, so DIP-20 bodies longer than about 25.5 mm would touch
+  (Analog Devices' N-20 outline allows 26.92 mm). Now 5.18 mm: room for any maker's DIP-20 and for IC sockets. Re-routed
+  (Freerouting, best of 10 runs: 33 vias, worst detour 1.68x); full outlines on U3 and U4 again.
 - Carrier: full Tang outline on the silkscreen (both long edges and the USB-C end, was the inner edge and the USB-C end
   only), "TANG HDMI END OVERHANGS HERE" at the rear edge, "TANG USB-C END", and a pin-1 dot (independent review M2:
   the Tang can be fitted backwards). No key is possible: all 40 Tang pins are used. Checked at bring-up instead

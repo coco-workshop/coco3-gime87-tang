@@ -63,7 +63,7 @@ for c in root.find('components'):
                 for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
                     p=get()
                     if p.y<W(0,-18.6).y: put(pcbnew.VECTOR2I(p.x,W(0,-18.6).y))
-    if ref in('U3','U4','U5'):   # top-row chips: their bottom outline edge would sit on the chip below (U5, U6); U5: on the labels of R24-R27
+    if ref=='U5':   # its bottom outline edge would sit on the labels of R24-R27 (U3 and U4 moved up one pin 2026-12-19, review m1: full outlines)
         yb=max(gi.GetBoundingBox().GetBottom() for gi in f.GraphicalItems() if gi.GetLayer()==pcbnew.F_SilkS)
         for gi in list(f.GraphicalItems()):
             if gi.GetLayer()!=pcbnew.F_SilkS: continue
