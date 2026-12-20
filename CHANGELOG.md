@@ -16,6 +16,9 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Tang on-board LEDs on IO15-IO20 (independent review m3): checked, no change. Our 10 k pull-ups keep them dark
+  before the FPGA loads; running, about 3 mA each while their line is low and 0.03 ns on the edges (new
+  `hardware/sim/tang_leds.cir`). Recorded in REQUIREMENTS; BRINGUP item 5 updated.
 - Carrier: C8 (10 uF, 3.3 V reservoir) moved from beside the Tang's USB-C end to the right of U2, below R1 (independent
   review m2): it stood 1.5 mm into the path of a USB-C plug head (12.35 x 6.5 mm ASSUMED, underside about 6.7 mm above
   the board), where an ordinary 11-12 mm electrolytic would hit it. Only D1, R29 and R30 (lying flat, 2.7 mm or less)

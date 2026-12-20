@@ -55,8 +55,10 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 5. **The Tang's own parts on our pins** (Sipeed schematics Tang_Nano_20K_3921 and _3923, both rev 1.31: the same on
    every header pin; 3923 only connects 75, 76 and 86 to different BL616 GPIOs. Which board arrives: read its
    silkscreen): decide for each whether it needs anything.
-   - 15-20 (sam_s[0], sam_s[2], mp_lo_oe_n, irq_drive, data_oe_n, mp_hi_oe_n): LED with 510 ohm to 3.3 V. It does
-     not pull these low before the FPGA loads; while running each LED lights when its line is low (about 2.5 mA).
+   - 15-20 (sam_s[0], sam_s[2], mp_lo_oe_n, data_oe_n, irq_drive, mp_hi_oe_n): LED with 510 ohm to 3.3 V. Decided
+     2026-12-19, nothing needed (REQUIREMENTS, "Tang on-board LEDs"): our 10 k pull-ups hold these lines high before
+     the FPGA loads, so the LEDs stay dark; running, each lights when its line is low (about 3 mA), with no effect on
+     timing worth counting (0.03 ns, simulated).
    - 25 (mp[3]): HDMI CEC, 100 ohm to the connector and a 27 k pull-up. A DRAM address bit reaches the TV's CEC bus,
      and the cable loads this one bit. What a TV makes of it is not known.
    - 26 (mp[4]): HDMI hot-plug, 2.2 k to the connector and 5.1 k to ground. Light load.

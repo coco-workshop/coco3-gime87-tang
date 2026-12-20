@@ -252,9 +252,21 @@ READ_HOLD=1 fails sim/boot_sync.sv (it models E reaching the CPU 2 clocks after 
 Kept at 3, favouring correct reads; bring-up C3 checks it; U6's real E delay, measured once the carrier exists, can
 set it later. Not yet tried: releasing the FPGA pins earlier than U4's enable.
 
+## Tang on-board LEDs on our outputs (2026-12-19, independent review m3)
+Sipeed's schematic puts an LED with 510 ohm to 3.3 V on IO15-IO20. Our signals there, each with a 10 k pull-up to
+3.3 V on the carrier (netlist): IO15 S0 (R14), IO16 S2 (R16), IO17 /MP_LO_OE (R9), IO18 /DATA_OE (R11), IO19 IRQ
+drive (R23), IO20 /MP_HI_OE (R10).
+- Before the FPGA loads: an LED wired this way can only pull its line up. The pull-ups hold all six lines at 3.3 V,
+  so the LEDs carry no current: U2-U4 stay disabled, IRQ drive stays high (/IRQ held while the CPU is in reset, as
+  designed).
+- Running: a line driven low lights its LED, about 3 mA (simulation; LED forward voltage ASSUMED), so up to about
+  18 mA more from the Tang's 3.3 V supply with all six low. Counted in the supply-current check below.
+- Timing (`sim/tang_leds.cir`, ngspice; driver 45 ohm, 10 pF line, 50 pF LED: ASSUMED): falling edge to 1.4 V
+  0.03 ns later, rising 0.03 ns earlier, low level 0.16 V (inputs need 0.8 V or less). No board change needed.
+
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
-- Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13).
+- Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13; up to about 18 mA more from the on-board LEDs on IO15-IO20 when their lines are low).
 - /RESET high level in a CoCo: an MC6809E needs 4.0 V; R1 is 100 k and the Z5 trace also reaches four DRAM address
   inputs (IC16-IC19 pin 7), so their leakage drops voltage across R1. Measure.
 - Tang socket strips (Mill-Max 310-43-120-41-001000, chosen 2026-12-19): stock to be checked again on the day of ordering;
