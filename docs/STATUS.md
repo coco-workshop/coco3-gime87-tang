@@ -14,9 +14,9 @@ branch off `dev` and is merged back once verified; `dev` goes to `main` at the n
   on real hardware, and whether monitors accept the HDMI frames (912x526 at 59.69 Hz; 912x628 at 50.00 Hz).
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 252 connection and position
-  checks pass, 0 silkscreen findings (2026-12-19, after U7 replaced Q1-Q3, the carrier was re-routed and the full Tang outline was added; re-routed after U3 and U4 moved up one pin). Warnings: courtyards
+  checks pass, 0 silkscreen findings (2026-12-19, after U7 replaced Q1-Q3, the carrier was re-routed and the full Tang outline was added; re-routed after U3 and U4 moved up one pin and C8 moved beside U2). Warnings: courtyards
   touching by design (main 39: resistors at 2.54 mm, decoupling caps beside their chips, U7 beside R17; plug 1);
-  short track pieces under 0.15 mm (main 11, review tool). Main board 33 vias, worst detour 1.68x (A3). Plug: A12 runs 3.4x its direct length (over the 2.5x target; better than before). **Not for ordering yet: see Review.**
+  short track pieces under 0.15 mm (main 5, review tool). Main board 34 vias, worst detour 1.70x (D5). Plug: A12 runs 3.4x its direct length (over the 2.5x target; better than before). **Not for ordering yet: see Review.**
 - **Layout and routing (2026-12-09):** "flow" placement: Tang at the left, address buffers U2 U3 and data buffer U4 in a row, input
   and output buffers U5 U6 below, data resistors R1-R8 at the right. Compared on the same placement: own router 2966 mm of track
   and 113 vias; Freerouting 3220 mm and 35 vias; Quilter (web service) 3273 mm and 67 vias, with thinner power tracks and no outer
@@ -117,7 +117,7 @@ No wiring errors; GIME pin-out, memory connectors, cable order and cable type co
 - Plug pins: Samtec TMS-117-01-L-S strips (0.46 mm square), four per plug, holes 0.65 mm, rows at 12.30 mm. Their 2.5 mm plastic
   holds the board clear of the socket rim. Every position is drilled, because the strips carry all 17 pins a side.
 - "REMOVE THE GIME FIRST" on both boards; chamfered corner marked on the plug.
-- C1, C2, C8 moved clear of the Tang's USB plug; Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.
+- C1, C2, C8 moved clear of the Tang's USB plug (C8 was still 1.5 mm into the path of a 12.35 mm-wide plug head; moved beside U2 2026-12-19, second review m2); Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.
 Still to do: note the soldering order (J1 before J3 and J4) in the build notes.
 To check with the printed fit template: HDMI cable room behind the Tang (about 25 mm), cables beside RF1 (about 1 mm).
 On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Companion firmware (it drives pins 76 and 86).

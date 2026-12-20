@@ -13,7 +13,7 @@ for n in root.find('nets'):
     for x in n: pn[(x.get('ref'),x.get('pin'))]=ni
 # ref -> position of pad 1 (or the footprint origin), rotation
 if B=='main':
-    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76,-24.6,0),'C8':(-88,-24.6,0)}   # tall capacitors kept out of the Tang's USB plug path
+    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76,-24.6,0),'C8':(-45.0,-53.2,0)}   # tall capacitors kept out of the Tang's USB plug path; C8 (3.3 V reservoir) beside U2 since 2026-12-19 (review m2: it stood under the USB-C cable)
     for u,(x,y,r) in pl['U'].items(): P[u]=(*dip((x,y),r,1),r)
     for k,(x,y,f) in pl['R'].items():
         h=1.27 if int(k[1:])<=8 else 5.08; P[k]=(x+h if f else x-h,y,180 if f else 0)
@@ -39,8 +39,9 @@ for c in root.find('components'):
     elif k=='U' and n>1 or k=='R' and 8<n<31 or ref=='D1': at=(c.x,c.y)
     elif k=='R': at=(min(p.GetPosition().x for p in f.Pads())-MM(1.9),c.y) if n<=8 else (int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # R1-R8: left of their pads
     elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y-MM(1.6)) if ref in QH else (p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif ref=='C8': at=(c.x,c.y+MM(3.5)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # below its circle: the pads are too close for a label between them
     elif ref=='C9': at=(c.x,c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif k=='C' and n in(1,2,8): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif k=='C' and n in(1,2): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7))); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     else: t.SetVisible(False)
     if at: t.SetPosition(pcbnew.VECTOR2I(*at)); t.SetTextAngleDegrees(90 if k=='U' else 0); t.SetKeepUpright(True)
