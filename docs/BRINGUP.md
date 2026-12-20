@@ -81,6 +81,13 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 
 ## C. First power-up in a CoCo (after the boards are built; outline only)
 
+Handling the carrier (independent review m8, 2026-12-20): it has no mounting holes and needs none (the motherboard
+has no holes near CN4-CN6); like any memory board there, it is held by its pin strips. Its right side (U2, R1-R8,
+J3, J4) overhangs about 40 mm with nothing under it: support it from below, or take the carrier out, when plugging
+the flat cables into J3 and J4. The Tang's 40 socket contacts can grip harder than the memory connectors hold the
+carrier: hold the carrier down by its edges when taking the Tang off, or take both out together. Feet resting on the
+motherboard under the right side stay an option if the fit test shows the board flexing.
+
 Socket board assembly (independent review m6, 2026-12-20): the TMS strips' solder tails come up through the board
 (tail 3.05 mm minimum, Samtec; board 1.6 mm), and the J4 cable comes in across the top of the board, over them.
 After soldering, trim all 68 tails to about 0.5 mm above the joints with flush cutters, then cover the solder side
