@@ -264,6 +264,17 @@ drive (R23), IO20 /MP_HI_OE (R10).
 - Timing (`sim/tang_leds.cir`, ngspice; driver 45 ohm, 10 pF line, 50 pF LED: ASSUMED): falling edge to 1.4 V
   0.03 ns later, rising 0.03 ns earlier, low level 0.16 V (inputs need 0.8 V or less). No board change needed.
 
+## HDMI DDC and CEC pins (2026-12-19, independent review m4)
+Sipeed's schematic (3921): IO53 is the DDC clock and IO52 the data, each through a 2N7002KD level shifter with 2.2 k
+pull-ups to the HDMI socket; IO25 goes through 100 ohm to CEC, with a 27 k pull-up.
+- DDC: D6 was on IO53, so a monitor saw clock pulses with random data: its EDID chip could be written (if not
+  write-protected) or answer and pull D7 (IO52) low through the shifter during a bus cycle. reset_drive now sits on
+  IO53: low the whole time the CoCo runs, so no transfer ever starts. Before the FPGA loads, R28 and Sipeed's 2.2 k
+  hold it high (reset held, as designed); a monitor pulling the clock low could only release reset, its running state.
+  D6 moved to IO42 (no on-board parts). Its track is about 35 mm longer (about 0.2 ns, a few pF: ASSUMED), on one bit.
+- CEC: kept on MP3, as a known limitation. A TV using CEC pulls the line low at times, against MP3; every other
+  signal we could put there is driven too. On a TV, turn HDMI-CEC off. Not measured: what a given TV does.
+
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
 - Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13; up to about 18 mA more from the on-board LEDs on IO15-IO20 when their lines are low).

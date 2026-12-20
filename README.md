@@ -4,6 +4,8 @@ A replacement for the CoCo 3's GIME chip: a Tang Nano 20K FPGA board on an adapt
 1987 GIME behaviour, 8 MB of memory, 2.86 MHz turbo, HDMI video.
 
 **Early design. Nothing has run on real hardware. Do not plug anything into a CoCo yet.**
+Known limitation: on a TV, turn HDMI-CEC off (Anynet+, Bravia Sync, SimpLink, and so on); the Tang's CEC pin carries a
+memory address line (docs/BRINGUP.md, item 5).
 Licensing: GPL-3.0-or-later (FPGA core and software), CERN-OHL-S-2.0 (boards), CC BY-SA 4.0 (documentation); see [LICENSING.md](LICENSING.md).
 
 Branches: `main` holds the last release (v0.4.1, boards). `dev` holds all FPGA work since (virtual cartridges, GIME87

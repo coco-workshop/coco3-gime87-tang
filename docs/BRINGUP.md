@@ -59,11 +59,15 @@ Any failure stops the order and comes back here: what failed, the figures, and w
      2026-12-19, nothing needed (REQUIREMENTS, "Tang on-board LEDs"): our 10 k pull-ups hold these lines high before
      the FPGA loads, so the LEDs stay dark; running, each lights when its line is low (about 3 mA), with no effect on
      timing worth counting (0.03 ns, simulated).
-   - 25 (mp[3]): HDMI CEC, 100 ohm to the connector and a 27 k pull-up. A DRAM address bit reaches the TV's CEC bus,
-     and the cable loads this one bit. What a TV makes of it is not known.
+   - 25 (mp[3]): HDMI CEC, 100 ohm to the connector and a 27 k pull-up. A DRAM address bit reaches the TV's CEC bus.
+     Decided 2026-12-19 (review m4): kept, as a known limitation. A TV that uses CEC pulls the line low at times, which
+     fights MP3 and can upset memory; every other pin we could put there is also driven, so moving it does not help.
+     On a TV, turn HDMI-CEC off (Anynet+, Bravia Sync, SimpLink, and so on). PC monitors mostly have no CEC.
    - 26 (mp[4]): HDMI hot-plug, 2.2 k to the connector and 5.1 k to ground. Light load.
-   - 52-53 (cpu_data[7], cpu_data[6]): HDMI DDC through the module's level shifters, 2.2 k pull-ups. The monitor sees
-     the data bus on its I2C lines. What a monitor makes of it is not known.
+   - 52-53 (cpu_data[7], reset_drive): HDMI DDC through the module's level shifters (2N7002KD), 2.2 k pull-ups; 53 is
+     the clock (Sipeed schematic: PIN53_EDID_CLK). Changed 2026-12-19 (review m4): D6 was on 53, so the monitor's EDID
+     chip saw a clock and random data, could be written or could answer and pull D7 low. reset_drive, still while the
+     CoCo runs, is on 53 now and D6 on 42: with no clock the monitor never sees a transfer. D7 on 52 is then harmless.
    - 79 (cpu_data[3]): the RGB LED's data input; it will show random colours.
    - 75, 76, 86 (firq_drive, q_out, cpu_data[2]): the BL616's SPI pins (75 newly found; 76 and 86 known).
    - 51, 54-56 (e_out, reset_pin, il_n[0], rw_pin): the audio amplifier's enable and I2S inputs (inputs only).

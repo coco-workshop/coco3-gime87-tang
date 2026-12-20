@@ -12,14 +12,14 @@ Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026
 |---|---|---|---|
 | 25-28, 43-46 | A0-A7 | mp0-7: 77 27 28 25 26 29 30 31 | 74LVC245, /OE = 17 |
 | 47-54 | A8-A15 | same mp0-7 (A8 on mp0) | 74LVC245, /OE = 20 |
-| 12-19 | D0-D7 | 48 49 86 79 72 71 53 52 | 74LVC245, /OE = 18, direction = R/W |
+| 12-19 | D0-D7 | 48 49 86 79 72 71 42 52 | 74LVC245, /OE = 18, direction = R/W (D6 on 42 since 2026-12-19: 53 is the HDMI DDC clock) |
 | 8 / 9 | R/W, /RESET | 56 / 54 | 5 V-tolerant LVC buffer |
 | 22 23 24 | /IL0 /IL1 /IL2 | 55 80 85 | 5 V-tolerant LVC buffer |
 | 6 / 7 | E, Q | 51 / 76 | 74HCT or AHCT at 5 V |
 | 31 30 29 | S0 S1 S2 | 15 41 16 | 74HCT or AHCT at 5 V |
 | 56 / 55 | /HSYNC /VSYNC | 73 / 74 | 74HCT or AHCT at 5 V |
-| 21 / 20 | /IRQ /FIRQ | 19 / 75 | NPN, open collector; pin high = line low |
-| 9 | /RESET hold | 42 | NPN, open collector; base pulled UP so it holds until configured |
+| 21 / 20 | /IRQ /FIRQ | 19 / 75 | CD74ACT05 open drain (U7); pin high = line low |
+| 9 | /RESET hold | 53 | CD74ACT05 open drain, input pulled UP so it holds until configured; on the HDMI DDC clock pin, still while running |
 | - | /RAS /CAS /WE0 /WE1 | none | pulled up to 5 V at CN4-CN6 |
 | - | 5 V | 5V | from CN6 pin 11, diode against USB backfeed |
 | 32-34, 36-38, 40, 41 | Z0-Z7 | - | carry the slow signals from the socket to CN4 (map in `hardware/alloc.json`) |

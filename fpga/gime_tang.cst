@@ -25,7 +25,9 @@ IO_LOC "irq_drive" 19;
 IO_PORT "irq_drive" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;
 IO_LOC "firq_drive" 75;
 IO_PORT "firq_drive" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;
-IO_LOC "reset_drive" 42;
+// reset_drive on 53, the HDMI DDC clock (Tang level shifter, 2.2 k pull-ups): it stays still while running, so a
+// monitor never sees an I2C transfer. D6 was here until 2026-12-19 (review m4) and moved to 42.
+IO_LOC "reset_drive" 53;
 IO_PORT "reset_drive" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;
 IO_LOC "mp[0]" 77;
 IO_PORT "mp[0]" IO_TYPE=LVCMOS33 PULL_MODE=NONE BANK_VCCIO=3.3;
@@ -55,7 +57,7 @@ IO_LOC "cpu_data[4]" 72;
 IO_PORT "cpu_data[4]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;
 IO_LOC "cpu_data[5]" 71;
 IO_PORT "cpu_data[5]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;
-IO_LOC "cpu_data[6]" 53;
+IO_LOC "cpu_data[6]" 42;
 IO_PORT "cpu_data[6]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;
 IO_LOC "cpu_data[7]" 52;
 IO_PORT "cpu_data[7]" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8 BANK_VCCIO=3.3;

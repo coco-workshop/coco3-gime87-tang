@@ -16,6 +16,11 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- HDMI DDC clock pin (independent review m4): reset_drive moved to IO53 (the DDC clock) and D6 to IO42 (pin files and
+  carrier; schematic follows the pin file). With D6 there, a monitor's EDID chip saw a clock and random data and
+  could be written, or answer and pull D7 low. Carrier re-routed (best of 12 runs: 41 vias, worst detour 1.89x); FPGA
+  timing re-run with the renderer change below. CEC (IO25, MP3) kept, as a
+  known limitation: turn HDMI-CEC off on a TV (README, BRINGUP item 5, REQUIREMENTS).
 - Tang on-board LEDs on IO15-IO20 (independent review m3): checked, no change. Our 10 k pull-ups keep them dark
   before the FPGA loads; running, about 3 mA each while their line is low and 0.03 ns on the edges (new
   `hardware/sim/tang_leds.cir`). Recorded in REQUIREMENTS; BRINGUP item 5 updated.
