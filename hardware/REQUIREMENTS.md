@@ -240,6 +240,14 @@ pulled out at turn-off) and release the line about 200 ns late (to 1.4 V: 342 ns
   model: TF slot 0.89 mm, parts to 1.0 mm below it) less a PDIP's 5.08 mm (TI) or 5.33 mm (JEDEC) maximum height: about
   0.9 mm worst case (0.4 mm if the strips seat 0.48 mm lower). The owner's board is v3923: its underside not measured.
   The input pull-ups and C9 lie beside U7 (1.6-2.6 mm tall); R24 R26 R27 R31 stand above J5.
+- Socketing U7 (owner, 2026-12-20: if sockets are wanted for all the chips): a DIP socket lifts U7 about 2.5-3 mm
+  (typical machined low-profile socket, ASSUMED until a socket is chosen), more than the 0.9 mm clearance. Then the
+  Tang is raised instead by stacking a second socket strip on each row: the upper strip's tail (3.18 mm) goes into the
+  lower strip's contact (fingers 2.41 mm down) and its sleeve body (3.71-4.19 mm below its top, wider than the contact
+  hole) rests on the lower strip, so the Tang rises about 3.7-4.2 mm (from the strip drawing; ASSUMED until fitted):
+  Tang underside 10.9-12.4 mm, U7 clearance about 2 mm with a socket (to be checked with the chosen socket's drawing),
+  HDMI socket top 18.3-19.8 mm (36 mm or more available). The Tang's header pins mate in the upper strip as before.
+  No board change; two more strips.
 - To measure at bring-up: the line capacitances, U7's delays in place, /RESET high level (C1).
 
 ## Data bus after a read (2026-12-19)

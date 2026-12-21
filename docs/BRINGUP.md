@@ -105,6 +105,8 @@ Before any power with the carrier fitted (independent review, 2026-12-19):
   VSYNC into its Z4 and Z7 outputs through 220 ohm.
 - **U7 under the Tang:** with the Tang fitted, look along the gap between U7's top and the Tang's underside (the TF slot
   side): it must not touch. Designed clearance about 0.9 mm worst case (REQUIREMENTS, "/IRQ, /FIRQ and /RESET drivers").
+  If U7 is socketed, the Tang goes on two stacked strips per row (REQUIREMENTS, "Socketing U7"): check the gap the same
+  way and measure the Tang's height above the carrier.
 - **No card in the Tang's TF slot.**
 - **Tang the right way round (independent review M2):** its socket strips are symmetric and all 40 pins are used, so
   nothing stops it going in backwards, and backwards puts the Tang's ground pins on its 5 V feed. The HDMI socket must
