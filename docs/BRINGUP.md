@@ -69,7 +69,10 @@ Any failure stops the order and comes back here: what failed, the figures, and w
      chip saw a clock and random data, could be written or could answer and pull D7 low. reset_drive, still while the
      CoCo runs, is on 53 now and D6 on 42: with no clock the monitor never sees a transfer. D7 on 52 is then harmless.
    - 79 (cpu_data[3]): the RGB LED's data input; it will show random colours.
-   - 75, 76, 86 (firq_drive, q_out, cpu_data[2]): the BL616's SPI pins (75 newly found; 76 and 86 known).
+   - 75, 76, 86 (firq_drive, q_out, cpu_data[2]): the BL616's SPI pins (75 newly found; 76 and 86 known). Decided
+     2026-12-20, nothing needed: in A12 (T3 running) the BL616 left all three alone. During programming over USB the FPGA
+     is not loaded: the 10 k pull-ups hold /FIRQ and /RESET asserted (U7), so even if the BL616 drove 75 low it would
+     only release /FIRQ while the CPU is held in reset.
    - 51, 54-56 (e_out, reset_pin, il_n[0], rw_pin): the audio amplifier's enable and I2S inputs (inputs only).
    - CoCoTANG uses the same pins for mp[3], mp[4] and the data bus and runs on hardware, so none of these is known to
      stop the design; T3 (A12) shows whether any of them holds or drives a pin.
@@ -107,7 +110,9 @@ Before any power with the carrier fitted (independent review, 2026-12-19):
   side): it must not touch. Designed clearance about 0.9 mm worst case (REQUIREMENTS, "/IRQ, /FIRQ and /RESET drivers").
   If U7 is socketed, the Tang goes on two stacked strips per row (REQUIREMENTS, "Socketing U7"): check the gap the same
   way and measure the Tang's height above the carrier.
-- **No card in the Tang's TF slot.**
+- **No card in the Tang's TF slot** (IO80 and IO85 are shared with it) in the base build. The Glenside IDE virtual cartridge,
+  off by default and planned for much later, uses a card in SPI mode only after bench test A15 shows the card leaves
+  IO80 and IO85 alone.
 - **Tang the right way round (independent review M2):** its socket strips are symmetric and all 40 pins are used, so
   nothing stops it going in backwards, and backwards puts the Tang's ground pins on its 5 V feed. The HDMI socket must
   hang over the carrier's rear edge, under the silkscreen line "TANG HDMI END OVERHANGS HERE", and the USB-C socket must

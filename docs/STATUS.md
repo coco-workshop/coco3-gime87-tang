@@ -51,7 +51,8 @@ V1.9.11.03 Education (Windows).
 - HDMI only first.
 - Gowin EDA 1.9.11.03 Education (Linux), run in the cloud workspace, is the only FPGA build and timing sign-off
   (2026-12-11; the open-source flow is retired).
-- Must suit both the Neo case and an original CoCo 3 case (about 40 mm headroom, owner's earlier measurement, approximate).
+- Must suit both the Neo case and an original CoCo 3 case: 36 mm or more from the top of the memory connectors to the
+  underside of the original case's top shell (owner, measured 2026-12-18; an earlier rough figure was about 40 mm).
 - **Two boards (approved 2026-12-08):** a main board on the memory connectors CN4-CN6 with the Tang and all chips, and a thin
   board in the GIME socket, joined by two 20-way 1.0 mm flat cables
   (contacts on opposite sides, one 45-degree fold each).

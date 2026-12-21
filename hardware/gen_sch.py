@@ -150,7 +150,7 @@ cn=1
 for i,(val,a) in enumerate((('47uF 10V','+5V'),('22uF 10V','TANG_5V'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','TANG_5V'),('10uF 10V','+3V3'),('100nF','TANG_5V'))):
     place('C',f'C{cn}',val,305+(i%2)*55,215+(i//2)*11,{'1':a,'2':'GND'},'Capacitor_THT:CP_Radial_D5.0mm_P2.00mm' if 'uF' in val else 'Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal' if cn==9 else 'Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm',rv=(0,-5)); cn+=1   # C9 lies flat under the Tang
 text('GIME-TANG main board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
-text('Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\\nNo card in the Tang TF slot (IO80 and IO85 are shared with it).',20,19,1.6)
+text('Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\\nNo card in the Tang TF slot in the base build (IO80 and IO85 are shared with it).',20,19,1.6)
 
 finish('main','GIME-TANG main board')
 # ================= plug board

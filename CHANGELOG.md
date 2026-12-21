@@ -16,6 +16,9 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Docs (independent review notes): TF-slot rule reconciled with the IDE plan (no card in the base build; the IDE
+  cartridge only after bench test A15); IO75 (BL616 SPI pin) closed from A12 and the power-up state; case headroom
+  given as the measured 36 mm or more everywhere (STATUS said about 40 mm).
 - Socketing U7 (owner): a socket does not fit under the Tang as it sits (0.9 mm clearance); if all the chips are to be
   socketed, the Tang goes on two stacked socket strips per row, about 4 mm higher (REQUIREMENTS, BRINGUP). No board change.
 - Carrier handling (independent review m8): no mounting holes (none to screw into near CN4-CN6); BRINGUP note to support

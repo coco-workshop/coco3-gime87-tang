@@ -688,5 +688,5 @@
 (wire (pts (xy 309.88 259.08) (xy 312.42 259.08)) (stroke (width 0) (type default)) (uuid "644d89bd-eda2-581e-a6ab-d81951623ab3"))
 (label "GND" (at 312.42 259.08 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "b030e243-bf55-59b8-9d03-1f4f72124725"))
 (text "GIME-TANG main board, Rev A DRAFT: not reviewed, not built" (exclude_from_sim no) (at 20 12 0) (effects (font (size 3 3) (bold yes)) (justify left top)) (uuid "63eea672-c58e-5f0a-96c6-5d7771ca20b7"))
-(text "Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\nNo card in the Tang TF slot (IO80 and IO85 are shared with it)." (exclude_from_sim no) (at 20 19 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "dd99e12e-fc5e-5595-ba4b-6111c309866c"))
+(text "Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\nNo card in the Tang TF slot in the base build (IO80 and IO85 are shared with it)." (exclude_from_sim no) (at 20 19 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "dd99e12e-fc5e-5595-ba4b-6111c309866c"))
 (sheet_instances (path "/" (page "1"))))
