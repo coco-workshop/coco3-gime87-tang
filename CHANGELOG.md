@@ -16,6 +16,9 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Key block (M1 follow-up): floor bumps measured 0.80 mm (were assumed 1.0), so the pins reach 4.10 mm into the socket
+  and the strip plastic stands about 1.74 mm above the rim; the block itself is unchanged, the fit slice 0.2 mm lower.
+  The committed shape fits the Athena one way only, without dragging.
 - Socket board key (independent review M1): printed key block under the socket board (`hardware/plugkey/`), so the plug
   sits in the socket one way only. Shaped and built like the GIME-Z's: pins in grooves, cut corners on the GIME-Z's
   line, square back-right corner, tabs into the socket's two extraction slots, resting on the floor bumps with the pin

@@ -39,9 +39,9 @@ POST = 5.84            # TMS-117-01 post below the insulator (D)
 TAIL = 3.05            # TMS tail (D)
 BOARD = 1.6
 DEPTH = 4.90           # socket rim to floor (M)
-BUMP = 1.0             # the four standoff bumps on the socket floor ("just under 1 mm", owner 2026-12-20; A until measured)
+BUMP = 0.80            # the four standoff bumps on the socket floor (owner, measured floor to bump top, Athena 2026-12-21)
 BUMP_AT, BUMP_D = 6.3, 1.7   # their positions (+/-) and size, read from the owner's photo by the pin pitch (A; preview only)
-RIM_GAP = POST - (DEPTH - BUMP)   # strip plastic above the socket rim (1.94): the block, resting on the bumps, is the
+RIM_GAP = POST - (DEPTH - BUMP)   # strip plastic above the socket rim (1.74): the block, resting on the bumps, is the
                        # only stop and the pin tips end flush with its bottom, as on the GIME-Z (owner 2026-12-21)
 CLEAR = 0.15           # block to pins and to the insulators, each side
 CUT = 1.5              # upper tier corner cut (above the rim, clear of the socket's corner bars)

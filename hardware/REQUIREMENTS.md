@@ -319,8 +319,9 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   slot running diagonally into the corner, 1.83 mm wide and 2.5 mm long from where it starts to its back wall, down to
   the floor (owner, measured and seen). These are the extraction-tool slots PLCC sockets have at two opposite corners;
   no maker's drawing found gives their size. Pin 1 at the middle of the left side (arrow moulded in the floor). Rim to
-  floor 4.90 mm (Athena, measured). Four round bumps on the floor, just under 1 mm tall (owner, seen; 1.0 mm used,
-  ASSUMED until measured): the standoffs a GIME rests on, and the GIME-Z's block rests on them too.
+  floor 4.90 mm (Athena, measured 2026-12-20 and again 2026-12-21). Four round bumps on the floor, 0.80 mm tall (Athena,
+  measured floor to bump top, 2026-12-21): the standoffs a GIME rests on, and the GIME-Z's block rests on them too. So the
+  bump tops are 4.10 mm below the rim. Assmann's drawing gives no cavity depth or bump height to compare with.
   Assmann A-CCS 068-G-T (the Athena's, BOM): body 30.80 mm square, 7.70 mm tall, 8.28 +/- 0.15 mm with standoffs;
   drawing ASS 7007 CO rev 03 sheet 2 (no cavity, slot or depth dimensions on it).
 - The GIME-Z (owner's, measured 2026-12-20): printed block 24.3 mm at a corner, 25.0 mm across its pins; corner cut face
@@ -330,10 +331,10 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   need backing; printed plugs hold the pins in the body. Hence the grooves.
 - The block (draft 5, 2026-12-21):
   - Lower part, in the socket: 5.84 mm tall, the full length of the TMS-117-01 posts, so the pin tips end flush with its
-    bottom as on the GIME-Z. It rests on the floor bumps (3.9 mm below the rim): the only stop. The pins reach 3.9 mm
+    bottom as on the GIME-Z. It rests on the floor bumps (4.10 mm below the rim): the only stop. The pins reach 4.10 mm
     into the socket, as the GIME-Z's do (its 4.15 mm posts, flush with its block on the bumps, put its header plastic
-    about 0.25 mm above the rim); ours, longer, leave the strip plastic about 1.9 mm above the rim. Any post of about
-    3.9 mm or more works this way, with the block as tall as the post.
+    about 0.05 mm above the rim, practically on it); ours, longer, leave the strip plastic about 1.74 mm above the rim.
+    Any post of 4.1 mm or more works this way, with the block as tall as the post.
   - Each pin in its own groove (0.56 mm wide, the pin plus 0.05 mm a side), its inner face on the groove's back and held
     about half its thickness: the plastic between the pins comes out to the row centre line (24.6 mm across). Groove
     depth taken from the owner's GIME-Z photo (estimate).
@@ -351,9 +352,10 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   - A dot on the underside marks the square corner.
   - Checked in the model: no overlap with the pins, the strip plastic, the screw or the floor and its bumps.
   - Print: ASA, 0.2 mm nozzle, 0.1 mm layers, bottom face down, no supports or brim, 100% infill, Arachne walls.
-- Fit test (owner, 2026-12-21, ASA fit slice of draft 3/4 in the Athena): seated only the right way round; would not go
-  in turned to any of the other three; no tight spots. Not yet tried: the square back-right corner at 24.6 mm (that slice
-  stepped in to 24.3 mm there) and the stock CoCo 3's socket.
+- Fit tests (owner, 2026-12-21, ASA fit slices in the Athena): draft 3/4 seated only the right way round, would not go
+  in turned to any of the other three, no tight spots. The committed shape (square back-right corner at 24.6 mm, no
+  shoulders) the same: dropped in without dragging, refused the other three turns. Not yet tried: the stock CoCo 3's
+  socket.
 - Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
   round it and both layers clear of a circle the size of the washer (tracks 3.8 mm or more from the centre);
   re-routed 2026-12-21 (best of 30 runs: worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.

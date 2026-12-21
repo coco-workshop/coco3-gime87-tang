@@ -58,7 +58,7 @@ What each block is for:
 |---|---|
 | Size | about 30 x 40 mm |
 | Layers | 2, ground fill on both |
-| Parts | J1, the 68-pin plug: Samtec TMS-117-01-L-S pin strips (0.46 mm square), four per plug, every position drilled 0.65 mm, rows at 12.30 mm. The printed key block between the strips (`hardware/plugkey/`) rests on the socket's floor bumps and keys the plug one way only; an M3 x 10 button head screw through a 3.2 mm hole at the centre holds it, the strip plastic then about 1.9 mm above the socket rim. J3 and J4, the same cable connectors as the carrier |
+| Parts | J1, the 68-pin plug: Samtec TMS-117-01-L-S pin strips (0.46 mm square), four per plug, every position drilled 0.65 mm, rows at 12.30 mm. The printed key block between the strips (`hardware/plugkey/`) rests on the socket's floor bumps and keys the plug one way only; an M3 x 10 button head screw through a 3.2 mm hole at the centre holds it, the strip plastic then about 1.7 mm above the socket rim. J3 and J4, the same cable connectors as the carrier |
 | Routing | our own router (Freerouting left 2 nets unrouted on this board) |
 | Markings | pin 1 and the chamfered corner; "rear of computer"; "REMOVE THE GIME FIRST" |
 | Assembly | the plug strips' tails come up through the board under the J4 cable: trim them to about 0.5 mm and cover them with Kapton tape; then the key block: insert in, block up the pins, washer and M3 x 10 button head from the top (docs/BRINGUP.md, "Socket board assembly") |
@@ -92,8 +92,7 @@ under `hardware/plug/`.
 - Space above the GIME in an original CoCo 3 case (the cable connectors are 3.9 mm tall).
 - Plug pin rows at 12.30 mm: ASSUMED until the full plug is fitted. The key block's fit slice (no pins) seated well in the
   Athena, one way only (2026-12-21); TMS-117-01 samples requested. (Tang header rows: measured, STATUS A2.)
-- Key block: the socket floor bumps' height (1.0 mm assumed), the square back-right corner at 24.6 mm, and a try in a
-  stock CoCo 3's socket (BRINGUP step 3).
+- Key block: a try in a stock CoCo 3's socket (BRINGUP step 3); its shape fits the Athena's (2026-12-21).
 - Tang supply current in a CoCo (0.21 A measured on USB with test designs, STATUS A13). /RESET high level in a CoCo (4.0 V needed
   by an MC6809E; see REQUIREMENTS).
 - HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.

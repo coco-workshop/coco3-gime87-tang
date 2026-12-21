@@ -51,9 +51,9 @@ Any failure stops the order and comes back here: what failed, the figures, and w
    3.9 mm tall); HDMI cable room behind the Tang (about 25 mm); cable clearance beside RF1 (about 1 mm).
 3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted),
    with the key block (`hardware/plugkey/`, REQUIREMENTS "Socket board key"). Done for the block's shape in the Athena
-   (2026-12-21: one way only, no tight spots). Still to do: the current fit slice (square back-right corner at 24.6 mm),
-   the stock CoCo 3's socket, and the full plug: block on the bumps, pin tips flush with it, strip plastic about 1.9 mm
-   above the rim, all 68 pins in their contacts. Measure the rim-to-bump-top depth (1.0 mm bump ASSUMED).
+   (2026-12-21, the committed shape too: one way only, no dragging; floor bumps measured 0.80 mm). Still to do: the
+   stock CoCo 3's socket, and the full plug: block on the bumps, pin tips flush with it, strip plastic about 1.7 mm
+   above the rim, all 68 pins in their contacts.
 4. **Decide the optional socket-board breakout pads** for the unused GIME pins (REQUIREMENTS, "FPGA pins for later
    features"): in or out of Rev A.
 5. **The Tang's own parts on our pins** (Sipeed schematics Tang_Nano_20K_3921 and _3923, both rev 1.31: the same on
