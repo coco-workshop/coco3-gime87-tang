@@ -77,18 +77,23 @@ Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with on
 Each cable folds on its own (J4's over J3's), so the stack never flips. The cables carry signals and grounds only (no
 power). Not 0151670361 or 0151670363: those are same-side.
 
-## Check results (v0.4.0)
+## Check results (2026-12-21, dev)
 
-Both boards: 0 unconnected, 0 DRC errors, 0 ERC; 254 connection and position checks pass; 0 silkscreen findings.
-Warnings, by design: courtyards touching (carrier 37: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
-end to end; socket board 1); short track pieces (carrier 12, socket board 44). On the socket board A12 runs 3.4x its direct
-length (over the 2.5x target). The reports are `hardware/main/drc.rpt`, `erc.rpt` and the same under `hardware/plug/`.
+Both boards: 0 unconnected, 0 DRC errors, 0 ERC; 253 connection and position checks pass; 0 silkscreen findings.
+Warnings, by design: courtyards touching (carrier 39: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
+end to end, U7 beside R17; socket board 1, J1 and J4); short track pieces under 0.15 mm (carrier 13, socket board 56).
+Detours within the 2.5x target on both: carrier worst RW_3V 1.60x (45 vias); socket board worst D6 2.48x (43 vias), with
+the copper kept clear round the key block's screw hole. The reports are `hardware/main/drc.rpt`, `erc.rpt` and the same
+under `hardware/plug/`.
 
 ## Not yet confirmed
 
 - Cable lengths: runs of about 58 mm (J3) and 108 mm (J4) are ASSUMED until the paper-strip test on the fit template.
 - Space above the GIME in an original CoCo 3 case (the cable connectors are 3.9 mm tall).
-- Plug pin rows at 12.30 mm: ASSUMED until the test print. (Tang header rows: measured, STATUS A2.)
+- Plug pin rows at 12.30 mm: ASSUMED until the full plug is fitted. The key block's fit slice (no pins) seated well in the
+  Athena, one way only (2026-12-21); TMS-117-01 samples requested. (Tang header rows: measured, STATUS A2.)
+- Key block: the socket floor bumps' height (1.0 mm assumed), the square back-right corner at 24.6 mm, and a try in a
+  stock CoCo 3's socket (BRINGUP step 3).
 - Tang supply current in a CoCo (0.21 A measured on USB with test designs, STATUS A13). /RESET high level in a CoCo (4.0 V needed
   by an MC6809E; see REQUIREMENTS).
 - HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.

@@ -355,8 +355,8 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   in turned to any of the other three; no tight spots. Not yet tried: the square back-right corner at 24.6 mm (that slice
   stepped in to 24.3 mm there) and the stock CoCo 3's socket.
 - Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
-  round it and the top copper clear of the washer (3.9 mm from the centre); re-routed 2026-12-21 (best of 30 runs:
-  worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
+  round it and both layers clear of a circle the size of the washer (tracks 3.8 mm or more from the centre);
+  re-routed 2026-12-21 (best of 30 runs: worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
 - Pin strips: TMS-117-01-L-S as in the parts list (post 5.84 mm below the insulator, tail 3.05 mm, from Samtec's
   lead-style chart, insulator 2.54 mm by difference). Shorter styles were looked at (2026-12-21): -51 (4.83 mm) showed no
   stock; no TMS style has a post between 3.8 and 4.6 mm, and generic 1.27 mm headers have about 3 mm posts, which would
