@@ -49,7 +49,11 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 2. **Owner, fit checks:** fit template 2 in the computer with paper strips for the two cables (decides the cable
    lengths, now ASSUMED 58 and 108 mm); space above the GIME in the original CoCo 3 case (the cable connectors are
    3.9 mm tall); HDMI cable room behind the Tang (about 25 mm); cable clearance beside RF1 (about 1 mm).
-3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted).
+3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted),
+   with the key block (`hardware/plugkey/`, REQUIREMENTS "Socket board key"). Done for the block's shape in the Athena
+   (2026-12-21: one way only, no tight spots). Still to do: the current fit slice (square back-right corner at 24.6 mm),
+   the stock CoCo 3's socket, and the full plug: block on the bumps, pin tips flush with it, strip plastic about 1.9 mm
+   above the rim, all 68 pins in their contacts. Measure the rim-to-bump-top depth (1.0 mm bump ASSUMED).
 4. **Decide the optional socket-board breakout pads** for the unused GIME pins (REQUIREMENTS, "FPGA pins for later
    features"): in or out of Rev A.
 5. **The Tang's own parts on our pins** (Sipeed schematics Tang_Nano_20K_3921 and _3923, both rev 1.31: the same on
@@ -96,6 +100,11 @@ Socket board assembly (independent review m6, 2026-12-20): the TMS strips' solde
 After soldering, trim all 68 tails to about 0.5 mm above the joints with flush cutters, then cover the solder side
 under the J4 cable's path with one layer of Kapton (polyimide) tape. Otherwise a cut end can wear through the cable's
 insulation with the case closed.
+Then the key block (REQUIREMENTS "Socket board key"): press the M3 heat-set insert (ruthex RX-M3x5x4) into the block's
+bottom face with the iron until it sits 0.5 mm below the face; slide the block up the pins from their tips, its dot at
+the square (back-right) corner; printed washer on the board's top, then an M3 x 10 button head screw (BHCS; not longer)
+down through the board into the insert. The plug comes out by lifting the board straight up with a gentle rock: the
+block's tabs fill the socket's extraction slots, so a PLCC extractor cannot be used (the board covers them anyway).
 
 Separate plan when the boards exist: carrier and socket board continuity and resistance checks unpowered; carrier on
 the bench with USB only (no CoCo); then in the CoCo with the GIME removed, the full core, BASIC to the screen; then the

@@ -92,6 +92,11 @@ for k in range(ny):
         x=X1+.1+m*.2; o=m<nx and not inside(x,y)
         if o and run is None: run=x
         if not o and run is not None: pads.append((-9,2,round(run-.4,3),round(y-.4,3),round(x-.2+.4,3),round(y+.4,3))); run=None
+KEY_SCREW=(0.0,0.0)   # plug board: key block screw hole at the plug centre (review M1, 2026-12-20)
+if B=='plug': pads.append((-9,2,KEY_SCREW[0]-2.0,KEY_SCREW[1]-2.0,KEY_SCREW[0]+2.0,KEY_SCREW[1]+2.0))   # router keep-out round the hole
+if B=='plug':   # top copper kept clear of the 7.0 mm printed washer under the screw head (5 boxes round a 3.6 mm radius;
+    for hx,hy in ((3.6,1.5),(1.5,3.6),(3.0,2.5),(2.5,3.0)):   # the router adds its own track clearance)
+        pads.append((-9,0,KEY_SCREW[0]-hx,KEY_SCREW[1]-hy,KEY_SCREW[0]+hx,KEY_SCREW[1]+hy))
 L2=B=='plug' or bool(os.environ.get('TWO')); PLANE=set() if L2 else {'/GND','/+3V3'}; SKIP={'/GND'} if L2 and B=='main' else set(); WIDE={'/+5V','/TANG_5V'}|({'/+3V3'} if L2 else set())
 os.makedirs('build',exist_ok=True)
 with open(f'build/{B}.in','w') as o:
@@ -124,7 +129,11 @@ if routes:
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.2)); b.Add(s)
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
     else:
-        txt('GIME-TANG plug',0,-3,sz=1.2); txt('Rev A DRAFT 2026-12-09',0,-1,sz=.9); txt('coco-workshop',0,1,sz=.9); txt('pin 1',-10.3,1.4,sz=.6); txt('REMOVE THE GIME FIRST',0,6,sz=.8); txt('plug pins on the underside',0,4,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-20',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
+        txt('pin 1',-10.3,1.4,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        # Key block screw (review M1, 2026-12-20): 3.2 mm hole for an M3 screw from the top into a heat-set insert in the
+        # printed key block under the board, at the plug centre; the router keeps tracks out of a 4 mm square round it.
+        h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*KEY_SCREW)); h.SetEnd(W(KEY_SCREW[0]+1.6,KEY_SCREW[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
 json.dump(names,open(f'build/{B}.names','w')); b.BuildConnectivity(); b.Save(f'{B}/{B}.kicad_pcb')
 if routes: b=pcbnew.LoadBoard(f'{B}/{B}.kicad_pcb'); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(f'{B}/{B}.kicad_pcb')
 os._exit(0)

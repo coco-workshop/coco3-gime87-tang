@@ -16,6 +16,14 @@ Boards:
   (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
   C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
   is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Socket board key (independent review M1): printed key block under the socket board (`hardware/plugkey/`), so the plug
+  sits in the socket one way only. Shaped and built like the GIME-Z's: pins in grooves, cut corners on the GIME-Z's
+  line, square back-right corner, tabs into the socket's two extraction slots, resting on the floor bumps with the pin
+  tips flush (5.84 mm tall for the TMS-117-01 posts), 0.2 mm lead-in chamfer. Fixed with an M3 x 10 button head screw, printed ASA washer
+  and heat-set insert. Fit slice tried in
+  the Athena: one way only, no tight spots. Socket board: 3.2 mm hole at the centre, copper kept clear of the washer,
+  re-routed (D6 2.48x worst, 43 vias, all checks clean), title moved, pictures regenerated. Pin strips unchanged
+  (TMS-117-01).
 - Docs (independent review notes): TF-slot rule reconciled with the IDE plan (no card in the base build; the IDE
   cartridge only after bench test A15); IO75 (BL616 SPI pin) closed from A12 and the power-up state; case headroom
   given as the measured 36 mm or more everywhere (STATUS said about 40 mm).

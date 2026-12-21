@@ -309,6 +309,60 @@ case (0.45 V drop): 4.51 / 4.60 / 4.59 V. Checked with the carrier fitted at bri
 MC6809E's VCC - 0.75 V. A 1N5820 (0.37 V max at 1 A, DO-201AD) would add about 0.08 V but needs D1, R29 and R30
 rearranged; not taken.
 
+## Socket board key (2026-12-20/21, independent review M1)
+The plug is square and every one of the socket's 68 positions has a contact, so nothing stopped it going in turned
+90 or 180 degrees (power on the wrong pins). Fix: a printed key block under the socket board, inside the four pin
+strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/plugkey/gen_key.py` writes
+`plug_key.stl` (the block), `plug_key_fit.stl` (a slice to try in the socket without a board) and `plug_washer.stl`.
+- The socket (owner, Athena and a stock CoCo 3, 2026-12-20, the same in both): the back-right corner (rear of the
+  computer, right) is square and the front-left one filled; the back-left and front-right corners have a rectangular
+  slot running diagonally into the corner, 1.83 mm wide and 2.5 mm long from where it starts to its back wall, down to
+  the floor (owner, measured and seen). These are the extraction-tool slots PLCC sockets have at two opposite corners;
+  no maker's drawing found gives their size. Pin 1 at the middle of the left side (arrow moulded in the floor). Rim to
+  floor 4.90 mm (Athena, measured). Four round bumps on the floor, just under 1 mm tall (owner, seen; 1.0 mm used,
+  ASSUMED until measured): the standoffs a GIME rests on, and the GIME-Z's block rests on them too.
+  Assmann A-CCS 068-G-T (the Athena's, BOM): body 30.80 mm square, 7.70 mm tall, 8.28 +/- 0.15 mm with standoffs;
+  drawing ASS 7007 CO rev 03 sheet 2 (no cavity, slot or depth dimensions on it).
+- The GIME-Z (owner's, measured 2026-12-20): printed block 24.3 mm at a corner, 25.0 mm across its pins; corner cut face
+  1.83 mm (edges rounded); pins 4.15 mm below its header plastic, ending level with the block; 7.58 mm from its board to
+  the block's face. Its pins sit in grooves in the block (owner's photos). Built the same way as our plug.
+- How others hold straight pins in a PLCC socket (2026-12-20): the socket's contacts press the pins inwards, so the pins
+  need backing; printed plugs hold the pins in the body. Hence the grooves.
+- The block (draft 5, 2026-12-21):
+  - Lower part, in the socket: 5.84 mm tall, the full length of the TMS-117-01 posts, so the pin tips end flush with its
+    bottom as on the GIME-Z. It rests on the floor bumps (3.9 mm below the rim): the only stop. The pins reach 3.9 mm
+    into the socket, as the GIME-Z's do (its 4.15 mm posts, flush with its block on the bumps, put its header plastic
+    about 0.25 mm above the rim); ours, longer, leave the strip plastic about 1.9 mm above the rim. Any post of about
+    3.9 mm or more works this way, with the block as tall as the post.
+  - Each pin in its own groove (0.56 mm wide, the pin plus 0.05 mm a side), its inner face on the groove's back and held
+    about half its thickness: the plastic between the pins comes out to the row centre line (24.6 mm across). Groove
+    depth taken from the owner's GIME-Z photo (estimate).
+  - Corners: back-right square, the sides running straight out to it (24.6 mm; the GIME-Z is 24.3 mm there). The other
+    three cut on the GIME-Z's line (x + y = 24.3 - 1.83/sqrt 2), one straight face each. Tabs at the back-left and
+    front-right into the slots: 1.53 x 2.35 mm (0.15 mm clearance a side and at the back wall), full height.
+  - 0.2 mm 45-degree chamfer round the bottom edge (the edge that goes in first), grooves included.
+  - Upper part, between the strip plastic: 21.76 mm square, corners cut 1.5 mm, 2.54 mm tall (insulator width 2.54 mm
+    ASSUMED), its top against the board.
+  - Fixing: an M3 x 10 button head screw (BHCS, ISO 7380; the default; a socket head, ISO 4762, also fits) from the board's top through a printed ASA
+    washer (3.4 x 7.0 x 1.0 mm, 0.2 mm chamfers, as the neo-keyboard-case washers) into a ruthex RX-M3x5x4 heat-set
+    insert in the block's bottom face. Pocket as neo-keyboard-case (4.6 mm, 0.5 mm x 45-degree lead-in, insert length
+    + 0.3 mm), with the insert pressed 0.5 mm below the face: 3.52 mm of thread, the tip inside the insert. M3 x 12
+    would reach the socket floor; M3 x 8 holds too little.
+  - A dot on the underside marks the square corner.
+  - Checked in the model: no overlap with the pins, the strip plastic, the screw or the floor and its bumps.
+  - Print: ASA, 0.2 mm nozzle, 0.1 mm layers, bottom face down, no supports or brim, 100% infill, Arachne walls.
+- Fit test (owner, 2026-12-21, ASA fit slice of draft 3/4 in the Athena): seated only the right way round; would not go
+  in turned to any of the other three; no tight spots. Not yet tried: the square back-right corner at 24.6 mm (that slice
+  stepped in to 24.3 mm there) and the stock CoCo 3's socket.
+- Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
+  round it and the top copper clear of the washer (3.9 mm from the centre); re-routed 2026-12-21 (best of 30 runs:
+  worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
+- Pin strips: TMS-117-01-L-S as in the parts list (post 5.84 mm below the insulator, tail 3.05 mm, from Samtec's
+  lead-style chart, insulator 2.54 mm by difference). Shorter styles were looked at (2026-12-21): -51 (4.83 mm) showed no
+  stock; no TMS style has a post between 3.8 and 4.6 mm, and generic 1.27 mm headers have about 3 mm posts, which would
+  reach only about 3 mm into the socket (not proven to make contact). The owner requested free samples of the -01 from
+  Samtec for the first boards.
+
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
 - Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13; up to about 18 mA more from the on-board LEDs on IO15-IO20 when their lines are low).
