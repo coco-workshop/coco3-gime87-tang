@@ -101,7 +101,7 @@ Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with on
 Each cable folds on its own (J4's over J3's), so the stack never flips. The cables carry signals and grounds only (no
 power). Not 0151670361 or 0151670363: those are same-side.
 
-## Check results (2026-12-22, branch debug-socket-board)
+## Check results (2026-12-22, dev)
 
 All three boards: 0 unconnected, 0 DRC errors, 0 ERC; 418 connection and position checks pass (253 for the carrier and
 socket board, 165 for the debug socket board: it keeps every socket-board connection, and each J8 pin reaches the GIME pin

@@ -22,7 +22,7 @@ branch off `dev` and is merged back once verified; `dev` goes to `main` at the n
   and 113 vias; Freerouting 3220 mm and 35 vias; Quilter (web service) 3273 mm and 67 vias, with thinner power tracks and no outer
   ground fill. **Main board routed with Freerouting** (`hardware/fr/`, the shared pipeline; result kept in `hardware/main.routes`);
   plug board with our own router (Freerouting left 2 nets unrouted on it).
-- **Debug socket board (2026-12-21/22, branch `debug-socket-board`):** `hardware/plugdbg`, the plug board plus J8, a 2 x 14
+- **Debug socket board (2026-12-21/22):** `hardware/plugdbg`, the plug board plus J8, a 2 x 14
   header (holes only) with the 21 GIME pins the plug board leaves unconnected (REQUIREMENTS "Debug socket board"; BOARDS).
   4 layers (In1 ground plane): on 2 layers neither our router nor Freerouting finished it. Routed with Freerouting, best of
   4 runs; 0 unconnected, 0 DRC errors, 165 more connection checks pass. Independent review 2026-12-22: correct; +5V
