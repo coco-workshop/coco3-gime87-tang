@@ -18,7 +18,7 @@ timing match, 50 Hz); see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/
 | [fpga/](fpga/README.md) | The FPGA core, pin wiring, simulation, compiling |
 | [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's (`dev`) |
 | [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch (`dev`) |
-| [docs/BOARDS.md](docs/BOARDS.md) | The two boards (carrier and socket board): pictures, parts, cables, check results |
+| [docs/BOARDS.md](docs/BOARDS.md) | The boards (carrier, socket board, debug socket board): pictures, parts, cables, check results |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
 | `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
 

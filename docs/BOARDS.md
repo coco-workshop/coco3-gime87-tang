@@ -7,6 +7,9 @@ GIME-TANG uses two boards joined by two flat cables:
 - the **socket board** (`hardware/plug`, "plug board"): a thin board that plugs into the GIME's 68-pin socket in place of
   the GIME and carries no parts other than its pins and two cable connectors.
 
+A third board, the **debug socket board** (`hardware/plugdbg`), is the socket board plus a header carrying the 21 GIME pins
+the socket board leaves unconnected, for bench work (below).
+
 **Draft. Not ordered, not built, nothing has run on real hardware.** See [STATUS.md](STATUS.md) for what is still to check
 before ordering. Both boards are all through-hole. `hardware/build.sh` regenerates the KiCad files and runs the checks.
 
@@ -67,6 +70,27 @@ The socket board joins each GIME pin either to a cable contact (the 30 fast sign
 an unused Z pin of the socket (8 slow signals: /IL0-2, /FIRQ, /IRQ, /HSYNC, /VSYNC, /RESET), whose motherboard trace
 carries it to CN4 and so to the carrier. No signal uses both. The full list is in [STATUS.md](STATUS.md) ("Signal list").
 
+## Debug socket board (bench use)
+
+![Debug socket board, top](img/plugdbg-board-3d-top.png)
+![Debug socket board, underside](img/plugdbg-board-3d-bottom.png)
+
+![Debug socket board copper: top, In1 (ground), In2, underside](img/plugdbg-board.png)
+
+The socket board with its left edge (the GIME's pin-1 side) moved out 5.8 mm for J8, a 2 x 14 header (holes only) carrying
+the 21 GIME pins the socket board leaves unconnected, with ground rows between the groups. Plug, J3, J4, the key block and
+its screw are the same as on the socket board. Requirements, clearances and the per-wire table: REQUIREMENTS "Debug socket
+board".
+
+| | |
+|---|---|
+| Size | about 35 x 40 mm |
+| Layers | 4: tracks on top, In2 and underside, ground fill on top and underside, In1 a solid ground plane |
+| J8 (front to rear) | /WE0 /WE1; /CAS /RAS; GND GND; EXTAL XTAL; GND GND; R G; B CVIDEO; GND GND; RAMD0-7 in pairs; GND TEST; Z8 +5V. Pin 1 is the front inner hole; the legend inside the plug pins shows J8 as seen from above |
+| +5V on J8 | VCC1, the GIME's supply (on the Athena fed from +5V through ferrite bead FB5), no protection: a short there shorts the CoCo's 5 V rail through FB5. Track 0.6 mm, kept 0.3 mm from everything else |
+| Routing | Freerouting through `hardware/fr/` (best of 4 runs, 2026-12-22, re-routed for the +5V clearance). On 2 layers neither Freerouting nor our own router finished it |
+| Clearance | on the Athena the strip passes over C64 (5.0 mm tall) with the board's underside about 10 mm up (rim measured + 4.28 mm from the key block model, not measured); it stops 4.6 mm from the socket wall, short of CN2 (9.5-10 mm) and L1 |
+
 ## Cables
 
 Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with one 45-degree fold:
@@ -77,9 +101,14 @@ Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with on
 Each cable folds on its own (J4's over J3's), so the stack never flips. The cables carry signals and grounds only (no
 power). Not 0151670361 or 0151670363: those are same-side.
 
-## Check results (2026-12-21, dev)
+## Check results (2026-12-22, branch debug-socket-board)
 
-Both boards: 0 unconnected, 0 DRC errors, 0 ERC; 253 connection and position checks pass; 0 silkscreen findings.
+All three boards: 0 unconnected, 0 DRC errors, 0 ERC; 418 connection and position checks pass (253 for the carrier and
+socket board, 165 for the debug socket board: it keeps every socket-board connection, and each J8 pin reaches the GIME pin
+the Athena netlist gives for its signal); 0 silkscreen findings.
+Debug socket board: courtyard warning J1-J4 as on the socket board; 3 track pieces under 0.15 mm; detour 1.11x overall,
+worst RAMD4 1.78x; 13 vias; +5V at least 0.30 mm from everything else (its own rule; DRC refills the pours first); nearest track 4.04 mm from the screw's centre (keep-out 3.8 mm; the ground fill comes nearer, as on the socket board, by design). Reports under `hardware/plugdbg/`.
+The rest of this section is the carrier and socket board, unchanged:
 Warnings, by design: courtyards touching (carrier 39: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
 end to end, U7 beside R17; socket board 1, J1 and J4); short track pieces under 0.15 mm (carrier 13, socket board 56).
 Detours within the 2.5x target on both: carrier worst RW_3V 1.60x (45 vias); socket board worst D6 2.48x (43 vias), with
@@ -95,4 +124,6 @@ under `hardware/plug/`.
 - Key block: a try in a stock CoCo 3's socket (BRINGUP step 3); its shape fits the Athena's (2026-12-21).
 - Tang supply current in a CoCo (0.21 A measured on USB with test designs, STATUS A13). /RESET high level in a CoCo (4.0 V needed
   by an MC6809E; see REQUIREMENTS).
+- Debug socket board: about 5.9 mm from its rear-left corner to the flat cables' turn toward the carrier (ASSUMED 21 mm
+  cable width). The parts under it are measured (REQUIREMENTS "Debug socket board").
 - HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.

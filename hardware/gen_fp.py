@@ -9,13 +9,15 @@ strips (Mill-Max 310 series: 0.51 mm tails, 0.71 mm hole recommended; CoCoTANG u
 from layout import PLUGPINS
 H='(footprint "%s" (version 20240108) (generator "gen_fp") (layer "F.Cu") (attr through_hole) (property "Reference" "REF**" (at 0 %s 0) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12)))) (property "Value" "V" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))'
 def rc(x1,y1,x2,y2,l,w=.05): return f'(fp_rect (start {x1} {y1}) (end {x2} {y2}) (stroke (width {w}) (type solid)) (fill no) (layer "{l}"))'
-o=[H%('PLCC68_Plug_THT',0)]; c=12.30
-for n in range(1,69):
+c=12.30
+for FPN,USED in(('PLCC68_Plug_THT',PLUGPINS),('PLCC68_Plug_THT_All',range(1,69))):   # _All: debug socket board, every pin numbered (2026-12-21)
+ o=[H%(FPN,0)]
+ for n in range(1,69):
     s,i=divmod((n-1+8)%68,17); d=round((i-8)*1.27,3); x,y={0:(-c,d),1:(d,c),2:(c,-d),3:(-d,-c)}[s]
     w,h=(1.6,.97) if s in(0,2) else (.97,1.6)
-    o.append(f'(pad "{n if n in PLUGPINS else ""}" thru_hole {"rect" if n==1 else "oval"} (at {x} {y}) (size {w} {h}) (drill 0.65) (layers "*.Cu" "*.Mask"))')
-o+=[rc(-13.4,-13.4,13.4,13.4,'F.CrtYd'),rc(-12.1,-12.1,12.1,12.1,'F.Fab',.1),'(fp_poly (pts (xy -13.4 0) (xy -14.1 -0.4) (xy -14.1 0.4)) (stroke (width 0.1) (type solid)) (fill yes) (layer "F.SilkS"))','(fp_line (start -13.9 11.4) (end -11.4 13.9) (stroke (width 0.15) (type solid)) (layer "F.SilkS"))']   # the socket's chamfered corner, front left
-open('GT.pretty/PLCC68_Plug_THT.kicad_mod','w').write('\n'.join(o)+')\n')
+    o.append(f'(pad "{n if n in USED else ""}" thru_hole {"rect" if n==1 else "oval"} (at {x} {y}) (size {w} {h}) (drill 0.65) (layers "*.Cu" "*.Mask"))')
+ o+=[rc(-13.4,-13.4,13.4,13.4,'F.CrtYd'),rc(-12.1,-12.1,12.1,12.1,'F.Fab',.1),'(fp_poly (pts (xy -13.4 0) (xy -14.1 -0.4) (xy -14.1 0.4)) (stroke (width 0.1) (type solid)) (fill yes) (layer "F.SilkS"))','(fp_line (start -13.9 11.4) (end -11.4 13.9) (stroke (width 0.15) (type solid)) (layer "F.SilkS"))']   # the socket's chamfered corner, front left
+ open(f'GT.pretty/{FPN}.kicad_mod','w').write('\n'.join(o)+')\n')
 o=[H%('TangNano20K_Sockets',0)]
 for n in range(1,41):
     x,y=(10.16,24.13-(n-1)*2.54) if n<=20 else (-10.16,-24.13+(n-21)*2.54)

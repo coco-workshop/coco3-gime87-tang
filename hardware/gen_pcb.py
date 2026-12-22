@@ -1,10 +1,10 @@
-"""gen_pcb.py main|plug [routes]: places the board; with a routes file, also adds tracks, pours and silkscreen. KiCad 10."""
+"""gen_pcb.py main|plug|plugdbg [routes]: places the board; with a routes file, also adds tracks, pours and silkscreen. KiCad 10."""
 import pcbnew,json,os,sys,xml.etree.ElementTree as ET
 from layout import *
 B=sys.argv[1]; routes=sys.argv[2] if len(sys.argv)>2 else None
 OX,OY=(180,150) if B=='main' else (100,100); MM=pcbnew.FromMM; W=lambda x,y: pcbnew.VECTOR2I(MM(round(OX+x,4)),MM(round(OY+y,4)))
-FP='/usr/share/kicad/footprints'; root=ET.parse(f'{B}/n.xml').getroot(); pl=json.load(open('place.json')); OUT=MAIN if B=='main' else PLUG
-b=pcbnew.CreateEmptyBoard(); b.SetCopperLayerCount(4 if B=='main' and not os.environ.get('TWO') else 2)
+FP='/usr/share/kicad/footprints'; root=ET.parse(f'{B}/n.xml').getroot(); pl=json.load(open('place.json')); OUT=MAIN if B=='main' else PLUGD if B=='plugdbg' else PLUG
+b=pcbnew.CreateEmptyBoard(); b.SetCopperLayerCount(4 if B=='main' and not os.environ.get('TWO') or B=='plugdbg' else 2)   # plugdbg: 4 layers (owner 2026-12-21)
 ds=b.GetDesignSettings(); ds.m_CopperEdgeClearance=MM(.4)
 nc=ds.m_NetSettings.GetDefaultNetclass(); nc.SetClearance(MM(.15)); nc.SetTrackWidth(MM(.2)); nc.SetViaDiameter(MM(.6)); nc.SetViaDrill(MM(.3))
 nets={}; pn={}
@@ -26,7 +26,7 @@ if B=='main':
         x,y,r=pl['U'][u]; px,py=dip((x,y),r,20); left=x<-95
         cx=x+5.75 if r==0 else x-5.75
         P[c]=(cx,py,270 if r==0 else 90)   # pad 1 (supply) level with pin 20
-else: P={'J1':(0,0,0),'J3':(*J3P,180),'J4':(*J4P,180)}
+else: P={'J1':(0,0,0),'J3':(*J3P,180),'J4':(*J4P,180),'J8':J8D}   # J8: debug socket board only
 for c in root.find('components'):
     ref=c.get('ref'); lib,name=c.find('footprint').text.split(':')
     f=pcbnew.FootprintLoad('GT.pretty' if lib=='GT' else f'{FP}/{lib}.pretty',name); f.SetFPID(pcbnew.LIB_ID(lib,name)); f.SetReference(ref); f.SetValue(c.find('value').text); b.Add(f)
@@ -58,7 +58,7 @@ for c in root.find('components'):
                 for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
                     p=get()
                     if p.y<W(0,-46.1).y and p.x>W(-38.6,0).x: put(pcbnew.VECTOR2I(W(-38.6,0).x,p.y))
-    if B=='plug' and ref=='J3':   # its side lines run past the rear edge and the cut corner: stop them inside
+    if B!='main' and ref=='J3':   # its side lines run past the rear edge and the cut corner: stop them inside
         for gi in f.GraphicalItems():
             if gi.GetLayer()==pcbnew.F_SilkS and gi.GetShape()==pcbnew.SHAPE_T_SEGMENT:
                 for get,put in((gi.GetStart,gi.SetStart),(gi.GetEnd,gi.SetEnd)):
@@ -93,18 +93,18 @@ for k in range(ny):
         if o and run is None: run=x
         if not o and run is not None: pads.append((-9,2,round(run-.4,3),round(y-.4,3),round(x-.2+.4,3),round(y+.4,3))); run=None
 KEY_SCREW=(0.0,0.0)   # plug board: key block screw hole at the plug centre (review M1, 2026-12-20)
-if B=='plug': pads.append((-9,2,KEY_SCREW[0]-2.0,KEY_SCREW[1]-2.0,KEY_SCREW[0]+2.0,KEY_SCREW[1]+2.0))   # router keep-out round the hole
-if B=='plug':   # both copper layers kept clear of a circle round the hole the size of the 7.0 mm printed washer under the
+if B!='main': pads.append((-9,2,KEY_SCREW[0]-2.0,KEY_SCREW[1]-2.0,KEY_SCREW[0]+2.0,KEY_SCREW[1]+2.0))   # router keep-out round the hole
+if B!='main':   # both copper layers kept clear of a circle round the hole the size of the 7.0 mm printed washer under the
     for hx,hy in ((3.6,1.5),(1.5,3.6),(3.0,2.5),(2.5,3.0)):   # screw head (boxes round a 3.6 mm radius; the router adds its own track clearance)
         pads.append((-9,2,KEY_SCREW[0]-hx,KEY_SCREW[1]-hy,KEY_SCREW[0]+hx,KEY_SCREW[1]+hy))
-L2=B=='plug' or bool(os.environ.get('TWO')); PLANE=set() if L2 else {'/GND','/+3V3'}; SKIP={'/GND'} if L2 and B=='main' else set(); WIDE={'/+5V','/TANG_5V'}|({'/+3V3'} if L2 else set())
+L2=B!='main' or bool(os.environ.get('TWO')); PLANE=set() if L2 else {'/GND','/+3V3'}; SKIP={'/GND'} if L2 and B=='main' else set(); WIDE={'/+5V','/TANG_5V'}|({'/+3V3'} if L2 else set())
 os.makedirs('build',exist_ok=True)
 with open(f'build/{B}.in','w') as o:
     o.write(f'{X1} {Y1} {X2} {Y2}\n{len(names)}\n'+''.join(f'{int(n in WIDE)} {int(n in PLANE or n in SKIP)} {n.replace(" ","_")}\n' for n in names)+f'{len(pads)}\n'+''.join(' '.join(map(str,q))+'\n' for q in pads))
 def txt(s,x,y,l=pcbnew.F_SilkS,sz=1.0,rot=0):
     t=pcbnew.PCB_TEXT(b); t.SetText(s); t.SetPosition(W(x,y)); t.SetLayer(l); t.SetTextSize(pcbnew.VECTOR2I(MM(sz),MM(sz))); t.SetTextThickness(MM(sz*.15)); t.SetTextAngleDegrees(rot); t.SetMirrored(l==pcbnew.B_SilkS); b.Add(t)
 if routes:
-    LY=[pcbnew.F_Cu,pcbnew.B_Cu]
+    LY=[pcbnew.F_Cu,pcbnew.B_Cu,pcbnew.In2_Cu]   # 2 = In2: the debug socket board's inner signal layer
     for l in open(routes):
         q=l.split(); net=nets[q[1]]
         if q[0]=='T':
@@ -114,8 +114,9 @@ if routes:
     def zone(layer,net):
         z=pcbnew.ZONE(b); z.SetLayer(layer); z.SetNet(nets[net]); z.SetLocalClearance(MM(.25)); z.SetMinThickness(MM(.25)); z.SetThermalReliefGap(MM(.25)); z.SetThermalReliefSpokeWidth(MM(.4)); z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         o=z.Outline(); o.NewOutline(); [o.Append(MM(OX+x),MM(OY+y)) for x,y in OUT]; b.Add(z)
-    if not os.environ.get('PRE'): [zone(l,'/GND') for l in LY]   # PRE: board for Freerouting (outer pours added after routing)
+    if not os.environ.get('PRE'): [zone(l,'/GND') for l in LY[:2]]   # outer pours only   # PRE: board for Freerouting (outer pours added after routing)
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
+    if B=='plugdbg': zone(b.GetLayerID('In1.Cu'),'/GND')   # solid ground plane; In2 carries tracks
     if B=='main':
         txt('GIME-TANG main  Rev A DRAFT  2026-12-20',TANG[0]-7.8,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
         tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
@@ -128,12 +129,28 @@ if routes:
         for a,c in(((tx+hw,-85.5),(tx+hw,ue)),((tx-hw,-85.5),(tx-hw,ue)),((tx-hw,ue),(tx+hw,ue))):
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.2)); b.Add(s)
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
+    elif B=='plugdbg':   # debug socket board: title block as the plug board's, J8's legend on the left half (2026-12-21)
+        txt('GIME-TANG debug',3.2,-7.4,sz=1.0); txt('Rev A DRAFT 2026-12-21',3.2,-5.8,sz=.7); txt('coco-workshop',3.2,-4.4,sz=.8)
+        txt('plug pins underneath',3.2,4.4,sz=.8); txt('REMOVE THE GIME FIRST',3.2,6.0,sz=.8); txt('^ rear of computer ^',3.2,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        n=len(J8PINS)//2; txt('J8',-7.6,-11.0,sz=.6)   # laid out as J8 seen from above: outer row left, inner right, rear at the top
+        for r in range(n):
+            k=n-1-r; nm=[J8PINS[2*k+j].replace('~{','/').replace('}','') for j in(1,0)]; txt(f'{nm[0]:>6} {nm[1]:<6}',-7.6,-10.1+r*.85,sz=.6)
+        h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*KEY_SCREW)); h.SetEnd(W(KEY_SCREW[0]+1.6,KEY_SCREW[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
     else:
         txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-20',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
         txt('pin 1',-10.3,1.4,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
         # Key block screw (review M1, 2026-12-20): 3.2 mm hole for an M3 screw from the top into a heat-set insert in the
         # printed key block under the board, at the plug centre; the router keeps both layers clear of a washer-sized circle.
         h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*KEY_SCREW)); h.SetEnd(W(KEY_SCREW[0]+1.6,KEY_SCREW[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
+if os.environ.get('PRE') and B!='main':   # Freerouting input only: the washer keep-out as a rule area on both copper layers
+    import math                             # (our own router gets it as keep-out pads above; 2026-12-21)
+    z=pcbnew.ZONE(b); z.SetIsRuleArea(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False)
+    ls=pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu)
+    if B=='plugdbg': ls.AddLayer(pcbnew.In2_Cu)
+    z.SetLayerSet(ls)
+    o=z.Outline(); o.NewOutline(); r=3.8/math.cos(math.pi/16)
+    for k in range(16): o.Append(MM(OX+KEY_SCREW[0]+r*math.cos(2*math.pi*k/16)),MM(OY+KEY_SCREW[1]+r*math.sin(2*math.pi*k/16)))
+    b.Add(z)
 json.dump(names,open(f'build/{B}.names','w')); b.BuildConnectivity(); b.Save(f'{B}/{B}.kicad_pcb')
 if routes: b=pcbnew.LoadBoard(f'{B}/{B}.kicad_pcb'); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(f'{B}/{B}.kicad_pcb')
 os._exit(0)

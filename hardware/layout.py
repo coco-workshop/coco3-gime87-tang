@@ -2,6 +2,12 @@
 # 45-degree steps: the rear one clears RY1 by 0.8 mm, the small right one clears RF1 by 2.4 mm
 MAIN=[(-109,-86),(-60.8,-86),(-55.3,-80.5),(-40.2,-80.5),(-38.2,-78.5),(-38.2,-46.1),(-36.1,-44),(-36.1,-21.8),(-37.3,-20.6),(-109,-20.6),(-110.2,-21.8),(-110.2,-84.8)]
 PLUG=[(-13.6,-19.6),(8,-19.6),(14.8,-12.8),(14.8,14.8),(9.4,20.2),(-13.6,20.2),(-14.8,19),(-14.8,-18.4)]   # rear right corner cut away for C9
+# Debug socket board (REQUIREMENTS "Debug socket board", 2026-12-21): the production outline with its whole left edge moved
+# out 5.8 mm, same 1.2 mm chamfers; J8, a 2x14 (holes only) carrying the 21 unused GIME pins and 7 grounds.
+PLUGD=[(-19.4,-19.6),(8,-19.6),(14.8,-12.8),(14.8,14.8),(9.4,20.2),(-19.4,20.2),(-20.6,19),(-20.6,-18.4)]
+J8D=(-16.5,16.51,180)   # J8 pin 1 (front, inner row); odd pins inner, even outer, rows 2.54 mm toward the rear
+J8PINS=['~{WE0}','~{WE1}','~{CAS}','~{RAS}','GND','GND','EXTAL','XTAL','GND','GND','R','G','B','CVIDEO','GND','GND',
+        'RAMD0','RAMD1','RAMD2','RAMD3','RAMD4','RAMD5','RAMD6','RAMD7','GND','TEST','Z8','+5V']
 PLUGPINS=[1,6,7,8,9]+list(range(12,35))+[36,37,38,40,41]+list(range(43,57))  # unused GIME pins are left out
 TANG=(-95.2,-59)   # on machined round-pin socket strips (4.19 mm above the board): Tang underside about 8.1 mm above the board
 USLOT=[(-78,-67.6),(-66,-67.6),(-54,-67.6),(-78,-42.1),(-66,-42.1)]   # TRIAL: buffers between the Tang and the cable connectors

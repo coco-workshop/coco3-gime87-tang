@@ -164,3 +164,19 @@ for ref,l,y in(('J3',J3,60),('J4',J4,120)): place('CONN20',ref,'HLW20R-2C7LF 20-
 text('GIME-TANG plug board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
 text('The eight slow signals go out on Z0-Z7, the memory-address traces to CN4: the RAM must be held off by the main board.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
 finish('plug','GIME-TANG plug board')
+# ================= debug socket board (REQUIREMENTS "Debug socket board", 2026-12-21): the plug board plus J8, a 2x14
+# (holes only) carrying the 21 GIME pins the plug board leaves unconnected, and 7 grounds. +5V on J8 is the CoCo's supply, unprotected.
+ROOT=U(); PROJ='plugdbg'
+from layout import J8PINS
+box('GIME_PLUG68','J',[gp(n) for n in range(1,35)],[gp(n) for n in range(68,34,-1)],22.86)
+box('CONN28','J',[(str(i),str(i)) for i in range(1,29,2)],[(str(i),str(i)) for i in range(2,29,2)],10.16)
+FN={n:(GIME[n] or NM[n]) for n in range(1,69)}
+G3=dict(G2)
+for n in range(1,69):
+    if G3.get(str(n)) is None and FN[n] in J8PINS: G3[str(n)]=FN[n]
+place('GIME_PLUG68','J1','68-pin PLCC plug: 4 x Samtec TMS-117-01-L-S strips, all 68 positions, 1.27 mm',100,120,G3,'GT:PLCC68_Plug_THT_All')
+for ref,l,y in(('J3',J3,60),('J4',J4,120)): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',220,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
+place('CONN28','J8','DNP: 2x14 header holes 2.54 mm, not fitted: the unused GIME pins',220,190,{str(i+1):v for i,v in enumerate(J8PINS)},HDR+'2x14_P2.54mm_Vertical')
+text('GIME-TANG debug socket board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
+text('The plug board plus J8: the 21 GIME pins the plug board leaves unconnected. Bench use: +5V on J8 is the CoCo supply, unprotected.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
+finish('plugdbg','GIME-TANG debug socket board')

@@ -154,7 +154,7 @@ in use in Rev A, so RGB, composite or any other new signal needs pins first. Rec
 
 | Option | What it frees | Cost and risk |
 |---|---|---|
-| Break out the unused GIME socket pins (R, G, B, CVIDEO, Z8, RAMD0-7, EXTAL, XTAL, TEST) to pads or an unfitted header on the socket board, wired to nothing else | no FPGA pins; makes those socket pins reachable later without a new socket board | traces and holes only; check the socket board still routes cleanly |
+| Break out the unused GIME socket pins (R, G, B, CVIDEO, Z8, RAMD0-7, EXTAL, XTAL, TEST) to pads or an unfitted header on the socket board, wired to nothing else | no FPGA pins; makes those socket pins reachable later without a new socket board | traces and holes only; check the socket board still routes cleanly. Done as a separate board: "Debug socket board" below (2026-12-21) |
 | Serial expander on the carrier (shift register or SPI expander) for the slowest signals | about 1-3 FPGA pins net | /RESET (input) is the safe candidate; /HSYNC and /VSYNC only if the FPGA sends them early by the expander's fixed delay and the GIME87 phases are re-checked; /IRQ, /FIRQ and /IL0-2 stay direct (their GIME87 phases cannot all be predicted); the 30 cable signals cannot be muxed (address margin about 5 ns at 2.86 MHz, cable simulation 2026-12-08) |
 | A Tang board with more header I/O (e.g. Tang Primer 25K; pins, voltages and package not checked) | enough for RGB, composite and more | a new carrier; the FPGA core moves to another part |
 | A helper CPLD or small FPGA on the carrier for slow and video-output jobs | as many pins as it has | more parts, a second design to keep in step with the GIME87 timing |
@@ -364,6 +364,48 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   stock; no TMS style has a post between 3.8 and 4.6 mm, and generic 1.27 mm headers have about 3 mm posts, which would
   reach only about 3 mm into the socket (not proven to make contact). The owner requested free samples of the -01 from
   Samtec for the first boards.
+
+## Debug socket board (2026-12-21, owner; draft, not yet built)
+A second socket board for bench work: the production socket board plus J8, a header carrying the 21 GIME pins the
+production board leaves unconnected (the "break out the unused GIME socket pins" option under Future features, extended
+to all 21). The production socket board does not change.
+
+| Item | Requirement | Source |
+|---|---|---|
+| Header | J8, 2 x 14, 2.54 mm, through-hole; **holes only** (no header fitted on the boards ordered) | owner 2026-12-21 |
+| J8 pins | pin 1 front, inner row (odd pins inner, even outer). Rows front to rear: /WE0 /WE1; /CAS /RAS; GND GND; EXTAL XTAL; GND GND; R G; B CVIDEO; GND GND; RAMD0 RAMD1; RAMD2 RAMD3; RAMD4 RAMD5; RAMD6 RAMD7; GND TEST; Z8 +5V | owner, approved mock-up 2026-12-21 |
+| Outline | the production outline with its whole left edge (the GIME's pin-1 side) moved out 5.8 mm, the same 1.2 mm corner chamfers | approved mock-up |
+| Everything else | plug J1, J3, J4, the key block screw hole and the washer keep-out as the production board; J8 sits outside the key block, so the block does not change | design |
+| Layers and routing | 4 layers: top and bottom tracks with ground fill, In1 a solid ground plane, In2 tracks. Freerouting through the shared pipeline (`hardware/fr/`), best of several runs. (On 2 layers neither our router nor Freerouting finished: 6 Freerouting runs left 3-10 nets unrouted, 2026-12-21.) The production socket board stays 2 layers | owner 2026-12-21 |
+| +5V | straight from GIME pin 35 to J8, no protection (owner 2026-12-21). On the Athena that pin is VCC1, the GIME's supply, fed from the CoCo's +5V through ferrite bead FB5: a short at J8 shorts the 5 V rail through FB5. Bench use only. Track 0.6 mm with 0.3 mm clearance to everything else (independent review 2026-12-22: it had passed 0.155 mm from eight plug pads under the pin-strip plastic) | owner 2026-12-21 |
+
+Per wire (J8). With this board fitted the GIME is out of its socket and the FPGA drives none of these pins:
+| J8 signal | Joined to on the Athena (its PCB netlist, traced 2026-12-21) | Current |
+|---|---|---|
+| R, G, B, CVIDEO | R via R40 (1 k) and so on to the video circuits; CVIDEO also R68 (10 ohm) and TP6; GIME outputs, undriven with the GIME out | probe current only |
+| RAMD0-7 | the RAM data bus: e.g. RAMD0 to IC12 (74LS244) pin 3 and IC13 (74LS374) pin 2 | probe current only |
+| /RAS, /CAS, /WE0, /WE1 | the DRAM strobes; the carrier's pull-ups hold them high through CN4-CN6. /RAS and /CAS are on the GIME side of R22 (120 ohm) and R23 (82 ohm) | probe current only |
+| EXTAL | R63 (150 ohm), the oscillator network | probe current only |
+| XTAL | X1 (28.63636 MHz), TC1 (10-50 pF trimmer), R65 (1 M) | probe current only |
+| Z8 | CN4 pin 11 (not used by the carrier) | probe current only |
+| TEST | R8 (4.7 k) | probe current only |
+| +5V | VCC1 (the GIME's supply: also C9, R27, R28, C50-C53), from +5V through FB5 | whatever is connected; unprotected (above) |
+| GND (7 pins) | ground fill | - |
+
+Clearances (2026-12-21):
+| Item | Value | Status |
+|---|---|---|
+| Socket rim above the motherboard | Athena 5.77 mm; stock CoCo 3 7.90 mm | measured, owner |
+| Socket board underside above the motherboard | Athena about 10.05 mm; stock about 12.18 mm (rim + 4.28 mm) | 4.28 mm from the key block model, not measured |
+| C64 under J8 (Athena) | 5.0 mm tall: about 4 mm below J8's tails, which must be trimmed to 1 mm if a header is fitted (BRINGUP) | measured, owner |
+| L1 beside the strip (Athena) | 5.10 mm tall; the strip does not reach it | measured, owner |
+| C64 (stock CoCo 3) | 5 mm or more from the socket wall with C64 tipped; the strip reaches 4.6 mm | measured, owner |
+| CN2 from the socket's left wall | stock 9.5 mm, Athena about 10 mm; the strip reaches 4.6 mm | measured, owner |
+| Memory connector (CN) tops above the motherboard | stock 8.5 mm, Athena about 8.0 mm | measured, owner |
+| Shell above the CN tops (stock) | 36 mm or more | measured, owner 2026-12-18 |
+| C60 under J8 pin 2 | 5.25 mm tall on both machines (on the stock CoCo 3 it is folded over a little, so it stands lower there): on the Athena about 3.8 mm below J8's tails trimmed to 1 mm and 4.8 mm below the board; about 2 mm more on the stock CoCo 3 | heights measured, owner 2026-12-22; gaps use the 4.28 mm model figure |
+| R10 under the front-left corner | 2.75 mm tall: about 7.3 mm below the board on the Athena, 9.4 mm on the stock CoCo 3 | height measured, owner 2026-12-22 (one figure given, machine not stated); gaps use the 4.28 mm model figure |
+| Rear-left corner to the flat cables' turn toward the carrier | about 5.9 mm | ASSUMED (21 mm cable width) |
 
 ## To confirm
 - Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).

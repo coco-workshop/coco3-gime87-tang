@@ -95,6 +95,10 @@ the flat cables into J3 and J4. The Tang's 40 socket contacts can grip harder th
 carrier: hold the carrier down by its edges when taking the Tang off, or take both out together. Feet resting on the
 motherboard under the right side stay an option if the fit test shows the board flexing.
 
+Debug socket board (`hardware/plugdbg`, BOARDS): assembled like the socket board below, same key block and screw. J8 is
+left as holes: fit a header only when it is needed, and then trim its tails under the board to 1 mm (they pass over C64 and
+C60 on the Athena). +5V on J8 is the GIME's supply pin (VCC1, through FB5 on the Athena) with no protection; bench use only.
+
 Socket board assembly (independent review m6, 2026-12-20): the TMS strips' solder tails come up through the board
 (tail 3.05 mm minimum, Samtec; board 1.6 mm), and the J4 cable comes in across the top of the board, over them.
 After soldering, trim all 68 tails to about 0.5 mm above the joints with flush cutters, then cover the solder side

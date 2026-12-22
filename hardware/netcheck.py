@@ -91,4 +91,23 @@ for j,c in CN.items():
 # flat cables: one 45-degree fold maps plug (x,y) to main (.., y=x-c). Contact n must meet contact n, every pair at the same offset.
 for j in('J3','J4'):
     u=g(pb,j,100,100); v=g(mb,j,180,150); off={round(v[str(n)][1]-u[str(n)][0],2) for n in range(1,21)}; chk(len(off)==1,(j,'cable order',off))
+# debug socket board (REQUIREMENTS "Debug socket board", 2026-12-21): every plug-board connection kept, and J8 carrying each
+# of the 21 unused GIME pins once, as layout.J8PINS lists them; same plug and cable connector positions as the plug board
+if os.path.exists('plugdbg/n.xml'):
+    D,DP=load('plugdbg')
+    from layout import J8PINS,PLUGPINS
+    for k,v in P.items():
+        if k[0] in('J1','J3','J4') and 'unconn' not in v: chk(D.get(k)==v,('debug board keeps',k,v,D.get(k)))
+    for i,want in enumerate(J8PINS):
+        n=D.get(('J8',str(i+1)))
+        if want=='GND': chk(n=='GND',('J8',i+1,n)); continue
+        js=[q for r,q in DP.get(n,[]) if r=='J1']
+        chk(len(js)==1 and int(js[0]) not in PLUGPINS and A[('IC6',js[0])][0]=={'+5V':'VDD'}.get(want,want),('J8',i+1,want,n,js))
+    got=sorted(int(q) for i,w in enumerate(J8PINS) if w!='GND' for r,q in DP[D[('J8',str(i+1))]] if r=='J1')
+    chk(got==sorted(set(range(1,69))-set(PLUGPINS)),('J8 covers every unused pin',got))
+    if os.path.exists('plugdbg/plugdbg.kicad_pcb'):
+        db=pcbnew.LoadBoard('plugdbg/plugdbg.kicad_pcb'); qd=g(db,'J1',100,100)
+        for n,(x,y) in q.items():
+            if n: chk(math.dist(qd[n],(x,y))<0.01,('debug plug pin place',n))
+        for j in('J3','J4'): chk(g(db,j,100,100)==g(pb,j,100,100),(j,'same place on both socket boards'))
 print(f'{ok} checks passed, {bad} failed'); sys.stdout.flush(); os._exit(bad>0)

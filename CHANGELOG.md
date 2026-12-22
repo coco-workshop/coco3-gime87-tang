@@ -7,6 +7,15 @@ Versions follow vMAJOR.MINOR.PATCH.
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
 Boards:
+- Debug socket board (new, `hardware/plugdbg`, branch `debug-socket-board`): the socket board plus J8, a 2 x 14 header
+  (holes only) carrying the 21 GIME pins the socket board leaves unconnected, ground rows between the groups; left edge
+  moved out 5.8 mm; 4 layers (In1 ground plane, tracks on top, In2 and underside). Requirements, measured clearances and
+  per-wire table in REQUIREMENTS "Debug socket board". +5V track 0.6 mm with its own 0.3 mm clearance rule (independent
+  review). The socket board and carrier are unchanged.
+- Routing pipeline (`hardware/fr/`): reads only the outline's lines (the socket boards' screw hole is a circle); the
+  washer keep-out reaches Freerouting as a rule area; inner layers are planes for Freerouting only where they carry a
+  zone; In2 tracks carried through ses_import, to_routes and gen_pcb. Needs neo-private f12420e (pcbkit smooth() and
+  pcb_review layer images: KiCad 9+ layer numbering).
 - Carrier: the Tang sits on machined round-pin socket strips (Mill-Max 310 series or equal) instead of Samtec SLW
   low-profile sockets, with round gold headers on the Tang; holes 0.8 mm (were 1.0); Tang underside about 8.1 mm above
   the board (was about 7).
