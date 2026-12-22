@@ -14,12 +14,13 @@ the socket board leaves unconnected, for bench work (below).
 before ordering. Both boards are all through-hole. `hardware/build.sh` regenerates the KiCad files and runs the checks.
 
 Pictures: KiCad 10 renders of the current files (bare boards: parts that have no 3D model in the library are not drawn),
-and copper plots, regenerated 2026-12-19.
+and copper plots. The 3D pictures are all shown at one scale (about 10 pixels per mm); click one for full size. The copper
+plots are each at their own scale.
 
 ## Carrier (main board)
 
-![Carrier, top](img/main-board-3d-top.png)
-![Carrier, underside](img/main-board-3d-bottom.png)
+<img src="img/main-board-3d-top.png" width="840" alt="Carrier, top">
+<img src="img/main-board-3d-bottom.png" width="840" alt="Carrier, underside">
 
 ![Carrier copper, top and underside](img/main-board.png)
 
@@ -52,8 +53,8 @@ What each block is for:
 
 ## Socket board (plug board)
 
-![Socket board, top](img/plug-board-3d-top.png)
-![Socket board, underside](img/plug-board-3d-bottom.png)
+<img src="img/plug-board-3d-top.png" width="304" alt="Socket board, top">
+<img src="img/plug-board-3d-bottom.png" width="304" alt="Socket board, underside">
 
 ![Socket board copper, top and underside](img/plug-board.png)
 
@@ -72,8 +73,8 @@ carries it to CN4 and so to the carrier. No signal uses both. The full list is i
 
 ## Debug socket board (bench use)
 
-![Debug socket board, top](img/plugdbg-board-3d-top.png)
-![Debug socket board, underside](img/plugdbg-board-3d-bottom.png)
+<img src="img/plugdbg-board-3d-top.png" width="368" alt="Debug socket board, top">
+<img src="img/plugdbg-board-3d-bottom.png" width="368" alt="Debug socket board, underside">
 
 ![Debug socket board copper: top, In1 (ground), In2, underside](img/plugdbg-board.png)
 
