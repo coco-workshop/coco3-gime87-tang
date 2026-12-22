@@ -22,6 +22,6 @@ timing match, 50 Hz); see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
 | `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
 
-| Carrier (main board), Tang and chips | Socket board (plug), in the GIME socket |
-|---|---|
-| ![Carrier](docs/img/main-board-3d-top.png) | ![Socket board](docs/img/plug-board-3d-top.png) |
+| Carrier (main board), Tang and chips | Socket board (plug), in the GIME socket | Debug socket board, used instead of the socket board on the bench: adds a header for the 21 unused GIME pins |
+|---|---|---|
+| ![Carrier](docs/img/main-board-3d-top.png) | ![Socket board](docs/img/plug-board-3d-top.png) | ![Debug socket board](docs/img/plugdbg-board-3d-top.png) |
