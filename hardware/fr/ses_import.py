@@ -35,7 +35,7 @@ def main(pcb, ses, out):
         for t in list(b.GetTracks()):
             b.Remove(t)
     isfix = lambda node: any(isinstance(c, list) and c[:1] == ['type'] and c[1] in ('fix', 'protect') for c in node)
-    layers = {'F.Cu': pcbnew.F_Cu, 'B.Cu': pcbnew.B_Cu}
+    layers = {'F.Cu': pcbnew.F_Cu, 'B.Cu': pcbnew.B_Cu, 'In2.Cu': pcbnew.In2_Cu}   # In2: debug socket board's inner signal layer (2026-12-21)
     pt = lambda x, y: pcbnew.VECTOR2I(int(float(x) * scale), int(-float(y) * scale))
     nw, nv = 0, 0
     for netnode in find(next(find(routes, 'network_out')), 'net'):

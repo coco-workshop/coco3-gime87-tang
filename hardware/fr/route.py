@@ -16,7 +16,7 @@ EDGE = float(os.environ.get('ROUTE_EDGE', '0.5'))   # copper-to-edge clearance (
 def board_outline(b):
     segs = [((round(d.GetStart().x / 1e6, 4), round(d.GetStart().y / 1e6, 4)),
              (round(d.GetEnd().x / 1e6, 4), round(d.GetEnd().y / 1e6, 4)))
-            for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+            for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts and d.GetShape() == pcbnew.SHAPE_T_SEGMENT]   # outline only: the socket boards' screw hole is a circle (2026-12-21)
     pts = [segs[0][0], segs[0][1]]; rest = segs[1:]
     while rest:
         nxt = next(sg for sg in rest if pts[-1] in sg); rest.remove(nxt)

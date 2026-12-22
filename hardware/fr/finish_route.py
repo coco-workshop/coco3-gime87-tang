@@ -65,7 +65,8 @@ if phase == 'dangle':
     again('dangle' if dead else 'pours')
 
 # phase 'pours'
-outline = [((d.GetStart().x, d.GetStart().y), (d.GetEnd().x, d.GetEnd().y)) for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+outline = [((d.GetStart().x, d.GetStart().y), (d.GetEnd().x, d.GetEnd().y)) for d in b.GetDrawings()
+           if d.GetLayer() == pcbnew.Edge_Cuts and d.GetShape() == pcbnew.SHAPE_T_SEGMENT]   # outline only, not the socket boards' screw hole
 pts = [outline[0][0], outline[0][1]]; rest = outline[1:]
 while rest:
     n = next(e for e in rest if pts[-1] in e); rest.remove(n); pts.append(n[1] if n[0] == pts[-1] else n[0])
