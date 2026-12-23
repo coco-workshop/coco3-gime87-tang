@@ -492,6 +492,9 @@ photos; GNARROW steps 2, 3 and 5 pixel-identical to the core before the change.
 
 ## Palette writes and the screen fetch: GPALGAP
 
+Photos of every step photographed, GPALGAP to GPALGAP7, and the combined results: coco-workshop/gime-data,
+[Palette register accesses show on the picture](https://github.com/coco-workshop/gime-data/blob/main/gime87/README.md#palette-register-accesses-show-on-the-picture-measured-2026-12-18).
+
 Does a palette write disturb the picture in the modes that fetch the most screen data? GRASTER (2-colour, 256 pixels)
 showed no glitch where its writes landed. GPALGAP fills the picture with colour 1 (white), palette 0 blue, border black,
 and on every line writes palette 15 - a colour no pixel uses - with the same value, at a time that grows by one CPU cycle
