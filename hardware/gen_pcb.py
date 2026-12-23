@@ -132,13 +132,13 @@ if routes:
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
     elif B=='plugdbg':   # debug socket board: lettering placed as on the plug board, J8 by its header
         txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-21',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)
-        txt('pin 1',-9.75,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('pin1',-10.25,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
         txt('J8',-14.1,-6.0,sz=.8)   # name only; the pin table is in docs/BOARDS.md (owner 2026-12-23)
         for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole
             h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*hc)); h.SetEnd(W(hc[0]+hr,hc[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
     else:
         txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-20',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
-        txt('pin 1',-9.75,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('pin1',-10.25,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
         # Key block screw (review M1, 2026-12-20): 3.2 mm hole for an M3 screw from the top into a heat-set insert in the
         # printed key block under the board, at the plug centre; the router keeps both layers clear of a washer-sized circle.
         for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole

@@ -14,7 +14,7 @@ Boards:
   pad and the screw hole, so the block can't be screwed on turned. No track or pad moved.
 - `hardware/plugkey/plug_plate.stl` (new, gen_plate.py): a printed stand-in for the socket board, to try the whole plug in
   a socket before ordering a board (not yet tested).
-- Lettering: "pin 1" level with its pad and "front of computer" at the front (was "rear of computer" at the rear) on both
+- Lettering: "pin1" level with its pad and "front of computer" at the front (was "rear of computer" at the rear) on both
   socket boards; the debug socket board's J8 pin legend removed (the table
   is in BOARDS) and its text centred like the socket board's.
 - Socket board and debug socket board: pin-strip holes 0.70 mm (were 0.65), from the measured strips.
