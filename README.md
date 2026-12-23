@@ -3,24 +3,22 @@
 A replacement for the CoCo 3's GIME chip: a Tang Nano 20K FPGA board on an adapter that plugs into the 68-pin GIME socket.
 1987 GIME behaviour, 8 MB of memory, 2.86 MHz turbo, HDMI video.
 
-**Early design. Nothing has run on real hardware. Do not plug anything into a CoCo yet.**
+**Early design. No board has been built and nothing has run in a CoCo. Do not plug anything into a CoCo yet.** The FPGA code is
+simulated, and has been loaded on a bare Tang Nano 20K only.
 Known limitation: on a TV, turn HDMI-CEC off (Anynet+, Bravia Sync, SimpLink, and so on); the Tang's CEC pin carries a
 memory address line (docs/BRINGUP.md, item 5).
 Licensing: GPL-3.0-or-later (FPGA core and software), CERN-OHL-S-2.0 (boards), CC BY-SA 4.0 (documentation); see [LICENSING.md](LICENSING.md).
 
-Branches: `main` holds the current board drafts and documentation, and the FPGA code as released in v0.4.1.
-[`dev`](https://github.com/coco-workshop/coco3-gime87-tang/tree/dev) holds all FPGA work since (virtual cartridges, GIME87
-timing match, 50 Hz), which the documentation describes; see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and
-[docs/STATUS.md](docs/STATUS.md). **The boards need the FPGA code on `dev`:** two pins (D6 and the /RESET drive) changed
-places after v0.4.1, so don't use the FPGA code on `main` with these boards, or rebuild the boards from it.
+Branches: `main` and `dev` hold the same work as of 2026-12-23, newer than the last release (v0.4.1). New work goes to `dev`
+first. See [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs/STATUS.md).
 
 | Path | What |
 |---|---|
 | [docs/STATUS.md](docs/STATUS.md) | Where the project stands, decisions, what is next |
 | [docs/VARIANTS.md](docs/VARIANTS.md) | The basic and full variants: what each includes and where each part stands |
 | [fpga/](fpga/README.md) | The FPGA core, pin wiring, simulation, compiling |
-| [fpga/test/gtiming/](https://github.com/coco-workshop/coco3-gime87-tang/blob/dev/fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's (`dev`) |
-| [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch (`dev`) |
+| [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's |
+| [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch |
 | [docs/BOARDS.md](docs/BOARDS.md) | The boards (carrier, socket board, debug socket board): pictures, parts, cables, check results |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
 | `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
@@ -34,7 +32,7 @@ socket; the debug socket board is used instead of the socket board on the bench 
 
 GIME-TANG is a [coco-workshop](https://github.com/coco-workshop) project by Daniel Spears. It builds on other people's work;
 thank you to all of them. Licences and exact versions are in
-[LICENSING.md](https://github.com/coco-workshop/coco3-gime87-tang/blob/dev/LICENSING.md).
+[LICENSING.md](LICENSING.md).
 
 **Collaborator:** thank you to Baz ([DEBazinet](https://github.com/DEBazinet)), who runs the related
 [Open Development GIME Replacement](https://github.com/DEBazinet/Open-Development-GIME-Replacement) project, for his feedback
@@ -45,7 +43,7 @@ on GIME-TANG.
   from.
 - CoCo3FPGA by Gary Becker: the character and video reference that parts of the core follow.
 - [HDMI core](https://github.com/hdl-util/hdmi) by Sameer Puri: HDMI encoding, sound and data packets.
-- For the optional Speech/Sound Cartridge (on the `dev` branch): [JT49](https://github.com/jotego/jt49) by Jose Tejada (sound chip),
+- For the optional Speech/Sound Cartridge: [JT49](https://github.com/jotego/jt49) by Jose Tejada (sound chip),
   [Speech256](https://github.com/trcwm/Speech256) by Niels Moseley (speech chip) and
   [p5-NRL-TextToPhoneme](https://github.com/greg-kennedy/p5-NRL-TextToPhoneme) by Greg Kennedy (text-to-speech rules).
 

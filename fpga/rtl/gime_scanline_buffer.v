@@ -1,12 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
+// Portions follow CoCo3FPGA, Copyright (c) 2008 Gary Becker, BSD-style licence: fpga/COCO3FPGA_VIDEO_LICENSE.txt.
 // Unified CoCo 3 scanline renderer. Mode decoding and row addressing follow
 // the MiSTer/Gary Becker CoCo3FPGA core. Native video renders live scanlines;
 // compatibility graphics retain beam-time raw bytes and CSS for scanout.
 module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) (
  input clk,input reset_n,input bit_plane,input [3:0] hres,input [1:0] cres,
  input [7:0] active_height,
- input [2:0] lines_per_row_code,input [3:0] vertical_scroll,
+ input [2:0] lines_per_row_code,input [3:0] vertical_scroll_in,
  input [18:0] screen_base,input [3:0] video_bank,
  input [7:0] horizontal_offset,input [95:0] palettes,input [5:0] border_rgb,
+ input [9:0] raster_hx,input [8:0] raster_line,input raster_line_valid,
+ input cpu_slow,                                      // CPU at 0.89 MHz (palette replay delay)
+ input cpu_turbo,                                     // CPU at 2.86 MHz (palette-access mark width)
+ input pal_access,input pal_access_write,input [3:0] pal_access_idx,  // palette register access (gime_registers)
  input compatibility_mode,input compatibility_an_g,input [2:0] compatibility_gm,
  input [2:0] compatibility_sam_mode,
  input compatibility_css,
@@ -177,10 +185,19 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   ((compatibility_gm==0||compatibility_gm==1||compatibility_gm==3||
     compatibility_gm==5)?11'd16:11'd32);
  wire [10:0] live_row_bytes=compatibility_mode?compatibility_row_bytes:native_row_bytes;
+ // Graphics HRES 001 shows 20 bytes a row but each row starts 16 bytes after
+ // the previous one, in 16, 4 and 2 colours (GIME87, GNARROW step 4 and
+ // GNARROW2 steps 1-2, measured 2026-12-17). Text HRES 001 not measured.
+ wire native_hres1_graphics=bit_plane&&hres==4'd1;
  wire [10:0] live_stride=compatibility_mode?compatibility_row_bytes:
-  horizontal_offset[7]?(hres[3]?11'd1024:11'd256):native_row_bytes;
+  horizontal_offset[7]?(hres[3]?11'd1024:11'd256):
+  {native_row_bytes[10:3],native_row_bytes[2]&!native_hres1_graphics,native_row_bytes[1:0]}; // 20 -> 16
+ // 16 colours in HRES 000 and 001: each byte's two pixels are followed by
+ // two pixels of palette 0, at the pixel width of HRES 010/011 (GIME87,
+ // GNARROW and GNARROW3, measured 2026-12-17).
+ wire native_wide16=bit_plane&&cres==2'd2&&hres[2:1]==2'd0;
  wire [12:0] native_graphics_width=cres==0?{native_graphics_bytes,3'b0}:
-  cres==1?{1'b0,native_graphics_bytes,2'b0}:{2'b0,native_graphics_bytes,1'b0};
+  (cres==1||native_wide16)?{1'b0,native_graphics_bytes,2'b0}:{2'b0,native_graphics_bytes,1'b0};
  wire [12:0] compatibility_width=!compatibility_an_g?13'd256:
   compatibility_gm==0?13'd64:compatibility_gm==7?13'd256:13'd128;
  wire [12:0] live_source_width=compatibility_mode?compatibility_width:
@@ -311,7 +328,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  reg fill_hdmi=0,fill_cvbs=0,fill_h_bank=0;
  reg [1:0] fill_c_bank=0;
  reg fill_sequential=0;
- reg [7:0] fill_y=0; reg fill_bit_plane=0; reg [1:0] fill_cres=0;
+ reg [7:0] fill_y=0; reg fill_bit_plane=0; reg [1:0] fill_cres=0; reg fill_wide16=0;
  reg fill_attributes=0;reg [2:0] fill_gm=0;reg fill_css=0;
  reg fill_compatibility=0,fill_blink=0;reg [1:0] fill_artifact_mode=0;
  reg fill_bitmap_valid=0;
@@ -322,6 +339,28 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  reg [3:0] fill_scale_integer=0;reg [9:0] fill_scale_remainder=0;
  reg fill_narrow_aperture=0;reg [5:0] fill_border_rgb=0;
  reg [18:0] fill_base=0;reg [6:0] fill_hoff=0;reg [95:0] fill_palettes=0;
+ // $FF9F take point. A GIME87 takes the horizontal offset once per line, 18 to 10 dots before the line's first
+ // picture dot, in both picture widths (test/gtiming GSCR6, GSCR6A-D, photographed 2026-12-12: 32/40/64/80-column
+ // text). In this raster: hx 158-166 for the 640-dot pictures (from hx 176), hx 222-230 for the 256-dot ones (native
+ // even HRES, from hx 240). Taken here 14 dots before the picture: hx 162 or 226 (the middle of each window:
+ // ASSUMPTION within it). Graphics modes assumed to follow the text mode of the same picture width (not tested). A row's fill starts about 169 dots earlier (hx ~905 of the line before), so: a
+ // fill that starts after its row's take point uses the taken value, and a native row whose fill used a value
+ // other than the one taken is filled again from ROW_ADDRESS with the taken value (refill), keeping every other
+ // setting the first fill latched. Rows whose $FF9F did not change in that window render exactly as before.
+ // Not applied at 50 Hz (not checked there; HDMI scanout is one raster behind at 50 Hz too from 2026-12-14) or in CoCo modes.
+ localparam [9:0] HOFF_TAKE_HX=10'd162, HOFF_TAKE_HX_256=10'd226;
+ reg [9:0] take_hx_d=0; reg take_pulse=0; reg [7:0] take_line=0; reg [6:0] take_now=0; reg [9:0] take_hx=HOFF_TAKE_HX;
+ always @(posedge clk) begin
+  take_hx<=(!compatibility_mode&&!hres[0])?HOFF_TAKE_HX_256:HOFF_TAKE_HX;   // picture width (registered: mode writes)
+  take_hx_d<=raster_hx;
+  take_pulse<=raster_hx==take_hx && take_hx_d!=take_hx && raster_line_valid && !raster_line[8];
+  take_line<=raster_line[7:0]; take_now<=horizontal_offset[6:0];
+ end
+ reg [7:0] take_y=0; reg [6:0] take_val=0;
+ // ft_eq is fill_y==take_y as a register (timing, 2026-12-15): take_y and fill_y are each written in one place below,
+ // and each of those writes also sets ft_eq from the new values, so ft_eq equals the live compare at every clock
+ // (sim/pic.sv checks this). It takes the 8-bit compare off the paths into byte_address and the pixel output.
+ reg ft_eq=1; reg take_valid=0; reg refill_pending=0; reg fill_y_valid=0;
  reg [23:0] prior_paint_palette=0;
  reg prior_paint_valid=0;
  reg [3:0] fill_video_bank=0;
@@ -337,16 +376,25 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  // Compute the increment in that gap, keeping the state/colour decode mux
  // out of the counter's carry chain without adding a renderer cycle.
  reg [9:0] next_out_x=1;
+ // out_x_last: out_x is the line's last canonical pixel. Registered like next_out_x (valid in the same states: out_x is
+ // never written in the clock before WRITE_PIXEL or ARTIFACT_WRITE), so the 10-bit compare no longer sits in front
+ // of the 261-bit artifact_shift load/shift select (timing, 2026-12-15).
+ reg out_x_last=0;
  always @(posedge clk or negedge reset_n)begin
-  if(!reset_n)next_out_x<=1;
-  else next_out_x<=out_x+10'd1;
+  if(!reset_n)begin next_out_x<=1;out_x_last<=0;end
+  else begin next_out_x<=out_x+10'd1;out_x_last<=out_x==CANONICAL_WIDTH-1'b1;end
  end
  reg [255:0] artifact_bits=0;
  reg [260:0] artifact_shift=0;
  reg artifact_bit_write_pending=0;
  reg [7:0] artifact_bit_write_addr=0;
  reg artifact_bit_write_data=0;
+ // The store has no reset, so its write is kept out of the renderer's reset block (timing, Gowin 2026-12-11): there
+ // the reset became part of its 256 write enables. Same behaviour: the pending bit is cleared by that reset, so no
+ // write happens while reset is held, as before.
+ always @(posedge clk) if(artifact_bit_write_pending) artifact_bits[artifact_bit_write_addr]<=artifact_bit_write_data;
  reg [18:0] row_address=0,line_address=0,byte_address=0;
+ reg [18:0] prep_byte_address=0; reg prep_graphics_hit=0,prep_text_hit=0;
  reg [31:0] word_cache=0;reg [18:0] word_tag=0;reg word_valid=0;
  reg [7:0] character=0,attribute=0,glyph_cache=0;reg fill_dirty=0;
  reg text_cache_valid=0,graphics_cache_valid=0;
@@ -472,7 +520,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  wire in_fill_aperture=!fill_narrow_aperture||
                        (out_x>=10'd64&&out_x<10'd576);
  wire [11:0] next_source_byte_index=fill_cres==0?next_source_x[12:3]:
-  fill_cres==1?next_source_x[12:2]:next_source_x[12:1];
+  (fill_cres==1||fill_wide16)?next_source_x[12:2]:next_source_x[12:1];
  wire [18:0] pixel_byte_index=fill_bit_plane?{7'd0,source_byte_index}:
   fill_attributes?{10'd0,source_character_column,1'b0}:
                   {11'd0,source_character_column};
@@ -492,6 +540,10 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
 
  wire artifact_active=fill_compatibility&&fill_bit_plane&&fill_gm==3'd7&&
                       fill_artifact_mode!=0;
+ // Registered copy for the end-of-line decision (timing, Gowin 2026-12-12): the fill_* settings are captured when a
+ // fill starts, hundreds of clocks before its last pixel, so this equals artifact_active there (sim/pic.sv checks).
+ reg artifact_active_r=0;
+ always @(posedge clk) artifact_active_r<=artifact_active;
  wire [5:0] artifact_neighborhood={
   artifact_shift[0],artifact_shift[1],artifact_shift[2],
   artifact_shift[3],artifact_shift[4],artifact_shift[5]};
@@ -502,17 +554,26 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   .reverse_phase(fill_artifact_mode==2),.css(fill_css),
   .color_index(artifact_color_index),.rgb(artifact_rgb));
 
+ // Graphics dot index, registered (timing, 2026-12-20: byte_address and source_x through the byte select and dot
+ // select into color_index_latched were the closest paths). Every way into DECODE_PIXEL for graphics comes from a
+ // state whose byte_address, word_cache, bitmap data and source_x already hold this pixel's values (a cache hit from
+ // PIXEL_ADDRESS, or CHECK_WORD), so the registered copy equals the combinational one there.
+ reg [3:0] graphics_index_r=0,wide16_index_r=0;
+ always @(posedge clk) begin
+  case(fill_cres)
+   0:graphics_index_r<={3'b0,cached_byte[7-source_x[2:0]]};
+   1:case(source_x[1:0])
+    0:graphics_index_r<={2'b0,cached_byte[7:6]};1:graphics_index_r<={2'b0,cached_byte[5:4]};
+    2:graphics_index_r<={2'b0,cached_byte[3:2]};default:graphics_index_r<={2'b0,cached_byte[1:0]};
+   endcase
+   default:graphics_index_r<=source_x[0]?cached_byte[3:0]:cached_byte[7:4];
+  endcase
+  wide16_index_r<=source_x[1]?4'd0:source_x[0]?cached_byte[3:0]:cached_byte[7:4];
+ end
  reg [3:0] decoded_index;reg decoded_pixel;reg [5:0] decoded_code;
  reg semigraphics_pixel;reg inverse_character;reg [2:0] semigraphics_color;
  always @(*) begin
-  case(fill_cres)
-   0:decoded_index={3'b0,cached_byte[7-source_x[2:0]]};
-   1:case(source_x[1:0])
-    0:decoded_index={2'b0,cached_byte[7:6]};1:decoded_index={2'b0,cached_byte[5:4]};
-    2:decoded_index={2'b0,cached_byte[3:2]};default:decoded_index={2'b0,cached_byte[1:0]};
-   endcase
-   default:decoded_index=source_x[0]?cached_byte[3:0]:cached_byte[7:4];
-  endcase
+  decoded_index=graphics_index_r;
   // Character rows retain their normal MSB-to-LSB horizontal order.  The
   // compatibility character set in the CoCo 3 ROM stores the dot polarity
   // inverted; that polarity correction is applied only in the VDG alpha
@@ -521,6 +582,12 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   semigraphics_pixel=0;semigraphics_color=0;
   inverse_character=compatibility_inverse(fill_gm[1:0],character[6:5]);
   if(!fill_compatibility) begin
+   // Native graphics with CRES = 11: a GIME87 shows palette 0 over the whole
+   // picture area whatever the data (GUNDEF step 2, GUNDEF2 steps 2-3,
+   // measured 2026-12-17). Row width and fetch stay as 16 colours (the
+   // GIME87's fetch in this mode is not measured).
+   if(fill_bit_plane&&fill_cres==2'd3)decoded_index=0;
+   if(fill_wide16)decoded_index=wide16_index_r;
    if(!fill_bit_plane) begin
     if(fill_attributes) begin
      if(attribute[7]&&fill_blink)decoded_pixel=0;
@@ -570,11 +637,12 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
   end
  end
 
- localparam IDLE=0,DIVIDE_ROW=1,ROW_ADDRESS=2,LINE_ADDRESS=3,PIXEL_ADDRESS=4,
-  CHECK_WORD=5,WAIT_WORD=6,FINALIZE_LINE=7,CHECK_ATTRIBUTE=8,WAIT_ATTRIBUTE=9,
-  FONT_WAIT1=10,FONT_WAIT2=11,DECODE_PIXEL=12,COLOR_LOOKUP=13,WRITE_PIXEL=14,
-  ARTIFACT_WRITE=15,ARTIFACT_DECODE=16,SNAPSHOT_WAIT=17,SNAPSHOT_WAIT2=18;
- reg [4:0] state=IDLE;reg [5:0] pixel_latched;
+ // Renderer state, one-hot (2026-12-15, timing: the 5-bit binary state was decoded into many renderer registers and
+ // set the closest paths in Gowin place 0 / route 1). Same states and transitions; NAME is the one-hot value, NAME_B
+ // its bit. debug_state still gives the old 0-18 number.
+ localparam IDLE_B=0,DIVIDE_ROW_B=1,ROW_ADDRESS_B=2,LINE_ADDRESS_B=3,PIXEL_ADDRESS_B=4,CHECK_WORD_B=5,WAIT_WORD_B=6,FINALIZE_LINE_B=7,CHECK_ATTRIBUTE_B=8,WAIT_ATTRIBUTE_B=9,FONT_WAIT1_B=10,FONT_WAIT2_B=11,DECODE_PIXEL_B=12,COLOR_LOOKUP_B=13,WRITE_PIXEL_B=14,ARTIFACT_WRITE_B=15,ARTIFACT_DECODE_B=16,SNAPSHOT_WAIT_B=17,SNAPSHOT_WAIT2_B=18,PIXEL_PREP_B=19;
+ localparam [19:0] IDLE=20'd1<<IDLE_B,DIVIDE_ROW=20'd1<<DIVIDE_ROW_B,ROW_ADDRESS=20'd1<<ROW_ADDRESS_B,LINE_ADDRESS=20'd1<<LINE_ADDRESS_B,PIXEL_ADDRESS=20'd1<<PIXEL_ADDRESS_B,CHECK_WORD=20'd1<<CHECK_WORD_B,WAIT_WORD=20'd1<<WAIT_WORD_B,FINALIZE_LINE=20'd1<<FINALIZE_LINE_B,CHECK_ATTRIBUTE=20'd1<<CHECK_ATTRIBUTE_B,WAIT_ATTRIBUTE=20'd1<<WAIT_ATTRIBUTE_B,FONT_WAIT1=20'd1<<FONT_WAIT1_B,FONT_WAIT2=20'd1<<FONT_WAIT2_B,DECODE_PIXEL=20'd1<<DECODE_PIXEL_B,COLOR_LOOKUP=20'd1<<COLOR_LOOKUP_B,WRITE_PIXEL=20'd1<<WRITE_PIXEL_B,ARTIFACT_WRITE=20'd1<<ARTIFACT_WRITE_B,ARTIFACT_DECODE=20'd1<<ARTIFACT_DECODE_B,SNAPSHOT_WAIT=20'd1<<SNAPSHOT_WAIT_B,SNAPSHOT_WAIT2=20'd1<<SNAPSHOT_WAIT2_B,PIXEL_PREP=20'd1<<PIXEL_PREP_B;
+ reg [19:0] state=IDLE;reg [5:0] pixel_latched;
  reg [23:0] hdmi_pixel_latched=0;
  reg [5:0] artifact_pixel_latched=0;
  reg [3:0] artifact_color_latched=0;
@@ -585,7 +653,7 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  wire write_hits_c1=c_valid1&&cpu_write_addr>=c_start1&&cpu_write_addr<c_start1+c_bytes1;
  wire write_hits_c2=c_valid2&&cpu_write_addr>=c_start2&&cpu_write_addr<c_start2+c_bytes2;
 wire [22:0] fill_physical_start={fill_video_bank,line_address};
-wire write_hits_fill=state!=IDLE&&cpu_write_addr>=fill_physical_start&&
+wire write_hits_fill=!state[IDLE_B]&&cpu_write_addr>=fill_physical_start&&
                       cpu_write_addr<fill_physical_start+fill_row_bytes;
 reg [18:0] mode_signature=19'h7ffff;reg [18:0] last_screen_base=19'h7ffff;
 reg [18:0] frame_screen_base=0;
@@ -617,6 +685,11 @@ wire [18:0] advanced_dma_address=
 wire [3:0] advanced_dma_line=
   (dma_advance_bit_plane&&dma_advance_infinite)||dma_advance_row ?
   4'd0 : dma_advance_glyph+1'b1;
+ // $FF9C as the renderer sees it: a local copy one clock after the register (timing, Gowin place0/route1,
+ // 2026-12-14: the register-to-renderer route plus the setup-change compare failed by 0.726 ns). A $FF9C write
+ // reaches the renderer 8.7 ns later.
+ reg [3:0] vertical_scroll=0;
+ always @(posedge clk) vertical_scroll<=vertical_scroll_in;
  reg upper_border_q=0;
  reg hdmi_frame_meta=0,hdmi_frame_sync=0,hdmi_frame_prev=0;
  reg upper_border_active=0;
@@ -653,7 +726,10 @@ wire configuration_diff=live_signature!=mode_signature||
 reg configuration_pending=1'b1;
  assign debug_dma_next_y=dma_next_y;
  assign debug_fill_y=fill_y;
- assign debug_state=state[3:0];
+ // Diagnostic only (raster_debug): the old binary state number, low 4 bits.
+ reg [4:0] debug_state_n; integer dbg_k;
+ always @* begin debug_state_n=5'd0; for(dbg_k=0;dbg_k<19;dbg_k=dbg_k+1) if(state[dbg_k]) debug_state_n=dbg_k[4:0]; end
+ assign debug_state=debug_state_n[3:0];
  assign trace_cache_y=hd_y_s;
  assign trace_cache_valid=(h_valid0&&h_tag0==hd_y_s)||
                           (h_valid1&&h_tag1==hd_y_s);
@@ -665,17 +741,17 @@ reg configuration_pending=1'b1;
  // Keep the dual-clock line RAM write port independent of the renderer's
  // asynchronously-reset control process. Artifact pixels retain their MAME
  // palette index in HDMI RAM, while CVBS continues to consume RGB222.
- wire renderer_write=state==WRITE_PIXEL||state==ARTIFACT_WRITE;
- wire renderer_artifact=state==ARTIFACT_WRITE;
+ wire renderer_write=state[WRITE_PIXEL_B]||state[ARTIFACT_WRITE_B];
+ wire renderer_artifact=state[ARTIFACT_WRITE_B];
  // Artifact rows carry a tagged palette index; normal GIME/VDG pixels are
  // expanded before filtering so the HDMI cache retains eight-bit coverage.
  // Pipeline semigraphics blanking independently of the existing colour
  // decoder. Apply black at the RAM write command for both output mirrors.
  (* syn_preserve = 1 *) reg semigraphics_black=0;
  always @(posedge clk)begin
-  if(state==ROW_ADDRESS || (state==PIXEL_ADDRESS && !in_fill_aperture))
+  if(state[ROW_ADDRESS_B] || (state[PIXEL_ADDRESS_B] && !in_fill_aperture))
    semigraphics_black<=0;
-  else if(state==DECODE_PIXEL)
+  else if(state[DECODE_PIXEL_B])
    semigraphics_black<=fill_compatibility && !fill_bit_plane &&
                        character[7] && !semigraphics_pixel;
  end
@@ -723,12 +799,12 @@ reg configuration_pending=1'b1;
  always @(posedge clk)begin
   if(reset_n && !hdmi_standard_changed && !upper_border_setup_abort &&
      !compatibility_frame_abort)begin
-   if(state==ROW_ADDRESS ||
-      (state==WRITE_PIXEL && out_x==CANONICAL_WIDTH-1'b1 && artifact_active))
+   if(state[ROW_ADDRESS_B] ||
+      (state[WRITE_PIXEL_B] && out_x_last && artifact_active))
     hdmi_out_x<=0;
    else if(fill_hdmi &&
-           ((state==WRITE_PIXEL && (!fill_compatibility||hdmi_filter_phase!=1)) ||
-            (state==ARTIFACT_WRITE && hdmi_filter_phase!=1)))
+           ((state[WRITE_PIXEL_B] && (!fill_compatibility||hdmi_filter_phase!=1)) ||
+            (state[ARTIFACT_WRITE_B] && hdmi_filter_phase!=1)))
     hdmi_out_x<=hdmi_out_x+1'b1;
   end
  end
@@ -756,6 +832,7 @@ reg configuration_pending=1'b1;
    fill_raster_css_valid<=0;
    fill_bitmap_valid<=0;
    compatibility_css_read_addr<=0;
+   take_valid<=0;refill_pending<=0;fill_y_valid<=0;
   end else begin
    hdmi_50_meta<=hdmi_active_50hz;
    hdmi_50_sync<=hdmi_50_meta;
@@ -800,19 +877,24 @@ reg configuration_pending=1'b1;
     upper_border_q<=upper_border;
     configuration_pending<=1;
     artifact_bit_write_pending<=0;
+    take_valid<=0;refill_pending<=0;fill_y_valid<=0;
    end else begin
    // Bank selection is consumed only after the seven-clock request
    // coalescing interval.  Register it here so synchronized CVBS scanout tags
    // do not feed the fill-bank register through the complete replacement
    // priority chain in one 108-MHz cycle.
    c_replacement_bank_q<=c_replacement_bank;
+   // $FF9F take (see HOFF_TAKE_HX): remember the value for this line; ask for a refill if this row's fill used another.
+   if(take_pulse)begin
+    take_y<=take_line;take_val<=take_now;take_valid<=1;ft_eq<=fill_y==take_line;
+    if(fill_y_valid&&fill_y==take_line&&!fill_compatibility&&!hdmi_50_sync&&fill_hoff!=take_now)refill_pending<=1;
+   end
    // Register the dynamically indexed artifact-row write before touching the
    // 256-bit store.  Driving its decoder directly from WRITE_PIXEL made the
    // renderer state cone a marginal 108-MHz path and could corrupt a raster
    // on hardware even when post-route slack was only a few picoseconds.
    artifact_bit_write_pending<=0;
-   if(artifact_bit_write_pending)
-    artifact_bits[artifact_bit_write_addr]<=artifact_bit_write_data;
+   // (The artifact_bits write itself is in its own block below.)
    // Collapse the wide live-mode comparison into a single pending bit.  The
    // renderer consumes it only at IDLE, so mode inputs do not become a wide
    // combinational select path into all of the renderer state registers.
@@ -838,7 +920,7 @@ reg configuration_pending=1'b1;
    // is a request pipeline only; pixels remain exclusively in the two line
    // buffers below.  Sampling only while idle prevents a completed fill from
    // leaving a stale request queued behind itself.
-   if(state==IDLE)begin
+   if(state[IDLE_B])begin
     // HDMI is the sole producer clock for the shared logical scanlines.
     // CVBS reads the mirrored RAM copy but must not enqueue a nearby row and
     // evict the line which HDMI is about to display.
@@ -861,7 +943,7 @@ reg configuration_pending=1'b1;
    // half-line in which to rebuild it and produces DEMO.BIN's thin black gaps.
    // Rows capture all mode/address state when their fill starts, so an active
    // fill is immutable as well; subsequent fills see the new live settings.
-   if(configuration_pending&&state==IDLE)begin
+   if(configuration_pending&&state[IDLE_B])begin
     configuration_pending<=1'b0;
     mode_signature<=live_signature;last_screen_base<=frame_screen_base;
     last_video_bank<=frame_video_bank;
@@ -906,12 +988,20 @@ reg configuration_pending=1'b1;
      last_screen_base<=frame_screen_base;
      last_video_bank<=frame_video_bank;
     end
-    case(state)
-    IDLE:if(h_pending&&coalesce_count==3'd7) begin
+    case(1'b1) /* synthesis parallel_case */  // one-hot: exactly one state bit is set
+    state[IDLE_B]:if(refill_pending)begin
+     // Refill of the row just rendered (its $FF9F changed before its take point): same bank, same settings.
+     refill_pending<=0;
+     if(ft_eq)begin
+      fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
+      state<=ROW_ADDRESS;
+     end
+    end else if(h_pending&&coalesce_count==3'd7) begin
      // A row selected by the HDMI master is mirrored into both output RAMs.
      // CVBS therefore consumes the same immutable row without initiating a
      // second render or changing either cache's replacement order.
-     fill_y<=h_pending_y;
+     fill_y<=h_pending_y;fill_y_valid<=1;
+     ft_eq<=h_pending_y==(take_pulse?take_line:take_y);   // a take in this clock writes take_y too (set above)
      fill_hdmi<=1;fill_cvbs<=1;
      fill_sequential<=h_pending_y==dma_next_y;
      h_pending<=0;c_pending<=0;
@@ -936,6 +1026,7 @@ reg configuration_pending=1'b1;
                   (c_valid1&&c_tag1==h_pending_y)?1:
                   (c_valid2&&c_tag2==h_pending_y)?2:c_replacement_bank_q;
      fill_bit_plane<=bit_plane;
+     fill_wide16<=!compatibility_mode&&native_wide16;
      fill_cres<=compatibility_mode&&compatibility_an_g?
       ((compatibility_gm==0||compatibility_gm==2||compatibility_gm==4||compatibility_gm==6)?1:0):cres;
      fill_attributes<=!compatibility_mode&&native_attributes;
@@ -962,7 +1053,8 @@ reg configuration_pending=1'b1;
        scale_integer_512(live_source_width):scale_integer(live_source_width);
      fill_scale_remainder<=(!compatibility_mode&&!hres[0])?
        scale_remainder_512(live_source_width):scale_remainder(live_source_width);
-     fill_hoff<=horizontal_offset[6:0];fill_palettes<=palettes;
+     fill_hoff<=(take_valid&&take_y==h_pending_y&&!hdmi_50_sync)?take_val:horizontal_offset[6:0];
+     fill_palettes<=palettes;
      // The 60-Hz/192-line picture is prefetched before CHART.BAS's paint
      // palette change belongs to its bitmap row. Keep entries 8-11 from
      // the preceding fill; every other entry stays in the current snapshot.
@@ -994,42 +1086,52 @@ reg configuration_pending=1'b1;
      source_row<=0;word_valid<=0;fill_dirty<=0;text_cache_valid<=0;
      graphics_cache_valid<=0;state<=DIVIDE_ROW;
     end
-    DIVIDE_ROW:begin
+    state[DIVIDE_ROW_B]:begin
      if(row_remainder>=fill_lpr)begin row_remainder<=row_remainder-fill_lpr;
       source_row<=source_row+1'b1;end
      else begin glyph_line<=row_remainder[3:0];state<=ROW_ADDRESS;end
     end
-    ROW_ADDRESS:begin row_address<=source_row*fill_stride;out_x<=0;source_x<=0;
+    state[ROW_ADDRESS_B]:begin row_address<=source_row*fill_stride;out_x<=0;source_x<=0;
      source_byte_index<=0;source_character_column<=0;
      if(fill_compatibility)begin
       fill_left_css<=fill_css;fill_right_css<=fill_css;
      end
      scale_phase<=0;hdmi_filter_phase<=0;
      state<=LINE_ADDRESS;end
-    LINE_ADDRESS:begin line_address<=fill_base+row_address;
+    state[LINE_ADDRESS_B]:begin line_address<=fill_base+row_address;
+     state<=PIXEL_PREP;end
+    // One clock to register the pixel's byte address and the cache-hit compares (timing, 2026-12-18: the
+    // source_byte_index -> address adder -> byte_address path was the slowest in the design). Costs one clock per
+    // pixel; sim/pic.sv's fill-timing check shows every line still filled before it is displayed.
+    state[PIXEL_PREP_B]:begin prep_byte_address<=calculated_byte_address;
+     prep_graphics_hit<=graphics_cache_valid&&graphics_cache_index==source_byte_index;
+     prep_text_hit<=text_cache_valid&&text_cache_column==source_character_column;
      state<=PIXEL_ADDRESS;end
-    PIXEL_ADDRESS:begin
+    state[PIXEL_ADDRESS_B]:if(refill_pending&&ft_eq)begin
+     // Refill requested mid-fill: start the row again (no SDRAM request is outstanding in this state).
+     refill_pending<=0;fill_hoff<=take_val;word_valid<=0;text_cache_valid<=0;graphics_cache_valid<=0;fill_dirty<=0;
+     state<=ROW_ADDRESS;
+    end else begin
      if(fill_compatibility)
       compatibility_css_read_addr<={compatibility_css_display_bank,
           fill_y,(!fill_bit_plane||fill_gm==7)?source_x[7:3]:
                  fill_gm==0?source_x[5:1]:source_x[6:2]};
      if(!in_fill_aperture)begin
       pixel_latched<=fill_border_rgb;
-      hdmi_pixel_latched<=expand_rgb222(fill_border_rgb);
+      hdmi_pixel_latched<=hdmi_50_sync?expand_rgb222(fill_border_rgb):REPLAY_TAG_BORDER;
       state<=WRITE_PIXEL;
      end else if(fill_bitmap_valid)begin
       state<=SNAPSHOT_WAIT;
-     end else if(fill_bit_plane&&graphics_cache_valid&&graphics_cache_index==source_byte_index)begin
+     end else if(fill_bit_plane&&prep_graphics_hit)begin
       state<=DECODE_PIXEL;
      end
-     else if(!fill_bit_plane&&text_cache_valid&&
-             text_cache_column==source_character_column)
+     else if(!fill_bit_plane&&prep_text_hit)
       state<=DECODE_PIXEL;
-     else begin byte_address<=calculated_byte_address;state<=CHECK_WORD;end
+     else begin byte_address<=prep_byte_address;state<=CHECK_WORD;end
     end
-    SNAPSHOT_WAIT:state<=SNAPSHOT_WAIT2;
-    SNAPSHOT_WAIT2:state<=CHECK_WORD;
-    CHECK_WORD:begin
+    state[SNAPSHOT_WAIT_B]:state<=SNAPSHOT_WAIT2;
+    state[SNAPSHOT_WAIT2_B]:state<=CHECK_WORD;
+    state[CHECK_WORD_B]:begin
      if(!fill_bitmap_valid&&(!word_valid||word_tag!=aligned_address))begin
       memory_addr<={fill_video_bank,aligned_address};
       memory_request<=1;state<=WAIT_WORD;end
@@ -1051,22 +1153,22 @@ reg configuration_pending=1'b1;
      end else begin graphics_cache_index<=source_byte_index;
       graphics_cache_valid<=1;state<=DECODE_PIXEL;end
     end
-    WAIT_WORD:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
+    state[WAIT_WORD_B]:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
      word_valid<=1;memory_request<=0;state<=CHECK_WORD;end
-    CHECK_ATTRIBUTE:begin
+    state[CHECK_ATTRIBUTE_B]:begin
      if(!word_valid||word_tag!=aligned_address)begin
       memory_addr<={fill_video_bank,aligned_address};
       memory_request<=1;state<=WAIT_ATTRIBUTE;end
      else begin attribute<=cached_byte;font_addr<={1'b0,character[6:0],glyph_line};
       state<=FONT_WAIT1;end
     end
-    WAIT_ATTRIBUTE:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
+    state[WAIT_ATTRIBUTE_B]:if(memory_valid)begin word_cache<=memory_data;word_tag<=aligned_address;
      word_valid<=1;memory_request<=0;state<=CHECK_ATTRIBUTE;end
-    FONT_WAIT1:state<=FONT_WAIT2;
-    FONT_WAIT2:begin glyph_cache<=font_data;
+    state[FONT_WAIT1_B]:state<=FONT_WAIT2;
+    state[FONT_WAIT2_B]:begin glyph_cache<=font_data;
      text_cache_column<=source_character_column;
      text_cache_valid<=1;state<=DECODE_PIXEL;end
-    DECODE_PIXEL:begin
+    state[DECODE_PIXEL_B]:begin
      if(fill_compatibility)begin
       if(source_x==0)fill_left_css<=pixel_compatibility_css;
       fill_right_css<=pixel_compatibility_css;
@@ -1074,14 +1176,17 @@ reg configuration_pending=1'b1;
      color_index_latched<=decoded_index;color_code_latched<=decoded_code;
      state<=COLOR_LOOKUP;
     end
-    COLOR_LOOKUP:begin
+    state[COLOR_LOOKUP_B]:begin
      pixel_latched<=palette_rgb(fill_compatibility&&
        !fill_bit_plane&&character[7]?
        color_code_latched:fill_palettes[color_index_latched*6+:6]);
-     hdmi_pixel_latched<=expand_rgb222(
-       palette_rgb(fill_compatibility&&
-       !fill_bit_plane&&character[7]?color_code_latched:
-       fill_palettes[color_index_latched*6+:6]));
+     // Palette pixels carry their index; the scanout applies the palette as it stood at that dot (replay below).
+     // At 50 Hz the fill-time palette is kept (the replay was written for a scanout one raster behind, which 50 Hz
+     // has only from 2026-12-14; using the replay there is a separate change, not checked yet).
+     hdmi_pixel_latched<=fill_compatibility&&!fill_bit_plane&&character[7]?
+       expand_rgb222(palette_rgb(color_code_latched)):
+       hdmi_50_sync?expand_rgb222(palette_rgb(fill_palettes[color_index_latched*6+:6])):
+       {REPLAY_TAG,4'd0,color_index_latched};
      if(artifact_active)begin
       artifact_bit_write_pending<=1;
       artifact_bit_write_addr<=source_x[7:0];
@@ -1089,13 +1194,13 @@ reg configuration_pending=1'b1;
      end
      state<=WRITE_PIXEL;
     end
-    WRITE_PIXEL:begin
+    state[WRITE_PIXEL_B]:begin
      // Native GIME keeps all 640 pixels. Compatibility video still occupies
      // the 512-dot HDMI aperture, so its five canonical positions advance
      // the output address four times.
      hdmi_filter_phase<=(hdmi_filter_phase==4)?0:hdmi_filter_phase+1'b1;
-     if(out_x==CANONICAL_WIDTH-1'b1)begin
-      if(artifact_active)begin
+     if(out_x_last)begin
+      if(artifact_active_r)begin
        // MAME evaluates the six-dot window through PMODE 4's set-level
        // border. Set-bit padding avoids artificial cyan/green edge lines.
        artifact_shift<={3'b111,color_index_latched[0],
@@ -1114,18 +1219,18 @@ reg configuration_pending=1'b1;
                     (next_scale_phase_sum-(fill_narrow_aperture?11'd512:11'd640)):
                     next_scale_phase_sum[9:0];
       end
-      state<=PIXEL_ADDRESS;
+      state<=PIXEL_PREP;
      end
     end
-    ARTIFACT_DECODE:begin
+    state[ARTIFACT_DECODE_B]:begin
      artifact_pixel_latched<=artifact_rgb;
      artifact_color_latched<=artifact_color_index;
      hdmi_pixel_latched<={20'ha5c3e,artifact_color_index};
      state<=ARTIFACT_WRITE;
     end
-    ARTIFACT_WRITE:begin
+    state[ARTIFACT_WRITE_B]:begin
      hdmi_filter_phase<=(hdmi_filter_phase==4)?0:hdmi_filter_phase+1'b1;
-     if(out_x==CANONICAL_WIDTH-1'b1)state<=FINALIZE_LINE;
+     if(out_x_last)state<=FINALIZE_LINE;
      else begin
       if(hdmi_filter_phase==4)
        artifact_shift<=artifact_shift>>2;
@@ -1135,7 +1240,7 @@ reg configuration_pending=1'b1;
       state<=ARTIFACT_DECODE;
      end
     end
-    FINALIZE_LINE:begin
+    state[FINALIZE_LINE_B]:begin
       if(fill_hdmi)begin
        if(active_height!=0 && fill_y==active_height-1'b1)
         picture_fetch_complete<=1;
@@ -1229,6 +1334,145 @@ reg configuration_pending=1'b1;
        {cvbs_border_bank_s,cvbs_border_raster_y}];
   cvbs_vertical_border_valid<=compatibility_mode&&cvbs_border_valid_s;
  end
+ // Mid-line palette and border replay (requirement 8). A GIME87 applies a palette or $FF9A write at the dot the
+ // beam has reached, about 4 dots after the write's E fall at 1.79 MHz (GRASTER photos, 2026-12-10; RGB2HDMI-limited,
+ // +-3 dots). At 0.89 MHz a GIME87 palette write takes effect 11 dots earlier than that (GPALGAP6, 2026-12-18: the
+ // change 94.1 dots from the picture edge at its first step, against a stripe ruler; this core gave 105 with +4 and
+ // gives 94 with -8). The replay is a raster later, so a position before the recorded dot is fine. $FF9A at 0.89 MHz
+ // and turbo are not measured: +4.
+ // The fill renders a line ahead of the beam, so palette pixels carry their index (REPLAY_TAG) instead of a colour
+ // (60 Hz only; see COLOR_LOOKUP).
+ // While the beam draws picture line p, the palette and border are recorded: their state at the start of the
+ // 640-dot HDMI window and every change inside it, with its window position. Scanout of line p, one raster later,
+ // starts from that state and applies each change at its position, on both HDMI copies of the line.
+ localparam [15:0] REPLAY_TAG=16'h1337;               // R=$13: never an expanded colour (00/55/AA/FF)
+ localparam [23:0] REPLAY_TAG_BORDER={REPLAY_TAG,8'd16};
+ localparam [9:0] REPLAY_DELAY=10'd4;                // change seen by the replay at hx + this many dots
+ localparam [9:0] REPLAY_EARLY_SLOW=10'd8;           // palette writes at 0.89 MHz: hx - this many dots
+ wire [9:0] replay_window_hx=compatibility_mode?10'd240:10'd176;  // HDMI window dot 0 (picture start - 64 if narrow)
+ reg [101:0] replay_base0=0,replay_base1=0;           // {border, palettes} at the window start
+ // Palette-access mark (gtiming GPALGAP4-7, GIME87 2026-12-18): every CPU read or write of a palette register shows
+ // that entry's colour on every picture pixel (never the border) for about 3/4 of a CPU cycle, centred on the
+ // access's change point (the replay position above): 12 dots at 0.89 MHz, 6 at 1.79 MHz; a write shows the old
+ // colour before the change point and the new after it. Native graphics, native text and CoCo mode alike.
+ // Turbo (2.86 MHz, no GIME87 equivalent): 4 dots, about 3/4 of its 5-dot cycle (a choice, not a measurement).
+ // An event is {x, index, value, mark half-width code, access}: index 16 is the border; an access event with index
+ // 0-15 starts its mark half-width dots before x, applies the value at x if a write changed it, ends the mark after.
+ localparam [9:0] MARK_HALF_SLOW=10'd6,MARK_HALF_FAST=10'd3,MARK_HALF_TURBO=10'd2;
+ reg [6:0] replay_count0=0,replay_count1=0;
+ (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [23:0] replay_events[0:255];
+ reg replay_recording=0,replay_parity=0,replay_event_write=0;
+ reg [7:0] replay_event_addr=0;reg [23:0] replay_event_data=0;
+ // Recorder, pipelined for timing (Gowin, 2026-12-11). Stage 1 registers the raster position and the palette;
+ // stage 2 marks which entries differ between two registered copies; stage 3 registers the changed entry's number
+ // and the start/end decisions; stage 4 records. Every input is delayed by the same three clocks, so each change
+ // keeps the dot it happened at.
+ // Kept as flip-flops: Gowin otherwise packs these delay stages into shift-register RAM, whose read is slow.
+ (* syn_srlstyle = "registers" *) reg [95:0] replay_pal1=0,replay_pal2=0,replay_pal3=0;
+ (* syn_srlstyle = "registers" *) reg [5:0] replay_bor1=0,replay_bor2=0,replay_bor3=0;
+ (* syn_srlstyle = "registers" *) reg [9:0] replay_hx1=0,replay_hx2=0,replay_hx3=0,replay_wx1=0,replay_wx2=0,replay_win1=0,replay_win2=0;
+ (* syn_srlstyle = "registers" *) reg replay_lv1=0,replay_lv2=0,replay_ln1=0,replay_ln2=0;
+ reg [15:0] replay_diff=0;reg replay_bdiff=0;
+ reg [4:0] replay_changed_index;integer replay_i;
+ always @* begin
+  replay_changed_index=5'd16;
+  for(replay_i=15;replay_i>=0;replay_i=replay_i-1)
+   if(replay_diff[replay_i])replay_changed_index=replay_i[4:0];
+ end
+ wire replay_changed=replay_bdiff||(|replay_diff);
+ reg replay_start3=0,replay_end3=0,replay_changed3=0,replay_ln3=0;reg [4:0] replay_idx3=5'd16;reg [9:0] replay_wx3=0;
+ reg replay_slow1=0,replay_slow2=0,replay_turbo1=0,replay_turbo2=0;
+ // The access pulse, three clocks to line up with replay_changed3 for the same write (sim/pic.sv checks it).
+ reg replay_acc1=0,replay_acc2=0,replay_acc3=0,replay_accw1=0,replay_accw2=0,replay_accw3=0;
+ reg [3:0] replay_acci1=0,replay_acci2=0,replay_acci3=0;reg [1:0] replay_half3=0;
+ integer replay_j;
+ always @(posedge clk)begin
+  replay_pal1<=palettes;replay_pal2<=replay_pal1;replay_pal3<=replay_pal2;
+  replay_bor1<=border_rgb;replay_bor2<=replay_bor1;replay_bor3<=replay_bor2;
+  for(replay_j=0;replay_j<16;replay_j=replay_j+1)
+   replay_diff[replay_j]<=replay_pal2[replay_j*6+:6]!=replay_pal1[replay_j*6+:6];
+  replay_bdiff<=replay_bor2!=replay_bor1;
+  replay_hx1<=raster_hx;replay_hx2<=replay_hx1;replay_hx3<=replay_hx2;
+  replay_win1<=replay_window_hx;replay_win2<=replay_win1;
+  replay_wx1<=raster_hx-replay_window_hx;replay_wx2<=replay_wx1;
+  replay_lv1<=raster_line_valid;replay_lv2<=replay_lv1;replay_ln1<=raster_line[0];replay_ln2<=replay_ln1;
+  replay_event_write<=0;
+  if(replay_event_write)replay_events[replay_event_addr]<=replay_event_data;
+  // Stage 3 registers, for the same instant: replay_diff's entry number and whether anything changed, the window
+  // start (first clock of the window dot on a valid line) and end, the window x and the line parity.
+  replay_start3<=replay_lv2&&replay_hx2==replay_win2&&replay_hx3!=replay_hx2;
+  // Recording runs 8 dots past the window so that a 0.89 MHz palette change there still lands inside it.
+  replay_end3<=replay_wx2>=10'd640+REPLAY_EARLY_SLOW||!replay_lv2;
+  replay_changed3<=replay_changed;replay_idx3<=replay_changed_index;
+  replay_slow1<=cpu_slow;replay_slow2<=replay_slow1;replay_turbo1<=cpu_turbo;replay_turbo2<=replay_turbo1;
+  replay_acc1<=pal_access;replay_acc2<=replay_acc1;replay_acc3<=replay_acc2;
+  replay_accw1<=pal_access_write;replay_accw2<=replay_accw1;replay_accw3<=replay_accw2;
+  replay_acci1<=pal_access_idx;replay_acci2<=replay_acci1;replay_acci3<=replay_acci2;
+  replay_half3<=replay_slow2 ? 2'd0 : replay_turbo2 ? 2'd2 : 2'd1;
+  // The change's replay position: 0.89 MHz palette accesses earlier (not before the window start), the rest later.
+  replay_wx3<=(replay_slow2&&(replay_acc2||(|replay_diff)))
+             ?(replay_wx2>=REPLAY_EARLY_SLOW?replay_wx2-REPLAY_EARLY_SLOW:10'd0):replay_wx2+REPLAY_DELAY;
+  replay_ln3<=replay_ln2;
+  // Stage 4 sees that instant with replay_pal3/replay_bor3 (the palette and border at the same instant).
+  if(replay_start3)begin
+   replay_recording<=1;replay_parity<=replay_ln3;
+   if(replay_ln3)begin replay_base1<={replay_bor3,replay_pal3};replay_count1<=0;end
+   else begin replay_base0<={replay_bor3,replay_pal3};replay_count0<=0;end
+  end else if(replay_recording&&replay_end3)
+   replay_recording<=0;
+  else if(replay_recording&&(replay_changed3||replay_acc3)&&
+          (replay_parity?replay_count1:replay_count0)!=7'd127)begin
+   replay_event_write<=1;
+   replay_event_addr<={replay_parity,replay_parity?replay_count1:replay_count0};
+   // A palette access records the entry it touched and that entry's value now (the new one after a write); a
+   // change with no access (the border, or anything else) records the changed entry as before.
+   replay_event_data<=replay_acc3?{replay_wx3,1'b0,replay_acci3,replay_pal3[replay_acci3*6+:6],replay_half3,1'b1}
+                     :{replay_wx3,replay_idx3,
+                       (replay_idx3==5'd16)?replay_bor3:replay_pal3[replay_idx3*6+:6],2'd0,1'b0};
+   if(replay_parity)replay_count1<=replay_count1+1'b1;
+   else replay_count0<=replay_count0+1'b1;
+  end
+ end
+ // Scanout side (HDMI clock). The base and counts were written a raster line earlier and are stable here.
+ reg [95:0] scan_palettes=0;reg [5:0] scan_border=0;
+ reg [6:0] scan_count=0,scan_ptr=0;reg [7:0] scan_event_addr=0;reg [23:0] scan_event=0;
+ reg scan_event_ok=0;reg [9:0] scan_x1=0,scan_x2=0;
+ reg scan_mark=0,scan_mark_started=0;reg [3:0] scan_mark_idx=0;reg [9:0] scan_mark_end=0;
+ wire [9:0] scan_ev_x=scan_event[23:14];
+ wire scan_ev_access=scan_event[0];
+ wire [9:0] scan_ev_half=(scan_event[2:1]==2'd0) ? MARK_HALF_SLOW : (scan_event[2:1]==2'd2) ? MARK_HALF_TURBO : MARK_HALF_FAST;
+ wire [9:0] scan_xn=scan_x2+1'b1;
+ always @(posedge hdmi_read_clk)begin
+  scan_event<=replay_events[scan_event_addr];
+  scan_x1<=hdmi_read_x;scan_x2<=scan_x1;
+  if(!hdmi_display_valid)begin
+   scan_border<=hdmi_display_y[0]?replay_base1[101:96]:replay_base0[101:96];
+   scan_palettes<=hdmi_display_y[0]?replay_base1[95:0]:replay_base0[95:0];
+   scan_count<=hdmi_display_y[0]?replay_count1:replay_count0;
+   scan_ptr<=0;scan_event_addr<={hdmi_display_y[0],7'd0};scan_event_ok<=0;
+   scan_mark<=0;scan_mark_started<=0;
+  end else begin
+   if(scan_mark&&scan_mark_end<=scan_xn)scan_mark<=0;
+   if(!scan_event_ok)
+    scan_event_ok<=1;
+   else if(scan_ptr!=scan_count)begin
+    // An access starts its mark half-width dots before its x (the half-width is less than the event spacing, one
+    // CPU cycle, so one mark at a time).
+    if(scan_ev_access&&!scan_mark_started&&scan_ev_x<=scan_xn+scan_ev_half)begin
+     scan_mark<=1;scan_mark_started<=1;scan_mark_idx<=scan_event[12:9];scan_mark_end<=scan_ev_x+scan_ev_half;
+    end
+    if(scan_ev_x<=scan_xn)begin
+     if(scan_event[13:9]==5'd16) scan_border<=scan_event[8:3];
+     else scan_palettes[scan_event[12:9]*6+:6]<=scan_event[8:3];
+     if(scan_ev_access&&!scan_mark_started)begin   // reached late (no look-ahead left): the mark starts now
+      scan_mark<=1;scan_mark_idx<=scan_event[12:9];scan_mark_end<=scan_ev_x+scan_ev_half;
+     end
+     scan_mark_started<=0;
+     scan_ptr<=scan_ptr+1'b1;scan_event_addr<=scan_event_addr+1'b1;scan_event_ok<=0;
+    end
+   end
+  end
+ end
  reg h_v0_m=0,h_v0_r=0,h_v1_m=0,h_v1_r=0;
  reg h_read_bank=0,h_read_valid=0;
  reg [9:0] h_read_addr=0;
@@ -1238,7 +1482,11 @@ reg configuration_pending=1'b1;
  always @(posedge hdmi_read_clk)begin
   h_q0<=hdmi_line0[h_read_addr];h_q1<=hdmi_line1[h_read_addr];
  end
- assign hdmi_pixel_data=h_sel[0]?h_q0:h_sel[1]?h_q1:24'd0;
+ wire [23:0] h_raw=h_sel[0]?h_q0:h_sel[1]?h_q1:24'd0;
+ // A picture pixel shows the marked entry while a palette-access mark is on; the border never does.
+ wire [3:0] h_pal_idx=scan_mark?scan_mark_idx:h_raw[3:0];
+ assign hdmi_pixel_data=h_raw[23:8]!=REPLAY_TAG?h_raw:
+  h_raw[4] ? expand_rgb222(scan_border):expand_rgb222(palette_rgb(scan_palettes[h_pal_idx*6+:6]));
  always @(posedge hdmi_read_clk)begin
   h_read_addr<=hdmi_read_x;
   h_tag0_m<=h_tag0;h_tag0_r<=h_tag0_m;h_tag1_m<=h_tag1;h_tag1_r<=h_tag1_m;

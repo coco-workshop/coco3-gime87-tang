@@ -1,4 +1,7 @@
-// 720x480 DVI scanout for the CoCo 3 line cache. Native GIME lines retain
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
+// 720x480 HDMI (video and sound) scanout for the CoCo 3 line cache. Native GIME lines retain
 // all 640 dots; compatibility modes use the centered 512-dot aperture.
 module coco3_hdmi #(
     parameter integer LOG_ADDR_WIDTH=12,
@@ -104,9 +107,11 @@ module coco3_hdmi #(
         // The line renderer prefetches N+1 while displaying N; this delay
         // places that prefetch after BOINK's HBORD handler for line N, so
         // FF98.LPR is sampled before the affected row begins rendering.
+        // 50 Hz (2026-12-14, was 63/89/96 with no one-raster delay): the same rule, from the GIME87 picture start
+        // lines 53/66/70 (HDMI line 0 is raster line 18): 2*(start+1-18).
         top=active_50hz_s ?
-            (height_s==8'd225 ? 10'd63 :
-             height_s==8'd199 ? 10'd89 : 10'd96) :
+            (height_s==8'd225 ? 10'd72 :
+             height_s==8'd199 ? 10'd98 : 10'd106) :
             (height_s==8'd225 ? 10'd18 :
              height_s==8'd199 ? 10'd48 : 10'd52);
         picture_width=compatibility_s?10'd512:10'd640;
@@ -130,7 +135,7 @@ module coco3_hdmi #(
         // Match the CSS capture origin at the first picture row. The
         // 192-line NTSC window has one extra scanout line of top margin.
         source_border_raster_y={1'b0,y[9:1]}+
-            (active_50hz_s ? 9'd18 : (height_s==8'd192 ? 9'd16 : 9'd17));
+            (active_50hz_s ? 9'd17 : (height_s==8'd192 ? 9'd16 : 9'd17));   // 50 Hz: 17 (one raster behind) from 2026-12-14, was 18
         // Native GIME retains all 640 dots. VDG and artifact modes use the
         // centered 512-dot aperture; ordinary VDG pixels use exact
         // 2x/4x/8x replication and artifact pixels keep composite decoding.
@@ -294,9 +299,15 @@ module coco3_hdmi #(
 
     assign rgb=debug_rgb;   // GIME-TANG: no status banner
 
+    // Sound into the pixel clock: two stages. The core clock is 4x this one from the same PLL.
+    logic [15:0] audio_l_m=0,audio_l_s=0,audio_r_m=0,audio_r_s=0;
+    always_ff @(posedge pixel_clk) begin
+        audio_l_m<=audio_pcm_left; audio_l_s<=audio_l_m; audio_r_m<=audio_pcm_right; audio_r_s<=audio_r_m;
+    end
     logic [29:0] tmds_words;
-    dvi_encoder encoder(.clk_pixel(pixel_clk),.reset(reset),
-        .frame_mark(frame_mark),.video_50hz(video_50hz_s),.rgb(rgb),.cx(x),.cy(y),
+    hdmi_encoder encoder(.clk_pixel(pixel_clk),.reset(reset),
+        .frame_mark(frame_mark),.video_50hz(video_50hz_s),.rgb(rgb),
+        .audio_left(audio_l_s),.audio_right(audio_r_s),.cx(x),.cy(y),
         .active_video_50hz(active_video_50hz),.tmds_words(tmds_words));
     logic [2:0] tmds;
     genvar ti;
@@ -306,8 +317,10 @@ module coco3_hdmi #(
             .D7(tmds_words[ti*10+7]),.D8(tmds_words[ti*10+8]),.D9(tmds_words[ti*10+9]),
             .PCLK(pixel_clk),.FCLK(serial_clk),.RESET(reset));
     end endgenerate
-    TLVDS_OBUF obc(.I(pixel_clk),.O(tmds_clk_p),.OB(tmds_clk_n));
-    TLVDS_OBUF ob0(.I(tmds[0]),.O(tmds_data_p[0]),.OB(tmds_data_n[0]));
-    TLVDS_OBUF ob1(.I(tmds[1]),.O(tmds_data_p[1]),.OB(tmds_data_n[1]));
-    TLVDS_OBUF ob2(.I(tmds[2]),.O(tmds_data_p[2]),.OB(tmds_data_n[2]));
+    // Emulated LVDS (LVCMOS33D) as in CoCoTANG's coco3_hdmi.sv, which is proven on the Tang Nano 20K: its HDMI pins
+    // sit in a 3.3 V bank, where Gowin's tools reject true LVDS (TLVDS_OBUF; 2026-12-11, first Gowin EDA build).
+    ELVDS_OBUF obc(.I(pixel_clk),.O(tmds_clk_p),.OB(tmds_clk_n));
+    ELVDS_OBUF ob0(.I(tmds[0]),.O(tmds_data_p[0]),.OB(tmds_data_n[0]));
+    ELVDS_OBUF ob1(.I(tmds[1]),.O(tmds_data_p[1]),.OB(tmds_data_n[1]));
+    ELVDS_OBUF ob2(.I(tmds[2]),.O(tmds_data_p[2]),.OB(tmds_data_n[2]));
 endmodule

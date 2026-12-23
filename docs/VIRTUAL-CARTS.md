@@ -1,4 +1,4 @@
-# Virtual cartridges and HDMI sound (branch `dev`, formerly `virtual-carts`)
+# Virtual cartridges and HDMI sound
 
 Started 2026-12-09 at the owner's request. The requirements are in `hardware/REQUIREMENTS.md` ("Future features").
 All of it is FPGA work: the boards stay as they are (no analog SND pin in Rev A, owner 2026-12-09).

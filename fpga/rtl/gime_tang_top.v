@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // GIME-TANG Rev A: Tang Nano 20K in the CoCo 3 GIME socket (IC6), HDMI only.
 // Clocks: clkin is 28.63636 MHz from the module's MS5351 (pin 10).
 // 'clk108' = x4 (114.545 MHz), 'clk27' = the 28.63636 MHz pixel clock.
@@ -9,7 +12,12 @@ module gime_tang_top #(
     parameter integer DISTO_2MB=1, NOCAN3_8MB=1,
     parameter integer READ_HOLD=3,           // clocks D0-D7 stay driven after E falls
     parameter integer TURBO_SETUP=7,         // clocks from data ready to E fall in turbo
-    parameter integer S_HOLD_ROM=2, S_HOLD_IO=5
+    parameter integer S_HOLD_ROM=2, S_HOLD_IO=5,
+    parameter integer ENABLE_ORCHESTRA90=1,    // virtual Orchestra-90 ($FF7A-$FF7B, write-only, stereo over HDMI)
+    parameter integer ENABLE_SSC=1,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E)
+    parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
+    parameter integer ENABLE_IDE=1,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card
+    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FFF0 bits): Orchestra-90 on, SSC and IDE off
 ) (
     input clkin, input s1,
     input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
@@ -18,6 +26,7 @@ module gime_tang_top #(
     output e_out, q_out, output reg [2:0] sam_s, output hs_n, fs_n,
     output irq_drive, firq_drive, reset_drive, // high = pull the line low
     output tmds_clk_p, tmds_clk_n, output [2:0] tmds_data_p, tmds_data_n,
+    output sd_sclk, sd_cmd, sd_dat3, input sd_dat0,   // Tang TF card, SPI mode (Glenside IDE); DAT1/DAT2 are /IL1, /IL2
     output O_sdram_clk, O_sdram_cke, O_sdram_cs_n, O_sdram_cas_n,
     output O_sdram_ras_n, O_sdram_wen_n,
     inout [31:0] IO_sdram_dq, output [10:0] O_sdram_addr,
@@ -29,10 +38,15 @@ module gime_tang_top #(
         .board_reset_n(board_reset_n),.clocks_locked(clocks_locked));
     reg cpu_release=0;
     wire [15:0] address; wire rw_n, s_load, address_valid, bus_valid, cycle_open;
+    wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)
+    wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
+    wire a_hi_ff, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
     wire e_core,q_core,e_rise,e_fall,scan_go,turbo_active;
     gime_socket_bus bus(.clk(clk108),.reset_n(board_reset_n),.scan_go(scan_go),
         .e_fall(e_fall),.mp(mp),.rw_pin(rw_pin),.lo_oe_n(mp_lo_oe_n),
-        .hi_oe_n(mp_hi_oe_n),.addr(address),.rw_n(rw_n),
+        .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_fe(a_hi_fe),
+        .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.addr_slot_rom(a_slot_rom),.addr_slot_ext(a_slot_ext),
+        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),
         .s_load(s_load),.address_valid(address_valid),.bus_valid(bus_valid),.cycle_open(cycle_open));
 
     // IL0=/CART, IL1=keyboard, IL2=serial; already active low at the socket.
@@ -57,7 +71,7 @@ module gime_tang_top #(
     wire core_data_oe,gime_irq,gime_firq;
     wire [2:0] machine_sam_s;
     wire [7:0] active_height;
-    wire video_50hz, frame_mark, acc_slow, acc_ready;
+    wire video_50hz, frame_mark, acc_ready;
     wire compatibility_video;
     wire artifact_video_active,artifact_css;
     wire [5:0] border_rgb,cvbs_pixel_data,cvbs_border_data;
@@ -116,13 +130,118 @@ module gime_tang_top #(
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),
         .cpu_data(cpu_write_data),.dac_level(),.sound_enable(),.pwm_sample(),
         .pcm_sample(pia1_pcm_sample),.audio_clk(pia1_audio_clk));
+    // Orchestra-90: two DACs written at $FF7A/$FF7B, mixed at half gain with the CoCo's own sound (CoCoTANG module).
+    // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
+    // Virtual-device switch, $FFF0 (the 6809's reserved vector: never written, and only the 6309 reads it, as its trap
+    // vector). Write $47 $54 ("GT") to $FFF0, then the setting: bit 0 SSC, bit 1 Orchestra-90, bit 2 Glenside IDE
+    // (TF card), bits 3-7 reserved (0). Or after the key, read $FFF0: the first read gives the setting, a second read
+    // the identification byte DEV_ID (S0-S2 = 7, the FPGA answers). On other hardware those reads give ROM bytes.
+    // Only accesses to $FFF0 move the key along, so a BASIC POKE sequence works; anything else at $FFF0 drops it.
+    // Kept through CoCo resets; back to DEVICES_ON at power-up. TO SETTLE LATER: check $FFF0 against GIME-X/GIME-Z,
+    // and add a physical toggle (e.g. holding reset) with some feedback.
+    localparam [7:0] DEV_ID=8'hA1;     // GIME-TANG device switch, version 1 (high nibble A = GIME-TANG, low = version)
+    reg [7:0] devices=DEVICES_ON; reg [1:0] dev_key=0;
+    // Registered (timing): the address is complete the clock before cycle_open starts, so this equals the live decode
+    // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
+    reg dev_pre=0;
+    always @(posedge clk108) dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'hf0);
+    wire dev_access=cycle_open && dev_pre;
+    wire dev_read=dev_access && rw_n && dev_key[1];              // the unlocked read-back (setting, then ID)
+    wire dev_read_s=rw_n && (a_hi_ff && address[7:0]==8'hf0) && dev_key[1];       // the same, for S0-S2: decided when the address
+                                                                  // is captured, before the cycle counts as open
+    always @(posedge clk108 or negedge board_reset_n)
+        if (!board_reset_n) begin devices<=DEVICES_ON; dev_key<=0; end
+        else if (e_fall && dev_access) begin
+            if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: setting, read 2: ID, then locked
+            else case (dev_key)
+                2'd0: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;
+                2'd1: dev_key<=(cpu_write_data==8'h54) ? 2'd2 : (cpu_write_data==8'h47) ? 2'd1 : 2'd0;
+                2'd2: begin devices<={5'd0,cpu_write_data[2:0]}; dev_key<=0; end
+                default: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;   // after the setting read: may start a new key
+            endcase
+        end
+    wire orch_on=devices[1];
+    wire [15:0] base_audio_left,base_audio_right,base_audio_mono,hdmi_pcm_left,hdmi_pcm_right;
+    wire [15:0] orch_left,orch_right,orch_mono;
+    coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
+        .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
+        .mono_pcm(pia1_pcm_sample),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm(orch_mono));
+    assign base_audio_left=orch_on ? orch_left : pia1_pcm_sample;     // off: the CoCo's own sound only
+    assign base_audio_right=orch_on ? orch_right : pia1_pcm_sample;
+    assign base_audio_mono=orch_on ? orch_mono : pia1_pcm_sample;
+
+    // Speech/Sound Cartridge (CoCoTANG modules; the two clock-dependent ones copied into rtl/ with our clock).
+    // $FF7D/$FF7E are not decoded by anything on the motherboard (S0-S2 stay at 7 for $FF60-$FF7F), so the FPGA
+    // answers its reads itself. With a real SSC in the slot this one must be off, or both would drive a read.
+    // 48 kHz timing tick for its sound events and filters: clk108 x 11/26250, exact for 114.545 MHz.
+    reg [14:0] tick48_acc=0; reg tick48=0;
+    always @(posedge clk108) begin
+        tick48<=tick48_acc>=15'd26239;
+        tick48_acc<=(tick48_acc>=15'd26239) ? tick48_acc-15'd26239 : tick48_acc+15'd11;
+    end
+    wire ssc_on=devices[0];
+    // Registered locally (timing, 2026-12-11: the shared reset to the speech ROM's address registers was one seed's
+    // critical path, 8.9 ns). Releases one clock after the machine reset; the SSC is idle then.
+    reg ssc_reset_n=0;
+    always @(posedge clk108) ssc_reset_n<=machine_reset_n && ssc_on;
+    // Registered like the IDE select (timing): the address is complete before cycle_open starts.
+    reg ssc_pre=0;
+    always @(posedge clk108) ssc_pre<=ENABLE_SSC!=0 && ssc_on && cpu_release &&
+                      ((a_hi_ff && address[7:0]==8'h7d) || (a_hi_ff && address[7:0]==8'h7e));
+    wire ssc_selected=cycle_open && ssc_pre;
+    wire [7:0] ssc_rdata; wire ssc_data_oe;
+    wire signed [15:0] ssc_psg_pcm,ssc_speech_pcm;
+    reg signed [15:0] ssc_audio_pcm=0;
+    wire signed [16:0] ssc_audio_sum=$signed({ssc_psg_pcm[15],ssc_psg_pcm})+$signed({ssc_speech_pcm[15],ssc_speech_pcm});
+    always @(posedge clk108 or negedge ssc_reset_n)
+        if (!ssc_reset_n) ssc_audio_pcm<=0;
+        else if (ssc_audio_sum[16]!=ssc_audio_sum[15]) ssc_audio_pcm<=ssc_audio_sum[16] ? 16'h8000 : 16'h7fff;
+        else ssc_audio_pcm<=ssc_audio_sum[15:0];
+    generate if (ENABLE_SSC) begin:ssc_hardware
+        coco_ssc_psg #(.ENABLE_SPEECH(ENABLE_SSC_SPEECH),.DECODE_ADDRESS(0)) ssc(.clk(clk108),.reset_n(ssc_reset_n),
+            .cpu_enable(ssc_selected),.e(e_core),.e_fall(e_fall),.cpu_addr(address),.cpu_rw_n(rw_n),
+            .cpu_wdata(cpu_write_data),.audio_clk(tick48),.cpu_rdata(ssc_rdata),.cpu_data_oe(ssc_data_oe),
+            .psg_pcm(ssc_psg_pcm),.speech_pcm(ssc_speech_pcm));
+    end else begin:ssc_absent
+        assign ssc_rdata=8'hff; assign ssc_data_oe=0; assign ssc_psg_pcm=0; assign ssc_speech_pcm=0;
+    end endgenerate
+    // Glenside IDE on the TF card (CoCoTANG's glenside_ata and sd_spi_block in our wrapper). While it is on, $FF50-$FF5F
+    // put out S0-S2 = 7 instead of 6 (/SCS), so no cartridge port is selected and the FPGA answers. A real cartridge
+    // using $FF50-$FF5F needs it off. The card keeps its state through CoCo resets, as in CoCoTANG.
+    wire ide_on=ENABLE_IDE!=0 && devices[2];
+    wire ide_page=a_hi_ff && address[7:4]==4'h5;
+    // The IDE's register select uses a registered copy of the address (timing): it acts on its registers at E fall
+    // and its read data is registered again before the bus, both many clocks after the low byte arrives.
+    reg [15:0] ide_addr_r=16'hffff;
+    always @(posedge clk108) ide_addr_r<=address;
+    wire ide_s=ide_on && ide_page;                                  // for S0-S2, from the address alone
+    // Registered page decode for the IDE (timing): the high byte is captured at T_HI and cycle_open starts the clock
+    // after, so ide_page_r already equals ide_page whenever cycle_open is set (sim/boot_sync.sv checks this).
+    reg ide_page_r=0, ide_pre=0;
+    always @(posedge clk108) begin ide_page_r<=ide_page; ide_pre<=ide_on && cpu_release && ide_page; end
+    wire ide_selected=cycle_open && ide_pre;
+    wire [7:0] ide_rdata; wire ide_data_oe; wire ide_mosi, ide_cs_n, ide_sclk;
+    generate if (ENABLE_IDE) begin:ide_hardware
+        gime_tang_ide ide(.clk(clk108),.reset_n(board_reset_n && ide_on),.cpu_enable(ide_selected),.e_fall(e_fall),
+            .cpu_addr(ide_addr_r),.cpu_rw_n(rw_n),.cpu_wdata(cpu_write_data),.cpu_rdata(ide_rdata),.cpu_data_oe(ide_data_oe),
+            .sd_sclk(ide_sclk),.sd_mosi(ide_mosi),.sd_cs_n(ide_cs_n),.sd_miso(sd_dat0));
+    end else begin:ide_absent
+        assign ide_rdata=8'hff; assign ide_data_oe=0; assign ide_sclk=0; assign ide_mosi=1; assign ide_cs_n=1;
+    end endgenerate
+    assign sd_sclk=ide_sclk; assign sd_cmd=ide_mosi; assign sd_dat3=ide_cs_n;
+
+    coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
+        .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
+        .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
         .CVBS_REGISTERED_READ_ADDRESS(1)) machine(
         .clk(clk108),.reset_n(board_reset_n),
         .cpu_reset_n(machine_reset_n),
         .s2(1'b0),.artifact_mode(ARTIFACT_MODE),
-        .cpu_addr(address),
+        .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_fe(a_hi_fe),
+        .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.cpu_slot_rom(a_slot_rom),.cpu_slot_ext(a_slot_ext),
+        .slot_page_tab(slot_page_tab),.cpu_page(a_page),
         .cpu_rw_n(rw_n),.cpu_data(cpu_write_data),
         .serint_n(il_s[2]),.keyint_n(il_s[1]),.cart_n(il_s[0]),
         .irq_assert(gime_irq),.firq_assert(gime_firq),.sam_s(machine_sam_s),
@@ -137,7 +256,7 @@ module gime_tang_top #(
         .video_memory_request(video_memory_request),
         .video_memory_addr(video_memory_addr),.active_height(active_height),
         .frame_mark(frame_mark),
-        .acc_known(s_load),.acc_slow(acc_slow),.acc_ready(acc_ready),
+        .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
         .video_50hz(video_50hz),.native_bit_plane(native_bit_plane),
         .compatibility_video(compatibility_video),
@@ -252,7 +371,7 @@ module gime_tang_top #(
     coco3_memory #(.EXTERNAL_ROM(1)) memory(.clk(clk108),.reset_n(sdram_reset_n),
         .loader_start(loader_start),.cpu_access_enable(cpu_memory_service),
         .cpu_bus_valid(bus_valid),.cpu_address_valid(address_valid),
-        .e(e_core),.q(q_core),.e_fall(e_fall),
+        .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),
         .cpu_mem_read(cpu_mem_read),
         .cpu_mem_write(cpu_mem_write && cpu_bus_active),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_logical_addr(address),
@@ -281,17 +400,27 @@ module gime_tang_top #(
     // when the write that usually follows begins. The 6809 puts $FFFF on the bus in its idle cycles;
     // only the read straight after $FFFE is a real one (the reset vector).
     reg last_fffe=0;
-    always @(posedge clk108) if (e_fall) last_fffe<=rw_n && address==16'hfffe;
-    wire idle_cycle=rw_n && address==16'hffff && !last_fffe;
-    assign acc_slow=!idle_cycle && (machine_sam_s!=3'd7 ||
-        (address>=16'hff00 && !(address>=16'hff90 && address<16'hffc0) && address<16'hffe0));
+    always @(posedge clk108) if (e_fall) last_fffe<=rw_n && (a_hi_ff && address[7:0]==8'hfe);
+    wire idle_cycle=rw_n && (a_hi_ff && address[7:0]==8'hff) && !last_fffe;
     // RAM reads: data on the pins, then through the 74LVC245 and IC3 to the CPU.
     reg [3:0] ready_count=0;
     always @(posedge clk108)
         if (!cycle_open || !memory_data_oe) ready_count<=0;
         else if (!(&ready_count)) ready_count<=ready_count+1'b1;
-    assign acc_ready=!(rw_n && cpu_mem_read) || idle_cycle || ready_count>=TURBO_SETUP;
+    // The address part is registered (timing, Gowin 2026-12-11): it is only consulted when E may fall, at least
+    // 19 clocks after the high address byte is captured, so the one-clock delay never changes a cycle.
+    reg acc_no_wait=1;
+    always @(posedge clk108) acc_no_wait<=!(rw_n && cpu_mem_read) || idle_cycle;
+    assign acc_ready=acc_no_wait || ready_count>=TURBO_SETUP;
 
+    // Low-address-byte terms of the S0-S2 exceptions, as registers (timing, 2026-12-18): the low byte is captured at
+    // least four clocks before s_load, so at every load these equal the live idle_cycle, dev_read_s and ide_s
+    // (sim/pic.sv checks this).
+    reg s_lo_ff=1, s_lo_f0=0, s_lo_5x=0;
+    always @(posedge clk108) begin s_lo_ff<=address[7:0]==8'hff; s_lo_f0<=address[7:0]==8'hf0; s_lo_5x<=address[7:4]==4'h5; end
+    wire idle_cycle_s=rw_n && (a_hi_ff && s_lo_ff) && !last_fffe;
+    wire dev_read_s_pad=rw_n && (a_hi_ff && s_lo_f0) && dev_key[1];
+    wire ide_s_pad=ide_on && (a_hi_ff && s_lo_5x);
     // S0-S2: released to 7 after every E fall so that a motherboard ROM can
     // not still be driving D0-D7 when the next cycle turns out to be a write.
     reg [2:0] s_hold=0;
@@ -300,17 +429,35 @@ module gime_tang_top #(
         else if (e_fall) s_hold<=(sam_s<=3'd1) ? S_HOLD_ROM : S_HOLD_IO;
         else if (s_hold!=0) begin
             s_hold<=s_hold-1'b1; if (s_hold==1) sam_s<=3'd7;
-        end else if (s_load && cpu_release) sam_s<=idle_cycle ? 3'd7 : machine_sam_s;
+        end else if (s_load && cpu_release) sam_s<=(idle_cycle_s || dev_read_s_pad || ide_s_pad) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
-    wire live=cpu_release && rw_n && cycle_open && e_core &&
-              (core_data_oe || memory_data_oe);
+    // Timing (2026-12-10): the FPGA-internal sources (device switch, IDE, SSC, GIME registers) are registered one clock
+    // before the read path, so their decode and five-way mux are not on the path to the data pins. Qualified with
+    // cycle_open, so a registered value always comes from a fully captured address. Cost: the data reaches the pins one
+    // clock (8.7 ns) later. Measured in sim/boot_sync.sv (smallest clocks from data settled to the CPU sampling it, for
+    // $FFxx reads; before -> after): 0.89 MHz 63 -> 62, 1.79 MHz 31 -> 30, 2.86 MHz turbo 16 -> 15 (GIME registers and
+    // $FFF0 run at turbo speed; the RAM budget there is TURBO_SETUP = 7). Same cycles and data before and after at all
+    // three speeds. RAM reads are unchanged.
+    reg periph_oe_r=0; reg [7:0] periph_rdata_r=8'hff; reg ide_oe_r=0; reg [7:0] ide_rdata_r=8'hff; reg core_oe_r=0; reg [7:0] core_rdata_r=8'hff;
+    always @(posedge clk108) begin
+        // The IDE's register read (address -> ATA register mux) gets one more clock of its own (timing, 2026-12-10:
+        // 8.91 ns there after the $FF92 fix moved placement). $FF5x accesses always run a full 1.79 or 0.89 MHz cycle.
+        ide_rdata_r<=ide_rdata; ide_oe_r<=ide_data_oe;
+        // The GIME register read mux gets one more clock as well (timing, 2026-12-11: 102-112 MHz on two of four seeds
+        // after the HDMI palette replay moved placement). Smallest read margins then 60 / 28 / 13 clocks at 0.89 / 1.79 /
+        // 2.86 MHz (sim/boot_sync.sv).
+        core_rdata_r<=core_rdata; core_oe_r<=core_data_oe;
+        periph_oe_r<=cycle_open && (core_oe_r || ssc_data_oe || ide_oe_r || dev_read);
+        periph_rdata_r<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_oe_r?ide_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
+    end
+    wire live=cpu_release && rw_n && cycle_open && e_core && (periph_oe_r || memory_data_oe);
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin read_pipe<=8'hff; live_d<=0; hold<=0; end
         else begin
             live_d<=live;
-            if (live) begin read_pipe<=core_data_oe?core_rdata:memory_rdata; hold<=READ_HOLD; end
+            if (live) begin read_pipe<=periph_oe_r?periph_rdata_r:memory_rdata; hold<=READ_HOLD; end
             else if (hold!=0) hold<=hold-1'b1;
         end
     wire [7:0] fpga_read_data=read_pipe;
@@ -344,8 +491,8 @@ module gime_tang_top #(
     coco3_hdmi #(.ALIGN_SCANLINE_READ(1)) hdmi_output(
         .frame_mark(frame_mark),
         .pixel_clk(clk27),.serial_clk(clk135),.reset(!board_reset_n),
-        .audio_clk(pia1_audio_clk),.audio_pcm_left(pia1_pcm_sample),
-        .audio_pcm_right(pia1_pcm_sample),
+        .audio_clk(pia1_audio_clk),.audio_pcm_left(hdmi_pcm_left),
+        .audio_pcm_right(hdmi_pcm_right),
         .debug_clk(clk108),.log_we(1'b0),.log_addr(12'd0),.log_base(12'd0),
         .log_data(48'd0),.log_count(13'd0),.log_page(6'd0),
         .gime_trace_arm(1'b0),.gime_trace_page(3'd0),.gime_trace_sample(1'b0),

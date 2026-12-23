@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
+// Portions follow CoCo3FPGA, Copyright (c) 2008 Gary Becker, BSD-style licence: fpga/COCO3FPGA_VIDEO_LICENSE.txt.
 // CoCo 3 machine-specific block. CPU timing, GIME registers/address mapping
 // and native video rendering live here; SDRAM and output scan conversion are
 // provided by the board top level.
@@ -15,6 +19,11 @@ module coco3 #(
     input             s2,
     input       [1:0] artifact_mode,
     input      [15:0] cpu_addr,
+    input             cpu_addr_hi_ff, cpu_addr_hi_fe,   // cpu_addr[15:8]==$FF / $FE, registered with it
+    output      [7:0] slot_rom_tab, slot_ext_tab,     // per-block ROM decode tables for the bus
+    input             cpu_slot_rom, cpu_slot_ext,     // the bus's entry for cpu_addr[15:13]
+    output     [79:0] slot_page_tab,                  // RAM page per block, for the bus
+    input       [9:0] cpu_page,                       // the bus's entry for cpu_addr[15:13]
     input             cpu_rw_n,
     input       [7:0] cpu_data,
     input             serint_n,
@@ -43,7 +52,7 @@ module coco3 #(
     output     [22:0] video_memory_addr,
     output      [7:0] active_height,
     output            frame_mark,
-    input             acc_known, acc_slow, acc_ready,
+    input             acc_ready,
     output            scan_go, turbo_active,
     output            video_50hz,
     output            native_bit_plane,
@@ -124,7 +133,7 @@ module coco3 #(
         // E/Q must run while the physical CPU is held in RESET; register and
         // video state remain reset until cpu_reset_n is released.
         .clk(clk), .reset_n(reset_n), .fast_mode(fast_mode), .turbo(turbo),
-        .acc_known(acc_known),.acc_slow(acc_slow),.acc_ready(acc_ready),
+        .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
         .e(e), .q(q),
         .e_pin(e_pin), .q_pin(q_pin),
@@ -142,7 +151,10 @@ module coco3 #(
     wire [2:0] sam_video_mode;
     wire [6:0] sam_video_offset;
     wire [95:0] palettes;
+    wire pal_access, pal_access_write; wire [3:0] pal_access_idx;
+    wire [9:0] raster_hx; wire [8:0] raster_line; wire raster_line_valid;
     wire hborder_irq_n;
+    wire hborder_level, vborder_level;
     wire vborder_irq_n;
     wire raw_vborder_irq_n;
     wire picture_fetch_complete;
@@ -174,9 +186,13 @@ module coco3 #(
     gime_registers #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(COCO3_SOCKET),.GIME87(GIME87)) registers (
         .clk(clk), .reset_n(core_reset_n), .e(e), .e_fall(e_fall),
-        .cpu_addr(cpu_addr), .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
+        .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_fe(cpu_addr_hi_fe),
+        .slot_rom_tab(slot_rom_tab), .slot_ext_tab(slot_ext_tab), .cpu_slot_rom(cpu_slot_rom), .cpu_slot_ext(cpu_slot_ext),
+        .slot_page_tab(slot_page_tab), .cpu_page(cpu_page),
+        .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),
+        .line_hs_n(hs_n), .hborder_level(hborder_level), .vborder_level(vborder_level),
         .master_tick(compatibility_clock_tick),
         .irq_assert(irq_assert), .firq_assert(firq_assert),
         .fast_mode(fast_mode),.turbo(turbo),
@@ -190,6 +206,7 @@ module coco3 #(
         .compatibility_mode(compatibility_mode),
         .sam_video_mode(sam_video_mode),
         .sam_video_offset(sam_video_offset), .palettes(palettes),
+        .pal_access(pal_access),.pal_access_write(pal_access_write),.pal_access_idx(pal_access_idx),
         .mmu_task0_page_debug(mmu_task0_page_debug),
         .mmu_task1_page_debug(mmu_task1_page_debug),
         .mmu_task_debug(mmu_task_debug),
@@ -222,9 +239,9 @@ module coco3 #(
             pia1_ddrb <= 8'd0;
             pia1_crb <= 8'd0;
         end else if (e_fall && !cpu_rw_n) begin
-            if (cpu_addr == 16'hff23)
+            if ((cpu_addr_hi_ff && cpu_addr[7:0] == 8'h23))
                 pia1_crb <= cpu_data;
-            else if (cpu_addr == 16'hff22) begin
+            else if ((cpu_addr_hi_ff && cpu_addr[7:0] == 8'h22)) begin
                 if (pia1_crb[2]) pia1_pb <= cpu_data;
                 else pia1_ddrb <= cpu_data;
             end
@@ -276,12 +293,13 @@ module coco3 #(
         end else begin
             effective_bit_plane <= DEBUG_S2_VIDEO_MODE ? debug_bit_plane :
                                    compatibility_mode ? compatibility_an_g : vmode[7];
-            // FF98 bit 6 is HRES[3] in the MiSTer/CoCo3FPGA extended
-            // decoder; FF99 bits 4:2 are the standard GIME HRES field.
+            // FF99 bits 4:2 are the GIME HRES field. FF98 bit 6 has no effect
+            // on a GIME87 (GUNDEF steps 5 and 7, measured 2026-12-17), so
+            // HRES[3] (the CoCo3FPGA 256-640 byte widths) stays 0.
             effective_hres <= DEBUG_S2_VIDEO_MODE ? {1'b0,debug_hres} :
                               compatibility_mode ?
                                   {1'b0,compatibility_hres(compatibility_gm)} :
-                                  {vmode[6],vres[4:2]};
+                                  {1'b0,vres[4:2]};
             effective_cres <= DEBUG_S2_VIDEO_MODE ? debug_cres :
                               compatibility_mode ?
                                   (compatibility_an_g ?
@@ -334,14 +352,23 @@ module coco3 #(
     // clean one-clock event, this avoids a long MMU-decode-to-cache-tag path.
     reg video_cpu_write_strobe = 1'b0;
     reg [22:0] video_cpu_write_addr = 23'd0;
+    // GIME-TANG (timing, Gowin 2026-12-12): an identical copy for the compatibility capture, kept separate so each
+    // copy can sit next to the comparators it feeds. Same values at every clock.
+    (* syn_preserve = 1 *) reg capture_cpu_write_strobe = 1'b0;
+    (* syn_preserve = 1 *) reg [22:0] capture_cpu_write_addr = 23'd0;
     always @(posedge clk or negedge core_reset_n) begin
         if (!core_reset_n) begin
             video_cpu_write_strobe <= 1'b0;
             video_cpu_write_addr <= 23'd0;
+            capture_cpu_write_strobe <= 1'b0;
+            capture_cpu_write_addr <= 23'd0;
         end else begin
             video_cpu_write_strobe <= e_fall && cpu_mem_write;
-            if (e_fall && cpu_mem_write)
+            capture_cpu_write_strobe <= e_fall && cpu_mem_write;
+            if (e_fall && cpu_mem_write) begin
                 video_cpu_write_addr <= cpu_mem_addr;
+                capture_cpu_write_addr <= cpu_mem_addr;
+            end
         end
     end
     // One renderer services both outputs. Compatibility graphics are first
@@ -375,7 +402,7 @@ module coco3 #(
         .sample_css(compatibility_raster_css),.screen_base(effective_screen_base),
         .video_bank(video_bank),.row_bytes(compatibility_row_bytes),
         .lines_per_row(compatibility_capture_lpr),
-        .cpu_write_strobe(video_cpu_write_strobe),.cpu_write_addr(video_cpu_write_addr),
+        .cpu_write_strobe(capture_cpu_write_strobe),.cpu_write_addr(capture_cpu_write_addr),
         .read_addr(compatibility_bitmap_read_addr),.read_data(compatibility_bitmap_data),
         .display_valid(compatibility_bitmap_valid),
         .renderer_request(renderer_memory_request),.renderer_addr(renderer_memory_addr),
@@ -384,17 +411,20 @@ module coco3 #(
         .memory_valid(video_memory_valid),.memory_data(video_memory_data32));
     gime_scanline_buffer #(.CVBS_REGISTERED_READ_ADDRESS(CVBS_REGISTERED_READ_ADDRESS)) scanlines (
         .clk(clk),.reset_n(core_reset_n),
+        .cpu_slow(!fast_mode&&!turbo),.cpu_turbo(turbo),
         .bit_plane(effective_bit_plane),
         .hres(effective_hres),
         .cres(effective_cres),
         .active_height(active_height),
         .lines_per_row_code(effective_lines_per_row_code),
-        .vertical_scroll(vertical_scroll),
+        .vertical_scroll_in(vertical_scroll),
         .screen_base(effective_screen_base),
         .video_bank(video_bank),
         .horizontal_offset(horizontal_offset),
         .palettes(palettes),
+        .pal_access(pal_access),.pal_access_write(pal_access_write),.pal_access_idx(pal_access_idx),
         .border_rgb(border_rgb),
+        .raster_hx(raster_hx),.raster_line(raster_line),.raster_line_valid(raster_line_valid),
         .compatibility_mode(compatibility_mode),
         .compatibility_an_g(compatibility_an_g),
         .compatibility_gm(compatibility_gm),
@@ -463,7 +493,7 @@ module coco3 #(
     gime_native_video #(.USE_CPU_VIDEO_CLOCK(1),.SINGLE_RASTER(COCO3_SOCKET)) native_video(
         // The raster keeps running through the RESET button.
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
-        .bit_plane(effective_bit_plane),.hres(effective_hres),.vmode(vmode),
+        .bit_plane(effective_bit_plane),.hres(effective_hres),.vmode(vmode),.ff99_hr2(vres[4]),
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),
         .active_height(active_height),.compatibility_mode(compatibility_mode),
@@ -474,6 +504,7 @@ module coco3 #(
         .pixel_rgb({hdmi_pixel_data[23:22],hdmi_pixel_data[15:14],
                     hdmi_pixel_data[7:6]}),.hs_n(hs_n),.fs_n(fs_n),
         .hborder_irq_n(hborder_irq_n),
+        .hborder_level(hborder_level), .vborder_level(vborder_level),
         .vborder_irq_n(raw_vborder_irq_n),
         .hblank(hblank),.vblank(vblank),.debug_raster_y(debug_native_y),
         .trace_line_sample(gime_trace_sample),
@@ -487,13 +518,14 @@ module coco3 #(
         .compatibility_border_right(compatibility_border_right),
         .compatibility_border_y(compatibility_border_y),
         .compatibility_border_sample_rgb(compatibility_border_sample_rgb),
-        .red(red),.green(green),.blue(blue));
+        .red(red),.green(green),.blue(blue),
+        .raster_hx(raster_hx),.raster_line(raster_line),.raster_line_valid(raster_line_valid));
 
     // Snapshot renderer/raster phase on each video-register write.  This is
     // diagnostic-only and does not feed any video or interrupt decision.
     always @(posedge clk or negedge core_reset_n) begin
         if(!core_reset_n) raster_debug<=0;
-        else if(e_fall&&!cpu_rw_n&&cpu_addr>=16'hff98&&cpu_addr<=16'hff9f)
+        else if(e_fall&&!cpu_rw_n&&cpu_addr_hi_ff&&cpu_addr[7:0]>=8'h98&&cpu_addr[7:0]<=8'h9f)
             raster_debug<={cpu_addr[3:0],debug_scanline_state,
                            debug_native_y[7:0],debug_dma_next_y,debug_fill_y};
     end

@@ -45,4 +45,94 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
   if(Ed&!E) begin clen<=1; if(tb) begin nt<=nt+1; if(clen<=40) n40<=n40+1; else if(clen<64) nmid<=nmid+1; else if(clen==64) n64<=n64+1; else nlong<=nlong+1;
     if(RW&&dfl&&since<smin) smin<=since;
     if(nt%300000==299999) $display("turbo: 40clk %0d, 41-63 %0d, 64 %0d, longer %0d, min read setup %0d clk",n40,nmid,n64,nlong,smin); end end end
+ // Read-data margin as in boot_sync.sv, here with the real renderer's SDRAM fetches running: FPGA clocks between the
+ // data on the CPU side last changing and the CPU sampling it, smallest seen, for RAM and $FFxx; printed every 60 fields
+ // and reset then, with the speed in force.
+ reg [7:0] Dm=0; reg [15:0] mstable=0, mmin_ram=16'hffff, mmin_io=16'hffff; integer mfields=0;
+ always @(posedge clk) begin Dm<=D; mstable<=(D!=Dm)?16'd0:mstable+1'b1;
+  if(Ed&!E&nres&&RW&&df) begin if(A>=16'hff00) begin if(mstable<mmin_io) mmin_io<=mstable; end else if(mstable<mmin_ram) mmin_ram<=mstable; end
+  if(fso&!fs_n) begin mfields<=mfields+1;
+   if(mfields%60==59) begin $display("margin: ram %0d io %0d clocks (fast=%b turbo=%b)",mmin_ram,mmin_io,dut.machine.fast_mode,dut.turbo_active);
+    mmin_ram<=16'hffff; mmin_io<=16'hffff; end end end
+ // Turbo cycle lengths for FPGA RAM cycles only (S=7, below $FF00), with the renderer running: shortest, longest and how
+ // many exceed 45 clocks (the longest seen without video in boot_sync.sv). Printed with the margin line.
+ integer rl=0,rmin=999,rmax=0,rover=0,rcnt=0;
+ always @(posedge clk) begin rl<=rl+1;
+  if(Ed&!E) begin rl<=1;
+   if(nres&&dut.turbo_active&&sd==7&&A<16'hff00) begin rcnt<=rcnt+1; if(rl<rmin) rmin<=rl; if(rl>rmax) rmax<=rl; if(rl>40) rover<=rover+1; end end
+  if(fso&!fs_n&&mfields%60==59&&rcnt!=0) $display("turbo RAM cycles: %0d, length %0d-%0d clocks, %0d over 40",rcnt,rmin,rmax,rover); end
+ // Turbo RAM reads: when the read data is first ready, in clocks after E fell, and a per-clock trace of the slowest
+ // cycle so far (arbiter state and owner, CPU request, write-queue depth, video request), to see what delays it.
+ integer tt=0, tready=-1, worst=0, hist[0:79], hk; reg [15:0] tr[0:79];
+ initial for(hk=0;hk<80;hk=hk+1) hist[hk]=0;
+ wire [15:0] trnow={dut.memory.arbiter.state,dut.memory.arbiter.owner,dut.memory.cpu_req,dut.memory.cpu_wr,
+   dut.memory.write_count[3:0],dut.memory.arbiter.video_req,dut.memory.arbiter.refresh,dut.address_valid,dut.memory_data_oe,1'b0};
+ always @(posedge clk) begin
+  tt<=tt+1; if(tt<80) tr[tt]<=trnow;
+  if(tready<0 && dut.memory_data_oe && dut.cycle_open && tt>2) tready<=tt;
+  if(Ed&!E) begin tt<=1; tready<=-1;
+   if(nres&&dut.turbo_active&&RW&&sd==7&&A<16'hff00&&tready>=0) begin
+    if(tready<80) hist[tready]<=hist[tready]+1;
+    if(tready>worst) begin worst<=tready;
+     $display("TRD new worst: ready at t=%0d (A=%h)",tready,A);
+     for(hk=0;hk<48;hk=hk+1) $display("TRD t=%0d st=%0d own=%0d req=%b wr=%b wq=%0d vreq=%b ref=%b av=%b oe=%b",hk,
+      tr[hk][15:13],tr[hk][12:11],tr[hk][10],tr[hk][9],tr[hk][8:5],tr[hk][4],tr[hk][3],tr[hk][2],tr[hk][1]); end end end
+  if(fso&!fs_n&&mfields%60==59) begin $write("TRD hist:"); for(hk=0;hk<80;hk=hk+1) if(hist[hk]!=0) $write(" %0d:%0d",hk,hist[hk]); $display(""); end
+ end
+ // Turbo write-first relies on the background slot being closed on every turbo E fall (coco3_memory.v).
+ integer slot_err=0;
+ always @(posedge clk) if(dut.turbo_active && dut.memory.e_fall && dut.memory.video_slot_count!=0) begin
+  if(slot_err<5) $display("SLOTERR at cyc %0d: slot count %0d on a turbo E fall", cyc, dut.memory.video_slot_count); slot_err<=slot_err+1; end
+ // The renderer's registered artifact decision must equal the live one where it is used (end of a fill line).
+ integer art_err=0, art_n=0;
+ always @(posedge clk) if(dut.machine.scanlines.state==dut.machine.scanlines.WRITE_PIXEL &&
+   dut.machine.scanlines.out_x==dut.machine.scanlines.CANONICAL_WIDTH-1) begin art_n<=art_n+1;
+  if(dut.machine.scanlines.artifact_active_r!=dut.machine.scanlines.artifact_active) begin
+   if(art_err<5) $display("ARTERR at cyc %0d",cyc); art_err<=art_err+1; end end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: artifact %0d/%0d errors, slot errors %0d",art_n,art_err,slot_err);
+ // write_nonempty must equal write_count!=0 at every clock (coco3_memory.v).
+ integer wne_err=0;
+ always @(posedge clk) if(dut.memory.write_nonempty !== (dut.memory.write_count!=0)) begin
+  if(wne_err<5) $display("WNEERR at cyc %0d: write_nonempty %0d write_count %0d",cyc,dut.memory.write_nonempty,dut.memory.write_count); wne_err<=wne_err+1; end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: write_nonempty errors %0d",wne_err);
+ // Palette-access mark: a palette change the replay sees must come with the access pulse on the same clock, and a
+ // write access that changes its entry must show as a change there (alignment of replay_acc3 and replay_changed3).
+ integer pacc_err=0, pacc_n=0;
+ always @(posedge clk) begin
+  if(dut.machine.scanlines.replay_acc3) pacc_n<=pacc_n+1;
+  if((dut.machine.scanlines.replay_changed3 && dut.machine.scanlines.replay_idx3!=5'd16 && !dut.machine.scanlines.replay_acc3) ||
+     (dut.machine.scanlines.replay_acc3 && dut.machine.scanlines.replay_changed3 &&
+      dut.machine.scanlines.replay_idx3!={1'b0,dut.machine.scanlines.replay_acci3})) begin
+   if(pacc_err<5) $display("PACCERR at cyc %0d",cyc); pacc_err<=pacc_err+1; end end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: palette accesses %0d, alignment errors %0d",pacc_n,pacc_err);
+ // S0-S2 decode: the registered low-address-byte terms must equal the live compares at every S0-S2 load.
+ integer slo_err=0, slo_n=0;
+ always @(posedge clk) if(dut.s_load && dut.cpu_release) begin slo_n<=slo_n+1;
+  if(dut.idle_cycle_s!==dut.idle_cycle || dut.dev_read_s_pad!==dut.dev_read_s || dut.ide_s_pad!==dut.ide_s ||
+     dut.machine.registers.rom_selected_s_pad!==dut.machine.registers.rom_selected_s ||
+     dut.machine.registers.s_lo_pia!==(dut.machine.registers.lo[7:6]==2'b00) ||
+     dut.machine.registers.s_lo_scs!==(dut.machine.registers.lo[7:5]==3'b010)) begin
+   if(slo_err<5) $display("SLOERR at cyc %0d addr %h",cyc,dut.address); slo_err<=slo_err+1; end end
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: S0-S2 low-byte terms %0d loads, %0d errors",slo_n,slo_err);
+ // Fill timing: per row, fill start/end and HDMI display start (clocks); every row must be filled before HDMI shows it.
+ integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [19:0] st_d=20'd1; reg [7:0] hy_d=0; reg hv_d=0;
+ reg [9:0] fs_hx[0:255]; reg [8:0] fs_ln[0:255]; integer refills=0, fill_err=0; integer fteq_err=0, fteq_changes=0; reg ft_eq_d=1;   // ft_eq vs the live fill_y==take_y
+ always @(posedge clk) begin ft<=ft+1; st_d<=dut.machine.scanlines.state; hv_d<=dut.machine.scanlines.hd_v_s; hy_d<=dut.machine.scanlines.hd_y_s;
+  if(st_d==dut.machine.scanlines.IDLE && dut.machine.scanlines.state!=dut.machine.scanlines.IDLE) begin fs_t[dut.machine.scanlines.h_pending_y]<=ft;
+    fs_hx[dut.machine.scanlines.h_pending_y]<=dut.machine.raster_hx; fs_ln[dut.machine.scanlines.h_pending_y]<=dut.machine.raster_line; end
+  if(st_d!=dut.machine.scanlines.IDLE && dut.machine.scanlines.state==dut.machine.scanlines.IDLE) begin fe_t[dut.machine.scanlines.fill_y]<=ft;
+    if(ft-fs_t[dut.machine.scanlines.fill_y]>fdur_max) fdur_max<=ft-fs_t[dut.machine.scanlines.fill_y]; end
+  if(dut.machine.scanlines.state==dut.machine.scanlines.ROW_ADDRESS && st_d!=dut.machine.scanlines.DIVIDE_ROW && st_d!=dut.machine.scanlines.ROW_ADDRESS) refills<=refills+1;
+  if(dut.machine.scanlines.hd_v_s && (!hv_d || dut.machine.scanlines.hd_y_s!=hy_d) &&
+     ((dut.machine.scanlines.state!=dut.machine.scanlines.IDLE && dut.machine.scanlines.fill_y==dut.machine.scanlines.hd_y_s) || fe_t[dut.machine.scanlines.hd_y_s]<fs_t[dut.machine.scanlines.hd_y_s])) begin
+    if(fill_err<5) $display("FILLERR row %0d displayed before its fill ended",dut.machine.scanlines.hd_y_s); fill_err<=fill_err+1; end
+  if(dut.machine.scanlines.hd_v_s && (!hv_d || dut.machine.scanlines.hd_y_s!=hy_d)) begin
+    if(ft-fe_t[dut.machine.scanlines.hd_y_s]<fmarg_min) fmarg_min<=ft-fe_t[dut.machine.scanlines.hd_y_s];
+    if(dut.machine.scanlines.hd_y_s<=8'd2||dut.machine.scanlines.hd_y_s==8'd40) $display("FILLT row%0d fill start line %0d hx %0d, dur %0d clk, display start %0d clk after fill start (raster line %0d hx %0d)",
+      dut.machine.scanlines.hd_y_s,fs_ln[dut.machine.scanlines.hd_y_s],fs_hx[dut.machine.scanlines.hd_y_s],fe_t[dut.machine.scanlines.hd_y_s]-fs_t[dut.machine.scanlines.hd_y_s],ft-fs_t[dut.machine.scanlines.hd_y_s],dut.machine.raster_line,dut.machine.raster_hx); end
+  if(dut.machine.scanlines.ft_eq !== (dut.machine.scanlines.fill_y==dut.machine.scanlines.take_y)) begin
+    if(fteq_err<5) $display("FTEQ ft_eq %0d but fill_y %0d take_y %0d",dut.machine.scanlines.ft_eq,dut.machine.scanlines.fill_y,dut.machine.scanlines.take_y); fteq_err<=fteq_err+1; end
+  if(dut.machine.scanlines.ft_eq !== ft_eq_d) fteq_changes<=fteq_changes+1; ft_eq_d<=dut.machine.scanlines.ft_eq;
+  if(fso&!fs_n) begin $display("FILLT frame: longest fill %0d clk, least fill-end to display %0d clk, refills %0d, display-before-fill errors %0d, ft_eq errors %0d (changes %0d)",fdur_max,fmarg_min,refills,fill_err,fteq_err,fteq_changes); refills<=0; fdur_max<=0; fmarg_min<=1<<30; end
+ end
 endmodule

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Gowin EDA build of a bring-up test design (docs/BRINGUP.md). Usage: test/bringup/build.sh <t1|t2|t3> [out dir]
+# Needs $GOWIN (the unpacked IDE folder, default /home/claude/gowin/IDE) and $COCOTANG (CoCoTANG/fpga).
+# Output: <out>/<test>/impl/pnr/<test>.fs; timing report <out>/<test>/impl/pnr/<test>.tr.
+T=${1:?test name}; B=$(cd "$(dirname "$0")"; pwd); G=$(cd "$B/../.."; pwd)
+C=${COCOTANG:-/home/claude/src/CoCoTANG/fpga}; C=${C%/src}; O=${2:-/tmp/bringup_$T}
+GW=${GOWIN:-/home/claude/gowin/IDE}
+mkdir -p $O
+case $T in
+  t1) FILES="$B/t1_top.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v $C/src/gowin_rpll/clk270.v
+             $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
+  t2) FILES="$B/t2_top.v $B/bu_hex.v $C/src/memory/sdram.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v
+             $C/src/gowin_rpll/clk270.v $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
+  t3) FILES="$B/t3_top.v $B/bu_hex.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v $C/src/gowin_rpll/clk270.v
+             $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
+  *) echo "unknown test $T"; exit 1;;
+esac
+{ echo "create_project -name $T -dir $O -pn GW2AR-LV18QN88C8/I7 -device_version C -force"
+  for f in $FILES; do echo "add_file $f"; done
+  echo "add_file $B/$T.cst"; cp $B/$T.sdc $O/$T.sdc
+  echo "report_timing -setup -max_paths 50 -max_common_paths 1" >> $O/$T.sdc
+  echo "add_file $O/$T.sdc"
+  echo "set_option -top_module ${T}_top"; echo "set_option -output_base_name $T"
+  echo "set_option -verilog_std sysv2017"
+  echo "set_option -use_mspi_as_gpio 1"; echo "set_option -use_sspi_as_gpio 1"
+  echo "set_option -use_ready_as_gpio 1"; echo "set_option -use_done_as_gpio 1"
+  echo "set_option -gen_text_timing_rpt 1"
+  echo "run all"; } > $O/build.tcl
+cd $O && QT_QPA_PLATFORM=offscreen $GW/bin/gw_sh $O/build.tcl

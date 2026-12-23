@@ -2,10 +2,9 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
-## Unreleased
+## Unreleased (merged into `main` 2026-12-23; not a release)
 
-Boards and documentation brought over from `dev` (2026-12-23). The FPGA code here is still v0.4.1, which doesn't match these
-boards' pins (D6 and the /RESET drive changed places); the FPGA work since is on `dev`, listed in its changelog.
+FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
 Boards:
 - Socket board key block, draft 6 (not yet tested): one block for the Athena's socket and a stock CoCo 3's, which is deeper
@@ -85,6 +84,40 @@ Boards:
   (docs/BRINGUP.md). D1's K marks moved off the new outline line. No copper change.
 - Tang socket strips chosen: Mill-Max 310-43-120-41-001000 (gold contacts, tin tails); heights recorded from its drawing,
   Tang underside 7.2-8.2 mm above the board depending on the header-to-strip gap.
+
+FPGA:
+
+- Renderer timing margin (2026-12-20): the graphics dot's colour index is taken from the cached byte one clock before
+  DECODE_PIXEL (registered copy; every way into DECODE_PIXEL for graphics comes from a state that already holds the
+  pixel's byte and position). 19 picture regressions identical, old and new build. Base variant 120.16 / 120.69 /
+  123.90 MHz in the three sign-off sets (needs 114.55; was about 114.6); full variant passes place 2/route 1 and
+  2/route 2, place 0/route 1 still fails in the IDE and speech cartridge logic (17 endpoints, worst -0.168 ns).
+- Virtual cartridges and HDMI sound: HDMI carries the CoCo's own sound; Orchestra-90; Speech/Sound Cartridge with
+  text-to-speech; Glenside IDE on the TF card (planned for much later, not in the base build). Switched and identified
+  through $FFF0 (`docs/REGISTERS.md`).
+- GIME87 timing match (requirement 8), from measurements on a stock CoCo 3: 263-line frame, sync widths, HBORD and VBORD
+  positions and levels, widths, FIRQ, horizontal phase per video mode (CoCo mode following $FF99 HRES bit 2), keyboard
+  interrupt edge, timer writes, LPR 111; mid-line palette and border writes on HDMI at the GIME87's dot; $FF9F taken at
+  the GIME87's take point; 50 Hz frame of 314 lines with the GIME87's picture lines (HDMI 50 Hz frame 628 lines).
+- $FF92/$FF93 reads never lose an interrupt flag (CoCoTANG lost timer interrupts; a GIME87 can lose an HBORD in a
+  narrow window: kept as a deliberate difference).
+- Turbo (2.86 MHz): every cycle 40 clocks, motherboard accesses included, as on a GIME-Z.
+- Gowin EDA is the only build and timing sign-off (0 failing paths in three placement/routing option sets for the base
+  variant; the full variant with the virtual cartridges is reported per change and must pass before a release); the
+  open-source flow is retired. Timing fixes include the renderer's local copy of $FF9C.
+- Test programs (`fpga/test/gtiming`): GTIMING, GWIDE, GRACE, GRACEB, GRACEX, GCOCO, GCOCOS, GWIDES, GKEY, GTIMW, GLPR,
+  GVPOS, GSCR6 and GSCR6A-D, GZIO, with the GIME87 results and our core's; HDMI picture regressions.
+- 0.89 MHz E: Q and E change one master step (4 clocks) later, so E falls where it does at 1.79 MHz; it was 35 ns early
+  against the video. HBORD /IRQ (CoCo HRES 0xx) now 742 ns after the E fall at 0.89 MHz (GIME87 735 ns).
+- Known difference: GRACEX timer switch step one cycle later than the GIME87 in three settings (1.79 MHz reload 399; 0.89 MHz reload 399 and 402): our $FF92 read takes the flags at E rise.
+- VBORD phase: the VBORD event and level are 13 clocks (113.5 ns) later, so the /IRQ comes 227 ns after the E fall at
+  1.79 MHz in simulation (GIME87 229 ns; before, 113 ns). At 0.89 MHz 227 ns (GIME87 240 ns).
+- Renderer: the $FF9F refill compare (fill_y == take_y) is a register (ft_eq), exact at every clock (checked in the
+  picture simulation); timing only.
+- 279 ns timer: the countdown steps 20 clocks earlier in its 32-clock period, so the timer /IRQ comes 340 ns after the
+  E fall at 1.79 MHz in simulation (GIME87 about 352 ns; before, about 160 ns later than the GIME87). The step is formed
+  a clock ahead as a register, checked against the live form at every clock in the boot simulation.
+- Licensing: CoCoTANG is GPL-3.0-or-later; headers on derived files. GIME87 reference data now in coco-workshop/gime-data.
 
 ## v0.4.1 (2026-12-17)
 

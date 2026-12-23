@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
+// GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // CoCo 3 physical-CPU memory service.  The GIME supplies the translated
 // 19-bit RAM address. The internal 32 KiB ROM is loaded from SPI flash into
 // dedicated dual-port BSRAM; CPU RAM and scanline traffic alone share SDRAM
@@ -10,6 +13,7 @@ module coco3_memory #(
     input clk, input reset_n, input loader_start,
     input cpu_access_enable, input cpu_bus_valid, input cpu_address_valid,
     input e, input q, input e_fall,
+    input turbo,   // turbo E/Q timing in force (write-first rule below)
     input cpu_mem_read, input cpu_mem_write, input cpu_mem_is_rom,
     input [15:0] cpu_logical_addr,
     input [22:0] cpu_mem_addr, input [7:0] cpu_wdata,
@@ -46,7 +50,7 @@ module coco3_memory #(
     reg [22:0] request_addr=0;
     reg [7:0] request_wdata=0;
     reg read_invalidated=0;
-    wire cpu_ack;
+    wire cpu_ack, cpu_read_now; wire [7:0] cpu_read_now_data;
     wire [7:0] cpu_read_value;
     reg [7:0] response_data=8'hff;
     reg [22:0] response_addr=23'h7fffff;
@@ -65,34 +69,48 @@ module coco3_memory #(
     reg [7:0] write_data_queue [0:WRITE_QUEUE_DEPTH-1];
     reg [3:0] write_head=0,write_tail=0;
     reg [4:0] write_count=0;
+    // write_nonempty == (write_count!=0) at every clock: written in the same clock and under the same conditions as
+    // write_count, from the value write_count takes at that edge. It feeds turbo_write_first, so the arbiter's slot
+    // decisions start from a register instead of the count compare (timing, 2026-12-18). sim/pic.sv checks it.
+    reg write_nonempty=0;
     reg pending_read_valid=0;
     reg [22:0] pending_read_addr=0;
     wire write_push=e_fall && cycle_write;
     wire write_pop=!cpu_req && write_count!=0;
     reg [2:0] read_hold=0;
-    // Keep the pending-address tag comparison out of one long carry chain.
-    // These independent chunks are a combinational identity of the full
-    // equality test; no CPU transaction timing or pipeline stage changes.
-    (* syn_keep = "true" *) wire [5:0] pending_addr_equal_parts;
-    assign pending_addr_equal_parts[0]=pending_read_addr[3:0]==selected_addr_pipe[3:0];
-    assign pending_addr_equal_parts[1]=pending_read_addr[7:4]==selected_addr_pipe[7:4];
-    assign pending_addr_equal_parts[2]=pending_read_addr[11:8]==selected_addr_pipe[11:8];
-    assign pending_addr_equal_parts[3]=pending_read_addr[15:12]==selected_addr_pipe[15:12];
-    assign pending_addr_equal_parts[4]=pending_read_addr[19:16]==selected_addr_pipe[19:16];
-    assign pending_addr_equal_parts[5]=pending_read_addr[22:20]==selected_addr_pipe[22:20];
-    wire pending_addr_matches_selected=&pending_addr_equal_parts;
+    // Address-equality flags against selected_addr_pipe, kept as registers (timing, Gowin 2026-12-11).
+    // Each flag is written in the same clock, and under the same condition, as the register it describes, with
+    // the comparison done against the value selected_addr_pipe takes at that edge (selected_addr while the
+    // CPU side is enabled; unchanged while disabled, when none of the compared registers move either). They
+    // are therefore equal to the full comparisons at every clock; sim/boot_sync.sv checks this every clock.
+    // req_eq is not tracked for write requests: every use is gated by !cpu_wr.
+    reg req_eq=1,pend_eq=1,resp_eq=0;
+    // cr_eq: response_addr == cycle_addr, kept the same way. cycle_addr only changes at cpu_bus_valid, to
+    // selected_addr_pipe, so its next value is req_eq or resp_eq at that clock.
+    reg cr_eq=0;
+    // rc_eq: request_addr == cycle_addr, kept conservatively (it may read 0 when they are equal, never 1 when they
+    // differ): set at cpu_bus_valid from req_eq (or from the request issued on that clock), cleared whenever
+    // request_addr changes after that. Used only by the turbo fast path below, which falls back to the normal path
+    // when it is 0.
+    reg rc_eq=0;
+    wire req_cyc_eq = request_addr == cycle_addr;
+    wire resp_takes_request = cpu_ack && !cpu_wr && !read_invalidated;
+    wire req_eq_next  = request_addr      == selected_addr;
+    wire pend_eq_next = pending_read_addr == selected_addr;
+    wire sel_eq_next  = selected_addr_pipe == selected_addr;
+    wire cyc_eq_next  = cycle_addr        == selected_addr;
+    wire resp_eq_next = response_addr     == selected_addr;
+    wire pending_addr_matches_selected=pend_eq;
 
     wire snapshot_response_ready = pipe_read &&
         ((pipe_rom && rom_read_addr_tag == selected_addr_pipe[14:0]) ||
-         (response_valid && response_addr == selected_addr_pipe) ||
-         (cpu_ack && !cpu_wr && !read_invalidated &&
-          request_addr == selected_addr_pipe));
+         (response_valid && resp_eq) ||
+         (cpu_ack && !cpu_wr && !read_invalidated && req_eq));
     wire current_read_ready = cycle_snapshot_seen && cycle_read &&
         ((cycle_rom && rom_read_addr_tag == cycle_addr[14:0]) ||
-         (response_valid && response_addr == cycle_addr));
+         (response_valid && cr_eq));
     wire selected_read_in_flight =
-        (cpu_req && !cpu_wr && !read_invalidated &&
-         request_addr == selected_addr_pipe) ||
+        (cpu_req && !cpu_wr && !read_invalidated && req_eq) ||
         (pending_read_valid && pending_addr_matches_selected);
 
     always @(posedge clk or negedge reset_n) begin
@@ -106,17 +124,23 @@ module coco3_memory #(
             response_data<=8'hff; response_addr<=23'h7fffff;
             response_valid<=0;
             pending_read_valid<=0; pending_read_addr<=0;
-            write_head<=0; write_tail<=0; write_count<=0;
+            write_head<=0; write_tail<=0; write_count<=0; write_nonempty<=0;
             read_hold<=0;
+            req_eq<=1; pend_eq<=1; resp_eq<=0; cr_eq<=0; rc_eq<=0;
         end else if (!cpu_access_enable) begin
             cpu_req<=0; response_valid<=0; read_invalidated<=0;
             cycle_read<=0; cycle_write<=0;
             cycle_rom<=0;
             cycle_snapshot_seen<=0; pending_read_valid<=0;
-            write_head<=0; write_tail<=0; write_count<=0;
+            write_head<=0; write_tail<=0; write_count<=0; write_nonempty<=0;
             read_hold<=0;
         end else begin
             selected_addr_pipe<=selected_addr;
+            req_eq<=req_eq_next; pend_eq<=pend_eq_next; resp_eq<=resp_eq_next;
+            if (cpu_bus_valid) cr_eq<=resp_takes_request ? req_eq : resp_eq;
+            else if (resp_takes_request) cr_eq<=req_cyc_eq;
+            if (cpu_bus_valid) rc_eq<=req_eq;
+            else rc_eq<=rc_eq;
             pipe_read<=cpu_mem_read;
             pipe_write<=cpu_mem_write;
             pipe_rom<=cpu_mem_is_rom;
@@ -128,7 +152,7 @@ module coco3_memory #(
                 cpu_req<=0;
                 if (!cpu_wr && !read_invalidated) begin
                     response_data<=cpu_read_value;
-                    response_addr<=request_addr;
+                    response_addr<=request_addr; resp_eq<=req_eq_next;
                     response_valid<=1;
                 end
             end
@@ -138,21 +162,22 @@ module coco3_memory #(
                 write_tail<=write_tail+1'b1;
             end
             if (write_pop) begin
-                cpu_wr<=1; request_addr<=write_addr_queue[write_head];
+                cpu_wr<=1; request_addr<=write_addr_queue[write_head]; req_eq<=0; rc_eq<=0;
                 request_wdata<=write_data_queue[write_head]; cpu_req<=1;
                 read_invalidated<=0;
                 write_head<=write_head+1'b1;
             end else if (!cpu_req && pending_read_valid && !e_fall) begin
-                cpu_wr<=0; request_addr<=pending_read_addr;
+                cpu_wr<=0; request_addr<=pending_read_addr; req_eq<=pend_eq_next; rc_eq<=cpu_bus_valid && pend_eq;
                 request_wdata<=0; cpu_req<=1;
                 read_invalidated<=0;
                 pending_read_valid<=0;
             end
             if (write_push != write_pop) begin
-                if (write_push && write_count<WRITE_QUEUE_CAPACITY)
-                    write_count<=write_count+1'b1;
-                else if (write_pop)
-                    write_count<=write_count-1'b1;
+                if (write_push && write_count<WRITE_QUEUE_CAPACITY) begin
+                    write_count<=write_count+1'b1; write_nonempty<=1'b1;
+                end else if (write_pop) begin
+                    write_count<=write_count-1'b1; write_nonempty<=write_count!=5'd1;
+                end
             end
             // The high address bank is trustworthy well before the control
             // bank has completed its scan.  Speculatively fetch that byte;
@@ -161,11 +186,11 @@ module coco3_memory #(
             if (cpu_address_valid && !e_fall && !pipe_rom && !pipe_io &&
                 !selected_read_in_flight) begin
                 if (!cpu_req && write_count==0 && !pending_read_valid) begin
-                    cpu_wr<=0; request_addr<=selected_addr_pipe;
+                    cpu_wr<=0; request_addr<=selected_addr_pipe; req_eq<=sel_eq_next; rc_eq<=cpu_bus_valid;
                     request_wdata<=0; cpu_req<=1;
                     read_invalidated<=0;
                 end else begin
-                    pending_read_addr<=selected_addr_pipe;
+                    pending_read_addr<=selected_addr_pipe; pend_eq<=sel_eq_next;
                     pending_read_valid<=1;
                 end
             end
@@ -184,7 +209,7 @@ module coco3_memory #(
                             pending_read_valid<=0;
                     end else if (!selected_read_in_flight) begin
                         response_valid<=0;
-                        pending_read_addr<=selected_addr_pipe;
+                        pending_read_addr<=selected_addr_pipe; pend_eq<=sel_eq_next;
                         pending_read_valid<=1;
                     end else response_valid<=0;
                 end else response_valid<=0;
@@ -192,7 +217,7 @@ module coco3_memory #(
             if (cycle_snapshot_seen && cycle_read && !cycle_rom &&
                 !current_read_ready &&
                 !cpu_req && !pending_read_valid) begin
-                pending_read_addr<=cycle_addr;
+                pending_read_addr<=cycle_addr; pend_eq<=cyc_eq_next;
                 pending_read_valid<=1;
             end
             if (e_fall) begin
@@ -206,7 +231,7 @@ module coco3_memory #(
                 end
                 if (cycle_read && ((cycle_rom &&
                     rom_read_addr_tag==cycle_addr[14:0]) ||
-                    (response_valid && response_addr==cycle_addr)))
+                    (response_valid && cr_eq)))
                     read_hold<=3'd4;
             end
         end
@@ -216,15 +241,23 @@ module coco3_memory #(
     // freezing an untagged sample at the mux snapshot. This is important for
     // interrupt vectors, whose reads immediately follow a burst of stack
     // writes to unrelated RAM addresses.
-    assign cpu_rdata=cycle_rom ? rom_read_data : response_data;
+    assign cpu_rdata=cycle_rom ? rom_read_data : fast_now ? cpu_read_now_data : fast_ack ? cpu_read_value : response_data;
     // Once the control-bank snapshot arrives, drive the CPU bus from the
     // frozen transaction tag.  Re-decoding the live address through the GIME
     // ROM/MMU mapping here put INIT0 and the complete translated-address
     // comparator on the physical DQ output-enable path.  current_read_ready
     // is equivalent for the active cycle and is entirely register based.
+    // Turbo, fast ready (2026-12-11): the read for this cycle's address is delivered by the SDRAM (cpu_read_now) or
+    // acknowledged by the arbiter (cpu_ack) on this clock, so its byte is used now instead of two or one clocks later
+    // from response_data; after that the normal path takes over with the same byte. rc_eq is conservative, so this is
+    // never taken for another address.
+    wire fast_base = turbo && cycle_snapshot_seen && cycle_read && !cycle_rom && !cpu_wr && !read_invalidated && rc_eq;
+    wire fast_now = fast_base && cpu_req && cpu_read_now;
+    wire fast_ack = fast_base && cpu_ack;
+    wire fast_ready = fast_now || fast_ack;
     assign cpu_data_oe=cpu_access_enable &&
-                       (current_read_ready || read_hold!=0);
-    assign cpu_wait=cpu_access_enable && cycle_read && !current_read_ready;
+                       (current_read_ready || fast_ready || read_hold!=0);
+    assign cpu_wait=cpu_access_enable && cycle_read && !current_read_ready && !fast_ready;
 
     // E-low/Q-low lasts 15 clocks at 1.79 MHz and 30 at 0.895 MHz. Keep
     // the grant eligible for that full quadrant.  The arbiter also qualifies
@@ -353,13 +386,31 @@ module coco3_memory #(
         end
     end
 
+    // Turbo, write first (2026-12-11): a CPU write waiting at E fall takes the early E-low slot, and that cycle's
+    // video or refresh slot is skipped (they take the next cycle's). With both in that slot a turbo read could start
+    // only after clock 21 and E's fall had to wait for it (measured: 0.02-0.13 % of turbo RAM reads, 2-4 clocks).
+    // Only in turbo; at 0.89 and 1.79 MHz the slots are as before.
+    // write_push (E fall) is not needed here: in turbo the slot count has run out by E fall (a turbo cycle is at least
+    // 40 clocks, the count lasts 31), so the slot first opens the clock after, when write_count already counts the
+    // write. Left out for timing (2026-12-12); sim/pic.sv checks that the slot is never open on a turbo E fall.
+    wire turbo_write_first = turbo && (write_nonempty || (cpu_req && cpu_wr));
+    // The video request is registered before the arbiter (timing, Gowin 2026-12-12: the renderer/capture request
+    // selector fed the arbiter's same-clock decisions). Every video fetch starts one clock later and the arbiter's
+    // request-drop wait lasts one clock longer. At 0.89/1.79 MHz the CPU's read data is still ready 25+ clocks early.
+    // In turbo the early background slot closes one clock sooner (turbo_slot_ok), so a video or refresh operation
+    // still finishes before the CPU read starts; sim/pic.sv measures every turbo RAM cycle (all must be 40 clocks).
+    reg video_req_r=0; reg [22:0] video_addr_r=0;
+    always @(posedge clk) begin video_req_r<=video_req; video_addr_r<=video_addr; end
+    // The slot count is 31 on the clock after E falls and counts down by one per clock.
+    wire turbo_slot_ok = !turbo || video_slot_count >= 5'd22;
     cpu_sdram_arbiter arbiter(
         .clk(clk),.reset_n(reset_n),.e(e),.q(q),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
-        .video_req(video_req),.video_addr(video_addr),
-        .video_slot_open(video_slot_count!=0),
-        .refresh_slot_open(refresh_slot_count!=0),
+        .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
+        .video_req(video_req_r),.video_addr(video_addr_r),
+        .video_slot_open(video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
+        .refresh_slot_open(refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
         .video_ack(video_ack),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),
         .loader_wdata(loader_wdata),.loader_ack(loader_ack),
