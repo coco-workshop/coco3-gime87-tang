@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# GIME-TANG port script; contains parts of CoCoTANG (https://github.com/lfantoniosi/CoCoTANG), Copyright (c)
+# lfantoniosi, GPL-3.0-or-later. Written by Daniel Spears, 2026.
 U='/home/claude/src/CoCoTANG/fpga/src/'; O='/home/claude/gime-tang/rtl/'
 def rep(t,a,b,n=1):
     assert t.count(a)==n,(a,t.count(a)); return t.replace(a,b)

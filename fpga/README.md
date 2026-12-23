@@ -1,5 +1,8 @@
 # FPGA core (Rev A, HDMI only)
 
+**This is the v0.4.1 code. Don't use it with the current boards:** D6 and the /RESET drive have since changed places (Tang
+pins 42 and 53). The current code is on [`dev`](https://github.com/coco-workshop/coco3-gime87-tang/tree/dev/fpga).
+
 Status 2026-12-08: simulated and compiled (open-source tools, video-only HDMI, `syn.sh`); **not run on hardware, no board built**. Do not plug anything into a CoCo yet.
 Derived from CoCoTANG (lfantoniosi, commit 5ae5314), which is GPL-3.0-or-later (2026-12-13); so is this core: see `LICENSING.md`.
 

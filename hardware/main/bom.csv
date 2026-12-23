@@ -1,5 +1,5 @@
 Reference,Value,Footprint
-U1,"Tang Nano 20K on 2 x SLW-120-01-G-S low-profile sockets",GT:TangNano20K_Sockets
+U1,"Tang Nano 20K on 2 x 1x20 machined socket strips Mill-Max 310-43-120-41-001000",GT:TangNano20K_Sockets
 J3,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J4,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J5,"1x12 pins to CN4 (underside)",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
@@ -27,22 +27,23 @@ R14,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
 R15,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
 R16,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
 R17,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-R18,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
+R18,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical
 R19,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
 R20,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
 R21,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
 R22,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-R23,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-Q1,"2N3904",Package_TO_SOT_THT:TO-92_Inline_Wide
-R24,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-R25,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-Q2,"2N3904",Package_TO_SOT_THT:TO-92_Inline_Wide
-R26,"10k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-R27,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
-Q3,"2N3904",Package_TO_SOT_THT:TO-92_Inline_Wide
-R28,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal
+U7,"CD74ACT05E",Package_DIP:DIP-14_W7.62mm
+R23,"10k",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
+R24,"100",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical
+R25,"10k",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
+R26,"100",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical
+R27,"220",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical
+R28,"10k",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
 R29,"220",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
 R30,"220",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
+R31,"4.7k",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical
+R32,"10k",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
+R33,"10k",Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal
 D1,"1N5817",Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal
 C1,"47uF 10V",Capacitor_THT:CP_Radial_D5.0mm_P2.00mm
 C2,"22uF 10V",Capacitor_THT:CP_Radial_D5.0mm_P2.00mm
@@ -52,3 +53,4 @@ C5,"100nF",Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm
 C6,"100nF",Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm
 C7,"100nF",Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm
 C8,"10uF 10V",Capacitor_THT:CP_Radial_D5.0mm_P2.00mm
+C9,"100nF",Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal

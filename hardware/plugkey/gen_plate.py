@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Stand-in for the socket board, to print: tries the whole plug (68 pins, key block, screw) in a GIME socket before any
+board is ordered (BRINGUP step 3). Same outline, 1.6 mm thickness, plug hole positions and screw hole as the socket board
+(layout.py), no copper. For fit only: never power the computer with it fitted.
+
+The strips are not soldered: the key block's ledge, pulled up by the screw, clamps them against the plate.
+Coordinates as gen_key.py: +x right, +y to the REAR, z = 0 the board's underside. The STL lies top face down, as it prints.
+Run: python3 gen_plate.py  (writes plug_plate.stl)
+"""
+import os, sys, numpy as np, trimesh
+from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
+from matplotlib.textpath import TextPath
+from matplotlib.font_manager import FontProperties
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
+from layout import plug, PLUG, KEY_PEG, KEY_PEG_HOLE
+from gen_key import BUMP_AT, BUMP_HOLE
+
+T = 1.6                 # board thickness
+HOLE = 0.75             # the board's are 0.70; printed holes come out a little small (tails 0.57 corner to corner, measured)
+LEAD, LEAD_D = 0.95, 0.2   # wider mouth on the underside, where the tails go in
+SCREW = 3.4
+ENGRAVE = 0.4
+PEG_D, PEG_L = 3.6, 2.5  # pegs into the key block's four 4 mm holes, to hold it square (owner's idea 2026-12-23). The
+                        # socket's bumps come up 0.8 mm from the other end of the 9 mm holes: no contact
+
+def prism(p, z0, z1):
+    m = trimesh.creation.extrude_polygon(p, z1 - z0); m.apply_translation((0, 0, z0)); return m
+
+def text(s, x, y, size):
+    out = None
+    for q in TextPath((0, 0), s, size=size, prop=FontProperties(family='DejaVu Sans', weight='bold')).to_polygons():
+        q = Polygon(q).buffer(0); out = q if out is None else out.symmetric_difference(q)
+    b = out.bounds
+    from shapely.affinity import translate
+    return translate(out, x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2)
+
+if __name__ == '__main__':
+    pos = {n: (plug(n)[0], -plug(n)[1]) for n in range(1, 69)}
+    outline = Polygon([(x, -y) for x, y in PLUG])
+    cuts = []
+    for x, y in pos.values():
+        cuts += [prism(Point(x, y).buffer(HOLE / 2, 12), -0.1, T + 0.1), prism(Point(x, y).buffer(LEAD / 2, 12), -0.1, LEAD_D)]
+    cuts.append(prism(Point(0, 0).buffer(SCREW / 2, 48), -0.1, T + 0.1))
+    cuts.append(prism(Point(KEY_PEG[0], -KEY_PEG[1]).buffer((KEY_PEG_HOLE + 0.2) / 2, 32), -0.1, T + 0.1))   # the key block's peg
+    px, py = pos[1]
+    marks = [text('REAR', -2.8, 16.6, 4), text('FIT TEST', 0, 6.5, 2.6), text('NO POWER', 0, -6.5, 2.6),
+             Polygon([(px + 1.2, py), (px + 3.4, py + 1.3), (px + 3.4, py - 1.3)]), text('1', px + 4.8, py, 2.6)]
+    for m in marks:
+        for g in getattr(m, 'geoms', [m]): cuts.append(prism(g, T - ENGRAVE, T + 0.1))
+    plate = trimesh.boolean.difference([prism(outline, 0, T), trimesh.boolean.union(cuts, engine='manifold')], engine='manifold')
+    pegs = []
+    for bx in (-BUMP_AT, BUMP_AT):
+        for by in (-BUMP_AT, BUMP_AT):
+            pegs.append(prism(Point(bx, by).buffer(PEG_D / 2, 32), -PEG_L + 0.4, 0.2))
+            pegs += [prism(Point(bx, by).buffer(PEG_D / 2 - 0.1 * i, 32), -PEG_L + 0.4 - 0.1 * i, -PEG_L + 0.5 - 0.1 * i) for i in range(1, 5)]
+    plate = trimesh.boolean.union([plate] + pegs, engine='manifold')
+    out = plate.copy(); out.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (0, 1, 0))); out.apply_translation((0, 0, T))
+    out.export(os.path.join(HERE, 'plug_plate.stl')); plate.export(os.path.join(HERE, 'ctx_plate.stl'))
+    print('plate', plate.extents.round(2), 'watertight', plate.is_watertight, 'bodies', plate.body_count, 'holes', (2 - plate.euler_number) // 2)

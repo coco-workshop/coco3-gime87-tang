@@ -6,7 +6,7 @@ import os, sys, pcbnew
 src, dst = sys.argv[1], sys.argv[2]
 OX, OY = (180, 150) if (sys.argv[3] if len(sys.argv) > 3 else 'main') == 'main' else (100, 100)   # as gen_pcb.py
 b = pcbnew.LoadBoard(src)
-L = {pcbnew.F_Cu: 0, pcbnew.B_Cu: 1}
+L = {pcbnew.F_Cu: 0, pcbnew.B_Cu: 1, pcbnew.In2_Cu: 2}   # In2: debug socket board's inner signal layer
 mm = lambda v, o: '%.4f' % (v / 1e6 - o)
 out = []
 for t in b.GetTracks():

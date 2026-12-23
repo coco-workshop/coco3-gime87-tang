@@ -1,0 +1,29 @@
+* Tang on-board LEDs (510 ohm to 3.3 V on IO15-IO20) on our FPGA outputs: edge delay with and without one.
+* Run: ngspice -b tang_leds.cir. Result 2026-12-19: falling edge to 1.4 V +0.03 ns, rising -0.03 ns, low level 0.16 V,
+* LED branch about 3 mA while low. Each of these lines also has its 10 k pull-up to 3.3 V on the carrier (modelled).
+* ASSUMED: driver 45 ohm (LVCMOS33 8 mA), 1 ns edges; line + one 74LVC/ACT input 10 pF; LED junction 50 pF; red LED model
+.model DLED D(IS=1e-20 N=1.8 RS=5 CJO=50p)
+V3 vcc 0 3.3
+* with LED
+Vd1 d1 0 PULSE(3.3 0 10n 1n 1n 40n 100n)
+Rd1 d1 p1 45
+C1 p1 0 10p
+Rl1 vcc a1 510
+D1 a1 p1 DLED
+Rpu1 vcc p1 10k
+* without LED
+Vd2 d2 0 PULSE(3.3 0 10n 1n 1n 40n 100n)
+Rd2 d2 p2 45
+C2 p2 0 10p
+Rpu2 vcc p2 10k
+.tran 0.01n 100n
+.control
+run
+meas tran fall_led WHEN v(p1)=1.4 FALL=1
+meas tran fall_no WHEN v(p2)=1.4 FALL=1
+meas tran rise_led WHEN v(p1)=1.4 RISE=1
+meas tran rise_no WHEN v(p2)=1.4 RISE=1
+meas tran low_led FIND v(p1) AT=45n
+meas tran i_led FIND i(Vd1) AT=45n
+.endc
+.end

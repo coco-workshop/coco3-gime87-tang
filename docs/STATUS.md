@@ -1,25 +1,70 @@
-# Status (2026-12-09)
+# Status (2026-12-19)
+
+Branches: `main` = v0.4.1 (2026-12-17) plus the current boards and docs. `dev` (formerly `virtual-carts`) = all FPGA work since: virtual
+cartridges and HDMI sound, GIME87 timing match, turbo, the $FF9F take point, 50 Hz. Each new change gets its own short
+branch off `dev` and is merged back once verified; `dev` goes to `main` at the next release
+(exception, owner 2026-12-23: the board drafts and documentation went to `main` ahead of the FPGA code, which stays at v0.4.1
+there and doesn't match the boards' pins; see README).
 
 ## Where things stand
-- **Core:** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its screenshots pixel for pixel.
-  Compiles with open-source tools. Untested: real hardware, sound, disks, HEXMAP, whether a monitor accepts the 59.92 Hz timing.
+- **Core (v0.4.0):** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its
+  screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
+- **Core (`dev`, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
+  the picture lines at 60 and 50 Hz match a GIME87 in every test we have (`fpga/test/gtiming/README.md`; requirement 8 in
+  `hardware/REQUIREMENTS.md`). Timer, VBORD and 0.89 MHz E phases corrected 2026-12-16: in simulation, against the E fall: timer /IRQ 340 ns at 1.79 MHz (GIME87 about 352 ns); VBORD /IRQ 227 ns at 1.79 and 0.89 MHz (GIME87 229 / 240 ns); HBORD /IRQ in CoCo HRES 0xx 183 / 742 ns (GIME87 176 / 735 ns). Known difference: GRACEX timer switch step one cycle later than the GIME87 in three settings (1.79 MHz reload 399; 0.89 MHz reload 399 and 402): our $FF92 read takes the flags at E rise. Deliberate difference: a $FF92/$FF93 read never loses a
+  flag (a GIME87 can). Compiled with Gowin EDA, 0 failing paths in the three sign-off option sets. Untested: everything
+  on real hardware, and whether monitors accept the HDMI frames (912x526 at 59.69 Hz; 912x628 at 50.00 Hz).
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
-  main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 254 connection and position
-  checks pass, 0 silkscreen findings (v0.4.0, 2026-12-09). Warnings: courtyards touching by design (main 37: resistors at 2.54 mm,
-  decoupling caps beside their chips, chips end to end; plug 1); short track pieces (main 12, plug 44). Main board 35 vias, worst
-  detour 1.69x (A0). Plug: A12 runs 3.4x its direct length (over the 2.5x target; better than before). **Not for ordering yet: see Review.**
+  main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 253 connection and position
+  checks pass, 0 silkscreen findings (2026-12-19, after U7 replaced Q1-Q3, the carrier was re-routed and the full Tang outline was added; re-routed after U3 and U4 moved up one pin and C8 moved beside U2, after D6 and reset drive swapped Tang pins, and after U6 and U7 moved to the Tang's 5 V; plug re-routed 2026-12-21 round the key block's screw hole). Warnings: courtyards
+  touching by design (main 39: resistors at 2.54 mm, decoupling caps beside their chips, U7 beside R17; plug 1);
+  short track pieces under 0.15 mm (main 13, plug 56, review tool). Main board 45 vias, worst detour 1.60x (RW_3V). Plug: 43 vias, worst detour 2.48x (D6), within the 2.5x target. **Not for ordering yet: see Review.**
 - **Layout and routing (2026-12-09):** "flow" placement: Tang at the left, address buffers U2 U3 and data buffer U4 in a row, input
   and output buffers U5 U6 below, data resistors R1-R8 at the right. Compared on the same placement: own router 2966 mm of track
   and 113 vias; Freerouting 3220 mm and 35 vias; Quilter (web service) 3273 mm and 67 vias, with thinner power tracks and no outer
   ground fill. **Main board routed with Freerouting** (`hardware/fr/`, the shared pipeline; result kept in `hardware/main.routes`);
   plug board with our own router (Freerouting left 2 nets unrouted on it).
+- **Debug socket board (2026-12-21/22):** `hardware/plugdbg`, the plug board plus J8, a 2 x 14
+  header (holes only) with the 21 GIME pins the plug board leaves unconnected (REQUIREMENTS "Debug socket board"; BOARDS).
+  4 layers (In1 ground plane): on 2 layers neither our router nor Freerouting finished it. Routed with Freerouting, best of
+  4 runs; 0 unconnected, 0 DRC errors, 165 more connection checks pass. Independent review 2026-12-22: correct; +5V
+  re-routed with 0.3 mm clearance (it had passed 0.155 mm from eight plug pads), doc fixes. J8's pin legend taken off the
+  board 2026-12-23 (the table is in BOARDS). The shared clean-up tool (neo-private pcbkit.py)
+  shorted In2 tracks across pads until fixed there (neo-private f12420e: KiCad 9+ layer numbering).
+- **Key block peg (2026-12-23):** a 2.8 mm hole on both socket boards for an off-centre peg on the key block, so the block
+  can't be screwed on turned; no track or pad moved, DRC 0 errors, 418 connection checks pass. A printed stand-in plate
+  (`hardware/plugkey/plug_plate.stl`) lets the whole plug be tried before a board is ordered: not yet tested (BRINGUP step 3).
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
-- **Tang Nano 20K:** ordered by the owner, due January 2027.
+- **Tang Nano 20K:** arrived 2026-12-18 (early); bring-up started, see below.
+
+## Tang bring-up (docs/BRINGUP.md part A; started 2026-12-18, headers not yet fitted)
+Bitstreams from `dev` d1c4282 plus the HDMI encoder fix (T1-T4 "encfix"), loaded to SRAM with Gowin Programmer
+V1.9.11.03 Education (Windows).
+| Test | Result |
+|---|---|
+| A1 | pass: USB Debugger A channel 0 (A/0) finds one device; chosen as GW2AR-18C (the Programmer offers GW2A-18C too: same ID); ID code 0x0000081B; T1 user code 0x000074E6 |
+| A2 | pass (outline, holes, heights): the owner's board is v3923; Sipeed publishes the drawing and STEP model for v3921 only (dl.sipeed.com TANG/Nano_20K 4_Dimensional_drawing and 5_3D_file). From them: 54.04 x 22.55 mm, 2.54 mm corner radius; 2 rows of 20 holes, 1.0 mm, 2.54 mm pitch, rows 20.32 mm apart, centred across the width (1.13 / 1.11 mm from the long edges); along the length not centred: first hole centre 2.61 mm from the USB-C end (where S1 and S2 are), last 3.17 mm from the HDMI end. Measured on the v3923 board (calipers): board end to the nearest hole edge 2.11 mm (USB-C end) and 2.67 mm (HDMI end), as v3921; board 1.61 mm thick; tallest part the HDMI socket, 5.75 mm above the board. Carrier footprint outline: corrected to the measured positions (3c44e94); holes unaffected |
+| A3 | pass: the header's 5 V (position 40) is the USB 5 V with no diode between: powered from USB (USB tester reading 4.87 V earlier the same day), header position 40 to GND (39) read 4.931 V on a multimeter, no diode drop (a diode would show 0.2-0.4 V less). So D1 on the carrier is needed, as designed; unpowered, header position 40 beeps (continuity) to the VBUS contact of a USB-C to USB-A cable plugged into the Tang (the A plug's other outer contact beeps to GND, position 39) |
+| A11 | pass: T3 identify mode, logic analyser (24 MHz, five captures of 8 pins) on all 34 header I/O pins: every burst on every pin had its expected count, so every pin is where the pin map (`hardware/gen_sch.py`, `fpga/test/bringup/t3.cst`) puts it. T3 counts the left row by Sipeed's J5 numbering (J5 pin 1 at the USB-C end), the reverse of our header positions 21-40: count = 61 - position. One-sample (42 ns) spikes on some channels, only at other pins' edges and following the clips next to busy pins: crosstalk between the analyser leads, set aside |
+| A12 | pass: T3 self test with the round headers soldered: no red (no pins joined) and no yellow (no pin held). Half-blue (changes by itself while released) on pin 26 (HDMI hot-plug, driven by the connected monitor) and pin 18 (on-board LED with 510 ohm to 3.3 V); the BL616 pins 75, 76, 86 stayed green |
+| A4 | pass for E and Q: flash erased (exFlash Bulk Erase thru GAO-Bridge), nothing loaded (monitor in standby, no litex> prompt); multimeter (DC volts, about 10 Mohm input, typical: ASSUMED) to GND, no other load: E (IO51, pos 32) 1.93 V, Q (IO76, pos 38) 2.62 V. A pin driven high would read 3.3 V; these are a very weak pull or leakage (equivalent to roughly 7 Mohm and 2.6 Mohm to 3.3 V against the meter), so the carrier's 4.7 k pull-downs (R12, R13) hold E and Q low (a few mV). The BL616 does not drive IO76 in this state. With the logic analyser's clips on, every pin read 2.9-3.3 V: the analyser's inputs pull up (it also reads unconnected inputs as high), so its readings are not the Tang's. Not measured without the analyser: S0-S2 and the buffer enables (the carrier's 10 k pull-ups set those high; IO15-IO20 also carry the Tang's own LEDs to 3.3 V) |
+| A5 | pass (setting): this board's BL616 firmware has no `pll_clk`; its command is `clk` (`clk set <chip> <clk> <freq>[k\|M]`, `clk save`, `clk forget`, `clk ssc`, `clk regs`; reached from the FPGA's terminal on the first USB serial port, 115200 baud, with Ctrl+X, Ctrl+C, Enter). `clk set 0 0 28.63636M` set CLK0 to 28636360 Hz on PLL A (target 28636363.6 Hz: -0.13 ppm); saved with `clk save`. Clock pins (T1, logic analyser at 24 MHz, 0.1 s): pin 73 (clkin / 1024) and pin 74 (core clock / 4096) both 27962.06 Hz, square (50.0 % high), period 35.763 us, identical to the last digit, so the PLL is locked at 4x; 112 ppm below 28636360 / 1024 = 27965.2 Hz, within the analyser clone's own timebase error (not calibrated) |
+| A6 | pass: after a power cycle `clk` still shows CLK0 28636360 Hz, PLL A; T1 loads and shows its picture |
+| A7 | pass: monitor reports 720x480 at 60 Hz; colour bars and frame counter stable |
+| A8 | pass: monitor reports 720x576 at 50 Hz (S2); stable |
+| A9 | pass: test tone heard (S1) |
+| HDMI first column | found on T1: the left edge of the white frame was missing. Our HDMI encoder sent column cx+1 in column cx (the colour one clock ahead of the encoder's active-picture timing; as the original encoder), so column 0 never went out. Fixed in `rtl/hdmi_encoder.v` (simulation: columns 0-719 sent, 720 per line); with the fix all four edges show at 60 and 50 Hz on the monitor |
+| A10 | pass: T2 (SDRAM, all 8 MB, the core's controller and settings) ran over 30 minutes with the status bar green and 0 errors; S2 (one word written wrong on purpose) turned the bar red and the error count to exactly 1 |
+| A14 | pass: T4 (the full core, `dev` base, no CoCo connected) loads; the monitor reports 720x480 at 60 Hz, steady with no flicker or loss of sync; the whole screen CoCo-mode green (the core's reset state with no CPU to set up the video); the FPGA between cool and slightly warm to the touch after a few minutes |
+| A13 | with T2: 0.21 A at 4.87 V, 1.02 W at the Tang's USB input (USB tester, 0.01 A steps); with T4 (the full core, `dev` base, no CoCo connected): also 0.21 A at 4.87 V, 1.02 W. The carrier's budget assumes 0.3 A. Not measured: the core with a running CPU (bus pins switching; needs the carrier) |
 
 ## Decisions (owner)
-- HDMI only first. No Gowin software on the owner's PC.
-- Must suit both the Neo case and an original CoCo 3 case (about 40 mm headroom, owner's earlier measurement, approximate).
+- HDMI only first.
+- Gowin EDA 1.9.11.03 Education (Linux), run in the cloud workspace, is the only FPGA build and timing sign-off
+  (2026-12-11; the open-source flow is retired).
+- Must suit both the Neo case and an original CoCo 3 case: 36 mm or more from the top of the memory connectors to the
+  underside of the original case's top shell (owner, measured 2026-12-18; an earlier rough figure was about 40 mm).
 - **Two boards (approved 2026-12-08):** a main board on the memory connectors CN4-CN6 with the Tang and all chips, and a thin
   board in the GIME socket, joined by two 20-way 1.0 mm flat cables
   (contacts on opposite sides, one 45-degree fold each).
@@ -27,8 +72,10 @@
   J4 (data) from the main board's left connector, over J3, to the plug's front one. Each cable folds on its own, J4's over J3's,
   so the stack never flips. J3 3 in (Molex 0151670360), J4 5 in (0151670364). Estimated runs about 58 and 108 mm (ASSUMED;
   the paper-strip test on the fit template decides).
-- **Tang on low-profile sockets (2026-12-09):** Samtec SLW-120-01-G-S (4.57 mm): Tang underside about 7 mm above the board, top
-  about 15 mm. The Tang's own header pins need trimming to about 3 mm (SLW insertion depth 2.16-2.92 mm, Samtec catalogue). All through-hole. Connector: Amphenol HLW20R-2C7LF,
+- **Tang on machined round-pin sockets (2026-12-19, replaces the Samtec SLW low-profile sockets of 2026-12-09):** the owner's
+  round gold headers are soldered to the Tang; the carrier has two 1 x 20 machined socket strips (Mill-Max 310-43-120-41-001000,
+  chosen 2026-12-19: gold contacts, tin tails; 0.8 mm holes). Tang underside 7.2-8.2 mm above the board, HDMI top
+  14.6-15.6 mm, depending on the header-to-strip gap, with 36 mm or more available (`hardware/REQUIREMENTS.md`). All through-hole. Connector: Amphenol HLW20R-2C7LF,
   as on the keyboard boards; rated 10 (series data sheet) or 30 (product page) cycles, so leave the cables plugged into the main
   board and unplug only at the plug board. Early mock-up, since superseded: `img/mockup-memory-area.png`.
 
@@ -58,13 +105,13 @@ GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the 
 
 | Signal | Direction | GIME pin | Z (GIME pin) | CN4 pin |
 |---|---|---|---|---|
-| /IL0 | to CPU | 22 | Z0 (32) | 3 |
-| /IL1 | to CPU | 23 | Z1 (33) | 4 |
+| /IL0 | to GIME, from the cartridge port (/CART, CN1 pin 8) | 22 | Z0 (32) | 3 |
+| /IL1 | to GIME, from IC15 (74LS04) | 23 | Z1 (33) | 4 |
 | /FIRQ | to CPU, open collector | 20 | Z2 (34) | 5 |
 | /IRQ | to CPU, open collector | 21 | Z3 (36) | 6 |
 | /HSYNC | to PIA (R29, 220 ohm series) | 56 | Z4 (37) | 9 |
 | /RESET | from motherboard; held low until the FPGA is loaded | 9 | Z5 (38) | 8 |
-| /IL2 | to CPU | 24 | Z6 (40) | 7 |
+| /IL2 | to GIME, from IC15 (74LS04) | 24 | Z6 (40) | 7 |
 | /VSYNC | to PIA (R30, 220 ohm series) | 55 | Z7 (41) | 10 |
 
 **Memory connectors only:** +5 V CN6-11 (through D1); GND pins 1 and 12 of each; /RAS CN4-2, /CAS CN5-6, /WE0 CN5-8, /WE1 CN6-2 pulled high, so the stock RAM stays idle.
@@ -73,26 +120,89 @@ GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the 
 
 ## Slow-signal simulation (2026-12-08)
 - HSYNC and VSYNC ring badly on the Z traces: in the worst case the PIA sees false edges. **220 ohms in series with each fixes it.**
-- With those, IRQ, FIRQ and RESET stay well above 2 V. IRQ takes 0.25 us to rise after release, quick enough for turbo.
+- With those, IRQ, FIRQ and RESET stay well above 2 V. 2 V is the right limit for IRQ and FIRQ, but an MC6809E needs
+  4.0 V on /RESET (VIHR, Motorola MC6809E data sheet), which this simulation did not check: measured at bring-up instead. IRQ takes 0.25 us to rise after release, quick enough for turbo.
   (`hardware/sim/z_slow_signals.py`; trace and coupling values ASSUMED.)
 
 ## Review (2026-12-08, independent)
 No wiring errors; GIME pin-out, memory connectors, cable order and cable type confirmed. Done in v0.4.0:
 - R29 and R30, 220 ohms in series with HSYNC and VSYNC (from the simulation).
-- Plug pins: Samtec TMS-117-01-L-S strips (0.46 mm square), four per plug, holes 0.65 mm, rows at 12.30 mm. Their 2.5 mm plastic
+- Plug pins: Samtec TMS-117-01-L-S strips (0.45 x 0.5 mm, measured), four per plug, holes 0.70 mm, rows at 12.30 mm. Their 2.5 mm plastic
   holds the board clear of the socket rim. Every position is drilled, because the strips carry all 17 pins a side.
 - "REMOVE THE GIME FIRST" on both boards; chamfered corner marked on the plug.
-- C1, C2, C8 moved clear of the Tang's USB plug; Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.
+- C1, C2, C8 moved clear of the Tang's USB plug (C8 was still 1.5 mm into the path of a 12.35 mm-wide plug head; moved beside U2 2026-12-19, second review m2); Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.
 Still to do: note the soldering order (J1 before J3 and J4) in the build notes.
 To check with the printed fit template: HDMI cable room behind the Tang (about 25 mm), cables beside RF1 (about 1 mm).
 On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Companion firmware (it drives pins 76 and 86).
+
+## FPGA timing margin (survey 2026-12-13)
+Sign-off rule (revised 2026-12-16): 0 failing paths in place 2/route 1, place 2/route 2 and place 0/route 1 in the base
+variant, for every change. The full variant with the virtual cartridges is built and reported for every change but does
+not block it; nothing goes to `main` or is tagged until the full variant also passes all three. (2026-12-15 to
+2026-12-16 the full variant was part of the rule; the work below showed it cannot be held there change by change.) At 05a12df all
+seven option sets that build (place 0/1/2 x route 0/1/2 as available; place 3 and 4 do not build) pass with 0 failing
+paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
+- Near-critical paths (within 5 % of the period) are all in the HDMI scanline renderer (gime_scanline_buffer.v: the
+  fetch-address cone into byte_address, colour index to hdmi_pixel_latched), the compatibility capture and the memory
+  arbiter's refresh counter. None are in the CPU bus logic. A change elsewhere can still fail timing there through
+  placement (seen with an RTL change on 2026-12-13: 6 and 55 failing paths in two option sets).
+- Registering the $FF9F refill compare (fill_y == take_y): tried 2026-12-13 and not kept (worst slack 0.001 -> 0.011 ns
+  only); kept 2026-12-16 (ft_eq), when the VBORD change failed place 0 / route 1 by 0.284 ns on fill_y -> byte_address.
+- The known structural fix: compute the fetch address one state earlier (registered calculated_byte_address). Done
+  2026-12-18 (PIXEL_PREP state, one clock per pixel; a line fill has about 1236 clocks spare).
+- 2026-12-14: the 50 Hz change (no logic in the renderer) failed place 0 / route 1 by 0.726 ns, through placement:
+  `vertical_scroll` -> top-border setup-change compare -> renderer DMA registers, and fill_attributes -> byte_address
+  (-0.223 ns). Fixed by giving the renderer its own copy of $FF9C one clock after the register (a $FF9C write reaches
+  the renderer 8.7 ns later); the 18 picture regressions are identical. After it: 0 failing paths in all three sign-off
+  sets, worst slack +0.320 / +0.038 / +0.064 ns (118.90 / 115.05 / 115.39 MHz). The calculated_byte_address fix was not
+  needed.
+- 2026-12-15: the 279 ns timer change (gime_registers.v only) failed place 0 / route 1 by 0.026 ns, again in the
+  renderer (h_tag0 -> h_pending_y, effective_screen_base -> dma_advance_pending, colour index -> pixel). The renderer's
+  5-bit binary state, decoded into many registers, was the closest group across builds; it is now one-hot
+  (parallel_case), and the 10-bit last-pixel compare in front of the 261-bit artifact shifter is a registered flag.
+- 2026-12-15/16, looking for margin for the timer change (it failed 5 of 6 builds, worst -1.149 ns). Tried, measured,
+  not kept: removing compatibility mode from fast_mode in the socket build (provably the same value; base then failed all
+  three sets); Gowin options replicate_resources, frequency and maxfan (bitstreams unchanged); region constraints
+  (GROUP/GRP_LOC) from the best build's cell positions (396 and 505 unrouted nets); fill_y == take_y as a register
+  (exact, pictures identical; full variant down to -0.76 ns on dev, -2.4 ns on clock-split). Each removed path only
+  moved the placement. Branch clock-split moves the virtual cartridges to clk57 (half the core clock, a CLKDIV, bridged
+  at E fall, reads answered from the live bus): base unchanged, full -0.045 / +0.016 / -0.005 ns with all three carts
+  on clk57; its worst paths are core paths. Conclusion: the core sits at the limit and placement decides; hence the
+  revised sign-off rule above.
+  18 picture regressions identical. The renderer is no longer the closest group, but the overall margin is the same:
+  the closest paths are now spread over the memory start-up test, arbiter, E/Q timing and registers. The design sits
+  near the 8.73 ns limit everywhere at 114.5 MHz (4 x 28.636 MHz, needed for the GIME87's edges); real margin would
+  need parts of the design (virtual cartridges, possibly the renderer) on a slower clock. The full variant, compiled
+  for the first time since the Gowin timing work, also passes all three sets.
+- 2026-12-19, full variant at b33fee6 (before a release to `main`): place 2/route 1 passes (+0.003 ns, 114.59 MHz),
+  place 2/route 2 passes (+0.010 ns, 114.67 MHz), place 0/route 1 fails (25 endpoints, total -6.678 ns, worst -0.615 ns,
+  107.0 MHz). Failing paths: the IDE LBA register (-0.615 ns), the sound mixer's held samples (to -0.388 ns), the speech
+  chip's effect logic, and, in this placement only, two core paths (R/W to the SAM-select state -0.536 ns, one renderer
+  path -0.141 ns). Decision (owner, 2026-12-19): `dev` stays unmerged until the code has also run in a CoCo on the
+  carrier; real margin (virtual cartridges on a slower clock, branch `clock-split`, or the renderer fetch-address change)
+  is a later, separate change.
+- 2026-12-19/20: moving reset_drive onto the HDMI DDC clock pin (review m4) failed base place 0/route 1 (2 endpoints,
+  -0.085 ns) in the renderer: byte_address and source_x through the byte and dot select into color_index_latched.
+  Fixed by registering the graphics dot index one clock before DECODE_PIXEL (graphics_index_r, wide16_index_r): 19
+  picture regressions identical (old and new build, sim/run_pic.sh). With the pin move: base 0 failing paths in all
+  three sets, 120.16 / 120.69 / 123.90 MHz (place 0/route 1, 2/1, 2/2), the first real margin (about 5 %); full
+  variant passes 2/1 (115.56 MHz) and 2/2 (115.19), fails 0/1 (17 endpoints, worst -0.168 ns, IDE LBA and the speech
+  mixer only).
 
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
 - Cable parts: J3 Molex 0151670360 (3 in), J4 0151670364 (5 in), both opposite-side (Type D). **Not 0151670361 or 0151670363: same-side.** Check stock live before ordering.
 - 68-pin plug: Samtec TMS pin strips with a printed block first; Winslow W9305 (through-board) as the fallback.
 
-## Next
+## Next (FPGA, `dev`)
+1. ~~Second stock CoCo 3 (GIME87): GVPOS, GCOCO, GRACEB, GRACEX~~ Done 2026-12-15: the same as the first chip within
+   the analyser's 41.7 ns step (`fpga/test/gtiming/README.md`).
+2. Each on its own branch: timer phase, VBORD /IRQ phase, E phase at 0.89 MHz.
+3. ~~When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.~~ Done 2026-12-18
+   (T1; Tang bring-up above).
+4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
+
+## Next (boards)
 1. Owner: fit template 2 in the computer, with paper strips for the cables.
 2. Owner: space above the GIME in the original case (flat-cable connectors are 3.9 mm tall).
 3. Test print of the plug.

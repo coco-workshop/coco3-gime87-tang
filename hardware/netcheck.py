@@ -47,6 +47,10 @@ for pos,nm in hdr.items():
                 far=M.get((r,str(20-p)))
                 if far and (far.startswith('DX') or far in('HS_5V','VS_5V')): far=[M[(a,'3' if 0 else ('2' if b=='1' else '1'))] for a,b in MP[far] if a[0]=='R'][0]
                 got|=sock(far)
+        if r=='U7':   # open-drain inverter (2026-12-19): input -> output -> series resistor -> line
+            o=M[('U7',str({1:2,3:4,5:6,9:8,11:10,13:12}[p]))]
+            for a,b in MP[o]:
+                if a[0]=='R': got|=sock(M[(a,'2' if b=='1' else '1')])
         if r[0]=='R':
             far=M[(r,'2' if p==1 else '1')]
             if far.endswith('_B'):
@@ -55,7 +59,11 @@ for pos,nm in hdr.items():
     want={'mp':{f'A{i}',f'A{i+8}'},'cpu_data':{f'D{i}'},'sam_s':{f'S{i}'},'il_n':{f'~{{IL{i}}}'}}[b[1]] if b else {'mp_lo_oe_n':set(),'mp_hi_oe_n':set(),'data_oe_n':set(),'rw_pin':{'R~{W}'},'reset_pin':{'~{RESET}'},'e_out':{'E'},'q_out':{'Q'},'hs_n':{'~{HSYNC}'},'fs_n':{'~{VSYNC}'},'irq_drive':{'~{IRQ}'},'firq_drive':{'~{FIRQ}'},'reset_drive':{'~{RESET}'}}[s]
     chk(got==want,(pos,s,got,want))
     if s.endswith('oe_n'): chk(oe=={{'mp_lo_oe_n':'U2','mp_hi_oe_n':'U3','data_oe_n':'U4'}[s]},(s,oe))
-for u,d,v in(('U2','GND','+3V3'),('U3','GND','+3V3'),('U4','RW','+3V3'),('U5','GND','+3V3'),('U6','+5V','+5V')): chk((M[(u,'1')],M[(u,'20')],M[(u,'10')])==(d,v,'GND'),u)
+chk((M[('U7','14')],M[('U7','7')])==('TANG_5V','GND'),'U7 supply')   # 2026-12-20 (m5): U6 and U7 on the Tang's 5 V
+# U6 enable (m5): U7 gate 4 input from the CoCo's +5V through a resistor, output to U6 /OE with a pull-up to TANG_5V
+cin,cout=M[('U7','9')],M[('U7','8')]
+chk(cout==M[('U6','19')] and any(r[0]=='R' and {M[(r,'1')],M[(r,'2')]}=={cin,'+5V'} for r,_ in MP[cin]) and any(r[0]=='R' and {M[(r,'1')],M[(r,'2')]}=={cout,'TANG_5V'} for r,_ in MP[cout]),'U6 enable from U7 gate 4')
+for u,d,v in(('U2','GND','+3V3'),('U3','GND','+3V3'),('U4','RW','+3V3'),('U5','GND','+3V3'),('U6','TANG_5V','TANG_5V')): chk((M[(u,'1')],M[(u,'20')],M[(u,'10')])==(d,v,'GND'),u)
 for j in('J3','J4'):
     for i in range(1,21): chk(M[(j,str(i))]==P[(j,str(i))],(j,i)); chk((P[(j,str(i))]=='GND') or len(sock(M[(j,str(i))]))==1,(j,i,'socket'))
 for j,c in CN.items():
@@ -83,4 +91,23 @@ for j,c in CN.items():
 # flat cables: one 45-degree fold maps plug (x,y) to main (.., y=x-c). Contact n must meet contact n, every pair at the same offset.
 for j in('J3','J4'):
     u=g(pb,j,100,100); v=g(mb,j,180,150); off={round(v[str(n)][1]-u[str(n)][0],2) for n in range(1,21)}; chk(len(off)==1,(j,'cable order',off))
+# debug socket board (REQUIREMENTS "Debug socket board", 2026-12-21): every plug-board connection kept, and J8 carrying each
+# of the 21 unused GIME pins once, as layout.J8PINS lists them; same plug and cable connector positions as the plug board
+if os.path.exists('plugdbg/n.xml'):
+    D,DP=load('plugdbg')
+    from layout import J8PINS,PLUGPINS
+    for k,v in P.items():
+        if k[0] in('J1','J3','J4') and 'unconn' not in v: chk(D.get(k)==v,('debug board keeps',k,v,D.get(k)))
+    for i,want in enumerate(J8PINS):
+        n=D.get(('J8',str(i+1)))
+        if want=='GND': chk(n=='GND',('J8',i+1,n)); continue
+        js=[q for r,q in DP.get(n,[]) if r=='J1']
+        chk(len(js)==1 and int(js[0]) not in PLUGPINS and A[('IC6',js[0])][0]=={'+5V':'VDD'}.get(want,want),('J8',i+1,want,n,js))
+    got=sorted(int(q) for i,w in enumerate(J8PINS) if w!='GND' for r,q in DP[D[('J8',str(i+1))]] if r=='J1')
+    chk(got==sorted(set(range(1,69))-set(PLUGPINS)),('J8 covers every unused pin',got))
+    if os.path.exists('plugdbg/plugdbg.kicad_pcb'):
+        db=pcbnew.LoadBoard('plugdbg/plugdbg.kicad_pcb'); qd=g(db,'J1',100,100)
+        for n,(x,y) in q.items():
+            if n: chk(math.dist(qd[n],(x,y))<0.01,('debug plug pin place',n))
+        for j in('J3','J4'): chk(g(db,j,100,100)==g(pb,j,100,100),(j,'same place on both socket boards'))
 print(f'{ok} checks passed, {bad} failed'); sys.stdout.flush(); os._exit(bad>0)

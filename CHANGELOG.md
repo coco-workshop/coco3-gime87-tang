@@ -2,6 +2,90 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
+## Unreleased
+
+Boards and documentation brought over from `dev` (2026-12-23). The FPGA code here is still v0.4.1, which doesn't match these
+boards' pins (D6 and the /RESET drive changed places); the FPGA work since is on `dev`, listed in its changelog.
+
+Boards:
+- Socket board key block, draft 6 (not yet tested): one block for the Athena's socket and a stock CoCo 3's, which is deeper
+  and has no floor bumps. It stands on the floor, holes clear the bumps, pin tips stay about 4.1-4.2 mm below the rim;
+  wider pin grooves, slimmer corner tabs. All socket, pin-strip and print measurements in REQUIREMENTS.
+- Key block peg: an off-centre peg on the block goes through a new 2.8 mm hole on both socket boards, midway between pin 1's
+  pad and the screw hole, so the block can't be screwed on turned. No track or pad moved.
+- `hardware/plugkey/plug_plate.stl` (new, gen_plate.py): a printed stand-in for the socket board, to try the whole plug in
+  a socket before ordering a board (not yet tested).
+- Lettering: "pin1" level with its pad and "front of computer" at the front (was "rear of computer" at the rear) on both
+  socket boards; the debug socket board's J8 pin legend removed (the table
+  is in BOARDS), its name now at the header's pin 1 end, and its text centred like the socket board's.
+- Socket board and debug socket board: pin-strip holes 0.70 mm (were 0.65), from the measured strips.
+- Debug socket board (new, `hardware/plugdbg`): the socket board plus J8, a 2 x 14 header
+  (holes only) carrying the 21 GIME pins the socket board leaves unconnected, ground rows between the groups; left edge
+  moved out 5.8 mm; 4 layers (In1 ground plane, tracks on top, In2 and underside). Requirements, measured clearances and
+  per-wire table in REQUIREMENTS "Debug socket board". +5V track 0.6 mm with its own 0.3 mm clearance rule (independent
+  review). The socket board and carrier are unchanged.
+- Routing pipeline (`hardware/fr/`): reads only the outline's lines (the socket boards' screw hole is a circle); the
+  washer keep-out reaches Freerouting as a rule area; inner layers are planes for Freerouting only where they carry a
+  zone; In2 tracks carried through ses_import, to_routes and gen_pcb. Needs neo-private f12420e (pcbkit smooth() and
+  pcb_review layer images: KiCad 9+ layer numbering).
+- Carrier: the Tang sits on machined round-pin socket strips (Mill-Max 310 series or equal) instead of Samtec SLW
+  low-profile sockets, with round gold headers on the Tang; holes 0.8 mm (were 1.0); Tang underside about 8.1 mm above
+  the board (was about 7).
+- Carrier: Q1-Q3 (2N3904) replaced by U7, a CD74ACT05E open-drain inverter (independent review M3-M5). The
+  transistors released /IRQ about 200 ns late (simulation, hardware/sim/od_drivers.py). New: 10 k input pull-ups
+  (R23 R25 R28, CPU held in reset while the FPGA loads), series resistors R24 R26 (100 ohm) and R27 (220 ohm), R31
+  (4.7 k /RESET pull-up: the MC6809E's 4.0 V reset level was not met at worst case with the motherboard's 100 k alone),
+  C9. U7 sits under the Tang's USB-C end (about 0.9 mm clearance, worst case, from Sipeed's STEP model); the carrier
+  is re-routed (29 vias, was 35). Same FPGA pins and polarity: no RTL change.
+- Key block (M1 follow-up): floor bumps measured 0.80 mm (were assumed 1.0), so the pins reach 4.10 mm into the socket
+  and the strip plastic stands about 1.74 mm above the rim; the block itself is unchanged, the fit slice 0.2 mm lower.
+  The committed shape fits the Athena one way only, without dragging.
+- Socket board key (independent review M1): printed key block under the socket board (`hardware/plugkey/`), so the plug
+  sits in the socket one way only. Shaped and built like the GIME-Z's: pins in grooves, cut corners on the GIME-Z's
+  line, square back-right corner, tabs into the socket's two extraction slots, resting on the floor bumps with the pin
+  tips flush (5.84 mm tall for the TMS-117-01 posts), 0.2 mm lead-in chamfer. Fixed with an M3 x 10 button head screw, printed ASA washer
+  and heat-set insert. Fit slice tried in
+  the Athena: one way only, no tight spots. Socket board: 3.2 mm hole at the centre, copper kept clear of the washer,
+  re-routed (D6 2.48x worst, 43 vias, all checks clean), title moved, pictures regenerated. Pin strips unchanged
+  (TMS-117-01).
+- Docs (independent review notes): TF-slot rule reconciled with the IDE plan (no card in the base build; the IDE
+  cartridge only after bench test A15); IO75 (BL616 SPI pin) closed from A12 and the power-up state; case headroom
+  given as the measured 36 mm or more everywhere (STATUS said about 40 mm).
+- Socketing U7 (owner): a socket does not fit under the Tang as it sits (0.9 mm clearance); if all the chips are to be
+  socketed, the Tang goes on two stacked socket strips per row, about 4 mm higher (REQUIREMENTS, BRINGUP). No board change.
+- Carrier handling (independent review m8): no mounting holes (none to screw into near CN4-CN6); BRINGUP note to support
+  the right side when plugging the cables in and to hold the carrier down when taking the Tang off. No board change.
+- Socket board assembly (independent review m6): the plug strips' solder tails stand about 1.5-1.9 mm above the board,
+  under the J4 cable; trim to about 0.5 mm and cover with Kapton tape (BRINGUP, BOARDS). No board change.
+- Carrier: safe in every power state (independent review m5). With the Tang on USB and the CoCo off, the FPGA drove U6's
+  data pins (and U7's inputs) into unpowered chips, through their clamp diodes into the CoCo's 5 V rail. U6 and U7 now
+  run from the Tang's 5 V (after D1), and U7's spare gate 4 (R32, R33) turns U6's outputs off while the CoCo is off.
+  Measured CoCo 5 V (CN6 pin 11): Athena 4.962 V, CoCo 1 5.046 V, CoCo 2 5.043 V; U6/U7 at 4.51 V or more worst case.
+  REQUIREMENTS "Every power state"; BRINGUP C2, C2b. Re-routed (best of 12 runs: 45 vias, worst detour 1.60x);
+  the Tang's label and the back title moved to make room for R32 and R33 under the Tang; netcheck covers the U6 enable.
+- HDMI DDC clock pin (independent review m4): reset_drive moved to IO53 (the DDC clock) and D6 to IO42 (pin files and
+  carrier; schematic follows the pin file). With D6 there, a monitor's EDID chip saw a clock and random data and
+  could be written, or answer and pull D7 low. Carrier re-routed (best of 12 runs: 41 vias, worst detour 1.89x); FPGA
+  timing re-run with the renderer change below. CEC (IO25, MP3) kept, as a
+  known limitation: turn HDMI-CEC off on a TV (README, BRINGUP item 5, REQUIREMENTS).
+- Tang on-board LEDs on IO15-IO20 (independent review m3): checked, no change. Our 10 k pull-ups keep them dark
+  before the FPGA loads; running, about 3 mA each while their line is low and 0.03 ns on the edges (new
+  `hardware/sim/tang_leds.cir`). Recorded in REQUIREMENTS; BRINGUP item 5 updated.
+- Carrier: C8 (10 uF, 3.3 V reservoir) moved from beside the Tang's USB-C end to the right of U2, below R1 (independent
+  review m2): it stood 1.5 mm into the path of a USB-C plug head (12.35 x 6.5 mm ASSUMED, underside about 6.7 mm above
+  the board), where an ordinary 11-12 mm electrolytic would hit it. Only D1, R29 and R30 (lying flat, 2.7 mm or less)
+  remain under the plug. Re-routed (Freerouting, best of 6 runs: 34 vias, worst detour 1.70x).
+- Carrier: U3 and U4 (with C4 and C5) moved up one pin, 2.54 mm (independent review m1): the chips standing end to end
+  (U4 over U6, U3 over U5) had their end pins 2.64 mm apart, so DIP-20 bodies longer than about 25.5 mm would touch
+  (Analog Devices' N-20 outline allows 26.92 mm). Now 5.18 mm: room for any maker's DIP-20 and for IC sockets. Re-routed
+  (Freerouting, best of 10 runs: 33 vias, worst detour 1.68x); full outlines on U3 and U4 again.
+- Carrier: full Tang outline on the silkscreen (both long edges and the USB-C end, was the inner edge and the USB-C end
+  only), "TANG HDMI END OVERHANGS HERE" at the rear edge, "TANG USB-C END", and a pin-1 dot (independent review M2:
+  the Tang can be fitted backwards). No key is possible: all 40 Tang pins are used. Checked at bring-up instead
+  (docs/BRINGUP.md). D1's K marks moved off the new outline line. No copper change.
+- Tang socket strips chosen: Mill-Max 310-43-120-41-001000 (gold contacts, tin tails); heights recorded from its drawing,
+  Tang underside 7.2-8.2 mm above the board depending on the header-to-strip gap.
+
 ## v0.4.1 (2026-12-17)
 
 - docs/BOARDS.md: the carrier (main board) and socket board (plug board) described in one place, with KiCad 10 renders

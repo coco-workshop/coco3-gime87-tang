@@ -1,7 +1,7 @@
 #!/bin/bash -e
 # Main board through the coco-workshop pipeline (neo-private tools/pcb-review): Freerouting 2.1.0 several times (-mt 0),
 # clean-up and pours (finish_route), canonical tidy/smooth (pcbkit), review; best run kept. Wrappers copied from
-# neo-mem-cpld board/ (cpubuf). usage: fr/run.sh main|plug [runs]; then python3 fr/to_routes.py fr/out/main-fr.kicad_pcb main.routes
+# neo-mem-cpld board/ (cpubuf). usage: fr/run.sh main|plug|plugdbg [runs]; then python3 fr/to_routes.py fr/out/main-fr.kicad_pcb main.routes
 # and ./build.sh. Main board routed this way on 2026-12-09 (4 runs, ROUTE_PASSES=250, 25 min each; run 1 kept).
 cd "$(dirname "$0")/.."; B=${1:-main}; W=$(mktemp -d)
 : "${FREEROUTING_JAR:=/home/claude/tools/freerouting-2.1.0.jar}"; export FREEROUTING_JAR
@@ -12,7 +12,7 @@ import sys,os,pcbnew
 b=pcbnew.LoadBoard(sys.argv[1])
 for n in ('In1.Cu','In2.Cu'):
     l=b.GetLayerID(n)
-    if l>=0 and b.IsLayerEnabled(l): b.SetLayerType(l,pcbnew.LT_POWER)
+    if l>=0 and b.IsLayerEnabled(l) and any(z.GetLayer()==l for z in b.Zones()): b.SetLayerType(l,pcbnew.LT_POWER)   # planes only; a bare inner layer stays a signal layer (debug socket board In2)
 b.Save(sys.argv[2]); os._exit(0)
 P
 python3 - $B/$B.kicad_pro $W/pre.kicad_pro <<'P'
