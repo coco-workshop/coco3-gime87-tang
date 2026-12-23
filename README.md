@@ -26,3 +26,34 @@ timing match, 50 Hz); see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/
 
 The boards, to the same scale: the carrier (main board) holds the Tang and the chips; the socket board plugs into the GIME
 socket; the debug socket board is used instead of the socket board on the bench and adds a header for the 21 unused GIME pins.
+
+## Credits
+
+GIME-TANG is a [coco-workshop](https://github.com/coco-workshop) project by Daniel Spears. It builds on other people's work;
+thank you to all of them. Licences and exact versions are in
+[LICENSING.md](https://github.com/coco-workshop/coco3-gime87-tang/blob/dev/LICENSING.md).
+
+**Collaborator:** thank you to Baz ([DEBazinet](https://github.com/DEBazinet)), who runs the related
+[Open Development GIME Replacement](https://github.com/DEBazinet/Open-Development-GIME-Replacement) project, for his feedback
+on GIME-TANG.
+
+**The FPGA core**
+- [CoCoTANG](https://github.com/lfantoniosi/CoCoTANG) by lfantoniosi: the CoCo core for the Tang Nano 20K that ours is derived
+  from.
+- CoCo3FPGA by Gary Becker: the character and video reference that parts of the core follow.
+- [HDMI core](https://github.com/hdl-util/hdmi) by Sameer Puri: HDMI encoding, sound and data packets.
+- For the optional Speech/Sound Cartridge (on the `dev` branch): [JT49](https://github.com/jotego/jt49) by Jose Tejada (sound chip),
+  [Speech256](https://github.com/trcwm/Speech256) by Niels Moseley (speech chip) and
+  [p5-NRL-TextToPhoneme](https://github.com/greg-kennedy/p5-NRL-TextToPhoneme) by Greg Kennedy (text-to-speech rules).
+
+**The boards and testing**
+- [coco_motherboards](https://github.com/qbancoffee/coco_motherboards) by qbancoffee: the recreated CoCo 3 motherboard
+  (26-3334), our reference for the GIME socket's wiring and the space around it.
+- [MC6809 core](https://github.com/cavnex/mc6809) by Greg Miller: the cycle-accurate CPU in our simulations.
+- The XRoar and MAME emulators: stand-ins to compare against where a real GIME had not been measured.
+- Sipeed: the Tang Nano 20K, and its published schematics and drawings.
+
+**Tools:** KiCad, Freerouting, Gowin EDA, Verilator, Icarus Verilog, LWTOOLS, ToolShed, trimesh and Shapely.
+
+The Color Computer 3 and its GIME chip were Tandy's products. This project is not affiliated with Tandy or endorsed
+by any of the people, projects and companies named here.
