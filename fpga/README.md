@@ -1,9 +1,9 @@
 # FPGA core (Rev A, HDMI only)
 
-Branch `dev` (formerly `virtual-carts`): HDMI carries sound, and the virtual cartridges are built in (see `docs/VIRTUAL-CARTS.md`).
+HDMI carries sound, and the virtual cartridges are built in (see `docs/VIRTUAL-CARTS.md`).
 
-Status 2026-12-15: simulated, and compiled with Gowin EDA (timing sign-off below); **not run on hardware, no board built**
-(the Tang Nano 20K is due around 2027-01-07). Do not plug anything into a CoCo yet.
+Status 2026-12-15: simulated, and compiled with Gowin EDA (timing sign-off below); **not run in a CoCo, no board built**.
+The base variant has been loaded on a bare Tang Nano 20K and gives a steady picture (docs/STATUS.md, A14). Do not plug anything into a CoCo yet.
 Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026-12-13; this core is GPL-3.0-or-later too (see `LICENSE` here and `../LICENSING.md`).
 
 ## Wiring (GIME socket IC6 signals to Tang Nano 20K, all 34 header GPIO)
@@ -26,7 +26,7 @@ Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026
 | rest | Z8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
 
 Pull all three /OE lines up to 3.3 V, and pull S0-S2 HIGH at the buffer inputs (code 7 = nothing selected).
-On `main`: do not fit a TF card (pins 80 and 85 are shared with the slot). Branch `dev` (formerly `virtual-carts`) uses the card for
+Pins 80 and 85 are shared with the TF card slot: do not fit a card with a build that leaves the IDE out. The full variant uses the card for
 the Glenside IDE in SPI mode, where the card leaves pins 80 and 85 alone (to confirm on the bench).
 
 ## Clock
@@ -44,8 +44,8 @@ The HDMI picture runs one GIME line behind the raster, at 60 and 50 Hz (50 Hz fr
   on a GIME87 (`test/gtiming/README.md`, `../hardware/REQUIREMENTS.md` requirement 8).
 - /RESET also resets the GIME registers; resets to 0.89 MHz.
 - Address read in two banks (CoCoTANG: three, through a 74HC139); R/W has its own pin.
-- Read data is held after E falls. Analog video removed. IDE, speech and Orchestra-90 were removed from `main`; on
-  `dev` they are back as switchable virtual cartridges (`../docs/VIRTUAL-CARTS.md`).
+- Read data is held after E falls. Analog video removed. IDE, speech and Orchestra-90 were removed for v0.4.x and are
+  back as switchable virtual cartridges (`../docs/VIRTUAL-CARTS.md`).
 
 ## Assumptions to confirm by measurement
 E/Q buffer delay 18 ns; LS138 30 ns; ROM 200 ns access, 50 ns turn-off; cartridge ROM select on reads only;
@@ -71,7 +71,7 @@ Timing sign-off (2026-12-12; revised 2026-12-16): Gowin, 0 failing paths in each
 sets (place 2 / route 1 = default, place 2 / route 2, place 0 / route 1) for the base variant
 (`PARAMS="ENABLE_SSC=0 ENABLE_ORCHESTRA90=0 ENABLE_IDE=0"`), which must pass for every change. The full variant (default
 parameters: SSC, Orchestra-90 and IDE on) is built in the same three sets for every change and its result reported; it
-does not block a change, but nothing goes to `main` or is tagged until it also passes all three. The earlier 5 % margin target is set aside: the
+does not block a change, but nothing goes to `main` or is tagged until it also passes all three (one exception, 2026-12-23: `docs/STATUS.md`). The earlier 5 % margin target is set aside: the
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),

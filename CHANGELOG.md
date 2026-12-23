@@ -2,7 +2,7 @@
 
 Versions follow vMAJOR.MINOR.PATCH.
 
-## Unreleased (branch `dev`, formerly `virtual-carts`)
+## Unreleased (merged into `main` 2026-12-23; not a release)
 
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 

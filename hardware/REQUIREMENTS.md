@@ -134,7 +134,7 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
 ## Future features (owner 2026-12-09)
 Recorded 2026-12-09 as the direction, not agreed yet. Since 2026-12-10, at the owner's request, Orchestra-90, the
 Speech/Sound Cartridge, the Glenside IDE (planned for much later, low priority) and sound over HDMI are built in the
-FPGA on branch `dev`, each switchable (`docs/VIRTUAL-CARTS.md`); simulated, not run on hardware. The analog SND output
+FPGA, each switchable (`docs/VIRTUAL-CARTS.md`); simulated, not run on hardware. The analog SND output
 is not built (no SND pin on Rev A). Board impact is still none for all of them.
 | Feature | Needs | Board impact |
 |---|---|---|

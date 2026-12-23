@@ -1,15 +1,15 @@
-# Status (2026-12-19)
+# Status (2026-12-23)
 
-Branches: `main` = v0.4.1 (2026-12-17) plus the current boards and docs. `dev` (formerly `virtual-carts`) = all FPGA work since: virtual
-cartridges and HDMI sound, GIME87 timing match, turbo, the $FF9F take point, 50 Hz. Each new change gets its own short
-branch off `dev` and is merged back once verified; `dev` goes to `main` at the next release
-(exception, owner 2026-12-23: the board drafts and documentation went to `main` ahead of the FPGA code, which stays at v0.4.1
-there and doesn't match the boards' pins; see README).
+Branches: `main` and `dev` are the same as of 2026-12-23. `dev` was merged into `main` ahead of its rules as a one-time
+exception (owner, 2026-12-23), so that `main` is current and not confusing: the FPGA code has not run in a CoCo, and the
+full variant, last built 2026-12-19, fails one of the three timing sets ("FPGA timing margin" below). It is not a release:
+no tag, VERSION stays 0.4.1. From here the rules apply again. Each new change gets its own short branch off `dev` and is
+merged back once verified.
 
 ## Where things stand
 - **Core (v0.4.0):** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its
   screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
-- **Core (`dev`, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
+- **Core (current, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
   the picture lines at 60 and 50 Hz match a GIME87 in every test we have (`fpga/test/gtiming/README.md`; requirement 8 in
   `hardware/REQUIREMENTS.md`). Timer, VBORD and 0.89 MHz E phases corrected 2026-12-16: in simulation, against the E fall: timer /IRQ 340 ns at 1.79 MHz (GIME87 about 352 ns); VBORD /IRQ 227 ns at 1.79 and 0.89 MHz (GIME87 229 / 240 ns); HBORD /IRQ in CoCo HRES 0xx 183 / 742 ns (GIME87 176 / 735 ns). Known difference: GRACEX timer switch step one cycle later than the GIME87 in three settings (1.79 MHz reload 399; 0.89 MHz reload 399 and 402): our $FF92 read takes the flags at E rise. Deliberate difference: a $FF92/$FF93 read never loses a
   flag (a GIME87 can). Compiled with Gowin EDA, 0 failing paths in the three sign-off option sets. Untested: everything
@@ -138,7 +138,7 @@ On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Comp
 ## FPGA timing margin (survey 2026-12-13)
 Sign-off rule (revised 2026-12-16): 0 failing paths in place 2/route 1, place 2/route 2 and place 0/route 1 in the base
 variant, for every change. The full variant with the virtual cartridges is built and reported for every change but does
-not block it; nothing goes to `main` or is tagged until the full variant also passes all three. (2026-12-15 to
+not block it; nothing goes to `main` or is tagged until the full variant also passes all three (one exception: the 2026-12-23 merge). (2026-12-15 to
 2026-12-16 the full variant was part of the rule; the work below showed it cannot be held there change by change.) At 05a12df all
 seven option sets that build (place 0/1/2 x route 0/1/2 as available; place 3 and 4 do not build) pass with 0 failing
 paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
@@ -179,7 +179,7 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
   107.0 MHz). Failing paths: the IDE LBA register (-0.615 ns), the sound mixer's held samples (to -0.388 ns), the speech
   chip's effect logic, and, in this placement only, two core paths (R/W to the SAM-select state -0.536 ns, one renderer
   path -0.141 ns). Decision (owner, 2026-12-19): `dev` stays unmerged until the code has also run in a CoCo on the
-  carrier; real margin (virtual cartridges on a slower clock, branch `clock-split`, or the renderer fetch-address change)
+  carrier (merged anyway 2026-12-23, owner: see the top); real margin (virtual cartridges on a slower clock, branch `clock-split`, or the renderer fetch-address change)
   is a later, separate change.
 - 2026-12-19/20: moving reset_drive onto the HDMI DDC clock pin (review m4) failed base place 0/route 1 (2 endpoints,
   -0.085 ns) in the renderer: byte_address and source_x through the byte and dot select into color_index_latched.
