@@ -1,8 +1,10 @@
 # Status (2026-12-19)
 
-Branches: `main` = v0.4.0 (boards, 2026-12-09). `dev` (formerly `virtual-carts`) = all FPGA work since: virtual
+Branches: `main` = v0.4.1 (2026-12-17) plus the current boards and docs. `dev` (formerly `virtual-carts`) = all FPGA work since: virtual
 cartridges and HDMI sound, GIME87 timing match, turbo, the $FF9F take point, 50 Hz. Each new change gets its own short
-branch off `dev` and is merged back once verified; `dev` goes to `main` at the next release.
+branch off `dev` and is merged back once verified; `dev` goes to `main` at the next release
+(exception, owner 2026-12-23: the board drafts and documentation went to `main` ahead of the FPGA code, which stays at v0.4.1
+there and doesn't match the boards' pins; see README).
 
 ## Where things stand
 - **Core (v0.4.0):** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its

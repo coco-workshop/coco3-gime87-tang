@@ -8,15 +8,18 @@ Known limitation: on a TV, turn HDMI-CEC off (Anynet+, Bravia Sync, SimpLink, an
 memory address line (docs/BRINGUP.md, item 5).
 Licensing: GPL-3.0-or-later (FPGA core and software), CERN-OHL-S-2.0 (boards), CC BY-SA 4.0 (documentation); see [LICENSING.md](LICENSING.md).
 
-Branches: `main` holds the last release (v0.4.1, boards). `dev` holds all FPGA work since (virtual cartridges, GIME87
-timing match, 50 Hz); see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs/STATUS.md).
+Branches: `main` holds the current board drafts and documentation, and the FPGA code as released in v0.4.1.
+[`dev`](https://github.com/coco-workshop/coco3-gime87-tang/tree/dev) holds all FPGA work since (virtual cartridges, GIME87
+timing match, 50 Hz), which the documentation describes; see [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and
+[docs/STATUS.md](docs/STATUS.md). **The boards need the FPGA code on `dev`:** two pins (D6 and the /RESET drive) changed
+places after v0.4.1, so don't use the FPGA code on `main` with these boards, or rebuild the boards from it.
 
 | Path | What |
 |---|---|
 | [docs/STATUS.md](docs/STATUS.md) | Where the project stands, decisions, what is next |
 | [docs/VARIANTS.md](docs/VARIANTS.md) | The basic and full variants: what each includes and where each part stands |
 | [fpga/](fpga/README.md) | The FPGA core, pin wiring, simulation, compiling |
-| [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's (`dev`) |
+| [fpga/test/gtiming/](https://github.com/coco-workshop/coco3-gime87-tang/blob/dev/fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's (`dev`) |
 | [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch (`dev`) |
 | [docs/BOARDS.md](docs/BOARDS.md) | The boards (carrier, socket board, debug socket board): pictures, parts, cables, check results |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
