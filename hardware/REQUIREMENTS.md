@@ -359,6 +359,10 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
 - Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
   round it and both layers clear of a circle the size of the washer (tracks 3.8 mm or more from the centre);
   re-routed 2026-12-21 (best of 30 runs: worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
+- Pin holes 0.70 mm (were 0.65), both socket boards (2026-12-23): the strips' tails measure 0.45 x 0.5 mm, 0.57 mm corner to
+  corner (owner), and OSH Park's hole size can be 0.0635 mm under. 0.70 leaves 0.135 mm of copper round the hole (its
+  limits: 0.127 mm on 2 layers, 0.1016 mm on 4); 0.75 would leave 0.11. Checked against its track spacing too: socket board
+  passes at 0.1524 mm (2 layers), the carrier and debug socket board at 0.127 mm (4 layers).
 - Pin strips: TMS-117-01-L-S as in the parts list (post 5.84 mm below the insulator, tail 3.05 mm, from Samtec's
   lead-style chart, insulator 2.54 mm by difference). Shorter styles were looked at (2026-12-21): -51 (4.83 mm) showed no
   stock; no TMS style has a post between 3.8 and 4.6 mm, and generic 1.27 mm headers have about 3 mm posts, which would

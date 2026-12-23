@@ -7,6 +7,7 @@ Versions follow vMAJOR.MINOR.PATCH.
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
 Boards:
+- Socket board and debug socket board: pin-strip holes 0.70 mm (were 0.65), from the measured strips.
 - Debug socket board (new, `hardware/plugdbg`): the socket board plus J8, a 2 x 14 header
   (holes only) carrying the 21 GIME pins the socket board leaves unconnected, ground rows between the groups; left edge
   moved out 5.8 mm; 4 layers (In1 ground plane, tracks on top, In2 and underside). Requirements, measured clearances and

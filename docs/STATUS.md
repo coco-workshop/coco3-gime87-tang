@@ -121,7 +121,7 @@ GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the 
 ## Review (2026-12-08, independent)
 No wiring errors; GIME pin-out, memory connectors, cable order and cable type confirmed. Done in v0.4.0:
 - R29 and R30, 220 ohms in series with HSYNC and VSYNC (from the simulation).
-- Plug pins: Samtec TMS-117-01-L-S strips (0.46 mm square), four per plug, holes 0.65 mm, rows at 12.30 mm. Their 2.5 mm plastic
+- Plug pins: Samtec TMS-117-01-L-S strips (0.45 x 0.5 mm, measured), four per plug, holes 0.70 mm, rows at 12.30 mm. Their 2.5 mm plastic
   holds the board clear of the socket rim. Every position is drilled, because the strips carry all 17 pins a side.
 - "REMOVE THE GIME FIRST" on both boards; chamfered corner marked on the plug.
 - C1, C2, C8 moved clear of the Tang's USB plug (C8 was still 1.5 mm into the path of a 12.35 mm-wide plug head; moved beside U2 2026-12-19, second review m2); Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.
