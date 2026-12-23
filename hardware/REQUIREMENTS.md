@@ -443,7 +443,7 @@ Clearances (2026-12-21):
 | Memory connector (CN) tops above the motherboard | stock 8.5 mm, Athena about 8.0 mm | measured, owner |
 | Shell above the CN tops (stock) | 36 mm or more | measured, owner 2026-12-18 |
 | C60 under J8 pin 2 | 5.25 mm tall on both machines (on the stock CoCo 3 it is folded over a little, so it stands lower there): on the Athena about 3.8 mm below J8's tails trimmed to 1 mm and 4.8 mm below the board; about 2 mm more on the stock CoCo 3 | heights measured, owner 2026-12-22; gaps use the 4.28 mm model figure |
-| R10 under the front-left corner | 2.75 mm tall: about 7.3 mm below the board on the Athena, 9.4 mm on the stock CoCo 3 | height measured, owner 2026-12-22 (one figure given, machine not stated); gaps use the 4.28 mm model figure |
+| R10 under the front-left corner | 2.75 mm tall: about 7.3 mm below the board on the Athena, 9.4 mm on the stock CoCo 3 | height measured on the Athena, owner 2026-12-22; the stock CoCo 3's is about the same (owner 2026-12-23); gaps use the 4.28 mm model figure |
 | Rear-left corner to the flat cables' turn toward the carrier | about 5.9 mm | ASSUMED (21 mm cable width) |
 
 ## To confirm
