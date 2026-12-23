@@ -16,7 +16,7 @@ Boards:
   a socket before ordering a board (not yet tested).
 - Lettering: "pin1" level with its pad and "front of computer" at the front (was "rear of computer" at the rear) on both
   socket boards; the debug socket board's J8 pin legend removed (the table
-  is in BOARDS) and its text centred like the socket board's.
+  is in BOARDS), its name now at the header's pin 1 end, and its text centred like the socket board's.
 - Socket board and debug socket board: pin-strip holes 0.70 mm (were 0.65), from the measured strips.
 - Debug socket board (new, `hardware/plugdbg`): the socket board plus J8, a 2 x 14 header
   (holes only) carrying the 21 GIME pins the socket board leaves unconnected, ground rows between the groups; left edge

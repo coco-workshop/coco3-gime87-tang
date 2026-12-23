@@ -133,7 +133,7 @@ if routes:
     elif B=='plugdbg':   # debug socket board: lettering placed as on the plug board, J8 by its header
         txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-21',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)
         txt('pin1',-10.25,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
-        txt('J8',-14.1,-6.0,sz=.8)   # name only; the pin table is in docs/BOARDS.md (owner 2026-12-23)
+        txt('J8',-17.77,19.07,sz=.8)   # name only, at the header's pin 1 end; the pin table is in docs/BOARDS.md (owner 2026-12-23)
         for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole
             h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*hc)); h.SetEnd(W(hc[0]+hr,hc[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
     else:
