@@ -336,7 +336,8 @@ backs of the 0.56 mm grooves (printed inside corners are round); the bumps sit o
 The plug is square and every one of the socket's 68 positions has a contact, so nothing stopped it going in turned
 90 or 180 degrees (power on the wrong pins). Fix: a printed key block under the socket board, inside the four pin
 strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/plugkey/gen_key.py` writes
-`plug_key.stl` (the block), `plug_key_fit.stl` (a slice to try in the socket without a board) and `plug_washer.stl`.
+`plug_key.stl` (the block), `plug_key_fit.stl` (a slice to try in the socket without a board) and `plug_washer.stl`;
+`gen_plate.py` writes `plug_plate.stl` (a stand-in for the socket board, below).
 - The socket (owner, Athena and a stock CoCo 3, 2026-12-20; the corners are the same in both, depth and floor are not, see above): the back-right corner (rear of the
   computer, right) is square and the front-left one filled; the back-left and front-right corners have a rectangular
   slot running diagonally into the corner, 1.83 mm wide and 2.5 mm long from where it starts to its back wall, down to
@@ -373,6 +374,10 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
     + 0.3 mm), with the insert pressed 0.5 mm below a 6 mm recess as deep as the pins are short of the bottom (0.66 mm): 3.52 mm of thread, the tip inside the insert. M3 x 12
     would reach the socket floor; M3 x 8 holds too little.
   - A dot on the underside marks the square corner.
+  - Peg (owner's go-ahead 2026-12-23): 2.5 mm across, 1.3 mm tall, on the block's top at 6.55 mm left of centre, into a 2.8 mm
+    hole in the board. The upper part is square and the screw central, so without it the block could be screwed on turned,
+    and would then key the plug the wrong way round. Its top stays 0.3 mm below the board's. In the model it lands on
+    solid board at 90, 180 and 270 degrees.
   - Checked in the model: no overlap with the pins, the strip plastic, the screw or the floor and its bumps.
   - Print: ASA, 0.2 mm nozzle, 0.1 mm layers, bottom face down, no supports or brim, 100% infill, Arachne walls.
 - Fit tests (owner, 2026-12-21, ASA fit slices in the Athena): draft 3/4 seated only the right way round, would not go
@@ -382,6 +387,13 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
 - Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
   round it and both layers clear of a circle the size of the washer (tracks 3.8 mm or more from the centre);
   re-routed 2026-12-21 (best of 30 runs: worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
+- Peg hole, both socket boards (2026-12-23): 2.8 mm at (-6.55, 0), centred between pin 1's pad and the screw hole, 3.55 mm
+  from the edge of each (owner). Nearest track 1.15 mm from its edge on the socket board, 3.70 mm on the debug socket
+  board. Added after routing, no track or pad moved; the router inputs now keep out of it, so the saved seeds no longer
+  reproduce the saved routes exactly.
+- Stand-in plate (`plug_plate.stl`, 2026-12-23; **not yet tested**): the socket board's outline, 1.6 mm thickness and holes,
+  printed (pin holes 0.75 mm with a 0.95 mm mouth, 3.4 mm screw hole, 3.0 mm peg hole), to try the whole plug, pins and all, in a socket
+  before ordering a board. Four 3.6 mm pegs go into the block's four 4 mm holes. Fit only: never power the computer with it.
 - Pin holes 0.70 mm (were 0.65), both socket boards (2026-12-23): the strips' tails measure 0.45 x 0.5 mm, 0.57 mm corner to
   corner (owner), and OSH Park's hole size can be 0.0635 mm under. 0.70 leaves 0.135 mm of copper round the hole (its
   limits: 0.127 mm on 2 layers, 0.1016 mm on 4); 0.75 would leave 0.11. Checked against its track spacing too: socket board
@@ -402,7 +414,7 @@ to all 21). The production socket board does not change.
 | Header | J8, 2 x 14, 2.54 mm, through-hole; **holes only** (no header fitted on the boards ordered) | owner 2026-12-21 |
 | J8 pins | pin 1 front, inner row (odd pins inner, even outer). Rows front to rear: /WE0 /WE1; /CAS /RAS; GND GND; EXTAL XTAL; GND GND; R G; B CVIDEO; GND GND; RAMD0 RAMD1; RAMD2 RAMD3; RAMD4 RAMD5; RAMD6 RAMD7; GND TEST; Z8 +5V | owner, approved mock-up 2026-12-21 |
 | Outline | the production outline with its whole left edge (the GIME's pin-1 side) moved out 5.8 mm, the same 1.2 mm corner chamfers | approved mock-up |
-| Everything else | plug J1, J3, J4, the key block screw hole and the washer keep-out as the production board; J8 sits outside the key block, so the block does not change | design |
+| Everything else | plug J1, J3, J4, the key block's screw and peg holes, the washer keep-out and the lettering as the production board (J8's own pin legend removed, owner 2026-12-23); J8 sits outside the key block, so the block does not change | design |
 | Layers and routing | 4 layers: top and bottom tracks with ground fill, In1 a solid ground plane, In2 tracks. Freerouting through the shared pipeline (`hardware/fr/`), best of several runs. (On 2 layers neither our router nor Freerouting finished: 6 Freerouting runs left 3-10 nets unrouted, 2026-12-21.) The production socket board stays 2 layers | owner 2026-12-21 |
 | +5V | straight from GIME pin 35 to J8, no protection (owner 2026-12-21). On the Athena that pin is VCC1, the GIME's supply, fed from the CoCo's +5V through ferrite bead FB5: a short at J8 shorts the 5 V rail through FB5. Bench use only. Track 0.6 mm with 0.3 mm clearance to everything else (independent review 2026-12-22: it had passed 0.155 mm from eight plug pads under the pin-strip plastic) | owner 2026-12-21 |
 
@@ -435,7 +447,9 @@ Clearances (2026-12-21):
 | Rear-left corner to the flat cables' turn toward the carrier | about 5.9 mm | ASSUMED (21 mm cable width) |
 
 ## To confirm
-- Original CoCo 3: space above the GIME with the case closed, keyboard rear edge, RF modulator height (owner to measure).
+- Original CoCo 3: keyboard rear edge, RF modulator height (owner to measure). Space above the GIME: enough. The shell is 44.5 mm
+  or more above the motherboard (CN tops 8.5 + 36, measured there; ASSUMED no lower over the GIME); the plug, board and cable
+  connectors reach about 18 mm (rim 7.90 + ledge 1.8 + 2.54 + 1.6 + 3.9).
 - Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13; up to about 18 mA more from the on-board LEDs on IO15-IO20 when their lines are low).
 - /RESET high level in a CoCo: an MC6809E needs 4.0 V; R1 is 100 k and the Z5 trace also reaches four DRAM address
   inputs (IC16-IC19 pin 7), so their leakage drops voltage across R1. Measure.

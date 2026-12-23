@@ -27,7 +27,7 @@ Figures and where they come from (M = measured by the owner 2026-12-20, D = data
 Run: python3 gen_key.py  (writes plug_key.stl, the print; plug_key_fit.stl, its bottom 6.0 mm, to try in the socket without the board: standing on
      the floor it shows 1.1 mm above the rim in the Athena, 1.0 mm in a stock CoCo 3; and context STLs for the preview)
 """
-import os, numpy as np, trimesh
+import os, sys, numpy as np, trimesh
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 
@@ -69,6 +69,10 @@ WASHER = (3.4, 7.0, 1.0, 0.2)  # printed ASA washer under the screw head: hole, 
                                # keyboard case's Artemis washers); the socket board keeps top copper clear of it
 SCREW_L = 10.0            # M3 x 10 button head (BHCS, ISO 7380: 5.7 head x 1.65; the default), from the board's top, on the washer
 TOP = BOARD + WASHER[2]   # under the screw head
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from layout import KEY_PEG
+PEG = (KEY_PEG[0], -KEY_PEG[1])    # peg on the block's top into the socket board's hole: it goes on one way only (owner
+PEG_D, PEG_H = 2.5, 1.3            # 2026-12-23); hole 2.8, board 1.6, so its top stays 0.3 mm below the board's
 SCREW = (0.0, 0.0)        # screw at the plug centre, = gen_pcb.py KEY_SCREW
 SLOT_W, SLOT_L = 1.83, 2.5                      # socket corner slot width and length (M)
 CHAMFER = 0.4                                   # 45-degree chamfer round the edge that enters the socket first (owner 2026-12-22; was 0.2)
@@ -169,6 +173,9 @@ if __name__ == '__main__':
     pocket = trimesh.boolean.union([pocket, recess] + lead + over, engine='manifold')
     bore = trimesh.creation.cylinder(radius=SCREW_D / 2, height=20, sections=64); bore.apply_translation((*SCREW, 0))
     key = trimesh.boolean.difference([key, dot, pocket, bore], engine='manifold')
+    peg = [prism(Point(*PEG).buffer(PEG_D / 2, 32), -0.2, PEG_H - 0.2)] + \
+          [prism(Point(*PEG).buffer(PEG_D / 2 - 0.1 * i, 32), PEG_H - 0.3 + 0.1 * i, PEG_H - 0.2 + 0.1 * i) for i in (1, 2)]
+    key = trimesh.boolean.union([key] + peg, engine='manifold')        # keying peg, 0.2 mm chamfer at its tip
     key.export(os.path.join(HERE, 'plug_key.stl'))
     fit = trimesh.boolean.intersection([key, prism(box(-20, -20, 20, 20), z0 - 1, z0 + FIT_H)], engine='manifold')
     fit.apply_translation((0, 0, -z0)); fit.export(os.path.join(HERE, 'plug_key_fit.stl'))   # fit-test slice: the block's bottom

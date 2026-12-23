@@ -26,8 +26,12 @@ branch off `dev` and is merged back once verified; `dev` goes to `main` at the n
   header (holes only) with the 21 GIME pins the plug board leaves unconnected (REQUIREMENTS "Debug socket board"; BOARDS).
   4 layers (In1 ground plane): on 2 layers neither our router nor Freerouting finished it. Routed with Freerouting, best of
   4 runs; 0 unconnected, 0 DRC errors, 165 more connection checks pass. Independent review 2026-12-22: correct; +5V
-  re-routed with 0.3 mm clearance (it had passed 0.155 mm from eight plug pads), doc fixes. The shared clean-up tool (neo-private pcbkit.py)
+  re-routed with 0.3 mm clearance (it had passed 0.155 mm from eight plug pads), doc fixes. J8's pin legend taken off the
+  board 2026-12-23 (the table is in BOARDS). The shared clean-up tool (neo-private pcbkit.py)
   shorted In2 tracks across pads until fixed there (neo-private f12420e: KiCad 9+ layer numbering).
+- **Key block peg (2026-12-23):** a 2.8 mm hole on both socket boards for an off-centre peg on the key block, so the block
+  can't be screwed on turned; no track or pad moved, DRC 0 errors, 418 connection checks pass. A printed stand-in plate
+  (`hardware/plugkey/plug_plate.stl`) lets the whole plug be tried before a board is ordered: not yet tested (BRINGUP step 3).
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
 - **Tang Nano 20K:** arrived 2026-12-18 (early); bring-up started, see below.

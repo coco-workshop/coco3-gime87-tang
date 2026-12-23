@@ -10,6 +10,12 @@ Boards:
 - Socket board key block, draft 6 (not yet tested): one block for the Athena's socket and a stock CoCo 3's, which is deeper
   and has no floor bumps. It stands on the floor, holes clear the bumps, pin tips stay about 4.1-4.2 mm below the rim;
   wider pin grooves, slimmer corner tabs. All socket, pin-strip and print measurements in REQUIREMENTS.
+- Key block peg: an off-centre peg on the block goes through a new 2.8 mm hole on both socket boards, midway between pin 1's
+  pad and the screw hole, so the block can't be screwed on turned. No track or pad moved.
+- `hardware/plugkey/plug_plate.stl` (new, gen_plate.py): a printed stand-in for the socket board, to try the whole plug in
+  a socket before ordering a board (not yet tested).
+- Lettering: "pin 1" level with its pad on both socket boards; the debug socket board's J8 pin legend removed (the table
+  is in BOARDS) and its text centred like the socket board's.
 - Socket board and debug socket board: pin-strip holes 0.70 mm (were 0.65), from the measured strips.
 - Debug socket board (new, `hardware/plugdbg`): the socket board plus J8, a 2 x 14 header
   (holes only) carrying the 21 GIME pins the socket board leaves unconnected, ground rows between the groups; left edge

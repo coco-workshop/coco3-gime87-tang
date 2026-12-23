@@ -94,6 +94,7 @@ for k in range(ny):
         if not o and run is not None: pads.append((-9,2,round(run-.4,3),round(y-.4,3),round(x-.2+.4,3),round(y+.4,3))); run=None
 KEY_SCREW=(0.0,0.0)   # plug board: key block screw hole at the plug centre (review M1, 2026-12-20)
 if B!='main': pads.append((-9,2,KEY_SCREW[0]-2.0,KEY_SCREW[1]-2.0,KEY_SCREW[0]+2.0,KEY_SCREW[1]+2.0))   # router keep-out round the hole
+if B!='main': pads.append((-9,2,KEY_PEG[0]-1.5,KEY_PEG[1]-1.5,KEY_PEG[0]+1.5,KEY_PEG[1]+1.5))   # and the peg hole (added 2026-12-23, after the saved routes)
 if B!='main':   # both copper layers kept clear of a circle round the hole the size of the 7.0 mm printed washer under the
     for hx,hy in ((3.6,1.5),(1.5,3.6),(3.0,2.5),(2.5,3.0)):   # screw head (boxes round a 3.6 mm radius; the router adds its own track clearance)
         pads.append((-9,2,KEY_SCREW[0]-hx,KEY_SCREW[1]-hy,KEY_SCREW[0]+hx,KEY_SCREW[1]+hy))
@@ -129,19 +130,19 @@ if routes:
         for a,c in(((tx+hw,-85.5),(tx+hw,ue)),((tx-hw,-85.5),(tx-hw,ue)),((tx-hw,ue),(tx+hw,ue))):
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.2)); b.Add(s)
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
-    elif B=='plugdbg':   # debug socket board: title block as the plug board's, J8's legend on the left half (2026-12-21)
-        txt('GIME-TANG debug',3.2,-7.4,sz=1.0); txt('Rev A DRAFT 2026-12-21',3.2,-5.8,sz=.7); txt('coco-workshop',3.2,-4.4,sz=.8)
-        txt('plug pins underneath',3.2,4.4,sz=.8); txt('REMOVE THE GIME FIRST',3.2,6.0,sz=.8); txt('^ rear of computer ^',3.2,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
-        n=len(J8PINS)//2; txt('J8',-7.6,-11.0,sz=.6)   # laid out as J8 seen from above: outer row left, inner right, rear at the top
-        for r in range(n):
-            k=n-1-r; nm=[J8PINS[2*k+j].replace('~{','/').replace('}','') for j in(1,0)]; txt(f'{nm[0]:>6} {nm[1]:<6}',-7.6,-10.1+r*.85,sz=.6)
-        h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*KEY_SCREW)); h.SetEnd(W(KEY_SCREW[0]+1.6,KEY_SCREW[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
+    elif B=='plugdbg':   # debug socket board: lettering placed as on the plug board, J8 by its header
+        txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-21',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)
+        txt('pin 1',-9.75,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('J8',-14.1,-6.0,sz=.8)   # name only; the pin table is in docs/BOARDS.md (owner 2026-12-23)
+        for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole
+            h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*hc)); h.SetEnd(W(hc[0]+hr,hc[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
     else:
         txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-20',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
-        txt('pin 1',-10.3,1.4,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('pin 1',-9.75,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('^ rear of computer ^',0,-9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
         # Key block screw (review M1, 2026-12-20): 3.2 mm hole for an M3 screw from the top into a heat-set insert in the
         # printed key block under the board, at the plug centre; the router keeps both layers clear of a washer-sized circle.
-        h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*KEY_SCREW)); h.SetEnd(W(KEY_SCREW[0]+1.6,KEY_SCREW[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
+        for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole
+            h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*hc)); h.SetEnd(W(hc[0]+hr,hc[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
 if os.environ.get('PRE') and B!='main':   # Freerouting input only: the washer keep-out as a rule area on both copper layers
     import math                             # (our own router gets it as keep-out pads above; 2026-12-21)
     z=pcbnew.ZONE(b); z.SetIsRuleArea(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False)
@@ -150,6 +151,8 @@ if os.environ.get('PRE') and B!='main':   # Freerouting input only: the washer k
     z.SetLayerSet(ls)
     o=z.Outline(); o.NewOutline(); r=3.8/math.cos(math.pi/16)
     for k in range(16): o.Append(MM(OX+KEY_SCREW[0]+r*math.cos(2*math.pi*k/16)),MM(OY+KEY_SCREW[1]+r*math.sin(2*math.pi*k/16)))
+    o.NewOutline(); r=(KEY_PEG_HOLE/2+.25)/math.cos(math.pi/16)   # and the peg hole
+    for k in range(16): o.Append(MM(OX+KEY_PEG[0]+r*math.cos(2*math.pi*k/16)),MM(OY+KEY_PEG[1]+r*math.sin(2*math.pi*k/16)))
     b.Add(z)
 json.dump(names,open(f'build/{B}.names','w')); b.BuildConnectivity(); b.Save(f'{B}/{B}.kicad_pcb')
 if routes: b=pcbnew.LoadBoard(f'{B}/{B}.kicad_pcb'); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(f'{B}/{B}.kicad_pcb')

@@ -47,13 +47,16 @@ Any failure stops the order and comes back here: what failed, the figures, and w
    If anything changes the boards, go through the circuit pipeline (requirements, simulation if needed, placement
    mock-up, routing, checks).
 2. **Owner, fit checks:** fit template 2 in the computer with paper strips for the two cables (decides the cable
-   lengths, now ASSUMED 58 and 108 mm); space above the GIME in the original CoCo 3 case (the cable connectors are
-   3.9 mm tall); HDMI cable room behind the Tang (about 25 mm); cable clearance beside RF1 (about 1 mm).
+   lengths, now ASSUMED 58 and 108 mm); HDMI cable room behind the Tang (about 25 mm); cable clearance beside RF1 (about 1 mm).
 3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted),
-   with the key block (`hardware/plugkey/`, REQUIREMENTS "Socket board key"). Done for the block's shape in the Athena
-   (2026-12-21, the committed shape too: one way only, no dragging; floor bumps measured 0.80 mm). Still to do: the
-   stock CoCo 3's socket, and the full plug: block on the bumps, pin tips flush with it, strip plastic about 1.7 mm
-   above the rim, all 68 pins in their contacts.
+   with the key block (`hardware/plugkey/`, REQUIREMENTS "Socket board key"). Done with earlier prints: seated fully in
+   the Athena's socket and a stock CoCo 3's (2026-12-21 to 23). Still to do, with `plug_key.stl` and `plug_plate.stl` (a
+   printed stand-in for the socket board), **power off, and never power the computer with the plate fitted**:
+   - block alone in both sockets: refused turned 90, 180 and 270 degrees, easy the right way round;
+   - block on the bare plate: sits flat one way only (the peg);
+   - insert, strips and screw fitted (the screw clamps the strips): the whole plug in the Athena, then the stock CoCo 3:
+     block on the floor, pin tips 0.66 mm above its bottom, strip plastic about 1.7 mm above the rim, all 68 pins in
+     their contacts, straight afterwards.
 4. **Socket-board breakout of the unused GIME pins:** decided 2026-12-21. Not on the production socket board; a separate
    debug socket board carries all 21 (`hardware/plugdbg`, REQUIREMENTS "Debug socket board").
 5. **The Tang's own parts on our pins** (Sipeed schematics Tang_Nano_20K_3921 and _3923, both rev 1.31: the same on
@@ -106,7 +109,8 @@ under the J4 cable's path with one layer of Kapton (polyimide) tape. Otherwise a
 insulation with the case closed.
 Then the key block (REQUIREMENTS "Socket board key"): press the M3 heat-set insert (ruthex RX-M3x5x4) into the block's
 bottom face with the iron until it sits 0.5 mm below the face; slide the block up the pins from their tips, its dot at
-the square (back-right) corner; printed washer on the board's top, then an M3 x 10 button head screw (BHCS; not longer)
+the square (back-right) corner and its peg in the small hole beside pin 1 (if the peg doesn't enter, the block is turned:
+don't force the screw); printed washer on the board's top, then an M3 x 10 button head screw (BHCS; not longer)
 down through the board into the insert. The plug comes out by lifting the board straight up with a gentle rock: the
 block's tabs fill the socket's extraction slots, so a PLCC extractor cannot be used (the board covers them anyway).
 

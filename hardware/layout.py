@@ -2,6 +2,8 @@
 # 45-degree steps: the rear one clears RY1 by 0.8 mm, the small right one clears RF1 by 2.4 mm
 MAIN=[(-109,-86),(-60.8,-86),(-55.3,-80.5),(-40.2,-80.5),(-38.2,-78.5),(-38.2,-46.1),(-36.1,-44),(-36.1,-21.8),(-37.3,-20.6),(-109,-20.6),(-110.2,-21.8),(-110.2,-84.8)]
 PLUG=[(-13.6,-19.6),(8,-19.6),(14.8,-12.8),(14.8,14.8),(9.4,20.2),(-13.6,20.2),(-14.8,19),(-14.8,-18.4)]   # rear right corner cut away for C9
+# Socket boards: hole for the key block's off-centre peg, so the block can't be screwed on turned (owner 2026-12-23)
+KEY_PEG=(-6.55,0.0); KEY_PEG_HOLE=2.8   # centre (mm, y to the front) and hole diameter; the peg is 2.5
 # Debug socket board (REQUIREMENTS "Debug socket board", 2026-12-21): the production outline with its whole left edge moved
 # out 5.8 mm, same 1.2 mm chamfers; J8, a 2x14 (holes only) carrying the 21 unused GIME pins and 7 grounds.
 PLUGD=[(-19.4,-19.6),(8,-19.6),(14.8,-12.8),(14.8,14.8),(9.4,20.2),(-19.4,20.2),(-20.6,19),(-20.6,-18.4)]
