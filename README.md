@@ -57,3 +57,10 @@ on GIME-TANG.
 
 The Color Computer 3 and its GIME chip were Tandy's products. This project is not affiliated with Tandy or endorsed
 by any of the people, projects and companies named here.
+
+## Other GIME replacements
+
+| Project | By | Notes |
+|---|---|---|
+| [GIME-X](https://thezippsterzone.com/2019/03/27/gime-x/) | Ed Snider (The Zippster Zone), with Gary Becker | No longer made |
+| [GIME-Z](https://cocobits.org/products/gime-z-upgrade-for-the-color-computer-3) | AC's 8-Bit Zone | Sold through CoCo Bits |
