@@ -17,8 +17,9 @@ from layout import plug, PLUG, KEY_PEG, KEY_PEG_HOLE
 from gen_key import BUMP_AT, BUMP_HOLE
 
 T = 1.6                 # board thickness
-HOLE = 0.75             # the board's are 0.70; printed holes come out a little small (tails 0.57 corner to corner, measured)
-LEAD, LEAD_D = 0.95, 0.2   # wider mouth on the underside, where the tails go in
+HOLE = 0.90             # the board's are 0.70, drilled; printed holes come out smaller: at 0.75 the tails (0.57 corner to corner)
+                        # did not go in (owner, 2026-12-23)
+LEAD, LEAD_D = 1.02, 0.2   # wider mouth on both faces: where the tails go in, and where the first layer spreads on the bed
 SCREW = 3.4
 ENGRAVE = 0.4
 PEG_D, PEG_L = 3.6, 2.5  # pegs into the key block's four 4 mm holes, to hold it square (owner's idea 2026-12-23). The
@@ -40,7 +41,8 @@ if __name__ == '__main__':
     outline = Polygon([(x, -y) for x, y in PLUG])
     cuts = []
     for x, y in pos.values():
-        cuts += [prism(Point(x, y).buffer(HOLE / 2, 12), -0.1, T + 0.1), prism(Point(x, y).buffer(LEAD / 2, 12), -0.1, LEAD_D)]
+        cuts += [prism(Point(x, y).buffer(HOLE / 2, 12), -0.1, T + 0.1), prism(Point(x, y).buffer(LEAD / 2, 12), -0.1, LEAD_D),
+                 prism(Point(x, y).buffer(LEAD / 2, 12), T - LEAD_D, T + 0.1)]
     cuts.append(prism(Point(0, 0).buffer(SCREW / 2, 48), -0.1, T + 0.1))
     cuts.append(prism(Point(KEY_PEG[0], -KEY_PEG[1]).buffer((KEY_PEG_HOLE + 0.2) / 2, 32), -0.1, T + 0.1))   # the key block's peg
     px, py = pos[1]

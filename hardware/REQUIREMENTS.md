@@ -392,7 +392,8 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   board. Added after routing, no track or pad moved; the router inputs now keep out of it, so the saved seeds no longer
   reproduce the saved routes exactly.
 - Stand-in plate (`plug_plate.stl`, 2026-12-23; **not yet tested**): the socket board's outline, 1.6 mm thickness and holes,
-  printed (pin holes 0.75 mm with a 0.95 mm mouth, 3.4 mm screw hole, 3.0 mm peg hole), to try the whole plug, pins and all, in a socket
+  printed (pin holes 0.90 mm with a 1.02 mm mouth on both faces, 3.4 mm screw hole, 3.0 mm peg hole; at 0.75 mm
+  the printed holes were too small for the strips, at 0.90 mm all 68 tails go through, owner 2026-12-23), to try the whole plug, pins and all, in a socket
   before ordering a board. Four 3.6 mm pegs go into the block's four 4 mm holes. Fit only: never power the computer with it.
 - Pin holes 0.70 mm (were 0.65), both socket boards (2026-12-23): the strips' tails measure 0.45 x 0.5 mm, 0.57 mm corner to
   corner (owner), and OSH Park's hole size can be 0.0635 mm under. 0.70 leaves 0.135 mm of copper round the hole (its
@@ -403,6 +404,14 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   stock; no TMS style has a post between 3.8 and 4.6 mm, and generic 1.27 mm headers have about 3 mm posts, which would
   reach only about 3 mm into the socket (not proven to make contact). The owner requested free samples of the -01 from
   Samtec for the first boards.
+
+**Later options for the plug (owner, 2026-12-23): ideas only, not designed, not needed if the straight pins pass the socket
+test.**
+- Wrapped pins: longer pins that run down the block's sides, over a sloped ramp at the bottom edge and tuck under, like a PLCC's
+  J-leads. A smaller inner plug from below holds the ends; the M3 screw goes into a heat-set insert in that plug and pulls it up,
+  locking all 68. The pins are bent on a printed jig; replacing single pins is not a goal. To settle: a bend that doesn't crack
+  the plating, and room for the inner plug, insert and pin ends in a 4.90 / 5.00 mm deep socket, over the Athena's 0.80 mm bumps.
+- Halfway version: only the last millimetre or so of each pin bent inward, into a sloped groove. Easier entry, no inner plug.
 
 ## Debug socket board (2026-12-21, owner; draft, not yet built)
 A second socket board for bench work: the production socket board plus J8, a header carrying the 21 GIME pins the
