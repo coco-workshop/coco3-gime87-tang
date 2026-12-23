@@ -310,11 +310,34 @@ MC6809E's VCC - 0.75 V. A 1N5820 (0.37 V max at 1 A, DO-201AD) would add about 0
 rearranged; not taken.
 
 ## Socket board key (2026-12-20/21, independent review M1)
+**Measurements (owner; the figures everything below rests on)**
+| Item | Athena | Stock CoCo 3 | Date |
+|---|---|---|---|
+| Socket rim to floor | 4.90 mm | 5.00 mm | 2026-12-20/21; 2026-12-22 |
+| Socket rim above the motherboard | 5.77 mm | 7.90 mm | 2026-12-21, stock again 2026-12-22 |
+| Bumps on the socket floor | four: 0.80 mm tall, 1.75 mm wide, 12.5 mm between centres | none, flat floor | 2026-12-21/22 |
+| Corner slots (back-left, front-right) | 1.83 mm wide, 2.5 mm long | the same | 2026-12-20 |
+
+| Samtec TMS-117-01-L-S strip (samples, 2026-12-23) | Measured | Data sheet |
+|---|---|---|
+| Long posts | 0.45 mm along the strip x 0.5 mm across it, 0.52 mm corner to corner, 5.85 mm long | 0.46 mm square, 5.84 mm |
+| Tails | square, 0.45 x 0.5 mm, 0.57 mm corner to corner; 2.75 mm long from the feet, 3.25 mm from the plastic between them | 0.46 mm square, 3.05 mm |
+| Plastic | 2.54 mm high, 2.4 mm wide, 21.5 mm long, pins centred; feet at each pin on the tail side, 0.5 mm proud (3.25 - 2.75), hold it off the board | 2.54 mm high |
+
+| Test print of the block (2026-12-22/23, ASA, 0.2 mm nozzle, 0.1 mm layers) | Model | Printed |
+|---|---|---|
+| Lower part / upper part / whole height | 6.64 / 2.54 / 9.18 mm | 6.75 / 2.5 / 9.25 mm |
+| Ledge above the rim, Athena / stock CoCo 3 | 1.74 / 1.64 mm | 1.9 / 1.8 mm |
+
+What that print showed: fully seated in both sockets; Athena easy, almost no contact; stock CoCo 3 a little contact, easier with
+the tabs cut off; without the tabs it dropped part way in when turned, so the tabs are needed; the pins did not reach the
+backs of the 0.56 mm grooves (printed inside corners are round); the bumps sit off centre in the holes but clear of the edges.
+
 The plug is square and every one of the socket's 68 positions has a contact, so nothing stopped it going in turned
 90 or 180 degrees (power on the wrong pins). Fix: a printed key block under the socket board, inside the four pin
 strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/plugkey/gen_key.py` writes
 `plug_key.stl` (the block), `plug_key_fit.stl` (a slice to try in the socket without a board) and `plug_washer.stl`.
-- The socket (owner, Athena and a stock CoCo 3, 2026-12-20, the same in both): the back-right corner (rear of the
+- The socket (owner, Athena and a stock CoCo 3, 2026-12-20; the corners are the same in both, depth and floor are not, see above): the back-right corner (rear of the
   computer, right) is square and the front-left one filled; the back-left and front-right corners have a rectangular
   slot running diagonally into the corner, 1.83 mm wide and 2.5 mm long from where it starts to its back wall, down to
   the floor (owner, measured and seen). These are the extraction-tool slots PLCC sockets have at two opposite corners;
@@ -329,33 +352,33 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   the block's face. Its pins sit in grooves in the block (owner's photos). Built the same way as our plug.
 - How others hold straight pins in a PLCC socket (2026-12-20): the socket's contacts press the pins inwards, so the pins
   need backing; printed plugs hold the pins in the body. Hence the grooves.
-- The block (draft 5, 2026-12-21):
-  - Lower part, in the socket: 5.84 mm tall, the full length of the TMS-117-01 posts, so the pin tips end flush with its
-    bottom as on the GIME-Z. It rests on the floor bumps (4.10 mm below the rim): the only stop. The pins reach 4.10 mm
-    into the socket, as the GIME-Z's do (its 4.15 mm posts, flush with its block on the bumps, put its header plastic
-    about 0.05 mm above the rim, practically on it); ours, longer, leave the strip plastic about 1.74 mm above the rim.
-    Any post of 4.1 mm or more works this way, with the block as tall as the post.
-  - Each pin in its own groove (0.56 mm wide, the pin plus 0.05 mm a side), its inner face on the groove's back and held
-    about half its thickness: the plastic between the pins comes out to the row centre line (24.6 mm across). Groove
-    depth taken from the owner's GIME-Z photo (estimate).
-  - Corners: back-right square, the sides running straight out to it (24.6 mm; the GIME-Z is 24.3 mm there). The other
-    three cut on the GIME-Z's line (x + y = 24.3 - 1.83/sqrt 2), one straight face each. Tabs at the back-left and
-    front-right into the slots: 1.53 x 2.35 mm (0.15 mm clearance a side and at the back wall), full height.
-  - 0.2 mm 45-degree chamfer round the bottom edge (the edge that goes in first), grooves included.
-  - Upper part, between the strip plastic: 21.76 mm square, corners cut 1.5 mm, 2.54 mm tall (insulator width 2.54 mm
-    ASSUMED), its top against the board.
+- The block (draft 6, 2026-12-23; **printed form not yet tested**): one block for both sockets (owner 2026-12-22).
+  - Lower part, in the socket: 6.5 mm tall (a whole number of 0.1 mm layers; 6.64 printed 6.75). It stands on the socket floor
+    in both machines, the only stop; four 4 mm holes right through clear the Athena's bumps. The pin tips end 0.66 mm above
+    its bottom, about 4.1 mm below the rim in the Athena and 4.2 mm in a stock CoCo 3 if it prints about 0.1 mm tall
+    (the GIME-Z's posts are 4.15 mm). Draft 5 ended level with the pins and rested on the bumps: on the stock CoCo 3's flat
+    floor its pins would have gone 5.0 mm deep.
+  - Each pin in its own groove, 0.66 mm wide and 0.28 mm deep (0.56 and 0.23 before), its back 0.05 mm behind the pin's
+    nominal inner face: room for round inside corners and for posts 0.5 mm deep. The plastic between the pins comes out to
+    the row centre line (24.6 mm across; the GIME-Z is 24.3 mm).
+  - Corners: back-right square; the other three cut on the GIME-Z's line (x + y = 24.3 - 1.83/sqrt 2), one straight face each.
+    Tabs at the back-left and front-right into the slots, full height: 1.43 x 2.10 mm (0.20 mm clearance a side, 0.40 at the
+    end; 1.53 x 2.35 before).
+  - 0.4 mm 45-degree chamfer round the bottom edge, the grooves cut straight through it.
+  - Upper part, between the strip plastic: 21.76 mm square, corners cut 1.5 mm, 2.54 mm tall (strip plastic measured
+    2.4 mm wide: 0.22 mm clearance a side), its top against the board.
   - Fixing: an M3 x 10 button head screw (BHCS, ISO 7380; the default; a socket head, ISO 4762, also fits) from the board's top through a printed ASA
     washer (3.4 x 7.0 x 1.0 mm, 0.2 mm chamfers, as the neo-keyboard-case washers) into a ruthex RX-M3x5x4 heat-set
     insert in the block's bottom face. Pocket as neo-keyboard-case (4.6 mm, 0.5 mm x 45-degree lead-in, insert length
-    + 0.3 mm), with the insert pressed 0.5 mm below the face: 3.52 mm of thread, the tip inside the insert. M3 x 12
+    + 0.3 mm), with the insert pressed 0.5 mm below a 6 mm recess as deep as the pins are short of the bottom (0.66 mm): 3.52 mm of thread, the tip inside the insert. M3 x 12
     would reach the socket floor; M3 x 8 holds too little.
   - A dot on the underside marks the square corner.
   - Checked in the model: no overlap with the pins, the strip plastic, the screw or the floor and its bumps.
   - Print: ASA, 0.2 mm nozzle, 0.1 mm layers, bottom face down, no supports or brim, 100% infill, Arachne walls.
 - Fit tests (owner, 2026-12-21, ASA fit slices in the Athena): draft 3/4 seated only the right way round, would not go
   in turned to any of the other three, no tight spots. The committed shape (square back-right corner at 24.6 mm, no
-  shoulders) the same: dropped in without dragging, refused the other three turns. Not yet tried: the stock CoCo 3's
-  socket.
+  shoulders) the same: dropped in without dragging, refused the other three turns. The 9.18 mm block of
+  2026-12-22 in both sockets: table above.
 - Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
   round it and both layers clear of a circle the size of the washer (tracks 3.8 mm or more from the centre);
   re-routed 2026-12-21 (best of 30 runs: worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
@@ -400,7 +423,7 @@ Clearances (2026-12-21):
 | Item | Value | Status |
 |---|---|---|
 | Socket rim above the motherboard | Athena 5.77 mm; stock CoCo 3 7.90 mm | measured, owner |
-| Socket board underside above the motherboard | Athena about 10.05 mm; stock about 12.18 mm (rim + 4.28 mm) | 4.28 mm from the key block model, not measured |
+| Socket board underside above the motherboard | Athena about 10.0 mm; stock about 12.0 mm (rim + ledge + 2.54 mm strip plastic), for draft 6; about 0.2 mm more with the block of 2026-12-22 | from measured rim heights and socket depths; the assembled plug not measured |
 | C64 under J8 (Athena) | 5.0 mm tall: about 4 mm below J8's tails, which must be trimmed to 1 mm if a header is fitted (BRINGUP) | measured, owner |
 | L1 beside the strip (Athena) | 5.10 mm tall; the strip does not reach it | measured, owner |
 | C64 (stock CoCo 3) | 5 mm or more from the socket wall with C64 tipped; the strip reaches 4.6 mm | measured, owner |
