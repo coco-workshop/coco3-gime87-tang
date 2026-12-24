@@ -87,6 +87,10 @@ Boards:
 
 FPGA:
 
+- Text blink (2026-12-23): follows the timer as on a GIME87 (GBLINK), changing on every second expiry and still when the
+  timer is stopped; it was a fixed rate. New test program GBLINK and unit test `sim/tb_blink.v`. Timing: 0 failing paths
+  in all three sign-off sets, base and full variants; worst slack +0.013 / +0.001 / +0.117 ns (base), +0.018 / +0.003 /
+  +0.010 ns (full).
 - Renderer timing margin (2026-12-20): the graphics dot's colour index is taken from the cached byte one clock before
   DECODE_PIXEL (registered copy; every way into DECODE_PIXEL for graphics comes from a state that already holds the
   pixel's byte and position). 19 picture regressions identical, old and new build. Base variant 120.16 / 120.69 /

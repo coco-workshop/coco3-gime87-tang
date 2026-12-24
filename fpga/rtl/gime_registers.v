@@ -28,6 +28,9 @@ module gime_registers #(
     // RAM page (address bits 22:13) per 8K CPU block, as a table for the bus in the same way (memory timing).
     output reg [79:0] slot_page_tab, input [9:0] cpu_page,
     input serint_n, input keyint_n, input cart_n,
+    // Text blink (attribute bit 7), 1 = characters hidden. GIME87 (GBLINK, 2026-12-23): it changes on every second timer
+    // expiry, on either timer clock, whether or not the timer interrupt is enabled, and stops with the timer.
+    output reg blink,
     // Border-event inputs; physical HS/FS go separately to the PIAs.
     input hs_n, input fs_n,
     // GIME87 (measured 2026-12-10): the line-clock timer ticks on the /HS pin's fall, not on HBORD; HBORD and VBORD
@@ -86,6 +89,7 @@ module gime_registers #(
     reg [11:0] timer_reload;
     reg [12:0] timer_count;
     reg timer_running;
+    reg blink_half;                      // counts the first of the two expiries of a blink phase
     reg [12:0] timer_divider;
     reg prior_serint_n, prior_keyint_n, prior_cart_n;
     reg prior_hs_n, prior_fs_n;
@@ -352,6 +356,7 @@ module gime_registers #(
             timer_reload <= 12'd0; reload_plus <= TIMER_EXTRA;
             timer_count <= 12'd0;
             timer_running <= 1'b0;
+            blink <= 1'b0; blink_half <= 1'b0;
             timer_divider <= 13'd0; step_r <= 1'b0; div_rst <= 1'b0;
             prior_serint_n <= 1'b1;
             prior_keyint_n <= 1'b1;
@@ -433,6 +438,7 @@ module gime_registers #(
                     if (timer_count <= 12'd1) begin
                         irq_pending[5] <= irq_enable[5];
                         firq_pending[5] <= firq_enable[5];
+                        {blink,blink_half} <= {blink,blink_half} + 1'b1;
                         if (timer_reload != 0)
                             // The common 1986 GIME effectively counts the
                             // programmed interval plus two timer clocks.
@@ -541,6 +547,10 @@ module gime_registers #(
                             if (lo94_zero) begin
                                 if (irq_enable[5]) irq_pending[5] <= 1'b1;
                                 if (firq_enable[5]) firq_pending[5] <= 1'b1;
+                                // GIME87 (GBLINK): stopping a running timer counts as one
+                                // more expiry for the text blink. A non-zero write does not.
+                                if (timer_running)
+                                    {blink,blink_half} <= {blink,blink_half} + 1'b1;
                             end
                         end
                          8'h95: begin

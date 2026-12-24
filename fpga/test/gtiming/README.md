@@ -709,5 +709,36 @@ mark cut to 4 dots (GIME87 about 6); text and CoCo mode 12 dots. All within 1-2 
 screen unchanged, pixel for pixel. `sim/pic.sv` checks that the access pulse lines up with each palette change it
 records (one expected mismatch at power-on reset, the palette's reset values).
 
+## Text blink: GBLINK
+
+What sets the blink rate of text with the blink attribute (bit 7)? `gblink.asm`, 0.89 MHz, 40-column native text: the
+top line has the blink attribute; under it software switches line A every timer expiry, B every 2 and C every 4. A key
+press moves to the next of five steps.
+
+GIME87 (original CoCo 3, 2026-12-23), switch times read frame by frame from 30 frames/s videos, and our core in
+simulation after the change below (picture simulator, times from the core's own clock):
+
+| Step | Timer | One expiry | GIME87: top line changes every | Core, simulation |
+|---|---|---|---|---|
+| 1 | 4095, line clock | 0.261 s | 0.523 s | every 2 expiries, 0.522 s |
+| 2 | 2047, line clock | 0.130 s | 0.261 s | every 2 expiries, 0.261 s |
+| 3 | 4095, line clock, timer interrupts off | 0.261 s | 0.522 s | every 2 expiries, 0.522 s |
+| 4 | 0 (stopped) | - | still, lit or dark | still |
+| 5 | 4095, 279 ns clock | 1.14 ms | beats with the camera at 9.70 Hz; every 2 expiries predicts 9.72 | every 2 expiries, 2.29 ms |
+
+- Measured: the timer drives the blink, one change every second expiry, with its interrupts on or off.
+- Measured: stopping the timer ($FF95 = 0, then $FF94 = 0) counts as one more expiry: this gives the state seen after all
+  four recorded stops, two of which cut the lit half short. A non-zero write to $FF94 adds none (four step changes).
+- Measured at 1.79 MHz (`POKE &H3008,&HD9` between LOADM and EXEC): the same. 0.522 / 0.260 / 0.520 s in steps 1 to 3,
+  still in step 4, 9.70 and 9.72 Hz in step 5. Of four stops, one shows the extra expiry by itself (off at the stop, at least
+  44 ms before the next expiry was due) and three agree with it; seven non-zero writes added none. The core at 1.79 MHz
+  in simulation (steps 3 to 5): every 2 expiries, still when stopped, one extra at the stop.
+- Not measured: a zero write with the timer already stopped (the core adds no expiry), the blink's state after power-on
+  (the core starts with the text shown), a second GIME87.
+
+Core change (2026-12-23, `gime_registers.v`, `coco3.v`): the blink was a fixed rate of its own (a divider, 0.29 s each
+way); it now comes from the timer as measured. `sim/tb_blink.v` tests the rate, the stop, the extra expiry and
+non-zero writes. BASIC's start-up screen unchanged, pixel for pixel.
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.

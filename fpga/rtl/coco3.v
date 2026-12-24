@@ -183,6 +183,7 @@ module coco3 #(
         end
     end
     assign video_50hz = vmode[3];
+    wire text_blink;                     // text blink, from the timer
     gime_registers #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(COCO3_SOCKET),.GIME87(GIME87)) registers (
         .clk(clk), .reset_n(core_reset_n), .e(e), .e_fall(e_fall),
@@ -191,6 +192,7 @@ module coco3 #(
         .slot_page_tab(slot_page_tab), .cpu_page(cpu_page),
         .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
+        .blink(text_blink),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),
         .line_hs_n(hs_n), .hborder_level(hborder_level), .vborder_level(vborder_level),
         .master_tick(compatibility_clock_tick),
@@ -342,11 +344,6 @@ module coco3 #(
     assign framebuffer_write_addr=16'd0;
     assign framebuffer_write_data=6'd0;
 
-    reg [25:0] blink_divider=0;
-    always @(posedge clk or negedge core_reset_n) begin
-        if(!core_reset_n) blink_divider<=0;
-        else blink_divider<=blink_divider+1'b1;
-    end
     // Register the translated physical write address before it fans out into
     // two sets of line-tag range comparators.  Besides making the snoop a
     // clean one-clock event, this avoids a long MMU-decode-to-cache-tag path.
@@ -442,7 +439,7 @@ module coco3 #(
         .compatibility_bitmap_data(compatibility_bitmap_data),
         .compatibility_bitmap_read_addr(compatibility_bitmap_read_addr),
         .artifact_mode(artifact_mode),
-        .blink(blink_divider[25]),
+        .blink(text_blink),
         .cpu_write_strobe(video_cpu_write_strobe),
         .cpu_write_addr(video_cpu_write_addr),
         .hdmi_read_clk(hdmi_read_clk),.hdmi_read_x(hdmi_source_x),

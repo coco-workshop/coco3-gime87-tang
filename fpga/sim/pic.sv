@@ -95,6 +95,15 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  always @(posedge clk) if(dut.memory.write_nonempty !== (dut.memory.write_count!=0)) begin
   if(wne_err<5) $display("WNEERR at cyc %0d: write_nonempty %0d write_count %0d",cyc,dut.memory.write_nonempty,dut.memory.write_count); wne_err<=wne_err+1; end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: write_nonempty errors %0d",wne_err);
+ // Text blink (GBLINK): timer expiries and time between blink changes. One line per change up to 12 a field, and the
+ // changes and expiries of every 60 fields.
+ integer bl_t=0, bl_exp=0, bl_n=0, bl_f=0, bl_nx=0; reg bl_d=0; integer bl_last=0;
+ wire bl_expiry=dut.machine.registers.timer_running && dut.machine.registers.timer_step && dut.machine.registers.timer_count<=12'd1;
+ always @(posedge clk) begin bl_t<=bl_t+1; bl_d<=dut.machine.text_blink;
+  if(bl_expiry) begin bl_exp<=bl_exp+1; bl_nx<=bl_nx+1; end
+  if(bl_d!=dut.machine.text_blink) begin bl_n<=bl_n+1; bl_f<=bl_f+1; bl_last<=bl_t; bl_exp<=bl_expiry;
+   if(bl_f<12 && bl_n<400) $display("BLINK %0d after %0d expiries, %0d us",dut.machine.text_blink,bl_exp,(bl_t-bl_last)/115); end
+  if(fso&!fs_n) begin bl_f<=0; if(mfields%60==59) begin $display("BLINK 60 fields: %0d changes, %0d expiries",bl_n,bl_nx); bl_n<=0; bl_nx<=0; end end end
  // Palette-access mark: a palette change the replay sees must come with the access pulse on the same clock, and a
  // write access that changes its entry must show as a change there (alignment of replay_acc3 and replay_changed3).
  integer pacc_err=0, pacc_n=0;
