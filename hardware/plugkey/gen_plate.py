@@ -14,7 +14,7 @@ from matplotlib.textpath import TextPath
 from matplotlib.font_manager import FontProperties
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
 from layout import plug, PLUG, KEY_PEG, KEY_PEG_HOLE
-from gen_key import BUMP_AT, BUMP_HOLE
+from gen_key import BUMP_AT, BUMP_HOLE, ROW, INS_W
 
 T = 1.6                 # board thickness
 HOLE = 0.90             # the board's are 0.70, drilled; printed holes come out smaller: at 0.75 the tails (0.57 corner to corner)
@@ -56,6 +56,13 @@ if __name__ == '__main__':
         for by in (-BUMP_AT, BUMP_AT):
             pegs.append(prism(Point(bx, by).buffer(PEG_D / 2, 32), -PEG_L + 0.4, 0.2))
             pegs += [prism(Point(bx, by).buffer(PEG_D / 2 - 0.1 * i, 32), -PEG_L + 0.4 - 0.1 * i, -PEG_L + 0.5 - 0.1 * i) for i in range(1, 5)]
+    # A wall outside each strip holds the strips upright (on the real board solder does).
+    W0, WT, WH, WL = ROW + INS_W / 2 + 0.02, 1.25, 2.0, 10.4    # inner face, thickness, height, half-length
+    for a in range(4):
+        for i in range(5):                                      # the last 0.4 mm eased outwards, so the strips slide in
+            z0, z1, d = (-WH + 0.4, 0.2, 0) if i == 0 else (-WH + 0.4 - 0.1 * i, -WH + 0.5 - 0.1 * i, 0.1 * i)
+            m = prism(Polygon([(W0 + d, -WL), (W0 + WT, -WL), (W0 + WT, WL), (W0 + d, WL)]), z0, z1)
+            m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2 * a, (0, 0, 1))); pegs.append(m)
     plate = trimesh.boolean.union([plate] + pegs, engine='manifold')
     out = plate.copy(); out.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (0, 1, 0))); out.apply_translation((0, 0, T))
     out.export(os.path.join(HERE, 'plug_plate.stl')); plate.export(os.path.join(HERE, 'ctx_plate.stl'))

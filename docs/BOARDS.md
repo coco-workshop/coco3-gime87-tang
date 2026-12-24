@@ -62,10 +62,10 @@ What each block is for:
 |---|---|
 | Size | about 30 x 40 mm |
 | Layers | 2, ground fill on both |
-| Parts | J1, the 68-pin plug: Samtec TMS-117-01-L-S pin strips (posts 0.45 x 0.5 mm, measured), four per plug, every position drilled 0.70 mm (tails 0.57 mm corner to corner, measured), rows at 12.30 mm. The printed key block between the strips (`hardware/plugkey/`) stands on the socket floor and keys the plug one way only; an M3 x 10 button head screw through a 3.2 mm hole at the centre holds it, and its off-centre peg goes through a 2.8 mm hole beside pin 1, so it can't be screwed on turned. The strip plastic is then about 1.7 mm above the socket rim (model; the test print sat 0.1-0.2 mm higher). J3 and J4, the same cable connectors as the carrier |
+| Parts | J1, the 68-pin plug: Samtec TMS-117-01-L-S pin strips (posts 0.45 x 0.5 mm, measured), four per plug, every position drilled 0.70 mm (tails 0.57 mm corner to corner, measured), rows at 12.25 mm. The printed key block between the strips (`hardware/plugkey/`) stands on the socket floor; its square corner matches the socket's, but turned it still goes part way in, so go by the corner marks; an M3 x 10 button head screw through a 3.2 mm hole at the centre holds it, and its off-centre peg goes through a 2.8 mm hole beside pin 1, so it can't be screwed on turned. The strip plastic is then about 1.7 mm above the socket rim (model). Tried on a printed stand-in board in both sockets 2026-12-24: fits. J3 and J4, the same cable connectors as the carrier |
 | Routing | our own router (Freerouting left 2 nets unrouted on this board) |
-| Markings | pin 1 and the chamfered corner; "front of computer" at the front pin row; "REMOVE THE GIME FIRST" |
-| Assembly | the plug strips' tails come up through the board under the J4 cable: trim them to about 0.5 mm and cover them with Kapton tape; then the key block: insert in, block up the pins with its peg in the board's hole, washer and M3 x 10 button head from the top (docs/BRINGUP.md, "Socket board assembly") |
+| Markings | pin 1; the plug's corners, three at 45 degrees and the square one at the back right; "front of computer" at the front pin row; "REMOVE THE GIME FIRST" |
+| Assembly | the plug strips' tails come up through the board under the J4 cable: trim them to about 0.5 mm and cover them with Kapton tape. The key block is fitted before soldering: insert in, block up the pins with its peg in the board's hole, washer and M3 x 10 button head from the top, just snug (docs/BRINGUP.md, "Socket board assembly") |
 
 The socket board joins each GIME pin either to a cable contact (the 30 fast signals: address, data, E, Q, R/W, S0-S2) or to
 an unused Z pin of the socket (8 slow signals: /IL0-2, /FIRQ, /IRQ, /HSYNC, /VSYNC, /RESET), whose motherboard trace
@@ -90,7 +90,7 @@ board".
 | J8 (front to rear) | /WE0 /WE1; /CAS /RAS; GND GND; EXTAL XTAL; GND GND; R G; B CVIDEO; GND GND; RAMD0-7 in pairs; GND TEST; Z8 +5V. Pin 1 is the front inner hole; the board carries only the name J8, a square pad at pin 1 and a notch in the outline there; +5V (pin 28, rear outer hole) is not marked on it |
 | +5V on J8 | VCC1, the GIME's supply (on the Athena fed from +5V through ferrite bead FB5), no protection: a short there shorts the CoCo's 5 V rail through FB5. Track 0.6 mm, kept 0.3 mm from everything else |
 | Routing | Freerouting through `hardware/fr/` (best of 4 runs, 2026-12-22, re-routed for the +5V clearance). On 2 layers neither Freerouting nor our own router finished it |
-| Clearance | on the Athena the strip passes over C64 (5.0 mm tall) with the board's underside about 10 mm up (rim measured + 4.28 mm from the key block model, not measured); it stops 4.6 mm from the socket wall, short of CN2 (9.5-10 mm) and L1 |
+| Clearance | on the Athena the strip passes over C64 (5.0 mm tall) with the board's underside about 10 mm up (rim measured, the rest from the key block model); it stops 4.6 mm from the socket wall, short of CN2 (9.5-10 mm) and L1 |
 
 ## Cables
 
@@ -102,27 +102,28 @@ Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with on
 Each cable folds on its own (J4's over J3's), so the stack never flips. The cables carry signals and grounds only (no
 power). Not 0151670361 or 0151670363: those are same-side.
 
-## Check results (2026-12-22, dev)
+## Check results (2026-12-24, dev)
 
 All three boards: 0 unconnected, 0 DRC errors, 0 ERC; 418 connection and position checks pass (253 for the carrier and
 socket board, 165 for the debug socket board: it keeps every socket-board connection, and each J8 pin reaches the GIME pin
 the Athena netlist gives for its signal); 0 silkscreen findings.
-Debug socket board: courtyard warning J1-J4 as on the socket board; 3 track pieces under 0.15 mm; detour 1.11x overall,
-worst RAMD4 1.78x; 13 vias; +5V at least 0.30 mm from everything else (its own rule; DRC refills the pours first); nearest track 4.04 mm from the screw's centre (keep-out 3.8 mm; the ground fill comes nearer, as on the socket board, by design). Reports under `hardware/plugdbg/`.
-The rest of this section is the carrier and socket board, unchanged:
+Debug socket board: courtyard warning J1-J4 as on the socket board; 2 track pieces under 0.15 mm; detour 1.11x overall,
+worst RAMD4 1.79x; 13 vias; +5V at least 0.30 mm from everything else (its own rule; DRC refills the pours first); nearest track 4.04 mm from the screw's centre (keep-out 3.8 mm; the ground fill comes nearer, as on the socket board, by design). Reports under `hardware/plugdbg/`.
+Plug pads moved in 0.05 mm on both socket boards (2026-12-24, rows at 12.25 mm). By hand in the saved routes, ten track runs beside
+them moved in 0.04 to 0.15 mm (2 on the socket board, 8 on the debug socket board) to keep their spacing; no via moved, no
+connection changed. Spacing also passes the board house's limits: socket board 0.1524 mm, debug socket board 0.127 mm.
+The rest of this section is the carrier and socket board:
 Warnings, by design: courtyards touching (carrier 39: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
 end to end, U7 beside R17; socket board 1, J1 and J4); short track pieces under 0.15 mm (carrier 13, socket board 56).
-Detours within the 2.5x target on both: carrier worst RW_3V 1.60x (45 vias); socket board worst D6 2.48x (43 vias), with
+Detours within the 2.5x target on both: carrier worst RW_3V 1.60x (45 vias); socket board worst D6 2.47x (43 vias), with
 the copper kept clear round the key block's screw hole. The reports are `hardware/main/drc.rpt`, `erc.rpt` and the same
 under `hardware/plug/`.
 
 ## Not yet confirmed
 
 - Cable lengths: runs of about 58 mm (J3) and 108 mm (J4) are ASSUMED until the paper-strip test on the fit template.
-- Plug pin rows at 12.30 mm: ASSUMED until the full plug is fitted. The key block's fit slice (no pins) seated well in the
-  Athena, one way only (2026-12-21); TMS-117-01 samples measured 2026-12-23. (Tang header rows: measured, STATUS A2.)
-- Key block, committed shape (draft 6): printed form not yet tested. The print before it seated fully in both sockets
-  (2026-12-22/23, REQUIREMENTS "Socket board key"). Next: the whole plug on the printed stand-in plate (BRINGUP step 3).
+- Plug: the fit is confirmed (2026-12-24, REQUIREMENTS "Socket board key"); electrical contact of the 68 pins is not tested
+  until a board is built.
 - Tang supply current in a CoCo (0.21 A measured on USB with test designs, STATUS A13). /RESET high level in a CoCo (4.0 V needed
   by an MC6809E; see REQUIREMENTS).
 - Debug socket board: about 5.9 mm from its rear-left corner to the flat cables' turn toward the carrier (ASSUMED 21 mm

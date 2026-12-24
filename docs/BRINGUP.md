@@ -48,15 +48,10 @@ Any failure stops the order and comes back here: what failed, the figures, and w
    mock-up, routing, checks).
 2. **Owner, fit checks:** fit template 2 in the computer with paper strips for the two cables (decides the cable
    lengths, now ASSUMED 58 and 108 mm); HDMI cable room behind the Tang (about 25 mm); cable clearance beside RF1 (about 1 mm).
-3. **Test print of the socket board's plug** (Samtec TMS strips, rows at 12.30 mm, ASSUMED until printed and fitted),
-   with the key block (`hardware/plugkey/`, REQUIREMENTS "Socket board key"). Done with earlier prints: seated fully in
-   the Athena's socket and a stock CoCo 3's (2026-12-21 to 23). Still to do, with `plug_key.stl` and `plug_plate.stl` (a
-   printed stand-in for the socket board), **power off, and never power the computer with the plate fitted**:
-   - block alone in both sockets: refused turned 90, 180 and 270 degrees, easy the right way round;
-   - block on the bare plate: sits flat one way only (the peg);
-   - insert, strips and screw fitted (the screw clamps the strips): the whole plug in the Athena, then the stock CoCo 3:
-     block on the floor, pin tips 0.66 mm above its bottom, strip plastic about 1.7 mm above the rim, all 68 pins in
-     their contacts, straight afterwards.
+3. **Test print of the socket board's plug: done 2026-12-24.** Samtec TMS strips with rows at 12.25 mm, key block and screw on the
+   printed stand-in plate: 25.15 mm across the pins, very firm but no trouble, all the way down in the Athena's socket and a
+   stock CoCo 3's, pins straight afterwards (REQUIREMENTS "Socket board key"). Electrical contact is still to be tested, on
+   the first built board. **Never power the computer with the plate fitted.**
 4. **Socket-board breakout of the unused GIME pins:** decided 2026-12-21. Not on the production socket board; a separate
    debug socket board carries all 21 (`hardware/plugdbg`, REQUIREMENTS "Debug socket board").
 5. **The Tang's own parts on our pins** (Sipeed schematics Tang_Nano_20K_3921 and _3923, both rev 1.31: the same on
@@ -100,19 +95,26 @@ motherboard under the right side stay an option if the fit test shows the board 
 
 Debug socket board (`hardware/plugdbg`, BOARDS): assembled like the socket board below, same key block and screw. J8 is
 left as holes: fit a header only when it is needed, and then trim its tails under the board to 1 mm (they pass over C64 and
-C60 on the Athena). +5V on J8 is the GIME's supply pin (VCC1, through FB5 on the Athena) with no protection; bench use only.
+C60 on the Athena). On a stock CoCo 3 tip C64 to the left first if it is a tall disc (the owner's is about 9 mm, partly
+under J8). +5V on J8 is the GIME's supply pin (VCC1, through FB5 on the Athena) with no protection; bench use only.
 
 Socket board assembly (independent review m6, 2026-12-20): the TMS strips' solder tails come up through the board
 (tail 3.05 mm minimum, Samtec; board 1.6 mm), and the J4 cable comes in across the top of the board, over them.
 After soldering, trim all 68 tails to about 0.5 mm above the joints with flush cutters, then cover the solder side
 under the J4 cable's path with one layer of Kapton (polyimide) tape. Otherwise a cut end can wear through the cable's
 insulation with the case closed.
-Then the key block (REQUIREMENTS "Socket board key"): press the M3 heat-set insert (ruthex RX-M3x5x4) into the block's
-bottom face with the iron until it sits 0.5 mm below the face; slide the block up the pins from their tips, its dot at
+The key block (REQUIREMENTS "Socket board key") goes on before soldering, because it sets the pins' position: press the M3 heat-set
+insert (ruthex RX-M3x5x4) into the block's bottom face with the iron (240 to 260 C for ASA) until it sits 0.5 mm below the
+face, let it cool and trim any raised ring flush. Put the four strips in the board without solder, then slide the block up the pins from their tips, its dot at
 the square (back-right) corner and its peg in the small hole beside pin 1 (if the peg doesn't enter, the block is turned:
 don't force the screw); printed washer on the board's top, then an M3 x 10 button head screw (BHCS; not longer)
-down through the board into the insert. The plug comes out by lifting the board straight up with a gentle rock: the
-block's tabs fill the socket's extraction slots, so a PLCC extractor cannot be used (the board covers them anyway).
+down through the board into the insert, just snug: a bowed board spreads the pins. Hold each strip against the block and solder its
+end pins first, check that the pins stand square, then solder the rest. Keep each joint short and let the
+block cool between groups: ASA softens at about 100 C (soldering with the block in place is not tried yet). Before the plug goes near a socket, measure across the
+pins near the tips, both ways: 25.0 to 25.15 mm (25.15 was very firm but went in well; 25.2 and more was too firm).
+The plug seats fully only one way round: match the square corner and the pin 1 mark to the socket. Turned, it still starts to go in, so
+check before pressing. It comes out by lifting the board straight up, a little on each side in turn; expect a click as the
+pins leave the contacts. The board covers the socket's extraction slots, so a PLCC extractor cannot be used.
 
 Separate plan when the boards exist: carrier and socket board continuity and resistance checks unpowered; carrier on
 the bench with USB only (no CoCo); then in the CoCo with the GIME removed, the full core, BASIC to the screen; then the

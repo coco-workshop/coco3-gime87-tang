@@ -32,7 +32,7 @@ def dip(c,rot,p):
     x,y=(-3.81,-11.43+(p-1)*2.54) if p<=10 else (3.81,11.43-(p-11)*2.54)
     return (c[0]-x,c[1]-y) if rot else (c[0]+x,c[1]+y)
 def plug(n):
-    s,i=divmod((n-1+8)%68,17); d=(i-8)*1.27; c=12.30
+    s,i=divmod((n-1+8)%68,17); d=(i-8)*1.27; c=12.25
     return {0:(-c,d),1:(d,c),2:(c,-d),3:(-d,-c)}[s]
 # Amphenol HLW20R: odd contacts in the row nearer the opening, even 2.0 mm behind. Plug: opens to the rear. Main: opens to the right.
 # One 45-degree fold (and opposite-side-contact cable) joins contact n to contact n.

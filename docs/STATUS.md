@@ -18,7 +18,7 @@ merged back once verified.
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 253 connection and position
   checks pass, 0 silkscreen findings (2026-12-19, after U7 replaced Q1-Q3, the carrier was re-routed and the full Tang outline was added; re-routed after U3 and U4 moved up one pin and C8 moved beside U2, after D6 and reset drive swapped Tang pins, and after U6 and U7 moved to the Tang's 5 V; plug re-routed 2026-12-21 round the key block's screw hole). Warnings: courtyards
   touching by design (main 39: resistors at 2.54 mm, decoupling caps beside their chips, U7 beside R17; plug 1);
-  short track pieces under 0.15 mm (main 13, plug 56, review tool). Main board 45 vias, worst detour 1.60x (RW_3V). Plug: 43 vias, worst detour 2.48x (D6), within the 2.5x target. **Not for ordering yet: see Review.**
+  short track pieces under 0.15 mm (main 13, plug 56, review tool). Main board 45 vias, worst detour 1.60x (RW_3V). Plug: 43 vias, worst detour 2.47x (D6), within the 2.5x target. **Not for ordering yet: see Review.**
 - **Layout and routing (2026-12-09):** "flow" placement: Tang at the left, address buffers U2 U3 and data buffer U4 in a row, input
   and output buffers U5 U6 below, data resistors R1-R8 at the right. Compared on the same placement: own router 2966 mm of track
   and 113 vias; Freerouting 3220 mm and 35 vias; Quilter (web service) 3273 mm and 67 vias, with thinner power tracks and no outer
@@ -31,9 +31,10 @@ merged back once verified.
   re-routed with 0.3 mm clearance (it had passed 0.155 mm from eight plug pads), doc fixes. J8's pin legend taken off the
   board 2026-12-23 (the table is in BOARDS). The shared clean-up tool (neo-private pcbkit.py)
   shorted In2 tracks across pads until fixed there (neo-private f12420e: KiCad 9+ layer numbering).
-- **Key block peg (2026-12-23):** a 2.8 mm hole on both socket boards for an off-centre peg on the key block, so the block
-  can't be screwed on turned; no track or pad moved, DRC 0 errors, 418 connection checks pass. A printed stand-in plate
-  (`hardware/plugkey/plug_plate.stl`) lets the whole plug be tried before a board is ordered: not yet tested (BRINGUP step 3).
+- **Socket board plug: fit test passed (2026-12-24).** All 68 pins, key block and screw on a printed stand-in plate: 25.15 mm across
+  the pins, all the way down in the Athena's socket and a stock CoCo 3's, very firm, pins straight afterwards. Pin rows now
+  12.25 mm (were 12.30) on both socket boards; corner marks on the silkscreen; the block's corner tabs dropped, its peg keeps
+  it from being screwed on turned. DRC 0 errors, 418 connection checks pass. Not tested: electrical contact.
 - **Two-layer main board, tried:** the signals route, but the ground breaks into about 35 pieces with 19 missing connections.
 - The earlier one-board design is in `hardware/old-one-board`.
 - **Tang Nano 20K:** arrived 2026-12-18 (early); bring-up started, see below.
@@ -127,7 +128,7 @@ GIME pin = socket pin. 30 fast signals go on the two cables; 8 slow ones on the 
 ## Review (2026-12-08, independent)
 No wiring errors; GIME pin-out, memory connectors, cable order and cable type confirmed. Done in v0.4.0:
 - R29 and R30, 220 ohms in series with HSYNC and VSYNC (from the simulation).
-- Plug pins: Samtec TMS-117-01-L-S strips (0.45 x 0.5 mm, measured), four per plug, holes 0.70 mm, rows at 12.30 mm. Their 2.5 mm plastic
+- Plug pins: Samtec TMS-117-01-L-S strips (0.45 x 0.5 mm, measured), four per plug, holes 0.70 mm, rows at 12.25 mm (fitted 2026-12-24). Their 2.5 mm plastic
   holds the board clear of the socket rim. Every position is drilled, because the strips carry all 17 pins a side.
 - "REMOVE THE GIME FIRST" on both boards; chamfered corner marked on the plug.
 - C1, C2, C8 moved clear of the Tang's USB plug (C8 was still 1.5 mm into the path of a 12.35 mm-wide plug head; moved beside U2 2026-12-19, second review m2); Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.

@@ -330,8 +330,25 @@ rearranged; not taken.
 | Ledge above the rim, Athena / stock CoCo 3 | 1.74 / 1.64 mm | 1.9 / 1.8 mm |
 
 What that print showed: fully seated in both sockets; Athena easy, almost no contact; stock CoCo 3 a little contact, easier with
-the tabs cut off; without the tabs it dropped part way in when turned, so the tabs are needed; the pins did not reach the
+the corner tabs cut off; without the tabs it dropped part way in when turned; the pins did not reach the
 backs of the 0.56 mm grooves (printed inside corners are round); the bumps sit off centre in the holes but clear of the edges.
+
+| Whole plug on the printed plate: 68 pins, block, screw (owner) | First, rows at 12.30 (2026-12-23) | Second, rows at 12.25 (2026-12-24) | Final: second with a narrower upper tier (2026-12-24) |
+|---|---|---|---|
+| Across the pins near the tips, screw tight | 25.56 mm front to back, 25.36 mm left to right | 25.15 mm both ways | 25.10 to 25.15 mm both ways, by caliper pressure |
+| The same, screw light / no screw | 25.2 and 25.28 mm / - | - / 25.07 to 25.11 mm, by caliper pressure | - |
+| Held in by fingers | 25.10 mm both ways, springs back | - | - |
+| Upper tier as printed, both ways (model) | - | 22.10 mm (21.96) | 21.6 mm (21.50) |
+| Athena's socket | firm | very firm, goes in without trouble, all the way down | not tried: same or narrower at the tips |
+| Stock CoCo 3's socket | very firm | the same as the Athena's | not tried, to spare the socket |
+| Coming out | - | a clear click in both as the pins pass the contacts; all pins still straight | - |
+
+(The GIME-Z measures 25.0 mm across its pins.) Why the first one spread: its upper tier, 2.54 mm in the model, printed 2.5, lower than
+the strips' plastic, so the screw bowed the plate and leaned the strips outwards. Changed for the second one: rows in 0.05 mm, a 2.70 mm
+upper tier, a wall outside each strip on the plate. Its upper tier was too wide: 22.10 mm printed, 21.70 mm between the strips, so it
+pushed them outwards (pins leaning about 0.13 to 0.17 mm, read from a photo). The final block's upper tier is 21.50 mm in the model;
+its photos show
+three of the four rows straight within about 0.05 mm and one leaning outwards by 0.1 to 0.15 mm at the tips (read by eye). **Not tested: electrical contact of the 68 pins.**
 
 The plug is square and every one of the socket's 68 positions has a contact, so nothing stopped it going in turned
 90 or 180 degrees (power on the wrong pins). Fix: a printed key block under the socket board, inside the four pin
@@ -353,7 +370,7 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   the block's face. Its pins sit in grooves in the block (owner's photos). Built the same way as our plug.
 - How others hold straight pins in a PLCC socket (2026-12-20): the socket's contacts press the pins inwards, so the pins
   need backing; printed plugs hold the pins in the body. Hence the grooves.
-- The block (draft 6, 2026-12-23; **printed form not yet tested**): one block for both sockets (owner 2026-12-22).
+- The block (**fitted in both sockets 2026-12-24**, then its upper tier made narrower; the part in the socket is unchanged): one block for both sockets (owner 2026-12-22).
   - Lower part, in the socket: 6.5 mm tall (a whole number of 0.1 mm layers; 6.64 printed 6.75). It stands on the socket floor
     in both machines, the only stop; four 4 mm holes right through clear the Athena's bumps. The pin tips end 0.66 mm above
     its bottom, about 4.1 mm below the rim in the Athena and 4.2 mm in a stock CoCo 3 if it prints about 0.1 mm tall
@@ -361,17 +378,18 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
     floor its pins would have gone 5.0 mm deep.
   - Each pin in its own groove, 0.66 mm wide and 0.28 mm deep (0.56 and 0.23 before), its back 0.05 mm behind the pin's
     nominal inner face: room for round inside corners and for posts 0.5 mm deep. The plastic between the pins comes out to
-    the row centre line (24.6 mm across; the GIME-Z is 24.3 mm).
+    the row centre line (24.5 mm across; the GIME-Z is 24.3 mm).
   - Corners: back-right square; the other three cut on the GIME-Z's line (x + y = 24.3 - 1.83/sqrt 2), one straight face each.
-    Tabs at the back-left and front-right into the slots, full height: 1.43 x 2.10 mm (0.20 mm clearance a side, 0.40 at the
-    end; 1.53 x 2.35 before).
+    The square corner is the only key. Tabs into the two corner slots were dropped (owner, 2026-12-23: they printed badly);
+    without them the block goes part way in when turned. The owner accepted that risk: both socket boards carry marks of the
+    three 45-degree corners and the square one, "pin1", "front of computer" and "REMOVE THE GIME FIRST".
   - 0.4 mm 45-degree chamfer round the bottom edge, the grooves cut straight through it.
-  - Upper part, between the strip plastic: 21.76 mm square, corners cut 1.5 mm, 2.54 mm tall (strip plastic measured
-    2.4 mm wide: 0.22 mm clearance a side), its top against the board.
+  - Upper part, between the strip plastic: 21.50 mm square, corners cut 1.5 mm, 2.70 mm tall (strip plastic measured
+    2.4 mm wide: 0.30 mm clearance a side, so it never pushes the strips outwards), top edge eased 0.4 mm, its top against the board.
   - Fixing: an M3 x 10 button head screw (BHCS, ISO 7380; the default; a socket head, ISO 4762, also fits) from the board's top through a printed ASA
     washer (3.4 x 7.0 x 1.0 mm, 0.2 mm chamfers, as the neo-keyboard-case washers) into a ruthex RX-M3x5x4 heat-set
-    insert in the block's bottom face. Pocket as neo-keyboard-case (4.6 mm, 0.5 mm x 45-degree lead-in, insert length
-    + 0.3 mm), with the insert pressed 0.5 mm below a 6 mm recess as deep as the pins are short of the bottom (0.66 mm): 3.52 mm of thread, the tip inside the insert. M3 x 12
+    insert in the block's bottom face. Pocket as neo-keyboard-case but 4.7 mm wide (at 4.6 the insert pushed plastic out; 0.5 mm x 45-degree lead-in, insert length
+    + 0.3 mm), with the insert pressed 0.5 mm below a 6 mm recess as deep as the pins are short of the bottom (0.66 mm): 3.36 mm of thread, the tip inside the insert. M3 x 12
     would reach the socket floor; M3 x 8 holds too little.
   - A dot on the underside marks the square corner.
   - Peg (owner's go-ahead 2026-12-23): 2.5 mm across, 1.3 mm tall, on the block's top at 6.55 mm left of centre, into a 2.8 mm
@@ -391,10 +409,10 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   from the edge of each (owner). Nearest track 1.15 mm from its edge on the socket board, 3.70 mm on the debug socket
   board. Added after routing, no track or pad moved; the router inputs now keep out of it, so the saved seeds no longer
   reproduce the saved routes exactly.
-- Stand-in plate (`plug_plate.stl`, 2026-12-23; **not yet tested**): the socket board's outline, 1.6 mm thickness and holes,
+- Stand-in plate (`plug_plate.stl`; used for the fits above): the socket board's outline, 1.6 mm thickness and holes,
   printed (pin holes 0.90 mm with a 1.02 mm mouth on both faces, 3.4 mm screw hole, 3.0 mm peg hole; at 0.75 mm
   the printed holes were too small for the strips, at 0.90 mm all 68 tails go through, owner 2026-12-23), to try the whole plug, pins and all, in a socket
-  before ordering a board. Four 3.6 mm pegs go into the block's four 4 mm holes. Fit only: never power the computer with it.
+  before ordering a board. Four 3.6 mm pegs go into the block's four 4 mm holes, and a 2 mm wall stands outside each strip. Fit only: never power the computer with it.
 - Pin holes 0.70 mm (were 0.65), both socket boards (2026-12-23): the strips' tails measure 0.45 x 0.5 mm, 0.57 mm corner to
   corner (owner), and OSH Park's hole size can be 0.0635 mm under. 0.70 leaves 0.135 mm of copper round the hole (its
   limits: 0.127 mm on 2 layers, 0.1016 mm on 4); 0.75 would leave 0.11. Checked against its track spacing too: socket board
@@ -405,8 +423,7 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   reach only about 3 mm into the socket (not proven to make contact). The owner requested free samples of the -01 from
   Samtec for the first boards.
 
-**Later options for the plug (owner, 2026-12-23): ideas only, not designed, not needed if the straight pins pass the socket
-test.**
+**Later options for the plug (owner, 2026-12-23): ideas only, not designed; the straight pins passed the fit test.**
 - Wrapped pins: longer pins that run down the block's sides, over a sloped ramp at the bottom edge and tuck under, like a PLCC's
   J-leads. A smaller inner plug from below holds the ends; the M3 screw goes into a heat-set insert in that plug and pulls it up,
   locking all 68. The pins are bent on a printed jig; replacing single pins is not a goal. To settle: a bend that doesn't crack
@@ -444,8 +461,9 @@ Clearances (2026-12-21):
 | Item | Value | Status |
 |---|---|---|
 | Socket rim above the motherboard | Athena 5.77 mm; stock CoCo 3 7.90 mm | measured, owner |
-| Socket board underside above the motherboard | Athena about 10.0 mm; stock about 12.0 mm (rim + ledge + 2.54 mm strip plastic), for draft 6; about 0.2 mm more with the block of 2026-12-22 | from measured rim heights and socket depths; the assembled plug not measured |
+| Socket board underside above the motherboard | Athena about 10.1 mm; stock about 12.1 mm (rim - socket depth + 9.20 mm block) | from measured rim heights and socket depths and the block's model; not measured in place |
 | C64 under J8 (Athena) | 5.0 mm tall: about 4 mm below J8's tails, which must be trimmed to 1 mm if a header is fitted (BRINGUP) | measured, owner |
+| C64 on the owner's stock CoCo 3: an orange disc, standing | about 9 to 9.5 mm tall, partly under J8: tip it to the left before fitting the debug socket board | height estimated from a photo, 2026-12-23 |
 | L1 beside the strip (Athena) | 5.10 mm tall; the strip does not reach it | measured, owner |
 | C64 (stock CoCo 3) | 5 mm or more from the socket wall with C64 tipped; the strip reaches 4.6 mm | measured, owner |
 | CN2 from the socket's left wall | stock 9.5 mm, Athena about 10 mm; the strip reaches 4.6 mm | measured, owner |
@@ -464,7 +482,7 @@ Clearances (2026-12-21):
   inputs (IC16-IC19 pin 7), so their leakage drops voltage across R1. Measure.
 - Tang socket strips (Mill-Max 310-43-120-41-001000, chosen 2026-12-19): stock to be checked again on the day of ordering;
   the gap between the header and strip plastics measured when fitted (no effect on the design, see above).
-- Plug pin rows at 12.30 mm (Samtec TMS strips): ASSUMED until the test print. (Tang header positions: measured 2026-12-18, see Confirmed.)
+- Plug: electrical contact of the 68 pins in the socket, on the first built board (fit confirmed 2026-12-24). (Tang header positions: measured 2026-12-18, see Confirmed.)
 - Cable runs about 58 mm (J3) and 108 mm (J4): ASSUMED until the paper-strip test.
 - Future features: an SD card in SPI mode leaves IO80/IO85 (DAT2/DAT1) undriven while the buffer drives /IL1 and /IL2
   (bench test); a Tandy CoCo 3 decodes /CTS and /SCS the same way as the Athena (check the Tandy schematic).

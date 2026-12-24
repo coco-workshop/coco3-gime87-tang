@@ -7,13 +7,15 @@ Versions follow vMAJOR.MINOR.PATCH.
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
 Boards:
-- Socket board key block, draft 6 (not yet tested): one block for the Athena's socket and a stock CoCo 3's, which is deeper
-  and has no floor bumps. It stands on the floor, holes clear the bumps, pin tips stay about 4.1-4.2 mm below the rim;
-  wider pin grooves, slimmer corner tabs. All socket, pin-strip and print measurements in REQUIREMENTS.
+- Socket board plug, fit-tested 2026-12-24 in the Athena's socket and a stock CoCo 3's with all 68 pins (REQUIREMENTS "Socket board
+  key"): pin rows at 12.25 mm (were 12.30) on both socket boards, with ten track runs beside the pads moved in to keep their
+  spacing. One key block for both sockets: it stands on the floor, holes clear the Athena's bumps, pin tips stay about
+  4.1-4.2 mm below the rim; wider pin grooves; upper tier 2.70 mm tall and clear of the strips; insert hole 4.7 mm; corner tabs dropped.
+- Corner marks on both socket boards: 45 degrees at three corners, square at the back right.
 - Key block peg: an off-centre peg on the block goes through a new 2.8 mm hole on both socket boards, midway between pin 1's
-  pad and the screw hole, so the block can't be screwed on turned. No track or pad moved.
+  pad and the screw hole, so the block can't be screwed on turned.
 - `hardware/plugkey/plug_plate.stl` (new, gen_plate.py): a printed stand-in for the socket board, to try the whole plug in
-  a socket before ordering a board (not yet tested).
+  a socket before ordering a board.
 - Lettering: "pin1" level with its pad and "front of computer" at the front (was "rear of computer" at the rear) on both
   socket boards; the debug socket board's J8 pin legend removed (the table
   is in BOARDS), its name now at the header's pin 1 end, and its text centred like the socket board's.
