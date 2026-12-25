@@ -47,6 +47,15 @@ on GIME-TANG.
   [Speech256](https://github.com/trcwm/Speech256) by Niels Moseley (speech chip) and
   [p5-NRL-TextToPhoneme](https://github.com/greg-kennedy/p5-NRL-TextToPhoneme) by Greg Kennedy (text-to-speech rules).
 
+**How the GIME really works**
+- [gime-die](https://github.com/brazilofmux/gime-die) by Stephen Dennis: the logic of the 1986 and 1987 GIME read from die
+  photos, with Verilog and simulations of both chips (code and notes: MIT licence;
+  [write-up](https://claude.ai/artifact/FWXp99JqrxmxNtzGMLoWLP)). A reference we check our core against. The die photos it
+  is read from are by Sean Riddle, Erik Gavriluk and Roger Taylor; the 1987 font ROM transcription is Sean Riddle's.
+- [gime-measurements](https://github.com/Frozenbeefpie/gime-measurements) by Luc Dion: *Tandy GIME (TCC1014) timing, measured
+  on working 1986 and 1987 chips*, 2026, [doi.org/10.5281/zenodo.25545154](https://doi.org/10.5281/zenodo.25545154),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Measurements we compare ours with.
+
 **The boards and testing**
 - [coco_motherboards](https://github.com/qbancoffee/coco_motherboards) by qbancoffee: the recreated CoCo 3 motherboard
   (26-3334), our reference for the GIME socket's wiring and the space around it.
