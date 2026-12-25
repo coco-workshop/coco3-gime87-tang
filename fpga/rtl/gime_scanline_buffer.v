@@ -102,9 +102,10 @@ module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) 
  endfunction
  function [7:0] compatibility_lines_per_row;
   input [2:0] sam_mode;
+  input row16;   // 16-byte rows: V = 3 (PMODE 0) is 2x and V = 5 (PMODE 2) is 1x; see compatibility_lpr in coco3.v
   begin
-   if(sam_mode<=3)compatibility_lines_per_row=3;
-   else if(sam_mode<=5)compatibility_lines_per_row=2;
+   if(sam_mode<=3&&!(row16&&sam_mode==3))compatibility_lines_per_row=3;
+   else if(sam_mode<=5&&!(row16&&sam_mode==5))compatibility_lines_per_row=2;
    else compatibility_lines_per_row=1;
  end
  endfunction
@@ -1039,7 +1040,7 @@ reg configuration_pending=1'b1;
      fill_video_bank<=frame_video_bank;
      fill_artifact_mode<=artifact_mode;
      fill_lpr<=compatibility_mode?(!compatibility_an_g?12:
-      compatibility_lines_per_row(compatibility_sam_mode)):
+      compatibility_lines_per_row(compatibility_sam_mode,compatibility_row_bytes==11'd16)):
       native_lines_per_row(lines_per_row_code);
      fill_stride<=live_stride;fill_row_bytes<=live_row_bytes;
      fill_source_width<=live_source_width;

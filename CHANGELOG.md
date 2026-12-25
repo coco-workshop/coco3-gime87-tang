@@ -89,6 +89,13 @@ Boards:
 
 FPGA:
 
+- PMODE 0 and PMODE 2 (2026-12-24): rows were drawn 3 and 2 lines tall instead of 2 and 1, so the bottom third of a PMODE 0
+  picture and the bottom half of a PMODE 2 picture were missing. Extended BASIC sets the SAM's V bits to PMODE + 3 (its ROM,
+  $95F2), and their 1536 and 3072 bytes fill the 192 lines only at 2 and 1. Changed only for V = 3 and 5 with 16-byte
+  rows; the other 56 of the 64 V and GM combinations are pixel-identical to before in simulation. V = 3 and 5 with 32-byte
+  rows stay as they were: not measured on a GIME87. Not checked on a real CoCo 3. Timing: base variant 0 failing paths in
+  all three sets, worst slack +0.450 / +0.036 / +0.196 ns; full variant +0.042 / +0.225 ns and 23 failing paths
+  (-1.298 ns) in place 0 / route 1, none of them in the changed logic.
 - Text blink (2026-12-23): follows the timer as on a GIME87 (GBLINK), changing on every second expiry and still when the
   timer is stopped; it was a fixed rate. New test program GBLINK and unit test `sim/tb_blink.v`. Timing: 0 failing paths
   in all three sign-off sets, base and full variants; worst slack +0.013 / +0.001 / +0.117 ns (base), +0.018 / +0.003 /

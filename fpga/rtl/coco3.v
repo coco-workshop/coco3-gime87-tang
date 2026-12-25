@@ -263,11 +263,18 @@ module coco3 #(
         end
     endfunction
 
+    // Raster lines per graphics row. Extended BASIC sets SAM V = PMODE + 3 (its ROM, $95F2), so with the 16-byte rows
+    // of PMODE 0 and 2, V = 3 is 96 rows (2x, 1536 bytes) and V = 5 is 192 rows (1x, 3072 bytes). Until 2026-12-24 they
+    // were 3x and 2x, and the bottom of the picture was missing. V = 3 and 5 with 32-byte rows (V and GM disagreeing;
+    // CoCoTANG notes Mega-Bug does this) are unchanged: not measured. Same rule in gime_scanline_buffer.v.
+    wire compatibility_row16=compatibility_gm==3'd0||compatibility_gm==3'd1||
+                             compatibility_gm==3'd3||compatibility_gm==3'd5;
     function [2:0] compatibility_lpr;
         input [2:0] sam_mode;
+        input row16;
         begin
-            if (sam_mode <= 3'd3) compatibility_lpr=3'b010;      // 64 lines, 3x
-            else if (sam_mode <= 3'd5) compatibility_lpr=3'b001; // 96 lines, 2x
+            if (sam_mode <= 3'd3 && !(row16 && sam_mode == 3'd3)) compatibility_lpr=3'b010;      // 64 lines, 3x
+            else if (sam_mode <= 3'd5 && !(row16 && sam_mode == 3'd5)) compatibility_lpr=3'b001; // 96 lines, 2x
             else compatibility_lpr=3'b000;                 // 192 lines
         end
     endfunction
@@ -314,7 +321,7 @@ module coco3 #(
             // 32-column text is the MC6847 twelve-raster character cell.
             effective_lines_per_row_code <= DEBUG_S2_VIDEO_MODE ?
                 debug_lines_per_row_code : compatibility_mode ?
-                (compatibility_an_g ? compatibility_lpr(sam_video_mode) : 3'b111) :
+                (compatibility_an_g ? compatibility_lpr(sam_video_mode,compatibility_row16) : 3'b111) :
                 vmode[2:0];
             effective_screen_base <= DEBUG_S2_VIDEO_MODE ? 19'd0 :
                 compatibility_mode ?
@@ -386,11 +393,9 @@ module coco3 #(
     wire [12:0] compatibility_bitmap_read_addr;
     wire [8:0] compatibility_bitmap_data;
     wire compatibility_bitmap_valid;
-    wire [10:0] compatibility_row_bytes=
-        (compatibility_gm==0||compatibility_gm==1||
-         compatibility_gm==3||compatibility_gm==5)?11'd16:11'd32;
-    wire [7:0] compatibility_capture_lpr=sam_video_mode<=3?8'd3:
-                                        sam_video_mode<=5?8'd2:8'd1;
+    wire [10:0] compatibility_row_bytes=compatibility_row16?11'd16:11'd32;
+    wire [2:0] compatibility_capture_code=compatibility_lpr(sam_video_mode,compatibility_row16);
+    wire [7:0] compatibility_capture_lpr={6'd0,compatibility_capture_code[1:0]}+8'd1;   // 3, 2 or 1 lines
     gime_compat_capture compatibility_capture(
         .clk(clk),.reset_n(core_reset_n),
         .enable(compatibility_mode&&compatibility_an_g),
