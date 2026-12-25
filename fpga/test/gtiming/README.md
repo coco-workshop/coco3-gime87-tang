@@ -740,5 +740,24 @@ Core change (2026-12-23, `gime_registers.v`, `coco3.v`): the blink was a fixed r
 way); it now comes from the timer as measured. `sim/tb_blink.v` tests the rate, the stop, the extra expiry and
 non-zero writes. BASIC's start-up screen unchanged, pixel for pixel.
 
+## Still screens, GIME87 against the core: GPARITY
+
+`gparity.asm`, 0.89 MHz (set by the program): 16 screens, one photo each. A title card with the number shows for about a
+second before each; any key moves on. Run on the GIME87 of CoCo3 System-1, 2026-12-25; the core is dev 96ccd81 in simulation.
+
+| Screen | GIME87 | Core |
+|---|---|---|
+| 1 40-column text, 2 CoCo text | a letter's five dots are dots 1-5 of its eight-dot cell | dots 2-6: one dot too far right |
+| 3 the 128 characters | all read from the photo | 105 have the same shape, 23 differ |
+| 4-7 underline, 8 / 9 / 10 / 11 lines per row | on line 7 / 8 / 8 / 9 (first line = 0), all eight dots | on the last line, six dots |
+| 8 semigraphics | lit quarters palette 0-7, unlit palette 8 | fixed colours on black |
+| 9 32-byte rows, start +0 | equal bands | same |
+| 10 the same, start +24 | 256 bytes too far once every 8 rows | equal bands |
+| 11 SAM V = 6, GM = 6 | 32-byte rows, 1 line | same |
+| 12 SAM V = 5, GM = 6 | 16-byte rows, 1 line, 8 dots a byte, neighbouring bits paired into colours | 32-byte rows, 2 lines |
+| 13 SAM V = 3, GM = 4 | 16-byte rows, 2 lines, the same pairing | 32-byte rows, 3 lines |
+| 14 PMODE 0, 15 PMODE 2 | whole boxes: rows of 2 lines and 1 line | same (corrected 2026-12-24) |
+| 16 160-byte rows, 2 colours | bands 1, 2 and 8 show, 3-7 are blank: only bit 7 of every second byte, 8 dots wide | every second bit of every byte |
+
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
