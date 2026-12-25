@@ -304,7 +304,7 @@ VSYNC) through their clamp diodes into the CoCo's 5 V rail (SN74AHCT245: data pi
 
 Supply margin: U6 and U7 need 4.5 V minimum (CD74ACT05 data sheet: 4.5-5.5 V; SN74AHCT245 assumed the same). D1
 (1N5817) drops at most 0.32 V at 0.1 A and 0.45 V at 1 A (onsemi); the Tang draws about 0.25 A. Measured CoCo 5 V at
-CN6 pin 11 to pin 12, running, no carrier (owner, 2026-12-20): Athena 4.962 V, CoCo 1 5.046 V, CoCo 2 5.043 V. Worst
+CN6 pin 11 to pin 12, running, no carrier (owner, 2026-12-20): Athena System-1 4.962 V, CoCo3 System-1 5.046 V, CoCo3 System-2 5.043 V. Worst
 case (0.45 V drop): 4.51 / 4.60 / 4.59 V. Checked with the carrier fitted at bring-up (C2). E high stays within the
 MC6809E's VCC - 0.75 V. A 1N5820 (0.37 V max at 1 A, DO-201AD) would add about 0.08 V but needs D1, R29 and R30
 rearranged; not taken.
