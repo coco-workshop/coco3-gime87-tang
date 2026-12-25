@@ -409,8 +409,25 @@ module coco3 #(
         .display_valid(compatibility_bitmap_valid),
         .renderer_request(renderer_memory_request),.renderer_addr(renderer_memory_addr),
         .renderer_valid(renderer_memory_valid),
+`ifdef BEAM_VIDEO
+        .memory_request(),.memory_addr(),.memory_valid(1'b0),.memory_data(video_memory_data32));
+    // PROTOTYPE (branch beam-video), simulation only: the beam-synchronous picture path owns the video memory slot.
+    // Its output is read by the test bench; the HDMI side is not connected yet.
+    gime_beam_video beam(
+        .clk(clk),.reset_n(core_reset_n),
+        .tick(native_video.compatibility_raster_tick&&native_video.compatibility_clock_started),
+        .x(native_video.compatibility_x),.y(native_video.compatibility_y),
+        .last_line(native_video.compatibility_y==native_video.compatibility_last_line),.fifty(video_50hz),
+        .vmode(vmode),.vres(vres),.border(border_color),.vscroll(vertical_scroll),.voffset(video_offset),
+        .hoffset(horizontal_offset),.bank(video_bank),.coco(compatibility_mode),.ff22(pia1_effective[7:3]),
+        .sam_v(sam_video_mode),.sam_f(sam_video_offset),.palettes(palettes),.blink(text_blink),
+        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),
+        .mem_data(video_memory_data32),
+        .out_en(),.out_x(),.out_y(),.out_rgb(),.out_inside(),.late());
+`else
         .memory_request(video_memory_request),.memory_addr(video_memory_addr),
         .memory_valid(video_memory_valid),.memory_data(video_memory_data32));
+`endif
     gime_scanline_buffer #(.CVBS_REGISTERED_READ_ADDRESS(CVBS_REGISTERED_READ_ADDRESS)) scanlines (
         .clk(clk),.reset_n(core_reset_n),
         .cpu_slow(!fast_mode&&!turbo),.cpu_turbo(turbo),
