@@ -11,7 +11,7 @@ module gime_native_video #(
     input clk, input reset_n, input video_50hz, input bit_plane,
     input [3:0] hres, input [1:0] cres, input [7:0] vmode,
 `ifdef BEAM_VIDEO
-    input [1:0] dot_width,
+    input [1:0] dot_width, output tick_out, output [9:0] x_out, output last_line_out,
 `endif
     input ff99_hr2,   // $FF99 bit 4 as written (HRES bit 2); used for the CoCo-mode /HS phase below
     input hdmi_frame_start, input hdmi_active_50hz,
@@ -221,6 +221,9 @@ module gime_native_video #(
         compatibility_last_line<=compatibility_last_line_c;
         hb87_position<=hb87_position_c; hb87_active_start<=hb87_active_start_c;
     end
+`ifdef BEAM_VIDEO
+    assign tick_out=compatibility_raster_tick&&compatibility_clock_started, x_out=compatibility_x, last_line_out=compatibility_y==compatibility_last_line;
+`endif
     assign raster_hx=hx;
     assign raster_line=compatibility_y-compatibility_top;
     assign raster_line_valid=compatibility_y>=compatibility_top && compatibility_y<compatibility_bottom;

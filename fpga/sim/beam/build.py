@@ -11,25 +11,26 @@ def rom(name):
     b = open('%s/%s.bin' % (OUT, name), 'rb').read(); assert len(b) == 32768
     open('%s/%s.hex' % (OUT, name), 'w').write('\n'.join('%02x' % x for x in b) + '\n')
 
-def ours(tag, romname, main):
+def ours(tag, romname, main, artifact=0):
     """The picture bench sim/pic.sv, quiet, with another ROM and the beam module's output on its ports."""
     s = open(FPGA + '/sim/pic.sv').read()
-    s = re.sub(r'\$(display|write)\(', r'if(0) $\1(', s)
+    i = s.index(' // turbo statistics'); s = re.sub(r'\$(display|write)\(', r'if(0) $\1(', s[:i]) + 'endmodule\n'   # the checks after it look into the old renderer
     def r(a, b):
         nonlocal s
         assert a in s, a
         s = s.replace(a, b, 1)
     r('output gk);', 'output gk, output ben, output [9:0] bx, output [8:0] by, output [5:0] brgb, output bin, output [15:0] blate, output reg [31:0] nref);')
-    r('"/tmp/coco3.hex"', '"%s/%s.hex"' % (OUT, romname)); r('.RESET_HOLD_CYCLES(2000)', '.RESET_HOLD_CYCLES(2000),.ARTIFACT_MODE(0)')
+    r('"/tmp/coco3.hex"', '"%s/%s.hex"' % (OUT, romname)); r('.RESET_HOLD_CYCLES(2000)', '.RESET_HOLD_CYCLES(2000),.ARTIFACT_MODE(ART)')
+    r('module pic(', 'module pic #(parameter [1:0] ART=0) (')
     r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb=dut.machine.beam.out_rgb,bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
       ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer ce=0,lastn=0;')
     open('%s/%s.sv' % (OUT, tag), 'w').write(s)
     sh = open(FPGA + '/sim/files.sh').read(); files = subprocess.run(['sh', '-c', sh + '\necho $FILES'], capture_output=True, text=True, env=dict(os.environ, COCOTANG=COCOTANG)).stdout.split(); f = []
     for x in files:
-        if 'startup_test' in x or 'gime_tang_ide' in x or 'glenside' in x or 'sd_spi' in x: continue
+        if 'scanline_buffer' in x or 'coco3_char' in x or 'startup_test' in x or 'gime_tang_ide' in x or 'glenside' in x or 'sd_spi' in x: continue
         f += ['rtl/coco3_dvi.sv', 'rtl/hdmi_encoder.v', 'rtl/hdmi_packets.v'] if x.endswith('coco3_hdmi.sv') else [x]
     p = subprocess.run(['verilator', '--cc', '--exe', '--build', '-O3', '-CFLAGS', '-O3 -march=native', '--no-timing', '-DBEAM_VIDEO', '--top-module', 'pic', '-Wno-fatal', '-Wno-lint', '-Wno-style', '--x-initial', '0',
-        '--Mdir', '%s/%s' % (OUT, tag), '-o', 'bench', '%s/%s.sv' % (OUT, tag), 'sim/pic_prims.v', 'sim/prims_nopll.sv', 'sim/fast_startup.v', CPU] + f + ['rtl/gime_beam_video.v', 'sim/ide_stub.v', HERE + '/' + main], cwd=FPGA, capture_output=True, text=True)
+        '-GART=%d' % artifact, '--Mdir', '%s/%s' % (OUT, tag), '-o', 'bench', '%s/%s.sv' % (OUT, tag), 'sim/pic_prims.v', 'sim/prims_nopll.sv', 'sim/fast_startup.v', CPU] + f + ['rtl/gime_beam_video.v', 'rtl/gime_beam_output.v', '-Irtl', 'sim/ide_stub.v', HERE + '/' + main], cwd=FPGA, capture_output=True, text=True)
     if p.returncode: sys.exit(p.stdout[-2000:] + p.stderr[-3000:])
 
 def die():
@@ -55,9 +56,9 @@ def die():
 def rundir():
     d = OUT + '/w/a/b'; os.makedirs(d, exist_ok=True)               # where the character ROMs' relative paths resolve
     if not os.path.islink(OUT + '/w/src'): os.symlink(COCOTANG, OUT + '/w/src')
-    shutil.copy(FPGA + '/rtl/gime87_font.hex', d); return d
+    return d
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in ('stub', 'still', 'still_busy'): rom(n)
-    ours('program', 'stub', 'program_main.cpp'); ours('still_calm', 'still', 'still_main.cpp'); ours('still_busy', 'still_busy', 'still_main.cpp'); die(); rundir(); print('built in', OUT)
+    ours('program', 'stub', 'program_main.cpp'); ours('artifact', 'still', 'still_main.cpp', 1); ours('still_calm', 'still', 'still_main.cpp'); ours('still_busy', 'still_busy', 'still_main.cpp'); die(); rundir(); print('built in', OUT)

@@ -233,6 +233,9 @@ module gime_tang_top #(
     coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
         .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
         .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
+`ifdef BEAM_VIDEO
+    wire [10:0] beam_rd_addr; wire [8:0] beam_rd_data;
+`endif
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
         .CVBS_REGISTERED_READ_ADDRESS(1)) machine(
@@ -310,6 +313,9 @@ module gime_tang_top #(
         .gime_trace_dma_next_y(gime_trace_dma_next_y),
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
+`ifdef BEAM_VIDEO
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),
+`endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;
 
@@ -530,6 +536,9 @@ module gime_tang_top #(
         .source_border_raster_y(hdmi_border_raster_y),
         .prefetch_y(hdmi_prefetch_y),
         .prefetch_valid(hdmi_prefetch_valid),
+`ifdef BEAM_VIDEO
+        .beam_addr(beam_rd_addr),.beam_data(beam_rd_data),.beam_blank(startup_video_blank),
+`endif
         .active_video_50hz(hdmi_video_50hz),.tmds_clk_p(tmds_clk_p),
         .tmds_clk_n(tmds_clk_n),.tmds_data_p(tmds_data_p),
         .tmds_data_n(tmds_data_n));

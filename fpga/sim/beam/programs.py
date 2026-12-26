@@ -30,10 +30,16 @@ def pair(t):                                                        # the die's 
     for g in sorted(x for x in os.listdir(d) if x[0] == 'g'):
         b = load(d + '/' + g); n = min(len(a), len(b)); r.append((int((a[:n, 136:856] != b[:n, 136:856]).sum()) + 720 * abs(len(a) - len(b)), g))
     n, g = min(r); return a, load(d + '/' + g), n
+def hdmi(t):                                                        # wrong dots on HDMI against the die, both copies of each line
+    d = OUT + '/o_' + t; a = load(d + '/' + max(x for x in os.listdir(d) if x[0] == 'f')) & 63; rows = 288 if len(a) > 300 else 240; r = []
+    a = np.stack([(a >> 5 & 1) * 2 + (a >> 2 & 1), (a >> 4 & 1) * 2 + (a >> 1 & 1), (a >> 3 & 1) * 2 + (a & 1)], 2)[16:16 + rows, 136:856] * 85
+    for h in sorted(x for x in os.listdir(d) if x[0] == 'h'):
+        b = np.fromfile(d + '/' + h, np.uint8).reshape(576, 720, 3)[:2 * rows]; r.append(int((b != np.repeat(a, 2, 0)).any(2).sum()))
+    return min(r)
 def show(jobs, late):
     for t in jobs:
         a, g, n = pair(t); m = min(len(a), len(g)); y = np.flatnonzero((a[:m, 136:856] != g[:m, 136:856]).any(1)); on = [np.flatnonzero((z >> 6 & 1).any(1)) + 1 for z in (a, g)]
-        print('%-18s dots different %5d in %3d lines   late reads %s   picture lines %s' % (t, n, len(y), late.get(t, '?'), ' / '.join('%d-%d' % (o[0], o[-1]) if len(o) else 'none' for o in on)), flush=True)
+        print('%-18s dots different %5d in %3d lines   on HDMI %5d   late reads %s   picture lines %s' % (t, n, len(y), hdmi(t), late.get(t, '?'), ' / '.join('%d-%d' % (o[0], o[-1]) if len(o) else 'none' for o in on)), flush=True)
 
 # ---- generated programs: register writes at given CPU cycles after the wake-up from SYNC on field sync, 1.79 MHz
 label = [0]

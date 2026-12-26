@@ -12,10 +12,17 @@ if [ -n "$PARAMS" ]; then cp rtl/gime_tang_top.v $O/gime_tang_top.v
   for kv in $PARAMS; do k=${kv%%=*}; v=${kv#*=}; sed -i -E "s/(parameter integer [^;]*\b$k=)[0-9]+/\1$v/" $O/gime_tang_top.v
     grep -q "$k=$v" $O/gime_tang_top.v || { echo "PARAMS: $k not found"; exit 1; }; done
   FILES=$(echo $FILES | sed "s#rtl/gime_tang_top.v#$O/gime_tang_top.v#"); fi
+# BEAM=1: the beam-synchronous picture path (prototype) instead of the old renderer. The switch is written into copies of the files.
+if [ -n "$BEAM" ]; then mkdir -p $O/beam; cp rtl/gime87_font.vh $O/beam/; BF=""
+  for f in rtl/coco3.v rtl/gime_native_video.v rtl/coco3_dvi.sv $(echo $FILES | tr ' ' '\n' | grep 'gime_tang_top.v'); do
+    { echo '`define BEAM_VIDEO'; cat $f; echo '`undef BEAM_VIDEO'; } > $O/beam/$(basename $f); done
+  cp rtl/gime_beam_video.v rtl/gime_beam_output.v $O/beam/
+  FILES=$(echo $FILES | tr ' ' '\n' | grep -v -E 'scanline_buffer|coco3_char_rom' | sed -E "s#.*/(coco3.v|gime_native_video.v|gime_tang_top.v)\$#$O/beam/\1#"); FILES="$FILES $O/beam/gime_beam_video.v $O/beam/gime_beam_output.v"
+fi; DVI=${BEAM:+$O/beam/coco3_dvi.sv}; DVI=${DVI:-$G/rtl/coco3_dvi.sv}
 T=$O/build.tcl
 { echo "create_project -name gime_tang -dir $O -pn GW2AR-LV18QN88C8/I7 -device_version C -force"
   for f in $FILES; do case $f in
-    *coco3_hdmi.sv) for h in rtl/coco3_dvi.sv rtl/hdmi_encoder.v rtl/hdmi_packets.v; do echo "add_file $G/$h"; done
+    *coco3_hdmi.sv) echo "add_file $DVI"; for h in rtl/hdmi_encoder.v rtl/hdmi_packets.v; do echo "add_file $G/$h"; done
                     echo "add_file $C/src/video/hdmi/tmds_channel.sv";;
     /*) echo "add_file $f";; *) echo "add_file $G/$f";; esac; done
   echo "add_file $C/src/gowin_rpll/clk108.v"; echo "add_file $C/src/gowin_rpll/clk270.v"
