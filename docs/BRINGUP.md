@@ -37,6 +37,7 @@ and put them with this plan in `D:\ai_scratch\gime-tang-bringup\`, named with br
 | A12 | Header pins: shorts, held pins, pins driven by the module | T3, self test (runs by itself): each pin driven low then high in turn while all pins are read back; before each sweep, 10 ms with every pin released to see any pin that changes by itself | after a few minutes every box green; any red (two pins joined), yellow (pin held) or blue (pin changes by itself, e.g. the BL616 on 75, 76, 86) recorded and comes back here |
 | A13 | Current | USB power meter: idle, T1, T2, and the full core (T4) | recorded; the carrier's budget assumes 0.3 A from CN6 pin 11 |
 | A14 | Full core alone | T4 = `dev` base build on the bare Tang (no CoCo: bus pins unconnected) | loads, HDMI picture appears and holds, no overheating; nothing more is expected without a CPU |
+| A14b | Picture prototype | T5 (branch `beam-video`) on the bare Tang: the new picture path running ten GIME87 test programs with a built-in 6809; S2 = next program, S1 = key | the pictures listed in `fpga/test/bringup/README.md`, steady, for 10 minutes each on programs 1 and 2 |
 | A15 | TF card in SPI mode (later, for the IDE) | optional; T-SD reads a card's CID in SPI mode while the analyser watches DAT1/DAT2 (IO85/IO80) | DAT1/DAT2 never driven by the card in SPI mode |
 
 Any failure stops the order and comes back here: what failed, the figures, and what in the design depends on it.
@@ -150,7 +151,7 @@ Checks added by the independent review (2026-12-19), in the CoCo with the full c
 
 ## Test bitstreams (to build before Jan 7)
 
-Sources and how each works: `fpga/test/bringup/` (build with `build.sh t1|t2|t3`). All four were simulated and compiled
+Sources and how each works: `fpga/test/bringup/` (build with `build.sh t1|t2|t3|t5`). All were simulated and compiled
 with 0 failing timing paths; none has run on hardware.
 
 | Name | What it does |
@@ -159,5 +160,6 @@ with 0 failing timing paths; none has run on hardware.
 | T2 | SDRAM test over all 8 MB with the core's SDRAM controller and settings: pass count, error count, first wrong word on HDMI; S1 clears, S2 writes one word wrong on purpose (the count must go up by 1) |
 | T3 | header pins, bare Tang only: self test (shorts, held pins, pins driven by the module) on HDMI; identify mode on S2 (pulse bursts counting each pin's number) |
 | T4 | the full core, `dev` base variant |
+| T5 | the picture prototype (branch `beam-video`) with a built-in 6809 and ten GIME87 test programs; S2 next program, S1 a key |
 | T-SD (optional) | SD card CID read in SPI mode |
 

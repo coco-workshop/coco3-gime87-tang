@@ -3,7 +3,7 @@
 For the bare Tang Nano 20K, before anything is ordered (`docs/BRINGUP.md`, part A). Each test uses the core's own clock
 module and HDMI encoder, so a pass here means the real design's clocking and HDMI path work on this board.
 
-Build: `build.sh t1|t2|t3 [out dir]` (Gowin EDA; needs `$GOWIN` and `$COCOTANG`). T4 is the normal core build
+Build: `build.sh t1|t2|t3|t5 [out dir]` (Gowin EDA; needs `$GOWIN` and `$COCOTANG`). T4 is the normal core build
 (`gowin/build.sh`, base variant). Load each to SRAM with the Gowin Programmer; nothing here needs the flash.
 
 **All need the MS5351 set to 28.63636 MHz on CLK0 first (test A5).** With it unset, the picture may not appear.
@@ -14,6 +14,25 @@ Build: `build.sh t1|t2|t3 [out dir]` (Gowin EDA; needs `$GOWIN` and `$COCOTANG`)
 | T2, SDRAM (A10) | all 8 MB through the core's SDRAM controller and settings (114.545 MHz, T_RCD 3, T_RP 3, T_RC 8, refresh every 8.9 us). One pass (about a second) writes every 16-bit word and reads it back; data depends on the address and the pass; every 4th-7th pass of 8 writes each word as two single-byte writes | S1: clear and restart. S2: write one word wrong on purpose | status bar green, error count (red key) 000000 after 30 minutes. S2 must raise the count by exactly 1 and show that word (yellow: address, cyan: expected, magenta: read) |
 | T3, header pins (A11-A12) | **bare Tang only: it drives every header pin.** Self test: watch 10 ms with all pins released, then drive each pin low and high in turn while reading all pins. Two rows of boxes = J6 pins 1-20 and J5 pins 1-20, labelled with the FPGA pin number | S1: clear the marks. S2: identify mode (magenta bar): every pin sends bursts of 5 us pulses, the count being its pin number (J6 1-20, J5 21-40), then 500 us low | all boxes green after a few minutes. Red = joined to another pin (first pair shown at the bottom); yellow = doesn't follow its drive; blue = changes by itself. In identify mode, each pin's count on the analyser matches its place |
 | T4, full core (A14) | the `dev` base core | as the core | loads, HDMI picture, nothing gets hot |
+| T5, picture prototype (A14b, branch `beam-video`) | **bare Tang only: it drives the LED pins 15-20.** The whole core with the new picture path, and a CoCo round it inside the FPGA: a 6809, PIA flags, and ten of the GIME87 test programs, unchanged | S2: next program. S1: a key on the CoCo's keyboard (next screen). The LEDs show the program's number in binary | the pictures below, steady |
+
+T5's programs (all but GPARITY are pictures that change within a line or a frame):
+
+| LEDs | Program | Shows |
+|---|---|---|
+| 1 | GPARITY | 16 still screens, a title card for a second before each; S1 for the next. All text and graphics kinds, borders, underline |
+| 2 | GRASTER | blue and white staircase, one step (8 dots) every 3 lines, starting again partway down |
+| 3 | GRASTER2 | two staircases, one above the other, from the picture's left edge |
+| 4 | GPALGAP3 | as GRASTER in a red border; S1 for more steps |
+| 5 | GPALGAP6 | white and yellow stripes with a stepped edge in a purple border |
+| 6 | GPALGAP7 | green marks stepping across thin stripes in a blue border; S1 for more steps |
+| 7 | GSCR1 | 40-column text, A-Z over and over, no digits |
+| 8 | GSCR2 | scrambled letters: every line of the picture starts at a different letter ($FF9F written on every line). It must hold still |
+| 9 | GSCR6 | the upper rows shifted 8 letters |
+| 10 | GVPOS | the picture jumps about for a second, twice changing between 60 and 50 Hz (the monitor may lose it for a moment), then a table for 15 seconds, and again |
+
+T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
+from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 
 What the module itself has on our header pins (Sipeed schematics Tang_Nano_20K_3921 and _3923, rev 1.31; the same on these pins in both): LEDs
 with 510 ohm to 3.3 V on 15-20 (they flicker in T3), HDMI CEC on 25 (100 ohm, 27 k pull-up), HDMI hot-plug on 26
@@ -26,4 +45,7 @@ checked there): T1 frame lengths 526 x 912 (60 Hz) and 628 x 912 (50 Hz after S2
 over 9 passes of a 4096-word range, S2 gives exactly 1 error in normal and byte-write passes, a model that ignores the
 byte mask and a model with an address line missing both give errors, the picture; T3 with a bridged pair (found, red),
 a pin held high (yellow), a pin driven from outside (blue, and no false red), identify-mode burst counts 1, 23 and 40
-on J6-1, J5-3 and J5-20, the picture. Not run on hardware.
+on J6-1, J5-3 and J5-20, the picture. T5 (Verilator, `t5_sim.py`, the whole design with its 6809, ROM and
+buttons): programs 2-10 show the same picture on HDMI, dot for dot, as gime-die's 1987 GIME87; of GPARITY the first five screens were
+looked at. Read data reaches its CPU 22 clocks or more before it is taken (`t5.sdc` counts on 8). Gowin: 0 failing paths, least margin
+0.482 ns. T1-T5 passed on the Tang Nano 20K (`docs/STATUS.md`, "Tang bring-up"): T5 on 2026-12-26, all ten programs.
