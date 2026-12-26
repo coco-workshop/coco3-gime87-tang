@@ -89,6 +89,16 @@ Boards:
 
 FPGA:
 
+- Mid-line palette and border changes (2026-12-25): at 1.79 MHz they were drawn one CPU cycle (8 dots) late, and $FF9A at 0.89 MHz 12
+  dots late. They now act when E rises, as in the GIME (gime-die); the photo of GRASTER on CoCo3 System-1 agrees (last step at 449
+  dots; now 450, was 458). Palette-access marks moved 2 dots at 0.89 MHz and 1 at 1.79, a third before the change and two thirds
+  after. The border's place rests on the die alone. Simulation: GRASTER and GPALGAP, 3, 5, 6, 7 equal the gime-die 1987 model,
+  dot for dot. Turbo and 50 Hz unchanged. Timing: 0 failing paths in
+  the base variant (all three option sets, least margin 0.118 ns); the full variant passes two and fails one (57 paths).
+- /HS and HBORD position in CoCo 3 graphics (2026-12-25): it follows the width of a dot, colours included, not the bytes per row alone.
+  Wrong in 24 of the 32 $FF99 settings; HBORD came 12 dots late with 160 bytes in 16 colours. GPHASE had tried 2 colours only. Rule
+  as Luc Dion measured on a 1987 GIME (gime-measurements, section 3). Simulation only. CoCo 1/2 graphics are not changed.
+  Timing: 0 failing paths in the base variant (all three option sets); the full variant fails in all three.
 - PMODE 0 and PMODE 2 (2026-12-24): rows were drawn 3 and 2 lines tall instead of 2 and 1, so the bottom third of a PMODE 0
   picture and the bottom half of a PMODE 2 picture were missing. Extended BASIC sets the SAM's V bits to PMODE + 3 (its ROM,
   $95F2), and their 1536 and 3072 bytes fill the 192 lines only at 2 and 1. Changed only for V = 3 and 5 with 16-byte

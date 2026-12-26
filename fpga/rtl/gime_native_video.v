@@ -9,7 +9,7 @@ module gime_native_video #(
     parameter integer SINGLE_RASTER=0
 ) (
     input clk, input reset_n, input video_50hz, input bit_plane,
-    input [3:0] hres, input [7:0] vmode,
+    input [3:0] hres, input [1:0] cres, input [7:0] vmode,
 `ifdef BEAM_VIDEO
     input [1:0] dot_width,
 `endif
@@ -120,15 +120,20 @@ module gime_native_video #(
     // CoCo mode with $FF98 bit 7 set, and VDG graphics with HRES bit 2 set, are not measured.
     wire hs87_text_hr2 = compatibility_mode ? ff99_hr2 : hres[2];
 `ifdef BEAM_VIDEO
-    // /HS, HBORD and the picture pass two flip-flops on the dot clock, so the phase follows the dot width, colours
-    // included, not the HRES bits alone (Luc Dion, gime-measurements section 3: all 32 graphics settings on a real 1987;
-    // gime-die gives the cause). Our own GPHASE tried 2 colours only. dot_width: 0 = 14.3 MHz dots, 1 = 7.2, 2 = 3.6, 3 = 1.8.
+    // The rule below for every mode, CoCo 1/2 graphics included (those from the die alone). dot_width: 0 = 14.3 MHz dots, 1 = 7.2, 2 = 3.6, 3 = 1.8.
     wire [9:0] hs87_mode_dot = dot_width==2'd0 ? HS87_SHIFT-10'd6 : dot_width==2'd1 ? HS87_SHIFT-10'd4 :
                                dot_width==2'd2 ? HS87_SHIFT : HS87_SHIFT+10'd8;
 `else
+    // Graphics: what counts is the width of a dot, colours included, not the HRES bits alone. GPHASE (2026-12-10) tried 2
+    // colours only, and until 2026-12-25 its result was used for every colour depth, wrong in 24 of the 32 settings (HBORD 12
+    // dots late with 160 bytes in 16 colours). Rule and all 32 settings on a real 1987: Luc Dion, gime-measurements
+    // section 3 (CC BY 4.0); cause (two flip-flops on the dot clock) and the steps in dots: gime-die.
+    // Dot of 1 (640 wide): 6 earlier; 2: 4 earlier; 4: 0; 8 or more, and the impossible settings: 8 later.
+    wire gw1 = hres[2] && !cres[1] && hres[1]==cres[0];
+    wire gw2 = cres[1] ? hres[2]&&hres[1] : hres[2] ? !hres[1]&&cres[0] : hres[1]&&!cres[0];
+    wire gw4 = cres[1] ? hres[2]&&!hres[1] : !hres[2] && hres[1]==cres[0];
     wire [9:0] hs87_mode_dot = vmode[7] ?
-        (hres[2:1]==2'd0 ? HS87_SHIFT : hres[2:1]==2'd1 ? HS87_SHIFT-10'd4 :
-         hres[2:1]==2'd2 ? HS87_SHIFT-10'd6 : HS87_SHIFT+10'd8) :
+        (gw1 ? HS87_SHIFT-10'd6 : gw2 ? HS87_SHIFT-10'd4 : gw4 ? HS87_SHIFT : HS87_SHIFT+10'd8) :
         (hs87_text_hr2 ? HS87_SHIFT-10'd6 : HS87_SHIFT-10'd4);
 `endif
     // /FS falls 133 dots after /HS in HRES 0-1 graphics (125-139 in other modes, as /HS moves); VBORD 2 dots before

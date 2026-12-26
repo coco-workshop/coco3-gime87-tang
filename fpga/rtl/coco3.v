@@ -525,7 +525,7 @@ module coco3 #(
     gime_native_video #(.USE_CPU_VIDEO_CLOCK(1),.SINGLE_RASTER(COCO3_SOCKET)) native_video(
         // The raster keeps running through the RESET button.
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
-        .bit_plane(effective_bit_plane),.hres(effective_hres),.vmode(vmode),.ff99_hr2(vres[4]),
+        .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
 `ifdef BEAM_VIDEO
         .dot_width(beam_dot_width),
 `endif
