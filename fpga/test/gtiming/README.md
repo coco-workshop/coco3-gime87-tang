@@ -709,6 +709,16 @@ mark cut to 4 dots (GIME87 about 6); text and CoCo mode 12 dots. All within 1-2 
 screen unchanged, pixel for pixel. `sim/pic.sv` checks that the access pulse lines up with each palette change it
 records (one expected mismatch at power-on reset, the palette's reset values).
 
+## Correction: where a mid-line write lands (2026-12-25)
+
+The sections above place the core's changes 4 dots after E fall at 1.79 MHz and call that a match with GRASTER. It matched only
+within a step: the staircase was one whole CPU cycle, 8 dots, too far right. The photo of GRASTER (CoCo3 System-1, 2026-12-19) has
+the last step before the table restarts at 449 dots from the picture's left edge, and no blue at all in the first three lines
+after the restart. The gime-die 1987 model gives 450 and none; the core gave 458 and 8 dots. In the chip a register is open
+while E is high, so the change comes when E rises: 4 dots before E fall at 1.79 MHz, 8 at 0.89.
+The access mark lasts while E or Q is high: a third before the change, two thirds after, not centred on it. The mark cut by the
+picture's edge in GPALGAP7 step 1 (about 6 dots measured) is 6 dots in the model and in the core now, 4 before.
+
 ## Text blink: GBLINK
 
 What sets the blink rate of text with the blink attribute (bit 7)? `gblink.asm`, 0.89 MHz, 40-column native text: the
