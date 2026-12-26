@@ -6,15 +6,16 @@
   files.txt      all the Verilog files, the ones the picture prototype changes as copies with BEAM_VIDEO defined"""
 import os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B))
-PROGRAMS = 'GPARITY GRASTER GRASTER2 GPALGAP3 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR6 GVPOS'.split()
+PROGRAMS = 'GPARITY GRASTER GRASTER2 GPALGAP3 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR6 GVPOS GTURBO'.split()   # GTURBO is ours for T5: gturbo.asm here
 
 def sub(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a); return s.replace(a, b)
 
 def prep(out):
-    os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
+    out = os.path.abspath(out); os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
+    subprocess.run(['lwasm', '--format=decb', '-o', out + '/GTURBO.BIN', B + '/gturbo.asm'], check=True)
     s = open(B + '/t5rom.asm').read() + ''.join(' fdb p%d\n' % i for i in range(len(PROGRAMS)))
-    s += ''.join('p%d includebin "%s/test/gtiming/%s.BIN"\n' % (i, G, n) for i, n in enumerate(PROGRAMS))
+    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if n == 'GTURBO' else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS))
     open(out + '/t5rom.asm', 'w').write(s + ' fill $ff,$fff0-*\n fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start\n')
     subprocess.run(['lwasm', '--raw', '-o', out + '/t5rom.bin', out + '/t5rom.asm'], check=True)
     b = open(out + '/t5rom.bin', 'rb').read(); assert len(b) == 32768 and b[0x7fe0] == 0xff
@@ -32,8 +33,9 @@ def prep(out):
             if n == 'coco3_hdmi.sv': x = 'rtl/coco3_dvi.sv'; n = 'coco3_dvi.sv'; f += [G + '/rtl/hdmi_encoder.v', G + '/rtl/hdmi_packets.v']
             s = open(G + '/' + x).read()
             if n == 'gime_tang_top.v':
-                s = sub(s, 'inout [7:0] cpu_data,', 'input [7:0] cpu_data, output [7:0] cpu_data_o, output clk_o,')
-                s, k = re.subn(r'    genvar cpu_data_bit;.*?end endgenerate\n', '    assign cpu_data_in=cpu_data; assign cpu_data_o=cpu_pin_data; assign clk_o=clk108;\n', s, flags=re.S); assert k == 1
+                s = sub(s, 'inout [7:0] cpu_data,', 'input [7:0] cpu_data, output [7:0] cpu_data_o, output clk_o, output [15:0] late_o, output turbo_o,'); s = sub(s, '.beam_rd_addr(beam_rd_addr)', '.late_o(late_o),.beam_rd_addr(beam_rd_addr)')
+                s, k = re.subn(r'    genvar cpu_data_bit;.*?end endgenerate\n', '    assign cpu_data_in=cpu_data; assign cpu_data_o=cpu_pin_data; assign clk_o=clk108; assign turbo_o=turbo_active;\n', s, flags=re.S); assert k == 1
+            if n == 'coco3.v': s = sub(s, '.out_css(b_css),.late()', '.out_css(b_css),.late(late_o)'); s, k = re.subn(r'(input \[10:0\] beam_rd_addr)', r'output [15:0] late_o, \1', s); assert k == 1, k
             open(out + '/' + n, 'w').write('`define BEAM_VIDEO\n' + s + '\n`undef BEAM_VIDEO\n'); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
     f += [G + '/rtl/gime_beam_video.v', G + '/rtl/gime_beam_output.v', out + '/mc6809i.v', B + '/t5_top.v']

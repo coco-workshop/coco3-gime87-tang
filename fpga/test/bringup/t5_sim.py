@@ -33,14 +33,15 @@ int main(int c,char**v){ auto*t=new Vtb; int pk=0,L=-1,lines=0,got=0; bool on=fa
  int prog=1; char p[400]; int late0=0;
  auto ppm=[&](const char*n){FILE*o=fopen(n,"wb");int H=lines>300?576:480; fprintf(o,"P6 720 %d 255\n",H);for(int y=0;y<H;y++)fwrite(hd[y],1,2160,o);fclose(o);};
  auto tick=[&]{t->clk=1;t->eval();t->clk=0;t->eval(); if(!t->pclk&&pk&&t->px<912&&t->py<628){unsigned char*q=hd[t->py][t->px];q[0]=t->prgb>>16;q[1]=t->prgb>>8;q[2]=t->prgb;} pk=t->pclk;
-  if(!t->ben)return; if(t->bx==0){int n=t->by; if(n==1){ if(on){ got++; if(got>F-(prog==N?24:4)&&got<=F){ sprintf(p,"%s/o_p%d/g%03d.bin",O,prog,got); FILE*o=fopen(p,"wb"); fwrite(fr[1],1024,lines,o); fwrite(fr[0],1024,1,o); fclose(o); p[strlen(p)-8]='h'; o=fopen(p,"wb"); for(int y=0;y<576;y++)fwrite(hd[y],1,2160,o); fclose(o);} } on=true; memset(fr,0,sizeof fr);} L=n; if(n)lines=n;}
+  if(!t->ben)return; if(t->bx==0){int n=t->by; if(n==1){ if(on){ got++; if(got>F-(prog==10?24:4)&&got<=F){ sprintf(p,"%s/o_p%d/g%03d.bin",O,prog,got); FILE*o=fopen(p,"wb"); fwrite(fr[1],1024,lines,o); fwrite(fr[0],1024,1,o); fclose(o); p[strlen(p)-8]='h'; o=fopen(p,"wb"); for(int y=0;y<576;y++)fwrite(hd[y],1,2160,o); fclose(o);} } on=true; memset(fr,0,sizeof fr);} L=n; if(n)lines=n;}
   if(L>=0&&t->bx<1024)fr[L][t->bx]=t->brgb|t->bin<<6;};
  auto frames=[&](int n){int e=got+n; while(got<e)tick();};
  auto press=[&](int b){ (b==1?t->s1:t->s2)=1; for(int i=0;i<3000;i++)tick(); if(b==1)frames(3); (b==1?t->s1:t->s2)=0; for(int i=0;i<200;i++)tick(); };
  for(;prog<=N;prog++){ if(prog>1){ press(2); for(int i=0;i<20000;i++)tick(); } got=0; on=false; late0=t->late;
   if(prog<first)continue;
   if(prog==1){ for(int s=1;s<=S;s++){ frames(s==1?110:100); sprintf(p,"%s/t5_1_%02d.ppm",O,s); ppm(p); press(1);} }
-  else { if(prog==N)F=44; frames(F+1); sprintf(p,"%s/t5_%d.ppm",O,prog); ppm(p); }
+  else { int F0=F; if(prog==10)F=44; if(prog==11)F=60; frames(F+1); sprintf(p,"%s/t5_%d.ppm",O,prog); ppm(p); F=F0;
+    if(prog==11){ press(1); frames(6); sprintf(p,"%s/t5_11_wrong.ppm",O); ppm(p); press(1); frames(6); sprintf(p,"%s/t5_11_again.ppm",O); ppm(p); } }
   printf("%d leds=%02x late=%d cycles=%u bad=%x read data steady %u clocks, shortest cycle %u\n",prog,63&~t->led,(t->late-late0)&65535,t->cyc,t->bad,t->setup,t->shortest); fflush(stdout); }
  _exit(0);}
 ''')

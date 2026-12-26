@@ -10,7 +10,7 @@
 // Buttons: S2 = next program (after the last, back to the first). S1 = a key on the CoCo's keyboard (next screen, in the
 //   programs that have several). LEDs: the program's number in binary, 1 = the first (LED 0, pin 15, is the 1s).
 // The list of programs is in t5_prep.py; what each should show is in README.md.
-module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 10, parameter integer RST_BITS = 20,
+module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 11, parameter integer RST_BITS = 20,
                 parameter integer HOLD = 10800000) (
     input clkin, input s1, input s2, output [5:0] led_n,
     output O_sdram_clk, output O_sdram_cke, output O_sdram_cs_n, output O_sdram_cas_n,
@@ -19,7 +19,7 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 10
     output tmds_clk_p, output tmds_clk_n, output [2:0] tmds_data_p, output [2:0] tmds_data_n);
 
     wire clk;                                                      // the core's 114.545 MHz clock
-    wire e, q, lo_n, hi_n, doe_n, irqd, firqd, rstd, hs_n, fs_n; wire [2:0] s; wire [7:0] fd;
+    wire e, q, lo_n, hi_n, doe_n, irqd, firqd, rstd, hs_n, fs_n; wire [2:0] s; wire [7:0] fd; wire [15:0] late; wire turbo;
 
     // ---- buttons: synchronised, debounced (2.3 ms); a press of S2 steps the program and holds /RESET for 9 ms
     reg [1:0] s1_s = 0, s2_s = 0; reg key = 0, s2_d = 0; reg [DEB_BITS-1:0] deb1 = 0, deb2 = 0;
@@ -52,9 +52,26 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 10
         if (dl == 1) begin A <= ca; RW <= crw; end
     end
 
-    // ---- ROM (the programs and their loader; $FFE0 reads the program's number) and PIAs, chosen by S0-S2 as on the board
+    // ---- ROM (the programs and their loader) and PIAs, chosen by S0-S2 as on the board
     reg [7:0] rom[0:32767]; initial $readmemh("t5rom.hex", rom);
-    reg [7:0] romd = 0; reg nsel = 0; always @(posedge clk) begin romd <= rom[A[14:0]]; nsel <= A[14:0] == 15'h7fe0; end
+    reg [7:0] romd = 0; reg nsel = 0; always @(posedge clk) begin romd <= rom[A[14:0]]; nsel <= A[14:3] == 12'hffc; end
+    // $FFE0-$FFE7: the program's number, and what GTURBO shows of the core at work: picture reads that came too late, the longest
+    // turbo RAM cycle in core clocks and how many took over 40, CPU cycles in the last frame. A read of $FFE7 starts the first three
+    // from 0. A high byte's read keeps the low byte for the next.
+    reg [15:0] late0 = 0, cyc = 0, frame = 0; wire [15:0] lates = late - late0; reg [7:0] longest = 0, over = 0, lo = 0, stat = 0, len = 0;
+    reg tc = 0, fsc = 1; wire tram = turbo && tc && sd == 7 && !(&A[15:8]);
+    always @(posedge clk) begin
+        fsc <= fs_n; if (fsc && !fs_n) begin frame <= cyc; cyc <= {15'd0, fall}; end else if (fall) cyc <= cyc + 16'd1;
+        len <= fall ? 8'd1 : &len ? len : len + 8'd1; if (fall) tc <= turbo;
+        if (!nres) begin late0 <= late; longest <= 0; over <= 0; end
+        else if (fall) begin
+            if (nsel && sd == 0 && RW) case (A[2:0]) 3'd1: lo <= lates[7:0]; 3'd5: lo <= frame[7:0]; default: ; endcase
+            if (nsel && sd == 0 && RW && A[2:0] == 7) begin late0 <= late; longest <= 0; over <= 0; end
+            else if (tram) begin if (len > longest) longest <= len; if (len > 40 && !(&over)) over <= over + 8'd1; end
+        end
+        case (A[2:0]) 3'd0: stat <= {4'd0, prog}; 3'd1: stat <= lates[15:8]; 3'd2, 3'd6: stat <= lo; 3'd3: stat <= longest;
+            3'd4: stat <= over; 3'd5: stat <= frame[15:8]; default: stat <= 8'hff; endcase
+    end
     reg [2:0] sd = 7, sd1 = 7, sd2 = 7; always @(posedge clk) begin sd1 <= s; sd2 <= sd1; sd <= sd2; end
     wire [2:0] pa = {A[5], A[1:0]}; reg [7:0] pq;
     wire krow0 = key && !(pr[2][1] && dr[2][1]);                     // column 1, row 0 of the keyboard
@@ -63,7 +80,7 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 10
         else pq = pr[{pa[2:1], 1'b1}][2] ? ((pr[pa] & dr[pa]) | ~dr[pa]) : dr[pa];
         if (pa == 0 && pr[1][2]) pq = {7'h7f, !krow0};
     end
-    always @* D = !RW ? WD : !doe_n ? fd : sd == 0 ? (nsel ? {4'd0, prog} : romd) : (sd == 2 && (E || Ed)) ? pq : 8'hff;
+    always @* D = !RW ? WD : !doe_n ? fd : sd == 0 ? (nsel ? stat : romd) : (sd == 2 && (E || Ed)) ? pq : 8'hff;
     reg fsd = 1, hsd = 1; integer i;
     always @(posedge clk) begin
         fsd <= fs_n; hsd <= hs_n;
@@ -78,7 +95,7 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 10
     // ---- the core as in the socket (t5_prep.py splits its data pins into in and out and brings its clock out)
     gime_tang_top #(.RESET_HOLD_CYCLES(HOLD), .ENABLE_SSC(0), .ENABLE_ORCHESTRA90(0), .ENABLE_IDE(0)) core(
         .clkin(clkin), .s1(1'b0), .clk_o(clk), .mp(!hi_n ? A[15:8] : A[7:0]), .mp_lo_oe_n(lo_n), .mp_hi_oe_n(hi_n),
-        .cpu_data(WD), .cpu_data_o(fd), .data_oe_n(doe_n), .rw_pin(RW), .reset_pin(nres), .il_n(3'b111),
+        .cpu_data(WD), .cpu_data_o(fd), .late_o(late), .turbo_o(turbo), .data_oe_n(doe_n), .rw_pin(RW), .reset_pin(nres), .il_n(3'b111),
         .e_out(e), .q_out(q), .sam_s(s), .hs_n(hs_n), .fs_n(fs_n), .irq_drive(irqd), .firq_drive(firqd), .reset_drive(rstd),
         .tmds_clk_p(tmds_clk_p), .tmds_clk_n(tmds_clk_n), .tmds_data_p(tmds_data_p), .tmds_data_n(tmds_data_n),
         .sd_sclk(), .sd_cmd(), .sd_dat3(), .sd_dat0(1'b1),
