@@ -96,6 +96,12 @@ FPGA:
   programs, and half an hour of turbo under the heaviest picture without an error. Not run in a CoCo. Base variant: 3652 logic (was
   6529), 4 memory blocks (was 22), 0 failing paths in all three option sets, least margin 0.725 ns (was 0.415); full variant fails 7, 70 and
   40 paths, nearly all in the speech cartridge. `OLD_RENDERER=1` builds the renderer it replaces, unchanged.
+- Blinking text (attribute bit 7) in the new picture path had its two states swapped: hidden when it should show, and out of sight for good
+  where software keeps the timer stopped. Now as before the new path: shown after reset, then changing with the timer (GBLINK). Found with
+  Dungeon Escape against the old renderer; `sim/beam/stills.py` had accepted either state and now fails the wrong one (12 of 60 screens).
+  Which state a real chip starts in is not measured. Bring-up test T5's results stand: none of its programs uses the blink.
+- Simulation of whole games: `sim/fdc_sim.sv`, a disk controller with one disk for the picture bench (`DISK=1 sim/build_pic.sh`), and save
+  points (`save`, `restore`).
 - Bring-up test T5: the core on the bare Tang with a built-in 6809 and the test programs, turbo included (`fpga/test/bringup`).
 - Leaving turbo could crash the CPU (2026-12-26): depending on where the $FFD8/$FFD9 write fell, Q rose 4 to 12 clocks after E instead of
   at least 15, the core answered the old address and the CPU got a wrong byte (about 1 switch in 10). Q now waits for the next phase:

@@ -212,7 +212,7 @@ module gime_beam_video (
     initial for (fi=0;fi<1024;fi=fi+1) font[fi]=FONT[fi*5+:5];
     always @(posedge clk) glyph<=font[{f6,f5,bw[4:0],D_row[2:0]}];
     wire inv = old && (rb[6] ? !D_gm[1] : D_gm[1] ? (!D_gm[0] || rb[5]) : (D_gm[0] && !rb[5]));
-    wire show = !D_attr || !at[7] || D_blink;
+    wire show = !D_attr || !at[7] || !D_blink;                   // blink: 1 = characters hidden (gime_registers.v)
     wire pix = ((sr[6] && show) || (D_ul && at[6] && D_attr && show)) ^ inv;
     // ---- graphics
     reg [7:0] q=0; reg [7:0] qn; wire [1:0] cr={D_c1,D_attr};

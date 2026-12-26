@@ -35,7 +35,9 @@ def run(scenes, bench='still_calm'):
     res = []
     for (n, r), f in zip(scenes, H):
         a = np.fromfile(out + '/%s.rgb' % n, np.uint8).reshape(480, 720, 3)[::2] >> 6; o = (a[..., 0] << 4 | a[..., 1] << 2 | a[..., 2]).astype(np.uint8); c = compare(f, o, r)
-        if c[0] and not r.get('coco') and not r.get('ff98', 0) & 128 and r.get('ff99', 0) & 1: c = min(c, compare(die(out, n, r, 1), o, r))      # the other blink phase
+        # Text with attributes: our core starts with blinking letters shown, gime-die's model with them hidden (not measured on a chip), so
+        # the model is stepped to its other phase first. Only that phase is right: with either accepted, a blink the wrong way round passed.
+        if not r.get('coco') and not r.get('ff98', 0) & 128 and r.get('ff99', 0) & 1: c = compare(die(out, n, r, 1), o, r)
         res.append((n, r) + c + (log[n],))
     return res
 if __name__ == '__main__':

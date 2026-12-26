@@ -9,11 +9,12 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  reg [2:0] ep=0,qp=0; always @(posedge clk) begin ep<={ep[1:0],e}; qp<={qp[1:0],q}; end
  wire E=ep[1],Q=qp[1]; reg Ed=0,Qd=0; always @(posedge clk) begin Ed<=E; Qd<=Q; end
  wire fall=Ed&!E;
+ wire nhalt,nnmi; // the disk controller's, or neither
  wire [15:0] ca; wire crw; wire [7:0] cdo; reg [15:0] A=0; reg RW=1; reg [7:0] D; reg [3:0] dl=0;
  reg [20:0] por=0; always @(posedge clk) if(!por[12]) por<=por+1;
  wire nres=por[12]&!rstd; reg fsf=0,hsf=0; reg [7:0] pr[0:7]; reg [7:0] dr[0:7];
  wire nirq=!(irqd|(fsf&pr[3][0])|(hsf&pr[1][0]));
- mc6809i cpu(.D(D),.DOut(cdo),.ADDR(ca),.RnW(crw),.E(E),.Q(Q),.BS(),.BA(),.nIRQ(nirq),.nFIRQ(!firqd),.nNMI(1'b1),.AVMA(),.BUSY(),.LIC(),.nHALT(1'b1),.nRESET(nres),.nDMABREQ(1'b1));
+ mc6809i cpu(.D(D),.DOut(cdo),.ADDR(ca),.RnW(crw),.E(E),.Q(Q),.BS(),.BA(),.nIRQ(nirq),.nFIRQ(!firqd),.nNMI(nnmi),.AVMA(),.BUSY(),.LIC(),.nHALT(nhalt),.nRESET(nres),.nDMABREQ(1'b1));
  always @(posedge clk) begin if(fall) dl<=11; else if(dl!=0) dl<=dl-1; if(dl==1) begin A<=ca; RW<=crw; end end
  reg [7:0] rom[0:32767]; initial $readmemh("/tmp/coco3.hex",rom);
  reg [7:0] WD=0; always @(posedge clk) if(E) WD<=cdo;
@@ -21,7 +22,13 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  wire [2:0] pa={A[5],A[1:0]}; reg [7:0] pq; reg [2:0] sd,sd1,sd2; always @(posedge clk) begin sd1<=s; sd2<=sd1; sd<=sd2; end
  always @* begin pq=8'hff; if(pa[0]) pq=pr[pa]&8'h3f; if(pa==3) pq[7]=fsf; if(pa==1) pq[7]=hsf; if(!pa[0]) pq=pr[{pa[2:1],1'b1}][2]?((pr[pa]&dr[pa])|~dr[pa]):dr[pa]; if(pa==0&&pr[1][2]) pq={1'b1,~krow[6:0]}; end
  wire df=!doe_n&&RW; wire drom=sd==0; wire dpia=sd==2&&RW&&(E||Ed);
- always @* D = !RW?WD: df?fd: drom?rom[A[14:0]]: dpia?pq:8'hff;
+`ifdef DISKSIM   // a disk controller with Disk BASIC's ROM and one disk: +disk=<image as hex bytes>
+ reg [7:0] cart[0:8191]; initial $readmemh("/tmp/disk11.hex",cart); wire [7:0] fq; wire dcart=sd==1&&RW, ddisk=sd==6&&RW&&(E||Ed);
+ fdc_sim fdc(.clk(clk),.fall(fall&&nres),.sel(sd==6&&A[7:4]==4),.rw(RW),.a(A),.wd(WD),.q(fq),.nhalt(nhalt),.nnmi(nnmi));
+`else
+ reg [7:0] cart[0:0]; wire [7:0] fq=8'hff; wire dcart=0,ddisk=0; assign nhalt=1, nnmi=1;
+`endif
+ always @* D = !RW?WD: df?fd: drom?rom[A[14:0]]: dpia?pq: ddisk?fq: dcart?cart[A[12:0]]:8'hff;
  assign fd=(!doe_n&&!RW)?WD:8'hzz;
  wire [7:0] mp=!hi_n?A[15:8]:A[7:0]; reg fsd=1,hsd=1; integer i;
  always @(posedge clk) begin fsd<=fs_n; hsd<=hs_n; if(fsd&!fs_n) fsf<=1; if(hsd&!hs_n) hsf<=1;

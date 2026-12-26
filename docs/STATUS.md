@@ -11,6 +11,15 @@ merged back once verified.
   It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the
   logic, and has run on the bare Tang (A14b, A14c below). It has not run in a CoCo. The way back until it has: `OLD_RENDERER=1
   gowin/build.sh` builds the line-cache renderer as before.
+- **Games on the new picture path (simulation, 2026-12-26), loaded from their own disks with Disk BASIC, the same keys on the old renderer:**
+  The Long Dusk 0.22.1 (title, hero, map scrolling, a battle): 68 pictures, all the same dot for dot. Dungeon Escape 0.29.0 (title, walking,
+  turning, map, legend, menu, help): 24 pictures; view and panel the same; below the split the letters have the shapes read from CoCo3
+  System-1 and stand one dot further left. The CPU runs through the same cycles, no picture read is late. The letters' place in 80 columns is
+  gime-die's; in 40 columns GPARITY measured it on CoCo3 System-1, and the photo of GSCR6C (80 columns) is nearer to it than to the old one
+  (0.8 against 1.8 dots), but its edges are too soft to settle one dot. PMODE 4 and HSCREEN 2 drawn from BASIC: the same dot for dot. These runs
+  found the swapped blink; after the fix, Dungeon Escape's loading and 3D scenes (8 pictures) and the two BASIC screens were run again. The
+  Long Dusk and Dungeon Escape's other scenes were not: they are from the build before the fix. Base variant with the fix: 0 failing paths in
+  the three option sets, least margin 0.034 ns; the full variant was not rebuilt.
 - **Core (v0.4.0):** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its
   screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
 - **Core (current, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and

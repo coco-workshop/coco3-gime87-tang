@@ -4,4 +4,4 @@
 C=${COCOTANG:-/home/claude/src/CoCoTANG/fpga}; C=${C%/}; C=${C%/src}; R=${TMPDIR:-/tmp}/vpic_run   # COCOTANG may be fpga or fpga/src
 mkdir -p $R/a/b && ln -sfn $C/src $R/src
 S=$(cd "$(dirname "$1")"; pwd)/$(basename "$1"); V=${2:-${VDIR:-/home/claude/vp}/vpic}
-cd $R/a/b && exec $V $S
+shift 2 2>/dev/null || shift $#; cd $R/a/b && exec $V $S "$@"   # more arguments go to vpic (+disk=...)
