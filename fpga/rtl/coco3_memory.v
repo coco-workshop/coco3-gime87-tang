@@ -410,6 +410,9 @@ module coco3_memory #(
     // write until then: a read started within WS clocks of that ends before E falls. Video then has a slot in at least every second
     // cycle. No cycle gets longer.
     localparam [1:0] WS=2'd3; reg [1:0] write_slot=0;
+    // The early E-low slot from a register (timing): it opens one clock later and closes at the same clock as without it.
+    reg slot_r=0; always @(posedge clk or negedge reset_n)
+        if (!reset_n) slot_r<=0; else slot_r <= !e_fall && !turbo_write_first && video_slot_count >= (turbo ? 5'd23 : 5'd2);
     always @(posedge clk or negedge reset_n)
         if (!reset_n) write_slot<=0;
         else if (e_fall) write_slot<=0;
@@ -421,8 +424,8 @@ module coco3_memory #(
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
         .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
         .video_req(video_req_r),.video_addr(video_addr_r),
-        .video_slot_open(video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0),
-        .refresh_slot_open(refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
+        .video_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0),
+        .refresh_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
         .video_ack(video_ack),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),
         .loader_wdata(loader_wdata),.loader_ack(loader_ack),

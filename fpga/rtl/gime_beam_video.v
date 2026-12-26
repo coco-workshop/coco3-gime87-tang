@@ -69,7 +69,7 @@ module gime_beam_video (
     reg t=0; reg [6:0] h=0; reg [2:0] k=0; reg [8:0] ry=0; reg rlast=0;
     always @(posedge clk) begin t<=tick; if (tick) begin h<=p[9:3]; k<=p[2:0]; ry<=y; rlast<=last_line; end end
 
-    reg t1=0, t2=0; always @(posedge clk) begin t1<=t; t2<=t1; end   // the clocks after t
+    reg t1=0, t2=0, t3=0; always @(posedge clk) begin t1<=t; t2<=t1; t3<=t2; end   // the clocks after t
     // ---- mode signals
     wire ag=ff22[7]; wire [2:0] gm=ff22[6:4]; wire css=ff22[3];
     wire graphics = coco ? ag : vmode[7];
@@ -101,8 +101,8 @@ module gime_beam_video (
         3'd4: row_end=row[3]&row[0];  3'd5: row_end=row[3]&row[1]; 3'd6: row_end=row[3]&row[1]&row[0]; default: row_end=0;
     endcase
     wire step_now = vborder_d ? vsync : row_end;
-    reg [1:0] w1r=0; reg x5r=0; always @(posedge clk) begin w1r<=width; x5r<=x5; end   // steady by t1, when the sum is taken
-    wire [5:0] inc = w1r==0 ? 6'd2 : w1r==1 ? (x5r?6'd5:6'd4) : w1r==2 ? (x5r?6'd10:6'd8) : (x5r?6'd20:6'd16);
+    reg [1:0] w1r=0; reg x5r=0; always @(posedge clk) begin w1r<=width; x5r<=x5; end   // steady by t1, inc by t2, when the sum is taken
+    reg [5:0] inc=0; always @(posedge clk) inc <= w1r==0 ? 6'd2 : w1r==1 ? (x5r?6'd5:6'd4) : w1r==2 ? (x5r?6'd10:6'd8) : (x5r?6'd20:6'd16);
     // 32-byte rows whose address ends in +24 with A6, A7 set carry into A8 as well (measured, and in the die)
     wire carry_fault = w1r==1 && !x5r && a[7:3]==5'b11011;
     wire [18:3] a_next = hoffset[7] ? a+16'd32 : a+{10'd0,inc}+(carry_fault?16'd32:16'd0);
@@ -135,9 +135,9 @@ module gime_beam_video (
                 if (h==113 && k==7) step<=0;
                 if (h==8 && k==7) row<=row+4'd1;
             end
-            // the new row's address two clocks later: mode to row length to sum is too long for one clock
+            // the new row's address three clocks later: mode to row length to sum is too long for one clock
             a_next_r <= a_load ? a_start : a_next;
-            if (t2 && a_go) begin a<=a_next_r; a_go<=0; end
+            if (t3 && a_go) begin a<=a_next_r; a_go<=0; end
             if (vis) begin                                 // latches, open while the line is visible
                 if (last) vborder<=1; else if (first) vborder<=0;
                 if (line==(fifty?9'd312:9'd261)) vsync<=1; else if (line[1] && !line[8]) vsync<=0;
@@ -236,14 +236,13 @@ module gime_beam_video (
     reg [3:0] cn=0; reg [5:0] pr=0; reg pm=0; reg [1:0] hb=3, hs=0; reg hs_d=0;
     wire oh = !D_gm[2] || D_gm[1];
     wire gh = D_ag || (!oh && !D_css), gl = D_ag || !oh, re = D_css && (D_ag || !oh), bl = D_ag && D_css;
-    wire outside = hb[1] || D_vb; reg [5:0] bc=0; reg bk=1;
+    wire outside = hb[1] || D_vb; reg [5:0] bc=0; reg bk=1; reg [7:0] b0r=0, b1r=0; reg l0=0; reg [1:0] lx=0, lw=0;
     always @(posedge clk) begin
         out_en<=0;
-        if (dt0) begin                                     // byte latches first, used by the dot edges from k=3 on
-            if (D_k==0) begin
-                if (x2) bx<=b1; else if (x1) bx<=b0;
-                if (w2) bw<=b1; else if (w1) bw<=b0;
-            end
+        b0r<=b0; b1r<=b1; l0<=D_k==0; lx<={x2,x1}; lw<={w2,w1};          // from the delay memory to a register first (timing)
+        if (dt && l0) begin                                // byte latches first, used by the dot edges from k=3 on
+            if (lx[1]) bx<=b1r; else if (lx[0]) bx<=b0r;
+            if (lw[1]) bw<=b1r; else if (lw[0]) bw<=b0r;
         end
         if (dt) begin
             if (dot) begin

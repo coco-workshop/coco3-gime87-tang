@@ -1,4 +1,4 @@
-# Tests of the beam-synchronous picture path (prototype, not run on hardware)
+# Tests of the beam-synchronous picture path (prototype; run on the bare Tang with test T5, not in a CoCo)
 
 `rtl/gime_beam_video.v` against the 1987 model of Stephen Dennis's [gime-die](https://github.com/brazilofmux/gime-die) (MIT), dot for
 dot, on the module's own output and on HDMI, and against measurements on real GIME87s: our own (`test/gtiming`) and Luc Dion's
@@ -29,11 +29,11 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 ## Size and timing (Gowin 1.9.11.03, `BEAM=1 gowin/build.sh`, 2026-12-26)
 | | Base, `dev` | Base, this | Full, this |
 |---|---|---|---|
-| Logic | 6509 (32%) | 3662 (18%) | 9715 (47%) |
-| Registers | 4387 (28%) | 2216 (14%) | 4271 (27%) |
+| Logic | 6529 (31%) | 3652 (18%) | 9767 (48%) |
+| Registers | 4388 (28%) | 2238 (15%) | 4293 (27%) |
 | Memory blocks | 22 of 46 | 4 | 11 |
-| Failing paths, place/route 2/1, 2/2, 0/1 | 0, 0, 0 | 0, 0, 0 | 120, 177, 128 (worst: speech cartridge) |
-| Least margin | 0.118 ns | 0.020 ns | -0.839 ns |
+| Failing paths, place/route 2/1, 2/2, 0/1 | 0, 0, 0 | 0, 0, 0 | 7, 70, 40 (nearly all in the speech cartridge) |
+| Least margin | 0.415 ns | 0.725 ns | -0.257 ns |
 
 The letter shapes were checked in the netlist.
 
