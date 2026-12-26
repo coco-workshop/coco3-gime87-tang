@@ -8,7 +8,9 @@
 module coco3_memory #(
     parameter integer ROM_BYTES = 32768,
     // GIME-TANG: 1 = no internal ROM or flash loader (motherboard ROM).
-    parameter integer EXTERNAL_ROM = 0
+    parameter integer EXTERNAL_ROM = 0,
+    // 1 = in turbo, a CPU write cycle skips its (discarded) speculative read and lets video read there instead.
+    parameter integer TURBO_WRITE_SLOT = 0
 ) (
     input clk, input reset_n, input loader_start,
     input cpu_access_enable, input cpu_bus_valid, input cpu_address_valid,
@@ -183,7 +185,7 @@ module coco3_memory #(
             // bank has completed its scan.  Speculatively fetch that byte;
             // reads then have the full remainder of Q-low/Q-high to settle,
             // while writes and I/O cycles merely discard the harmless read.
-            if (cpu_address_valid && !e_fall && !pipe_rom && !pipe_io &&
+            if (cpu_address_valid && !e_fall && !pipe_rom && !pipe_io && !(TURBO_WRITE_SLOT!=0 && turbo && pipe_write) &&
                 !selected_read_in_flight) begin
                 if (!cpu_req && write_count==0 && !pending_read_valid) begin
                     cpu_wr<=0; request_addr<=selected_addr_pipe; req_eq<=sel_eq_next; rc_eq<=cpu_bus_valid;
@@ -403,13 +405,23 @@ module coco3_memory #(
     always @(posedge clk) begin video_req_r<=video_req; video_addr_r<=video_addr; end
     // The slot count is 31 on the clock after E falls and counts down by one per clock.
     wire turbo_slot_ok = !turbo || video_slot_count >= 5'd22;
+    // Turbo write cycles (2026-12-26): a run of writes takes every early E-low slot (above), so video got none and a 160-byte row
+    // ran dry. The write itself goes to the SDRAM only after E falls, so the SDRAM is free from the moment the cycle is known to be a
+    // write until then: a read started within WS clocks of that ends before E falls. Video then has a slot in at least every second
+    // cycle. No cycle gets longer.
+    localparam [1:0] WS=2'd3; reg [1:0] write_slot=0;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) write_slot<=0;
+        else if (e_fall) write_slot<=0;
+        else if (TURBO_WRITE_SLOT!=0 && turbo && cpu_access_enable && cpu_bus_valid && pipe_write) write_slot<=WS;
+        else if (write_slot!=0) write_slot<=write_slot-1'b1;
     cpu_sdram_arbiter arbiter(
         .clk(clk),.reset_n(reset_n),.e(e),.q(q),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
         .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
         .video_req(video_req_r),.video_addr(video_addr_r),
-        .video_slot_open(video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
+        .video_slot_open(video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0),
         .refresh_slot_open(refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
         .video_ack(video_ack),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),

@@ -19,11 +19,11 @@ def ours(tag, romname, main, artifact=0):
         nonlocal s
         assert a in s, a
         s = s.replace(a, b, 1)
-    r('output gk);', 'output gk, output ben, output [9:0] bx, output [8:0] by, output [5:0] brgb, output bin, output [15:0] blate, output reg [31:0] nref);')
+    r('output gk);', 'output gk, output ben, output [9:0] bx, output [8:0] by, output [5:0] brgb, output bin, output [15:0] blate, output reg [31:0] nref, output reg [31:0] tcn, output reg [31:0] tcmax, output reg [31:0] tcover);')
     r('"/tmp/coco3.hex"', '"%s/%s.hex"' % (OUT, romname)); r('.RESET_HOLD_CYCLES(2000)', '.RESET_HOLD_CYCLES(2000),.ARTIFACT_MODE(ART)')
     r('module pic(', 'module pic #(parameter [1:0] ART=0) (')
     r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb=dut.machine.beam.out_rgb,bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
-      ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer ce=0,lastn=0;')
+      ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer tcl=0; initial begin tcn=0; tcmax=0; tcover=0; end always @(posedge clk) begin tcl<=tcl+1; if(Ed&!E) begin tcl<=1; if(nres&&dut.turbo_active&&sd==7&&A<16\'hff00) begin tcn<=tcn+1; if(tcl>tcmax) tcmax<=tcl; if(tcl>40) tcover<=tcover+1; end end end\n integer ce=0,lastn=0;')
     open('%s/%s.sv' % (OUT, tag), 'w').write(s)
     sh = open(FPGA + '/sim/files.sh').read(); files = subprocess.run(['sh', '-c', sh + '\necho $FILES'], capture_output=True, text=True, env=dict(os.environ, COCOTANG=COCOTANG)).stdout.split(); f = []
     for x in files:

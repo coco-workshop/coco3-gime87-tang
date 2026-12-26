@@ -374,7 +374,11 @@ module gime_tang_top #(
     end
 
     wire [7:0] memory_rdata; wire memory_data_oe,cpu_memory_wait;
-    coco3_memory #(.EXTERNAL_ROM(1)) memory(.clk(clk108),.reset_n(sdram_reset_n),
+    coco3_memory #(.EXTERNAL_ROM(1)
+`ifdef BEAM_VIDEO
+        ,.TURBO_WRITE_SLOT(1)
+`endif
+        ) memory(.clk(clk108),.reset_n(sdram_reset_n),
         .loader_start(loader_start),.cpu_access_enable(cpu_memory_service),
         .cpu_bus_valid(bus_valid),.cpu_address_valid(address_valid),
         .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),

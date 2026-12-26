@@ -39,20 +39,20 @@ module gime_timing #(
     // Turbo threshold compares kept as registers (timing, Gowin 2026-12-12): each flag is the compare below for the
     // value t takes at the next edge (t+1, or t=1 after ec), so the flags equal the live compares at every clock
     // (sim/boot_sync.sv checks this). Live forms:
-    //   ge_q=t>=T_Q  ge_e=t>=T_E  ge_qf=t>=T_QF  ge_ef=t>=T_EF-1  ge_lim=t>=T_LIMIT
-    reg ge_q=0, ge_e=0, ge_qf=0, ge_ef=0, ge_lim=0, eq_scan=0; reg ec_now;
+    //   ge_scan=t>=T_SCAN  ge_q=t>=T_Q  ge_e=t>=T_E  ge_qf=t>=T_QF  ge_ef=t>=T_EF-1  ge_lim=t>=T_LIMIT
+    reg ge_q=0, ge_e=0, ge_qf=0, ge_ef=0, ge_lim=0, eq_scan=0, ge_scan=0; reg ec_now;
     wire [8:0] tp={1'b0,t}+9'd1;   // t+1 (t saturates at 255; tp is only used below 255)
-    function [5:0] flags(input [8:0] tv);
-        flags={tv>=T_Q, tv>=T_E, tv>=T_QF, tv>=T_EF-1, tv>=T_LIMIT, tv==T_SCAN};
+    function [6:0] flags(input [8:0] tv);
+        flags={tv>=T_Q, tv>=T_E, tv>=T_QF, tv>=T_EF-1, tv>=T_LIMIT, tv==T_SCAN, tv>=T_SCAN};
     endfunction
     wire [8:0] t_next_inc = (t!=255) ? tp : {1'b0,t};
-    wire [5:0] f_inc = flags(t_next_inc), f_ec = flags(9'd1);
+    wire [6:0] f_inc = flags(t_next_inc), f_ec = flags(9'd1);
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin
             step<=0; phase<=0; t<=0; e<=0; q<=0; e_pad<=0; q_pad<=0;
             e_rise<=0; e_fall<=0; video_tick<=0; video_e_fall<=0;
             scan_go<=0; turbo_active<=0;
-            {ge_q,ge_e,ge_qf,ge_ef,ge_lim,eq_scan}<=flags(9'd0);
+            {ge_q,ge_e,ge_qf,ge_ef,ge_lim,eq_scan,ge_scan}<=flags(9'd0);
         end else begin
             ec_now=0;
             step<=step+1'b1; if (t!=255) t<=t+1'b1;
@@ -68,13 +68,17 @@ module gime_timing #(
                 if (e && q && ge_qf) qc;
                 if (e && !q && ge_ef && (acc_ready || ge_lim)) ec;
             end else if (master) begin
-                if (q_set && !e && !q) begin qs; scan_go<=1; end
+                // ge_scan: at 0.89 and 1.79 MHz always true here (Q rises 16 or 32 clocks after E fell). On leaving turbo the phase
+                // can be anywhere and Q could rise 4 to 12 clocks after E fell, before the CPU's next address is out: the core
+                // then answered the address of the $FFD8/$FFD9 write and the CPU got a wrong byte (found 2026-12-26). Q now
+                // waits for the next phase instead: one longer cycle.
+                if (q_set && !e && !q && ge_scan) begin qs; scan_go<=1; end
                 // q guards the first cycle after leaving turbo.
                 if (e_set && !e && q) es;
                 if (q_clr && e) qc;
                 if (e_clr && e) ec;
             end
             // Next flags: after ec, t=1; otherwise t+1.
-            {ge_q,ge_e,ge_qf,ge_ef,ge_lim,eq_scan} <= ec_now ? f_ec : f_inc;
+            {ge_q,ge_e,ge_qf,ge_ef,ge_lim,eq_scan,ge_scan} <= ec_now ? f_ec : f_inc;
         end
 endmodule

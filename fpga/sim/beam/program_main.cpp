@@ -24,5 +24,6 @@ int main(int c,char**v){Verilated::commandArgs(c,v);auto*t=new Vpic; auto tick=[
   while(got<last){tick(); if(!t->ben)continue; if(t->bx==0){int n=t->by; if(n==1){ if(getenv("TR"))printf("[f%d A=%04x cyc=%lu fast=%d] ",got,t->Ao,(unsigned long)t->cyc,t->fast); if(on){ if(got>=last-keep){char p[300];snprintf(p,300,"%s/g%03d.bin",out.c_str(),got);FILE*o=fopen(p,"wb");fwrite(fr[1],1024,lines,o);fwrite(fr[0],1024,1,o);fclose(o);p[strlen(p)-8]='h';o=fopen(p,"wb");for(int y=0;y<576;y++)fwrite(hd[y],1,2160,o);fclose(o);}got++;} on=true; memset(fr,0,sizeof fr);} L=n; if(n)lines=n;}
    if(L>=0&&t->bx<1024)fr[L][t->bx]=t->brgb|t->bin<<6; uint64_t k=0; for(int x:ks)if(got+1>=x&&got+1<x+4)k=1ull<<8; t->kb=k;}
   if(getenv("TR")){unsigned long pc=0;for(int n=0;n<atoi(getenv("TR"));){tick(); if(t->cyc!=pc){pc=t->cyc;printf("%04x ",t->Ao);n++;}} puts("");}
-  printf("%s late=%d err=%x\n",out.c_str(),t->blate-late0,t->xerr); fflush(stdout); _exit(0);}
+  auto peek=[&](unsigned a){t->rda=a;t->eval();return (int)t->rdd;};
+  printf("%s late=%d err=%x ram7D00=%02x%02x%02x%02x refresh=%u turbo cycles: n=%u longest=%u over40=%u\n",out.c_str(),t->blate-late0,t->xerr,peek(0x77d00),peek(0x77d01),peek(0x77d02),peek(0x77d03),t->nref,t->tcn,t->tcmax,t->tcover); fflush(stdout); _exit(0);}
  while(running--)wait(0);}

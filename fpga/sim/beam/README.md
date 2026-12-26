@@ -23,22 +23,23 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 | HDMI, 60 and 50 Hz: the 720 dots of every line, border included, both copies | as the die model in all the tests above but the 128 to 160 one |
 | PMODE 4 artifact colours, 6 screens, both colour sets | as the core on `dev`, no dot different |
 | Late memory reads, 0.89 and 1.79 MHz, 160-byte rows | none, also with a program that writes to RAM all the time |
-| Late memory reads, turbo | none with a quiet program; many with the writing one: not solved |
+| Late memory reads, turbo, with both programs | none (from 2026-12-26: video reads in the CPU's write cycles) |
+| Turbo RAM check (`programs.py turbo`): bursts written and read back under a 160-byte picture | 582 blocks, no byte wrong; 1.5 million turbo RAM cycles, all 40 clocks |
 
-## Size and timing (Gowin 1.9.11.03, `BEAM=1 gowin/build.sh`, 2026-12-25)
+## Size and timing (Gowin 1.9.11.03, `BEAM=1 gowin/build.sh`, 2026-12-26)
 | | Base, `dev` | Base, this | Full, this |
 |---|---|---|---|
-| Logic | 6509 (32%) | 3615 (18%) | 9751 (48%) |
-| Registers | 4387 (28%) | 2213 (14%) | 4268 (27%) |
+| Logic | 6509 (32%) | 3662 (18%) | 9715 (47%) |
+| Registers | 4387 (28%) | 2216 (14%) | 4271 (27%) |
 | Memory blocks | 22 of 46 | 4 | 11 |
-| Failing paths, place/route 2/1, 2/2, 0/1 | 0, 0, 0 | 0, 0, 0 | 0, 0, 16 (3 of them into this module's write queue) |
-| Least margin | 0.118 ns | 0.312 ns | -0.460 ns |
+| Failing paths, place/route 2/1, 2/2, 0/1 | 0, 0, 0 | 0, 0, 0 | 120, 177, 128 (worst: speech cartridge) |
+| Least margin | 0.118 ns | 0.020 ns | -0.839 ns |
 
 The letter shapes were checked in the netlist.
 
 - r27 sets $FF9C so that the "lower half" latch of the semigraphics is neither set nor cleared: it shows what the screen before left.
-- Changing the screen while in turbo can leave the screen before (the last two of `stress` with the writing program; the core on
-  `dev` has shown it too). The cause is not known.
+- Until 2026-12-26 a screen change made in turbo could be lost: leaving turbo gave the CPU a wrong byte in about one switch of ten
+  (`sim/tb_turbo_exit.v`; the core on `dev` had it too).
 - The die model's CoCo board has its own 6809, which left SYNC two cycles early; `build.py` corrects its copy.
 - The module takes memory about half a microsecond later than the chip, so a byte written just before it is shown can appear one frame
   early. Not measured, not tested.

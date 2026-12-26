@@ -1,5 +1,5 @@
 """Changes within a frame: runs programs on our core and on gime-die's GIME87 and compares whole frames, dot for dot, in the 720 dots
-HDMI shows. `python3 programs.py [name ...]`: ours (GRASTER ...), or luc, pulses, border; without a name all of them."""
+HDMI shows. `python3 programs.py [name ...]`: ours (GRASTER ...), or luc, pulses, border, turbo; without a name all of them."""
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -76,8 +76,17 @@ def pulses():
     show(J, run(J, 26))                                             # 26 frames: filling the screen takes about 13
 def border():
     J = {'b%02x' % m: make('b%02x' % m, m, [w for i in range(70) for n in [(20 + 3 * i) * 114 + 3 + i] for w in ((n, 0xff9a, 0x24), (n + 9, 0xff9a, 0x1b))]) for m in (0x14, 0x08, 0x0a)}; show(J, run(J, 14))
+def turbo():
+    """RAM written in bursts and read back at 2.86 MHz (no GIME87 does this, so nothing to compare with): blocks done, bytes wrong,
+    late picture reads, and turbo RAM cycles longer than 40 clocks. The same at 1.79 MHz beside it."""
+    J = {}
+    for n, v in (('turbo', '$5a'), ('fast', '0')):
+        f = OUT + '/tm_' + n; open(f + '.asm', 'w').write(open(os.path.dirname(os.path.abspath(__file__)) + '/turbomem.asm').read().replace('SPEED', v, 2).replace('. ' + v, '. SPEED', 1)); subprocess.run(['lwasm', '--format=decb', '-o', f + '.BIN', f + '.asm'], check=True); J['tm_' + n] = f + '.BIN'
+    js = []
+    for t, f in J.items(): d = OUT + '/o_' + t; subprocess.run(['rm', '-rf', d]); os.makedirs(d); open(d + '/ram', 'wb').write(image(f)); js.append('%s/ram %s 40 1 -' % (d, d))
+    print(subprocess.run([OUT + '/program/bench'], cwd=rundir(), input='\n'.join(js) + '\n', capture_output=True, text=True).stdout.replace(OUT + '/o_', ''), end='')
 if __name__ == '__main__':
-    G = {'luc': luc, 'pulses': pulses, 'border': border}; names = sys.argv[1:] or OURS + list(G); mine = {n: '%s/%s.BIN' % (T, n) for n in names if n not in G}
+    G = {'luc': luc, 'pulses': pulses, 'border': border, 'turbo': turbo}; names = sys.argv[1:] or OURS + list(G); mine = {n: '%s/%s.BIN' % (T, n) for n in names if n not in G}
     if mine: show(mine, run(mine, 30))
     for n in names:
         if n in G: G[n]()

@@ -29,6 +29,7 @@ module cpu_sdram_arbiter #(
     input video_req,
     input [22:0] video_addr,
     input video_slot_open,
+    input video_extra_slot,      // turbo write cycles (coco3_memory.v): video may start now, whatever E and Q are
     input refresh_slot_open,
     output reg video_ack,
     output reg [31:0] video_rdata,
@@ -71,7 +72,7 @@ module cpu_sdram_arbiter #(
     // deliberately shorter than the complete E-low/Q-low quadrant so an
     // SDRAM operation can never be launched immediately before Q announces
     // the next CPU address.
-    wire video_background_slot = !e && !q && video_slot_open;
+    wire video_background_slot = (!e && !q && video_slot_open) || video_extra_slot;
     // Refresh must remain available while the VDG is held in reset.  In
     // particular, the ROM sits in SDRAM during the post-load CPU reset hold,
     // so tying refresh eligibility to video_enable loses the boot image
