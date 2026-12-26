@@ -48,7 +48,8 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
   moves /HS, HBORD and the picture against the CPU clock with the video mode (0 to 8 dots; same at both speeds,
   wherever in the line the mode is written); /FS and VBORD stay fixed. A program can see it: SYNC on HBORD wakes one
   CPU cycle later in 128-pixel graphics than in 256-pixel. Our core used one position for every mode; it now follows
-  the measured table (simulation matches every capture).
+  the measured table (simulation matches every capture). Corrected 2026-12-25: GPHASE measured 2 colours only; with more colours
+  the position follows the width of a dot (Luc Dion, gime-measurements, section 3), and the core does the same.
 - **Mid-line palette and border (core FIXED 2026-12-11):** a GIME87 applies a palette or $FF9A write at the dot the beam
   has reached (GRASTER: exact 8-dot steps per CPU cycle). Our HDMI renderer applied the palette once per line, ahead
   of the beam, so GRASTER showed solid white. It now records palette and border writes with their dot and replays them
