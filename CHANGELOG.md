@@ -89,6 +89,10 @@ Boards:
 
 FPGA:
 
+- Leaving turbo could crash the CPU (2026-12-26): depending on where the $FFD8/$FFD9 write fell, Q rose 4 to 12 clocks after E instead of
+  at least 15, the core answered the old address and the CPU got a wrong byte (about 1 switch in 10). Q now waits for the next phase:
+  one longer cycle. 0.89 and 1.79 MHz are not affected. New test `sim/tb_turbo_exit.v`. Found with the beam-video tests; simulation
+  only. Timing: 0 failing paths in the base variant (least margin 0.415 ns); the full variant fails two of three (4 and 13 paths).
 - Mid-line palette and border changes (2026-12-25): at 1.79 MHz they were drawn one CPU cycle (8 dots) late, and $FF9A at 0.89 MHz 12
   dots late. They now act when E rises, as in the GIME (gime-die); the photo of GRASTER on CoCo3 System-1 agrees (last step at 449
   dots; now 450, was 458). Palette-access marks moved 2 dots at 0.89 MHz and 1 at 1.79, a third before the change and two thirds
