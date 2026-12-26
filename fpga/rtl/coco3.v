@@ -164,7 +164,11 @@ module coco3 #(
     // Keep the original HBORD/PIA raster phase. Only hold an early native
     // VBORD until the last picture row is cached: its handler may change
     // live HOFF/palette registers for the following frame.
+`ifdef BEAM_VIDEO
+    assign vborder_irq_n=raw_vborder_irq_n;   // the beam-synchronous path fetches with the raster: nothing to wait for
+`else
     assign vborder_irq_n=compatibility_mode ? raw_vborder_irq_n : safe_vborder_irq_n;
+`endif
     always @(posedge clk or negedge core_reset_n) begin
         if(!core_reset_n)begin
             raw_vborder_prev<=1'b1;
@@ -418,9 +422,8 @@ module coco3 #(
         .tick(native_video.compatibility_raster_tick&&native_video.compatibility_clock_started),
         .x(native_video.compatibility_x),.y(native_video.compatibility_y),
         .last_line(native_video.compatibility_y==native_video.compatibility_last_line),.fifty(video_50hz),
-        .vmode(vmode),.vres(vres),.border(border_color),.vscroll(vertical_scroll),.voffset(video_offset),
-        .hoffset(horizontal_offset),.bank(video_bank),.coco(compatibility_mode),.ff22(pia1_effective[7:3]),
-        .sam_v(sam_video_mode),.sam_f(sam_video_offset),.palettes(palettes),.blink(text_blink),
+        .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
+        .bank(video_bank),.blink(text_blink),
         .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),
         .mem_data(video_memory_data32),
         .out_en(),.out_x(),.out_y(),.out_rgb(),.out_inside(),.late());
@@ -509,10 +512,23 @@ module coco3 #(
     assign active_height=line_count(effective_lpf);
     wire [8:0] debug_native_y;
     assign gime_trace_y=debug_native_y;
+`ifdef BEAM_VIDEO
+    // Width of a dot from the mode as written, for the phase of /HS (same rule as in gime_beam_video.v)
+    wire bg=compatibility_mode?compatibility_an_g:vmode[7];
+    wire b0=compatibility_mode?compatibility_an_g&&(sam_video_mode[0]?compatibility_gm==0:compatibility_gm!=7):vres[0];
+    wire b1=!compatibility_mode&&vres[1], b3=compatibility_mode?!compatibility_an_g||!sam_video_mode[0]:vres[3], b4=vres[4];
+    wire [1:0] beam_dot_width = !bg ? {1'b0,!b4} :
+        (b4&&!b1&&(b3==b0)) ? 2'd0 :
+        ((!b4&&b3&&!b1&&!b0)||(b4&&!b3&&!b1&&b0)||(b4&&b3&&b1)) ? 2'd1 :
+        ((!b4&&b3&&!b1&&b0)||(!b4&&!b3&&!b1&&!b0)||(b4&&!b3&&b1)) ? 2'd2 : 2'd3;
+`endif
     gime_native_video #(.USE_CPU_VIDEO_CLOCK(1),.SINGLE_RASTER(COCO3_SOCKET)) native_video(
         // The raster keeps running through the RESET button.
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
         .bit_plane(effective_bit_plane),.hres(effective_hres),.vmode(vmode),.ff99_hr2(vres[4]),
+`ifdef BEAM_VIDEO
+        .dot_width(beam_dot_width),
+`endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),
         .active_height(active_height),.compatibility_mode(compatibility_mode),
