@@ -59,7 +59,7 @@ on GIME-TANG.
 **The boards and testing**
 - [coco_motherboards](https://github.com/qbancoffee/coco_motherboards) by qbancoffee: the recreated CoCo 3 motherboard
   (26-3334), our reference for the GIME socket's wiring and the space around it.
-- [MC6809 core](https://github.com/cavnex/mc6809) by Greg Miller: the cycle-accurate CPU in our simulations.
+- [MC6809 core](https://github.com/cavnex/mc6809) by Greg Miller: the cycle-accurate CPU in our simulations, and built into bring-up test T5 (`fpga/test/bringup/MC6809_LICENSE.txt`).
 - The XRoar and MAME emulators: stand-ins to compare against where a real GIME had not been measured.
 - Sipeed: the Tang Nano 20K, and its published schematics and drawings.
 

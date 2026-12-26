@@ -120,6 +120,9 @@ module coco3 #(
     output     [7:0]   gime_trace_dma_next_y,
     output     [3:0]   gime_trace_dma_line,
     output     [95:0] mmu_register_debug,
+`ifndef OLD_RENDERER
+    input [10:0] beam_rd_addr, output [8:0] beam_rd_data,
+`endif
     output reg [31:0] raster_debug
 );
     wire core_reset_n = reset_n && cpu_reset_n;
@@ -154,6 +157,8 @@ module coco3 #(
     wire pal_access, pal_access_write; wire [3:0] pal_access_idx;
     wire [9:0] raster_hx; wire [8:0] raster_line; wire raster_line_valid;
     wire hborder_irq_n;
+    wire [8:0] debug_native_y;
+    assign gime_trace_y=debug_native_y;
     wire hborder_level, vborder_level;
     wire vborder_irq_n;
     wire raw_vborder_irq_n;
@@ -164,7 +169,11 @@ module coco3 #(
     // Keep the original HBORD/PIA raster phase. Only hold an early native
     // VBORD until the last picture row is cached: its handler may change
     // live HOFF/palette registers for the following frame.
+`ifndef OLD_RENDERER
+    assign vborder_irq_n=raw_vborder_irq_n;   // the beam-synchronous path fetches with the raster: nothing to wait for
+`else
     assign vborder_irq_n=compatibility_mode ? raw_vborder_irq_n : safe_vborder_irq_n;
+`endif
     always @(posedge clk or negedge core_reset_n) begin
         if(!core_reset_n)begin
             raw_vborder_prev<=1'b1;
@@ -396,6 +405,7 @@ module coco3 #(
     wire [10:0] compatibility_row_bytes=compatibility_row16?11'd16:11'd32;
     wire [2:0] compatibility_capture_code=compatibility_lpr(sam_video_mode,compatibility_row16);
     wire [7:0] compatibility_capture_lpr={6'd0,compatibility_capture_code[1:0]}+8'd1;   // 3, 2 or 1 lines
+`ifdef OLD_RENDERER
     gime_compat_capture compatibility_capture(
         .clk(clk),.reset_n(core_reset_n),
         .enable(compatibility_mode&&compatibility_an_g),
@@ -483,6 +493,26 @@ module coco3 #(
         .trace_dma_next_address(gime_trace_dma_next_address),
         .trace_dma_line(gime_trace_dma_line)
     );
+`else
+    // The picture path of the GIME87, drawn in step with the raster: gime_beam_video.v. No line cache, no second path for CoCo modes.
+    wire b_en,b_in,b_mono,b_p4,b_css; wire [9:0] b_x; wire [8:0] b_y; wire [5:0] b_rgb; wire beam_tick,beam_last; wire [9:0] beam_x;
+    gime_beam_video beam(
+        .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
+        .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
+        .bank(video_bank),.blink(text_blink),
+        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),
+        .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late());
+    gime_beam_output beam_output(.clk(clk),.artifact_mode(artifact_mode),
+        .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),
+        .rd_clk(hdmi_read_clk),.rd_addr(beam_rd_addr),.rd_data(beam_rd_data));
+    // Outputs of the old renderer that nothing uses in this build
+    assign {hdmi_pixel_data,hdmi_left_border_data,hdmi_right_border_data,hdmi_border_valid,hdmi_vertical_left_border_data,
+            hdmi_vertical_right_border_data,hdmi_vertical_border_valid,cvbs_pixel_data,cvbs_border_data,cvbs_right_border_data,cvbs_border_valid,
+            cvbs_vertical_left_border_data,cvbs_vertical_right_border_data,cvbs_vertical_border_valid}=0;
+    assign {debug_dma_next_y,debug_fill_y,debug_scanline_state,gime_trace_cache_y,gime_trace_cache_valid,gime_trace_cache_start,
+            gime_trace_dma_next_address,gime_trace_dma_line}=0;
+    assign picture_fetch_complete=1'b1;
+`endif
 
     function [7:0] line_count;
         input [1:0] value;
@@ -490,12 +520,23 @@ module coco3 #(
               2'b11:line_count=225; default:line_count=0; endcase end
     endfunction
     assign active_height=line_count(effective_lpf);
-    wire [8:0] debug_native_y;
-    assign gime_trace_y=debug_native_y;
+`ifndef OLD_RENDERER
+    // Width of a dot from the mode as written, for the phase of /HS (same rule as in gime_beam_video.v)
+    wire bg=compatibility_mode?compatibility_an_g:vmode[7];
+    wire b0=compatibility_mode?compatibility_an_g&&(sam_video_mode[0]?compatibility_gm==0:compatibility_gm!=7):vres[0];
+    wire b1=!compatibility_mode&&vres[1], b3=compatibility_mode?!compatibility_an_g||!sam_video_mode[0]:vres[3], b4=vres[4];
+    wire [1:0] beam_dot_width = !bg ? {1'b0,!b4} :
+        (b4&&!b1&&(b3==b0)) ? 2'd0 :
+        ((!b4&&b3&&!b1&&!b0)||(b4&&!b3&&!b1&&b0)||(b4&&b3&&b1)) ? 2'd1 :
+        ((!b4&&b3&&!b1&&b0)||(!b4&&!b3&&!b1&&!b0)||(b4&&!b3&&b1)) ? 2'd2 : 2'd3;
+`endif
     gime_native_video #(.USE_CPU_VIDEO_CLOCK(1),.SINGLE_RASTER(COCO3_SOCKET)) native_video(
         // The raster keeps running through the RESET button.
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
         .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
+`ifndef OLD_RENDERER
+        .dot_width(beam_dot_width),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
+`endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),
         .active_height(active_height),.compatibility_mode(compatibility_mode),

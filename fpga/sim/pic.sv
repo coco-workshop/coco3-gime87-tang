@@ -79,10 +79,16 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
       tr[hk][15:13],tr[hk][12:11],tr[hk][10],tr[hk][9],tr[hk][8:5],tr[hk][4],tr[hk][3],tr[hk][2],tr[hk][1]); end end end
   if(fso&!fs_n&&mfields%60==59) begin $write("TRD hist:"); for(hk=0;hk<80;hk=hk+1) if(hist[hk]!=0) $write(" %0d:%0d",hk,hist[hk]); $display(""); end
  end
- // Turbo write-first relies on the background slot being closed on every turbo E fall (coco3_memory.v).
  integer slot_err=0;
+ // Picture reads that came too late for their place in the line (gime_beam_video.v): none may.
+`ifndef OLD_RENDERER
+ always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: picture reads too late %0d, slot errors %0d",dut.machine.beam.late,slot_err);
+`endif
+ // Turbo write-first relies on the background slot being closed on every turbo E fall (coco3_memory.v).
+ 
  always @(posedge clk) if(dut.turbo_active && dut.memory.e_fall && dut.memory.video_slot_count!=0) begin
   if(slot_err<5) $display("SLOTERR at cyc %0d: slot count %0d on a turbo E fall", cyc, dut.memory.video_slot_count); slot_err<=slot_err+1; end
+`ifdef OLD_RENDERER
  // The renderer's registered artifact decision must equal the live one where it is used (end of a fill line).
  integer art_err=0, art_n=0;
  always @(posedge clk) if(dut.machine.scanlines.state==dut.machine.scanlines.WRITE_PIXEL &&
@@ -90,6 +96,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
   if(dut.machine.scanlines.artifact_active_r!=dut.machine.scanlines.artifact_active) begin
    if(art_err<5) $display("ARTERR at cyc %0d",cyc); art_err<=art_err+1; end end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: artifact %0d/%0d errors, slot errors %0d",art_n,art_err,slot_err);
+`endif
  // write_nonempty must equal write_count!=0 at every clock (coco3_memory.v).
  integer wne_err=0;
  always @(posedge clk) if(dut.memory.write_nonempty !== (dut.memory.write_count!=0)) begin
@@ -104,6 +111,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
   if(bl_d!=dut.machine.text_blink) begin bl_n<=bl_n+1; bl_f<=bl_f+1; bl_last<=bl_t; bl_exp<=bl_expiry;
    if(bl_f<12 && bl_n<400) $display("BLINK %0d after %0d expiries, %0d us",dut.machine.text_blink,bl_exp,(bl_t-bl_last)/115); end
   if(fso&!fs_n) begin bl_f<=0; if(mfields%60==59) begin $display("BLINK 60 fields: %0d changes, %0d expiries",bl_n,bl_nx); bl_n<=0; bl_nx<=0; end end end
+`ifdef OLD_RENDERER
  // Palette-access mark: a palette change the replay sees must come with the access pulse on the same clock, and a
  // write access that changes its entry must show as a change there (alignment of replay_acc3 and replay_changed3).
  integer pacc_err=0, pacc_n=0;
@@ -114,6 +122,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
       dut.machine.scanlines.replay_idx3!={1'b0,dut.machine.scanlines.replay_acci3})) begin
    if(pacc_err<5) $display("PACCERR at cyc %0d",cyc); pacc_err<=pacc_err+1; end end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: palette accesses %0d, alignment errors %0d",pacc_n,pacc_err);
+`endif
  // S0-S2 decode: the registered low-address-byte terms must equal the live compares at every S0-S2 load.
  integer slo_err=0, slo_n=0;
  always @(posedge clk) if(dut.s_load && dut.cpu_release) begin slo_n<=slo_n+1;
@@ -123,6 +132,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
      dut.machine.registers.s_lo_scs!==(dut.machine.registers.lo[7:5]==3'b010)) begin
    if(slo_err<5) $display("SLOERR at cyc %0d addr %h",cyc,dut.address); slo_err<=slo_err+1; end end
  always @(posedge clk) if(fso&!fs_n&&mfields%60==59) $display("checks: S0-S2 low-byte terms %0d loads, %0d errors",slo_n,slo_err);
+`ifdef OLD_RENDERER
  // Fill timing: per row, fill start/end and HDMI display start (clocks); every row must be filled before HDMI shows it.
  integer ft=0, fs_t[0:255], fe_t[0:255], fdur_max=0, fmarg_min=1<<30; reg [19:0] st_d=20'd1; reg [7:0] hy_d=0; reg hv_d=0;
  reg [9:0] fs_hx[0:255]; reg [8:0] fs_ln[0:255]; integer refills=0, fill_err=0; integer fteq_err=0, fteq_changes=0; reg ft_eq_d=1;   // ft_eq vs the live fill_y==take_y
@@ -144,4 +154,5 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
   if(dut.machine.scanlines.ft_eq !== ft_eq_d) fteq_changes<=fteq_changes+1; ft_eq_d<=dut.machine.scanlines.ft_eq;
   if(fso&!fs_n) begin $display("FILLT frame: longest fill %0d clk, least fill-end to display %0d clk, refills %0d, display-before-fill errors %0d, ft_eq errors %0d (changes %0d)",fdur_max,fmarg_min,refills,fill_err,fteq_err,fteq_changes); refills<=0; fdur_max<=0; fmarg_min<=1<<30; end
  end
+`endif
 endmodule

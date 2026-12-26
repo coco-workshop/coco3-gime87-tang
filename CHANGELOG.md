@@ -89,6 +89,14 @@ Boards:
 
 FPGA:
 
+- New picture path (2026-12-26): `gime_beam_video.v` draws in step with the raster, as the GIME does, instead of filling a line cache once a
+  line. Changes within a line or frame (palette, border, mode, row width, height, screen start) now show where a GIME87 shows them: dot for
+  dot as gime-die's 1987 model in 13 test programs, as Luc Dion measured for height changes, $FF9C and $FF9D, and GPALGAP6 and GRASTER as on
+  the photos of CoCo3 System-1. The letters are those read from CoCo3 System-1. Ran on the bare Tang with the new test T5: ten GIME87 test
+  programs, and half an hour of turbo under the heaviest picture without an error. Not run in a CoCo. Base variant: 3652 logic (was
+  6529), 4 memory blocks (was 22), 0 failing paths in all three option sets, least margin 0.725 ns (was 0.415); full variant fails 7, 70 and
+  40 paths, nearly all in the speech cartridge. `OLD_RENDERER=1` builds the renderer it replaces, unchanged.
+- Bring-up test T5: the core on the bare Tang with a built-in 6809 and the test programs, turbo included (`fpga/test/bringup`).
 - Leaving turbo could crash the CPU (2026-12-26): depending on where the $FFD8/$FFD9 write fell, Q rose 4 to 12 clocks after E instead of
   at least 15, the core answered the old address and the CPU got a wrong byte (about 1 switch in 10). Q now waits for the next phase:
   one longer cycle. 0.89 and 1.79 MHz are not affected. New test `sim/tb_turbo_exit.v`. Found with the beam-video tests; simulation

@@ -1,12 +1,16 @@
-# Status (2026-12-23)
+# Status (2026-12-26)
 
-Branches: `main` and `dev` are the same as of 2026-12-23. `dev` was merged into `main` ahead of its rules as a one-time
+Branches: `main` is as of 2026-12-23, `dev` is ahead of it. `dev` was merged into `main` ahead of its rules as a one-time
 exception (owner, 2026-12-23), so that `main` is current and not confusing: the FPGA code has not run in a CoCo, and the
 full variant, last built 2026-12-19, fails one of the three timing sets ("FPGA timing margin" below). It is not a release:
 no tag, VERSION stays 0.4.1. From here the rules apply again. Each new change gets its own short branch off `dev` and is
 merged back once verified.
 
 ## Where things stand
+- **Picture path (`dev`, 2026-12-26):** `gime_beam_video.v`, drawn in step with the raster as the GIME does it, is now the standard one.
+  It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the
+  logic, and has run on the bare Tang (A14b, A14c below). It has not run in a CoCo. The way back until it has: `OLD_RENDERER=1
+  gowin/build.sh` builds the line-cache renderer as before.
 - **Core (v0.4.0):** boots BASIC in simulation; memtest passes all 8192K and reads GIME87-XYZ; DUNGEON matches its
   screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
 - **Core (current, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
@@ -58,6 +62,8 @@ V1.9.11.03 Education (Windows).
 | HDMI first column | found on T1: the left edge of the white frame was missing. Our HDMI encoder sent column cx+1 in column cx (the colour one clock ahead of the encoder's active-picture timing; as the original encoder), so column 0 never went out. Fixed in `rtl/hdmi_encoder.v` (simulation: columns 0-719 sent, 720 per line); with the fix all four edges show at 60 and 50 Hz on the monitor |
 | A10 | pass: T2 (SDRAM, all 8 MB, the core's controller and settings) ran over 30 minutes with the status bar green and 0 errors; S2 (one word written wrong on purpose) turned the bar red and the error count to exactly 1 |
 | A14 | pass: T4 (the full core, `dev` base, no CoCo connected) loads; the monitor reports 720x480 at 60 Hz, steady with no flicker or loss of sync; the whole screen CoCo-mode green (the core's reset state with no CPU to set up the video); the FPGA between cool and slightly warm to the touch after a few minutes |
+| A14b | pass (branch `beam-video`, 2026-12-26): T5, built from 000408e plus the timing changes committed with this note, bare Tang, monitor at 720x480. All ten programs show the simulated picture; steady by eye, no flicker or stray dots, board warm (over 20 minutes). Read from photos, straightened and compared with the simulation: GPARITY, all 16 screens (shapes, positions, row heights, colours; single dots at edges cannot be judged in a photo). GRASTER, 63 step edges: 0.2 dots from the simulation on average, 1.6 at most, drifting smoothly as lens distortion does; step 7.96 dots (8); last step of the upper staircase 448.5 dots (simulation 450, photo of a GIME87 449). GRASTER2: the 4-dot tick past the right edge on the mode-change line, as in the photo of a GIME87. GVPOS: all 14 rows of its table (60 and 50 Hz) the same as on the GIME87. GPALGAP6 and 7: every mark in its place, the stripes too fine to check by dot. Of the programs with several steps, only the first was seen (GPARITY: all). Not covered: the CoCo's own CPU and bus; turbo: A14c |
+| A14c | pass (branch `beam-video`, 2026-12-26): T5 program 11, GTURBO, bare Tang (place/route 0/1 build): turbo under 80-column text with attributes, about half an hour: 1,143,152 blocks of 250 bytes written and read back with 1 wrong, the one written wrong on purpose with S1; 4,572,608 times out of turbo and back; no picture read too late; no turbo RAM cycle over 40 clocks; about 41,000 CPU cycles a frame (29,982 at 1.79 MHz). Read from photos of its screen. Not covered: the CoCo's own CPU and bus |
 | A13 | with T2: 0.21 A at 4.87 V, 1.02 W at the Tang's USB input (USB tester, 0.01 A steps); with T4 (the full core, `dev` base, no CoCo connected): also 0.21 A at 4.87 V, 1.02 W. The carrier's budget assumes 0.3 A. Not measured: the core with a running CPU (bus pins switching; needs the carrier) |
 
 ## Decisions (owner)

@@ -10,6 +10,9 @@ module gime_native_video #(
 ) (
     input clk, input reset_n, input video_50hz, input bit_plane,
     input [3:0] hres, input [1:0] cres, input [7:0] vmode,
+`ifndef OLD_RENDERER
+    input [1:0] dot_width, output tick_out, output [9:0] x_out, output last_line_out,
+`endif
     input ff99_hr2,   // $FF99 bit 4 as written (HRES bit 2); used for the CoCo-mode /HS phase below
     input hdmi_frame_start, input hdmi_active_50hz,
     input [7:0] active_height,
@@ -116,6 +119,11 @@ module gime_native_video #(
     // 1xx: 25 ns (2 dots earlier); /FS after /HS 9.54-9.58 vs 9.67-9.71 us. HRES 000 inferred from its count only.
     // CoCo mode with $FF98 bit 7 set, and VDG graphics with HRES bit 2 set, are not measured.
     wire hs87_text_hr2 = compatibility_mode ? ff99_hr2 : hres[2];
+`ifndef OLD_RENDERER
+    // The rule below for every mode, CoCo 1/2 graphics included (those from the die alone). dot_width: 0 = 14.3 MHz dots, 1 = 7.2, 2 = 3.6, 3 = 1.8.
+    wire [9:0] hs87_mode_dot = dot_width==2'd0 ? HS87_SHIFT-10'd6 : dot_width==2'd1 ? HS87_SHIFT-10'd4 :
+                               dot_width==2'd2 ? HS87_SHIFT : HS87_SHIFT+10'd8;
+`else
     // Graphics: what counts is the width of a dot, colours included, not the HRES bits alone. GPHASE (2026-12-10) tried 2
     // colours only, and until 2026-12-25 its result was used for every colour depth, wrong in 24 of the 32 settings (HBORD 12
     // dots late with 160 bytes in 16 colours). Rule and all 32 settings on a real 1987: Luc Dion, gime-measurements
@@ -127,6 +135,7 @@ module gime_native_video #(
     wire [9:0] hs87_mode_dot = vmode[7] ?
         (gw1 ? HS87_SHIFT-10'd6 : gw2 ? HS87_SHIFT-10'd4 : gw4 ? HS87_SHIFT : HS87_SHIFT+10'd8) :
         (hs87_text_hr2 ? HS87_SHIFT-10'd6 : HS87_SHIFT-10'd4);
+`endif
     // /FS falls 133 dots after /HS in HRES 0-1 graphics (125-139 in other modes, as /HS moves); VBORD 2 dots before
     // the /FS dot, 28 / 23 / 12 lines earlier (measured 1783.6 us before /FS for 192 lines).
     localparam [9:0] FS87_DOT = HS87_SHIFT + 10'd133;
@@ -212,6 +221,9 @@ module gime_native_video #(
         compatibility_last_line<=compatibility_last_line_c;
         hb87_position<=hb87_position_c; hb87_active_start<=hb87_active_start_c;
     end
+`ifndef OLD_RENDERER
+    assign tick_out=compatibility_raster_tick&&compatibility_clock_started, x_out=compatibility_x, last_line_out=compatibility_y==compatibility_last_line;
+`endif
     assign raster_hx=hx;
     assign raster_line=compatibility_y-compatibility_top;
     assign raster_line_valid=compatibility_y>=compatibility_top && compatibility_y<compatibility_bottom;

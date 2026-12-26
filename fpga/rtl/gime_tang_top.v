@@ -233,6 +233,9 @@ module gime_tang_top #(
     coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
         .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
         .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
+`ifndef OLD_RENDERER
+    wire [10:0] beam_rd_addr; wire [8:0] beam_rd_data;
+`endif
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
         .CVBS_REGISTERED_READ_ADDRESS(1)) machine(
@@ -310,6 +313,9 @@ module gime_tang_top #(
         .gime_trace_dma_next_y(gime_trace_dma_next_y),
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
+`ifndef OLD_RENDERER
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),
+`endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;
 
@@ -368,7 +374,11 @@ module gime_tang_top #(
     end
 
     wire [7:0] memory_rdata; wire memory_data_oe,cpu_memory_wait;
-    coco3_memory #(.EXTERNAL_ROM(1)) memory(.clk(clk108),.reset_n(sdram_reset_n),
+    coco3_memory #(.EXTERNAL_ROM(1)
+`ifndef OLD_RENDERER
+        ,.TURBO_WRITE_SLOT(1)
+`endif
+        ) memory(.clk(clk108),.reset_n(sdram_reset_n),
         .loader_start(loader_start),.cpu_access_enable(cpu_memory_service),
         .cpu_bus_valid(bus_valid),.cpu_address_valid(address_valid),
         .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),
@@ -530,6 +540,9 @@ module gime_tang_top #(
         .source_border_raster_y(hdmi_border_raster_y),
         .prefetch_y(hdmi_prefetch_y),
         .prefetch_valid(hdmi_prefetch_valid),
+`ifndef OLD_RENDERER
+        .beam_addr(beam_rd_addr),.beam_data(beam_rd_data),.beam_blank(startup_video_blank),
+`endif
         .active_video_50hz(hdmi_video_50hz),.tmds_clk_p(tmds_clk_p),
         .tmds_clk_n(tmds_clk_n),.tmds_data_p(tmds_data_p),
         .tmds_data_n(tmds_data_n));

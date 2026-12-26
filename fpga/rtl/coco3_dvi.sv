@@ -50,6 +50,9 @@ module coco3_hdmi #(
     output logic source_frame_start,output logic [8:0] source_border_raster_y,
     output logic [7:0] prefetch_y,
     output logic prefetch_valid,
+`ifndef OLD_RENDERER
+    output logic [10:0] beam_addr, input logic [8:0] beam_data, input logic beam_blank,
+`endif
     output logic active_video_50hz,
     output logic tmds_clk_p,output logic tmds_clk_n,
     output logic [2:0] tmds_data_p,output logic [2:0] tmds_data_n
@@ -297,7 +300,17 @@ module coco3_hdmi #(
         assign debug_rgb=stream_rgb;
     end endgenerate
 
+`ifndef OLD_RENDERER
+    // Beam-synchronous picture: every visible dot, border included, comes from the two-line buffer. HDMI rows 0 and 1 are raster
+    // line 17, so the buffer half (the raster line's lowest bit) is the inverse of y[1]. The address leads by one dot.
+    logic blank_m=1,blank_s=1; always_ff @(posedge pixel_clk) begin blank_m<=beam_blank; blank_s<=blank_m; end
+    wire [9:0] y_next=(y==(active_video_50hz?10'd627:10'd525))?10'd0:y+10'd1;
+    assign beam_addr = x==10'd911 ? {!y_next[1],10'd0} : {!y[1],x+10'd1};
+    assign rgb = blank_s ? 24'h00ff00 : beam_data[8] ? artifact_rgb888(beam_data[7],beam_data[3:0]) :
+                 {{4{beam_data[5:4]}},{4{beam_data[3:2]}},{4{beam_data[1:0]}}};
+`else
     assign rgb=debug_rgb;   // GIME-TANG: no status banner
+`endif
 
     // Sound into the pixel clock: two stages. The core clock is 4x this one from the same PLL.
     logic [15:0] audio_l_m=0,audio_l_s=0,audio_r_m=0,audio_r_s=0;
