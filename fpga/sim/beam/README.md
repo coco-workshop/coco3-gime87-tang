@@ -24,7 +24,8 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 | Late memory reads, turbo | none with a quiet program; many with the writing one: not solved |
 
 - r27 sets $FF9C so that the "lower half" latch of the semigraphics is neither set nor cleared: it shows what the screen before left.
-- Changing the screen while in turbo sometimes left the screen before (also with the core on `dev`; not in the order `stress` uses now).
+- Changing the screen while in turbo can leave the screen before (the last two of `stress` with the writing program; the core on
+  `dev` has shown it too). The cause is not known.
 - The die model's CoCo board has its own 6809, which left SYNC two cycles early; `build.py` corrects its copy.
 - The module takes memory about half a microsecond later than the chip, so a byte written just before it is shown can appear one frame
   early. Not measured, not tested.
