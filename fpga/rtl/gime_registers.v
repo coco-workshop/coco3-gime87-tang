@@ -39,6 +39,7 @@ module gime_registers #(
     // GIME-TANG: 14.318 MHz tick from the same 28.636 MHz step as E and Q.
     input master_tick,
     output reg [7:0] core_rdata, output core_data_oe,
+    output reg flag_read, output [5:0] flag_data,      // a $FF92/$FF93 read: straight to the data pins (gime_tang_top.v)
     output irq_assert, output firq_assert, output wire fast_mode,
     output reg turbo,          // GIME-TANG: $5A written to $FFD9, as on a GIME-Z
     output reg [2:0] sam_s,
@@ -101,6 +102,8 @@ module gime_registers #(
     // clocks before the high byte and read data is used only after the high byte, so the delay changes no read.
     reg [7:0] rd_lo = 8'hff;
     always @(posedge clk) rd_lo <= lo;
+    always @(posedge clk) flag_read <= cpu_rw_n && cpu_addr_hi_ff && rd_lo[7:1] == 7'h49;
+    assign flag_data = rd_lo[0] ? firq_shown : irq_shown;
     // The E-fall register writes (and the read-acknowledge of $FF92/$FF93) use a registered copy of the address
     // decode and R/W (timing, Gowin 2026-12-11). The bus holds the address and R/W from the high-byte capture until
     // after E falls, so at E fall these copies equal the live values (sim/boot_sync.sv checks this at every E fall).
@@ -163,9 +166,9 @@ module gime_registers #(
     // the timer sees the write data from 6 clocks after E rises (22 after Q, 192 ns), just before its step inside E high; the
     // enables, where a false bit would set a flag, from 9 (218 ns). A 1.79 MHz 6809 has its data out 110 ns after Q.
     // Not in turbo, which a GIME87 does not have: there a write acts at the E fall.
-    reg [3:0] e_age = 4'd0;
-    always @(posedge clk) e_age <= !e ? 4'd0 : e_age == 4'd9 ? e_age : e_age + 1'b1;
-    wire w_live = ((e && e_age >= 4'd6) || e_fall) && !turbo, w_live_late = ((e && e_age == 4'd9) || e_fall) && !turbo;
+    reg [5:0] e_age = 6'd0;                 // clocks since E rose: E is high for 32 at 1.79 MHz, 64 at 0.89
+    always @(posedge clk) e_age <= !e ? 6'd0 : e_age == 6'd63 ? e_age : e_age + 1'b1;
+    wire w_live = ((e && e_age >= 6'd6) || e_fall) && !turbo, w_live_late = ((e && e_age >= 6'd9) || e_fall) && !turbo;
     wire live91 = w_live && w_at[1], live94 = w_live && w_at[4], live95 = w_live && w_at[5];
     wire tins = live91 ? cpu_data[5] : init1[5];
     assign vmode_live = w_live_late && w_at[8] ? cpu_data : vmode, vres_live = w_live_late && w_at[9] ? cpu_data : vres;
@@ -451,7 +454,11 @@ module gime_registers #(
             if (timer_expiry) {blink,blink_half} <= {blink,blink_half} + 1'b1;
 
             e_prev <= e;
-            if (e && !e_prev) begin irq_shown <= irq_pending; firq_shown <= firq_pending; end
+            // What a $FF92/$FF93 read shows. A GIME87 passes the flags to the bus as long as E is high (measured, gime-data; read in the
+            // gates, gime-die). Here until 8 clocks before E falls: the pins follow one clock
+            // later and are steady about 50 ns before the CPU takes them (a 68B09E needs 40). The latest flag known to be returned comes
+            // 104 ns before (/IRQ pin), 9 to 10 clocks here. In turbo, which a GIME87 does not have: as E rises.
+            if (e && (!e_prev || (!turbo && e_age < (fast_mode ? 6'd24 : 6'd56)))) begin irq_shown <= irq_pending; firq_shown <= firq_pending; end
             // Per bit, so a different source becoming pending on this same clock is kept.
             for (k = 0; k < 6; k = k + 1) begin
                 if (irq_set[k]) irq_pending[k] <= 1'b1;

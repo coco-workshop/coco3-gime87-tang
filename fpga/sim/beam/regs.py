@@ -56,8 +56,8 @@ def cases():
     for q in range(0, len(C), 24):
         b = ''
         for i, (n, a) in enumerate(C[q:q+24]):
-            b += (' ' if b else 'loop ') + 'ldd #$7\n stb $ff60\n sta $ff92\n sta $ff93\n sta $ff91\n sta $ff95\n sta $ff94\n' + D(300) + ' lda $ff92\n lda $ff93\n lda $ff92\n lda $ff02\n sync\n lda $ff02\n' + D(60) + a + ' ldx #$%04x\n lbsr samp\n' % (R + 128 * i)
-        J['rc%d' % q] = prog('rc%d' % q, b + ' lbra halt\nsamp ldb #32\ns1' + ' lda $ff92\n sta ,x+\n' * 4 + ' decb\n bne s1\n rts\n')
+            b += (' ' if b else 'loop ') + 'ldd #$7\n stb $ff60\n sta $ff92\n sta $ff93\n sta $ff91\n sta $ff95\n sta $ff94\n' + D(300) + ' lda $ff92\n lda $ff93\n lda $ff92\n lda $ff02\n sync\n lda $ff02\n' + D(60) + a + ' ldx #$%04x\n jsr >samp\n' % (R + 128 * i)
+        J['rc%d' % q] = prog('rc%d' % q, b + ' lbra halt\nsamp ldb #32\ns1' + ' lda $ff92\n sta ,x+\n' * 4 + ' decb\n bne s1\n rts\n')          # JSR: the model's 6809 takes 10 cycles for LBSR, a real one 9
     run(J, 32)
     for q in range(0, len(C), 24):
         m, o = results('rc%d' % q)
