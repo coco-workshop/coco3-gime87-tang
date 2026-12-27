@@ -771,3 +771,10 @@ second before each; any key moves on. Run on the GIME87 of CoCo3 System-1, 2026-
 
 ## Simulation
 `GTEST=1 sh sim/run_boot.sh 2400` (from `fpga/`): a loader copies the program to $3000 and runs it, as LOADM/EXEC. GTEST=2 GRASTER, 3 GPHASE, 4 GRASTER2, 5 GZIO.
+
+## Late picture start on a 1987: GLATE
+- `GLATE` (`glategen.py`): 320 x 192, 16 colours. In four bands of 16 lines the row width goes to 256 dots and back for 5 CPU cycles, at cycle
+  108, 110, 111 and 112 after field sync's wake-up (modulo 114). gime-die reads in the gates of both chips that a line whose usual start
+  is missed can start 128 dots later; Luc Dion measured it on a 1986, nobody yet on a 1987.
+- Expected (gime-die's model and our core, the same dot for dot): the first band reaches the left edge, the other three start 128 dots
+  further right with border in front. If all bands reach the left edge or stay border, a 1987 differs from its model.

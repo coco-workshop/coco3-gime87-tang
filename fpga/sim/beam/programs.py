@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from build import OUT, FPGA, FONT, rundir
 T = FPGA + '/test/gtiming'
-OURS = 'GRASTER GRASTER2 GPALGAP GPALGAP3 GPALGAP5 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR3 GSCR4 GSCR6 GVPOS'.split()
+OURS = 'GLATE GRASTER GRASTER2 GPALGAP GPALGAP3 GPALGAP5 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR3 GSCR4 GSCR6 GVPOS'.split()
 
 def image(f):
     b = open(f, 'rb').read(); m = bytearray(1 << 19); i = 0
