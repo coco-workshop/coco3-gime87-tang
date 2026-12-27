@@ -109,6 +109,8 @@ FPGA:
   in the 61 ns after the read is lost, which happens to about one HBORD in 526 when polling in the modes where a GIME87 loses it. GRACE, GRACEB,
   all nine GRACEX settings and the counts of GWIDE and GCOCO now match the GIME87 (simulation). No timer or VBORD interrupt lost at 0.89,
   1.79 MHz or turbo; turbo loses no HBORD either. This replaces "never lose an interrupt flag" and the known GRACEX difference below.
+- Full variant: 0 failing paths in all three option sets (before: 96, 110 and 44), least margin 0.011 ns, 9718 logic. Nearly all were in the
+  Speech/Sound Cartridge, which judged and stored a byte in one clock; now two. Same behaviour, 8.7 ns later (docs/VIRTUAL-CARTS.md).
 - `$FF90`-`$FF9F` can no longer be read back, `$FF92` and `$FF93` apart: as on a GIME87 (Luc Dion's gime-measurements, section 7) a read
   returns the byte of the cycle before: `$1B` for `LDA >$FF98`, 126 for BASIC's `PEEK`. Ours returned the settings, so a program could
   rely on that here and fail on a CoCo 3. `sim/beam/regs.py empty`: 14 addresses, 12 kinds of read, both speeds, as gime-die's 1987 model.

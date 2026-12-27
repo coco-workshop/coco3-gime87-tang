@@ -2,7 +2,7 @@
 // Derived from CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, commit 5ae5314), Copyright (c) lfantoniosi,
 // GPL-3.0-or-later. Modified for GIME-TANG by Daniel Spears, 2026; the changes are described in the comments.
 // GIME-TANG copy of CoCoTANG audio/coco_ssc_psg.v (lfantoniosi): changed: the AY clock-enable constant (114.545 MHz
-// clk instead of 108 MHz), and the buffer writes moved out of the reset block (see buffer_write). audio_clk must still give 48 kHz rising edges.
+// clk instead of 108 MHz), and the buffer writes moved out of the reset block, and a byte is judged one clock before it is used (see host_take). audio_clk must still give 48 kHz rising edges.
 // Tandy Speech/Sound Cartridge command interface with optional speech.
 // $FF7D resets the interface;
 // $FF7E accepts direct AY writes, sound events, and buffered register streams.
@@ -23,13 +23,13 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
     // Capture completed bus writes before the command parser. Address
     // decoding must not feed the entire event/buffer state machine in the
     // same 108-MHz cycle, and data must survive the next CPU transaction.
-    reg host_write=0,host_reset_port=0,host_stop=0;
+    reg host_pre=0,host_write=0,host_reset_port=0,host_stop=0;
     reg [7:0] host_data=0;
     always @(posedge clk or negedge reset_n) begin
         if(!reset_n) begin
-            host_write<=0;host_reset_port<=0;host_data<=0;host_stop<=0;
+            host_pre<=0;host_write<=0;host_reset_port<=0;host_data<=0;host_stop<=0;
         end else begin
-            host_write<=selected && !cpu_rw_n && e_fall;
+            host_pre<=selected && !cpu_rw_n && e_fall;host_write<=host_pre;
             if(selected && !cpu_rw_n && e_fall) begin
                 host_reset_port<=cpu_addr[0];host_data<=cpu_wdata;
                 host_stop<=cpu_wdata==0 || cpu_wdata==8'hc7;
@@ -108,8 +108,17 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
     wire stop_command=host_stop &&
         !timer_byte_next && load_kind==0 && !direct_psg && !speech_loading;
     wire accept_host_byte=ready || (busy_count==0 && stop_command);
-    wire speech_command = host_write && !host_reset_port && accept_host_byte &&
-        !timer_byte_next && load_kind==0 && !direct_psg;
+    // GIME-TANG: whether and where a byte goes is decided one clock before it is used. Bytes are at least 40 clocks apart.
+    reg host_take=0,speech_command=0,write_sound=0,write_effect=0;
+    wire take_next = host_pre && !host_reset_port && accept_host_byte;
+    always @(posedge clk or negedge reset_n)
+        if(!reset_n) begin host_take<=0;speech_command<=0;write_sound<=0;write_effect<=0; end
+        else begin
+            host_take<=take_next;
+            speech_command<=take_next && !timer_byte_next && load_kind==0 && !direct_psg;
+            write_sound<=take_next && !speech_loading && !timer_byte_next && load_kind==1;
+            write_effect<=take_next && !speech_loading && !timer_byte_next && load_kind[1];
+        end
     // Keep reset-port decode out of the speech/TTS state-register fanout.
     // Host bytes are separated by many system clocks.
     reg speech_reset=0;
@@ -129,17 +138,14 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
         assign speech_pcm=0;
     end endgenerate
     assign cpu_rdata = cpu_addr[0] ? 8'hff :
-        {ready && !host_write, !speech_active, !sound_active, 5'h1f};
+        {ready && !host_pre && !host_write, !speech_active, !sound_active, 5'h1f};
 
     // GIME-TANG: the two buffers are written here, outside the block with the asynchronous reset, so yosys can keep
     // them as RAM (written inside it, it builds them from flip-flops). Same condition as the original's branch.
-    wire buffer_write = host_write && !host_reset_port && accept_host_byte && !speech_loading && !timer_byte_next &&
-        load_kind != 0;
-    always @(posedge clk)
-        if (reset_n && buffer_write) begin
-            if (load_kind == 1) sound_buffer[{load_bank,load_offset}] <= host_data;
-            else effect_buffer[{load_bank,load_offset}] <= host_data;
-        end
+    always @(posedge clk) begin
+        if (write_sound) sound_buffer[{load_bank,load_offset}] <= host_data;
+        if (write_effect) effect_buffer[{load_bank,load_offset}] <= host_data;
+    end
 
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
@@ -220,7 +226,7 @@ module coco_ssc_psg #(parameter integer ENABLE_SPEECH=0,
                     psg_reset_count <= 2;
                     mixer_shadow <= 8'hff;
                 end
-            end else if (host_write && !host_reset_port && accept_host_byte) begin
+            end else if (host_take) begin
                 busy_count <= 8'd32;
                 if (speech_loading) begin
                     // Speech module consumes this byte, including its FF terminator.
