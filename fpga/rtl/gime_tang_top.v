@@ -67,7 +67,7 @@ module gime_tang_top #(
 
     wire cpu_mem_read,cpu_mem_write,cpu_mem_is_rom;
     wire [22:0] cpu_mem_addr;
-    wire [7:0] core_rdata; wire flag_read; wire [5:0] flag_data;
+    wire [7:0] core_rdata; reg [7:0] bus_left=8'h00; wire flag_read; wire [5:0] flag_data;
     wire core_data_oe,gime_irq,gime_firq;
     wire [2:0] machine_sam_s;
     wire [7:0] active_height;
@@ -252,7 +252,7 @@ module gime_tang_top #(
         .e_rise(e_rise),.e_fall(e_fall),
         .cpu_mem_read(cpu_mem_read),.cpu_mem_write(cpu_mem_write),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_addr(cpu_mem_addr),
-        .core_rdata(core_rdata),.core_data_oe(core_data_oe),.flag_read(flag_read),.flag_data(flag_data),
+        .core_rdata(core_rdata),.bus_left(bus_left),.core_data_oe(core_data_oe),.flag_read(flag_read),.flag_data(flag_data),
         .video_memory_data(video_memory_data32[7:0]),
         .video_memory_data32(video_memory_data32),
         .video_memory_valid(video_memory_valid),
@@ -475,6 +475,14 @@ module gime_tang_top #(
     reg flags=0; always @(posedge clk108) if (live) flags<=flag_read && periph_oe_r;
     wire [7:0] fpga_read_data=flags?{2'b00,flag_data}:read_pipe;
     wire fpga_data_oe=live_d || hold!=0;
+    // $FF90-$FF9F other than the two flag registers cannot be read back. A GIME87 drives the bus then, with the byte left on its inner
+    // wires by the cycle before (measured by Luc Dion, gime-measurements section 7; the gates: gime-die). bus_left is that byte: what the
+    // FPGA put out, or the CPU wrote. The transceiver points outward in every read, so bytes of the ROM, a cartridge or the PIAs are not
+    // seen and leave it as it was, but for the one at $FFFF, on the bus in the 6809's idle cycles: $1B in the CoCo 3 ROM.
+    always @(posedge clk108) if (e_fall && cpu_release)
+        if (!rw_n) bus_left<=cpu_write_data;
+        else if (fpga_data_oe) bus_left<=fpga_read_data;
+        else if (a_hi_ff && address[7:0]==8'hff) bus_left<=8'h1b;
     // External transceiver: FPGA-owned reads, or any write while E is high.
     reg data_oe_n_r=1; assign data_oe_n=data_oe_n_r;
     always @(posedge clk108 or negedge board_reset_n)

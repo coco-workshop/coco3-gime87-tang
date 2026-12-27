@@ -38,7 +38,7 @@ module gime_registers #(
     input line_hs_n, input hborder_level, input vborder_level,
     // GIME-TANG: 14.318 MHz tick from the same 28.636 MHz step as E and Q.
     input master_tick,
-    output reg [7:0] core_rdata, output core_data_oe,
+    output reg [7:0] core_rdata, input [7:0] bus_left, output core_data_oe,
     output reg flag_read, output [5:0] flag_data,      // a $FF92/$FF93 read: straight to the data pins (gime_tang_top.v)
     output irq_assert, output firq_assert, output wire fast_mode,
     output reg turbo,          // GIME-TANG: $5A written to $FFD9, as on a GIME-Z
@@ -357,19 +357,8 @@ module gime_registers #(
 
         core_rdata = 8'hff;
         if (cpu_addr_hi_ff) case (rd_lo)
-             8'h90: core_rdata = init0;
-             8'h91: core_rdata = init1;
              8'h92: core_rdata = {2'b00,irq_shown};
              8'h93: core_rdata = {2'b00,firq_shown};
-             8'h94: core_rdata = {4'b0000,timer_reload[11:8]};
-             8'h95: core_rdata = timer_reload[7:0];
-             8'h98: core_rdata = vmode;
-             8'h99: core_rdata = vres;
-             8'h9a: core_rdata = {2'b00,border_color};
-             8'h9c: core_rdata = {4'b0000,vertical_scroll};
-             8'h9d: core_rdata = video_offset[15:8];
-             8'h9e: core_rdata = video_offset[7:0];
-             8'h9f: core_rdata = horizontal_offset;
             default: begin
                 if (rd_lo[7:4] == 4'ha)
                     // Read the latched DISTO page bits, independent of the active task.
@@ -377,6 +366,8 @@ module gime_registers #(
                                   2'b00,mmu[rd_lo[3:0]]};
                 else if (rd_lo[7:4] == 4'hb)
                     core_rdata = {2'b00,palette[rd_lo[3:0]]};
+                else if (rd_lo[7:4] == 4'h9)
+                    core_rdata = bus_left;          // no register can be read back: the byte of the cycle before, as on a GIME87
             end
         endcase
     end

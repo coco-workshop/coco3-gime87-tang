@@ -87,6 +87,12 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
   A first try (2026-12-13) lost timer interrupts a GIME87 keeps (15 of 115 in the 0.89 MHz boot test) because timer, VBORD and
   the 0.89 MHz E were out of phase then; corrected 2026-12-16, and that test now loses none. A change to any interrupt's phase must be checked against this: `sim/run_boot.sh`
   plain, FAST=1, GTEST=6 to 12.
+- **Reads of the other registers, $FF90-$FF9F: the byte of the cycle before (2026-12-27).** No register but $FF92 and $FF93 can be read back.
+  Measured by Luc Dion on a 1987 (gime-measurements section 7, at $FF80; he reports the same for $FF90-$FF9F): `LDA >` gives $1B, the ROM's byte
+  at $FFFF, which a 6809 reads just before; BASIC's PEEK gives $7E, the next opcode. Ours (gime_tang_top.v, bus_left): the last byte the FPGA put
+  out or the CPU wrote, and $1B after a read of $FFFF. Known differences: U4's direction is the CPU's R/W, so bytes of the ROM, a cartridge or the PIAs are
+  not seen and leave the byte before them; a ROM with another byte at $FFFF. By the model, not measured and not done: bits 7-6 of $FF92, $FF93, $FFA0-$FFAF
+  and $FFB0-$FFBF are leftovers too (ours: 0). $FF80-$FF8F and $FFC0-$FFDF: ours does not drive the bus.
 - **HBORD, VBORD, sync and frame, measured on a GIME87 (logic analyser, 2026-12-10; fpga/test/gtiming/README.md and
   captures/):** HBORD /IRQ 11.17 us before /HS falls (our core 10.68: 0.49 us late); VBORD 1783.6 us before /FS falls
   (ours 1767.7: about 16 us late); frame 263 lines (ours 262); /HS low 5.04 us, /FS low 4 lines (ours to measure);

@@ -1,5 +1,5 @@
 """Timer, interrupts, border levels: runs the same program on our core and on gime-die's 1987 model and compares every value the CPU read.
-`python3 regs.py [cases | sweeps | heights | borders]`; without a name all of them. Runs need build.py first.
+`python3 regs.py [cases | sweeps | heights | borders | empty]`; without a name all of them. Runs need build.py first.
 
 A write to $FF60 sets the three interrupt inputs in both benches (build.py)."""
 import subprocess, sys
@@ -120,6 +120,22 @@ def borders():
             else: tell(len(d) == 0, n, a, b)
     for p in (40, 60, 70, 78, 80, 90): m, o = results('ro%d' % p); tell((m[:64] == o[:64]).all(), 'HBORD flag a line, width 320 to 256 and back at cycle %d%s' % (p, ', borders open' if not m[1:64].any() else ''), m[:64], o[:64])
 
+# ---- reads of $FF90-$FF9F: only the two flag registers answer, the others give the byte of the cycle before
+def empty():
+    A = [a for a in range(0xff90, 0xffa0) if a not in (0xff92, 0xff93)]
+    W = [('LDA >', ' lda >$%04x\n', 1), ('LDA ,U then STA', ' lda ,u\n', 1), ('LDA ,U then NOP', ' lda ,u\n nop\n', 1), ('LDA ,U then LDB #', ' lda ,u\n ldb #$c3\n', 1), ('LDD >', ' ldd >$%04x\n', 2), ('LDD ,U', ' ldd ,u\n', 2),
+         ('LDA <', ' ldb #$ff\n tfr b,dp\n lda <$%02x\n clrb\n tfr b,dp\n', 1), ('LDA ,U+', ' lda ,u+\n', 1), ('LDA 0,U (8 bit)', ' fcb $a6,$c8,0\n', 1), ('LDA [ ]', ' stu >ptr\n lda [ptr]\n', 1), ('PULU A', ' pulu a\n', 1), ('PULU D', ' pulu d\n', 2)]
+    B = lambda s, a: s % (a if '%04x' in s else a & 255) if '%' in s else s
+    J = {'re%d_%d' % (f, i): prog('re%d_%d' % (f, i), 'loop ldx #$%04x\n' % R + ''.join(' ldu #$%04x\n' % a + B(s, a) + (' std ,x++\n' if n == 2 else ' sta ,x+\n') for a in A) + ' lbra halt\n',
+         w(0xff91, 0x20) + w(0xff94, 5) + w(0xff95, 0x67) + w(0xff98, 0x83) + w(0xff99, 0x35) + w(0xff9a, 0x2a) + w(0xff9c, 5) + w(0xff9d, 0xe4) + w(0xff9e, 0x21) + w(0xff9f, 0x11) + w(0xffd8 + f, 0), 'ptr fdb 0\n') for f in (0, 1) for i, (_, s, n) in enumerate(W)}
+    run(J, 26)
+    for f in (0, 1):
+        for i, (t, _, n) in enumerate(W):
+            m, o = results('re%d_%d' % (f, i)); m, o = m[:n*len(A)].copy(), o[:n*len(A)].copy()
+            # LDD at $FF91 and $FF9F also reads $FF92 and $FFA0, six-bit registers: ours gives 0 in bits 7-6, the model the leftover byte's
+            if n == 2: m[[3, -1]] &= 63; o[[3, -1]] &= 63
+            tell((m == o).all(), '%s MHz, 14 empty registers, %s: %s' % (('0.89', '1.79')[f], t, runs(m)), m, o)
+
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('cases', 'sweeps', 'heights', 'borders'): globals()[n]()
+    for n in sys.argv[1:] or ('cases', 'sweeps', 'heights', 'borders', 'empty'): globals()[n]()
     print(bad, 'different. (*) a flag set in the last 70 ns before E falls: ours shows it in the next read'); sys.exit(bad != 0)

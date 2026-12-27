@@ -62,5 +62,7 @@ s sta ,x++
  sta $ffd9
  jmp $3000
 pal fcb 18,54,9,36,63,27,45,38,0,18,0,63,0,18,0,38
+ fill $12,$8c1b-*
+go lbra start                   $FFFF holds $1b, as in the CoCo 3 ROM (regs.py, empty)
  fill $12,$fff0-*
- fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start
+ fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,go

@@ -43,6 +43,7 @@ module coco3 #(
     output            cpu_mem_is_rom,
     output     [22:0] cpu_mem_addr,
     output      [7:0] core_rdata,
+    input       [7:0] bus_left,          // what a read of $FF90-$FF9F returns (gime_tang_top.v)
     output            flag_read, output [5:0] flag_data,
     output            core_data_oe,
 
@@ -216,7 +217,7 @@ module coco3 #(
         .master_tick(compatibility_clock_tick),
         .irq_assert(irq_assert), .firq_assert(firq_assert),
         .fast_mode(fast_mode),.turbo(turbo),
-        .core_rdata(core_rdata), .core_data_oe(core_data_oe), .flag_read(flag_read), .flag_data(flag_data), .sam_s(sam_s),
+        .core_rdata(core_rdata), .bus_left(bus_left), .core_data_oe(core_data_oe), .flag_read(flag_read), .flag_data(flag_data), .sam_s(sam_s),
         .cpu_mem_read(cpu_mem_read), .cpu_mem_write(cpu_mem_write),
         .cpu_mem_is_rom(cpu_mem_is_rom), .cpu_mem_addr(cpu_mem_addr),
         .vmode(vmode), .vres(vres), .border_color(border_color),
