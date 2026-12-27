@@ -14,8 +14,10 @@ merged back once verified.
 - **Timer, interrupts and borders after the gates (2026-12-27, simulation):** every value read by `sim/beam/regs.py` is that of gime-die's
   1987 model: 51 single cases, timer writes at every place in the line at both speeds, VBORD in Luc Dion's 8 height cases, HBORD in 12
   modes and with the borders open. GTIMW shows the screen measured on a GIME87; VBORD 227 ns and HBORD 742 ns after E falls, as before
-  (GIME87 229 and 735). $FF92/$FF93 reads return and lose the same flags as a GIME87 (GRACE, GRACEB, GRACEX, GWIDE, GCOCO). Base variant: 0 failing paths in the three option sets, least margin 0.326 ns, 3563 logic; the full variant was not built again. The games were not run
-  again. Open: a 1987's late picture start (GLATE on CoCo3 System-1); what reads of $FF90-$FF9F should return.
+  (GIME87 229 and 735). $FF92/$FF93 reads return and lose the same flags as a GIME87 (GRACE, GRACEB, GRACEX, GWIDE, GCOCO). Base variant: 0 failing paths in the three option sets, least margin 0.326 ns, 3563 logic; the full variant was not built again. The Long Dusk
+  0.22.1 and Dungeon Escape 0.29.0 run again from their disks with the same keys: 92 pictures, the CPU at the same cycle at every step, 91 the same dot
+  for dot as before. The other (Dungeon Escape) shows a row of blinking text whose blink, clocked by the timer, now turns at another line: the new timer
+  counts an expiry the old one missed. The game's timer restart, tried at 24 places with blinking text, gives the 1987 model's picture dot for dot. Open: a 1987's late picture start (GLATE on CoCo3 System-1); what reads of $FF90-$FF9F should return.
 - **Games on the new picture path (simulation, 2026-12-26), loaded from their own disks with Disk BASIC, the same keys on the old renderer:**
   The Long Dusk 0.22.1 (title, hero, map scrolling, a battle): 68 pictures, all the same dot for dot. Dungeon Escape 0.29.0 (title, walking,
   turning, map, legend, menu, help): 24 pictures; view and panel the same; below the split the letters have the shapes read from CoCo3
