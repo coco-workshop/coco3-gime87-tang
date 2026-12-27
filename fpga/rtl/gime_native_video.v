@@ -11,7 +11,7 @@ module gime_native_video #(
     input clk, input reset_n, input video_50hz, input bit_plane,
     input [3:0] hres, input [1:0] cres, input [7:0] vmode,
 `ifndef OLD_RENDERER
-    input [1:0] dot_width, output tick_out, output [9:0] x_out, output last_line_out,
+    input [1:0] dot_width, input live_x5, live_50hz, input [1:0] live_lpf, output tick_out, output [9:0] x_out, output last_line_out,
 `endif
     input ff99_hr2,   // $FF99 bit 4 as written (HRES bit 2); used for the CoCo-mode /HS phase below
     input hdmi_frame_start, input hdmi_active_50hz,
@@ -189,6 +189,37 @@ module gime_native_video #(
     reg compatibility_hborder_irq_n=1;
     reg compatibility_hblank=1,compatibility_vblank=1;
     reg compatibility_hborder_level=0,compatibility_vborder_level=0;
+`ifndef OLD_RENDERER
+    // HBORD and VBORD come from the picture latches, not from places in the line and frame, so they follow what software does to
+    // the picture: no HBORD while a width change holds the borders open, no picture or no border at all with LPF 10 set at the
+    // right time (measured on a 1987, Luc Dion, gime-measurements section 13). These are the latches of gime_beam_video.v once
+    // more (from gime-die), at the chip's own time: that module draws 16 dots later. h = count, k = dot of 8, as there.
+    wire [9:0] pp = compatibility_x>=10'd11 ? compatibility_x-10'd11 : compatibility_x+10'd901;
+    wire [6:0] ph = pp[9:3]; wire [2:0] pk = pp[2:0];
+    reg p_open=0, p_s1=0, p_s2=0; reg [3:0] hb_age=15;
+    wire v_first_c = compatibility_y==(live_50hz ? (live_lpf==0 ? 9'd70 : live_lpf==1 ? 9'd66 : live_lpf==3 ? 9'd53 : 9'd511) :
+                                                 (live_lpf==0 ? 9'd43 : live_lpf==1 ? 9'd41 : live_lpf==3 ? 9'd26 : 9'd511));
+    wire v_last_c = compatibility_y==(live_50hz ? (live_lpf==0 ? 9'd262 : live_lpf==1 ? 9'd267 : live_lpf==3 ? 9'd278 : 9'd511) :
+                                                 (live_lpf==0 ? 9'd235 : live_lpf==1 ? 9'd240 : live_lpf==3 ? 9'd251 : 9'd511));
+    // One clock later (timing): a write's data is valid several clocks before it is looked at.
+    reg v_first=0, v_last=0, x5_r=0; always @(posedge clk) begin v_first<=v_first_c; v_last<=v_last_c; x5_r<=live_x5; end
+    // From the latch to the interrupt level: two flip-flops on the dot clock, as /HS has them, so both move with the dot width.
+    wire [3:0] hb_delay = dot_width==0 ? 4'd1 : dot_width==1 ? 4'd3 : dot_width==2 ? 4'd7 : 4'd15;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) begin p_open<=0; p_s1<=0; p_s2<=0; hb_age<=15; compatibility_hborder_level<=1; compatibility_vborder_level<=1; end
+        else if (compatibility_raster_tick && compatibility_clock_started) begin
+            if (pk==4) begin
+                p_s1<=!p_open && {ph[6],ph[4:0]}==(x5_r?6'd19:6'd27); p_s2<=p_s1;
+                if (ph==(x5_r?7'd101:7'd93)) p_open<=0; else if (p_s2) p_open<=1;
+            end
+            if (compatibility_hborder_level==!p_open) hb_age<=1;
+            else if (hb_age>=hb_delay) begin compatibility_hborder_level<=!p_open; hb_age<=1; end
+            else hb_age<=hb_age+1'b1;
+            // The vertical latch is open for the visible part of the line, counts 17 to 110. Looked at once a count, when a write's data
+            // is valid, and first 2 dots before it opens: VBORD's measured place.
+            if ((ph==16 && pk==6) || (pk==4 && ph>=17 && ph<110)) compatibility_vborder_level <= v_last ? 1'b1 : v_first ? 1'b0 : compatibility_vborder_level;
+        end
+`endif
     // CSS capture is timed against the CPU-visible compatibility raster,
     // independently of HDMI scanout. Align the corrected Dragonfire raster
     // writes with the picture: two lines and one slow E cycle after the old
@@ -365,12 +396,14 @@ module gime_native_video #(
                 // HBORD falls at hb87_position and the level ends where the picture starts; as a level, a mode
                 // change that moves hx across the point cannot skip or repeat it.
                 compatibility_hborder_irq_n<=!(hx>=hb87_position || hx<hb87_active_start);
+`ifdef OLD_RENDERER
                 compatibility_hborder_level<=hx>=hb87_position || hx<hb87_active_start;
                 compatibility_vborder_level<=active_height!=8'd0 &&
                     (compatibility_y>compatibility_bottom ||
                      (compatibility_y==compatibility_bottom && compatibility_x>=vb87_position) ||
                      compatibility_y<compatibility_top ||
                      (compatibility_y==compatibility_top && compatibility_x<vb87_position));
+`endif
                 if(compatibility_mode&&
                    (hx==10'd200||hx==10'd840))begin
                     compatibility_border_sample<=1;

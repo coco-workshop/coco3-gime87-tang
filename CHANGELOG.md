@@ -96,6 +96,16 @@ FPGA:
   programs, and half an hour of turbo under the heaviest picture without an error. Not run in a CoCo. Base variant: 3652 logic (was
   6529), 4 memory blocks (was 22), 0 failing paths in all three option sets, least margin 0.725 ns (was 0.415); full variant fails 7, 70 and
   40 paths, nearly all in the speech cartridge. `OLD_RENDERER=1` builds the renderer it replaces, unchanged.
+- Timer, interrupt flags, HBORD and VBORD as the GIME87's gates have them, after gime-die (e186d36) and Luc Dion's gime-measurements 1.7:
+  - The timer never stops, it reloads itself: `$FF95` written last now starts it, `STD $FF94` with a value under 256 included (it gave one
+    interrupt, then none). A write of 0 to a running timer raises its flag at once or at the next /HS, as a real 1987 does.
+  - A flag is set when (source and enable bit) rises and cleared only by a read. Turning a source off in `$FF92`/`$FF93` no longer drops
+    its flag; serial, keyboard and cartridge raise at once if already active when enabled.
+  - HBORD and VBORD follow the picture's own latches: no HBORD while software holds the side borders open, VBORD right when the picture
+    height changes within the frame (3 of Luc Dion's 8 cases were wrong). Their places in the line and frame are unchanged.
+  - A picture line can start late, at counts 51 and 59 (128 dots further right). `test/gtiming` GLATE shows it; not yet run on a real 1987.
+  - `sim/beam/regs.py`: compares every value a program reads with gime-die's 1987 model. Unchanged on purpose: a flag that arrives during a
+    read is kept for the next one (REQUIREMENTS 8). Not done: reading `$FF90`-`$FF9F` still returns the settings.
 - Blinking text (attribute bit 7) in the new picture path had its two states swapped: hidden when it should show, and out of sight for good
   where software keeps the timer stopped. Now as before the new path: shown after reset, then changing with the timer (GBLINK). Found with
   Dungeon Escape against the old renderer; `sim/beam/stills.py` had accepted either state and now fails the wrong one (12 of 60 screens).

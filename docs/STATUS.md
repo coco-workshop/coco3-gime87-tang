@@ -11,6 +11,11 @@ merged back once verified.
   It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the
   logic, and has run on the bare Tang (A14b, A14c below). It has not run in a CoCo. The way back until it has: `OLD_RENDERER=1
   gowin/build.sh` builds the line-cache renderer as before.
+- **Timer, interrupts and borders after the gates (2026-12-27, simulation):** every value read by `sim/beam/regs.py` is that of gime-die's
+  1987 model: 51 single cases, timer writes at every place in the line at both speeds, VBORD in Luc Dion's 8 height cases, HBORD in 12
+  modes and with the borders open. GTIMW shows the screen measured on a GIME87; VBORD 227 ns and HBORD 742 ns after E falls, as before
+  (GIME87 229 and 735). Base variant: 0 failing paths in the three option sets, least margin 0.462 ns, 3536 logic. The games were not run
+  again. Open: a 1987's late picture start (GLATE on CoCo3 System-1); what reads of $FF90-$FF9F should return.
 - **Games on the new picture path (simulation, 2026-12-26), loaded from their own disks with Disk BASIC, the same keys on the old renderer:**
   The Long Dusk 0.22.1 (title, hero, map scrolling, a battle): 68 pictures, all the same dot for dot. Dungeon Escape 0.29.0 (title, walking,
   turning, map, legend, menu, help): 24 pictures; view and panel the same; below the split the letters have the shapes read from CoCo3

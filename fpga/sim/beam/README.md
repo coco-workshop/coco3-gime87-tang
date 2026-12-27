@@ -7,6 +7,8 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 
 - `python3 build.py` builds both sides.
 - `python3 stills.py modes`, `old`, `random 80`: still screens. `stress`: memory reads that arrive late, at three CPU speeds.
+- `python3 regs.py`: timer, interrupts and border levels, every value the CPU reads against the die's. `(*)` marks a flag that arrives
+  during a read: ours keeps it for the next read (hardware/REQUIREMENTS.md, 8).
 - `python3 programs.py`: the programs of `test/gtiming`, and generated ones, frame against frame. Only the first step of programs
   that wait for a key. Names or `luc`, `pulses`, `border` run a part.
 
@@ -19,8 +21,8 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 | Last write taken: $FF9D, $FF9C | 452 and 2961 cycles after the wake-up on field sync, as Luc Dion measured |
 | Palette change at 0.89 MHz (GPALGAP6) | 94, 126, 142 dots; photos of CoCo3 System-1: 94.1, 126.1, 141.7 |
 | Border colour changed along the line, 3 modes | no dot different |
-| Row width changed for 4 cycles at stepped places, 12 screens | 11: no dot different; 128 to 160 bytes late in the line: 72 dots, in lines where the picture runs on into the border |
-| HDMI, 60 and 50 Hz: the 720 dots of every line, border included, both copies | as the die model in all the tests above but the 128 to 160 one |
+| Row width changed for a few cycles at stepped places, 18 screens; borders held open; late starts (counts 51, 59) | no dot different but the far left of lines whose border is open: up to 12 dots of refresh addresses, junk on the chip too |
+| HDMI, 60 and 50 Hz: the 720 dots of every line, border included, both copies | as the die model in all the tests above, but for that junk |
 | PMODE 4 artifact colours, 6 screens, both colour sets | as the core on `dev`, no dot different |
 | Late memory reads, 0.89 and 1.79 MHz, 160-byte rows | none, also with a program that writes to RAM all the time |
 | Late memory reads, turbo, with both programs | none (from 2026-12-26: video reads in the CPU's write cycles) |
@@ -40,6 +42,7 @@ The letter shapes were checked in the netlist.
 - r27 sets $FF9C so that the "lower half" latch of the semigraphics is neither set nor cleared: it shows what the screen before left.
 - Until 2026-12-26 a screen change made in turbo could be lost: leaving turbo gave the CPU a wrong byte in about one switch of ten
   (`sim/tb_turbo_exit.v`; the core on `dev` had it too).
-- The die model's CoCo board has its own 6809, which left SYNC two cycles early; `build.py` corrects its copy.
+- gime-die's own SYNC correction (from e186d36) replaces ours. `build.py` changes one thing in its copy of the chip: which way a race falls
+  when `$FF94` is written while /HS is low, as measured on a real 1987 (gime-measurements, M5 V0.6).
 - The module takes memory about half a microsecond later than the chip, so a byte written just before it is shown can appear one frame
   early. Not measured, not tested.

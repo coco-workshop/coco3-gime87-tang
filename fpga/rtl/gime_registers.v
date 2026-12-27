@@ -45,6 +45,7 @@ module gime_registers #(
     output cpu_mem_read, output cpu_mem_write, output cpu_mem_is_rom,
     output [22:0] cpu_mem_addr,
     output reg [7:0] vmode, output reg [7:0] vres,
+    output [7:0] vmode_live, output [7:0] vres_live,   // as the chip's latches show them: open while E is high in a write
     output reg [5:0] border_color,
     output reg [3:0] vertical_scroll,
     output reg [15:0] video_offset,
@@ -106,6 +107,10 @@ module gime_registers #(
     reg w_ff = 1'b1, w_gime = 1'b0, w_rw_n = 1'b1; reg [7:0] w_lo = 8'hff;
     wire gime_selected = cpu_addr_hi_ff && lo >= 8'h90 && lo <= 8'hbf;
     always @(posedge clk) begin w_ff <= cpu_addr_hi_ff; w_gime <= gime_selected; w_rw_n <= cpu_rw_n; w_lo <= lo; end
+    // One bit per register the timer, interrupts and picture latches look at, decoded with the same copy (timing): w_at[k] is
+    // w_ff && w_lo == 8'h9k && R/W low.
+    reg [9:1] w_at = 9'd0; integer wk;
+    always @(posedge clk) for (wk = 1; wk < 10; wk = wk + 1) w_at[wk] <= cpu_addr_hi_ff && !cpu_rw_n && lo == {4'h9,wk[3:0]};
     always @(posedge clk) begin
         pal_access <= e_fall && w_ff && w_lo[7:4] == 4'hb;
         pal_access_write <= !w_rw_n; pal_access_idx <= w_lo[3:0];
@@ -153,11 +158,17 @@ module gime_registers #(
     // TINS=0 selects the horizontal-sync clock, not an unrelated nominal
     // 63.5 us divider.  Sharing the actual HS edge keeps timer-driven raster
     // effects phase-locked to HBORD and to the displayed scan lines.
-    // The chip's register latches are open while E is high in a write, so $FF91 bit 5 and $FF95 act on the timer from there on,
-    // not from the E fall. The write data is valid at every step: the first comes 12 clocks after E rises, 28 after Q.
-    wire w_live = e && !w_rw_n && w_gime;
-    wire live91 = w_live && w_lo == 8'h91, live94 = w_live && w_lo == 8'h94, live95 = w_live && w_lo == 8'h95;
+    // The chip's register latches are open while E is high in a write, so a write acts from there on, not from the E fall. That
+    // matters for the timer ($FF91 bit 5, $FF95), the interrupt enables and the picture's latches (vmode_live, vres_live). Here
+    // the timer sees the write data from 6 clocks after E rises (22 after Q, 192 ns), just before its step inside E high; the
+    // enables, where a false bit would set a flag, from 9 (218 ns). A 1.79 MHz 6809 has its data out 110 ns after Q.
+    // Not in turbo, which a GIME87 does not have: there a write acts at the E fall.
+    reg [3:0] e_age = 4'd0;
+    always @(posedge clk) e_age <= !e ? 4'd0 : e_age == 4'd9 ? e_age : e_age + 1'b1;
+    wire w_live = ((e && e_age >= 4'd6) || e_fall) && !turbo, w_live_late = ((e && e_age == 4'd9) || e_fall) && !turbo;
+    wire live91 = w_live && w_at[1], live94 = w_live && w_at[4], live95 = w_live && w_at[5];
     wire tins = live91 ? cpu_data[5] : init1[5];
+    assign vmode_live = w_live_late && w_at[8] ? cpu_data : vmode, vres_live = w_live_late && w_at[9] ? cpu_data : vres;
     reg hs_in_live91 = 1'b0;                          // /HS fell, and was counted, inside this write
     always @(posedge clk) hs_in_live91 <= live91 && (hs_in_live91 || (prior_line_hs_n && !line_hs_n));
     wire timer_clock = tins ?
@@ -187,7 +198,7 @@ module gime_registers #(
     wire timer_zero = timer_count == 12'd0;
     wire [11:0] timer_n = live95 ? {timer_reload[11:8],cpu_data} : timer_reload;
     wire [11:0] timer_load = (GIME87 || timer_n == 0) ? timer_n : timer_n + 1'b1;   // 1986: N+2
-    wire wr94 = e_fall && !w_rw_n && w_gime && w_lo == 8'h94, wr91 = e_fall && !w_rw_n && w_gime && w_lo == 8'h91;
+    wire wr94 = e_fall && w_at[4], wr91 = e_fall && w_at[1];
     wire wr94_twice = !fast_mode || (!init1[5] && !line_hs_n);
     wire tins_edge = wr91 && init1[5] && !cpu_data[5] && !line_hs_n && !hs_in_live91;
     wire timer_go = (timer_step && !live94) || tins_edge;
@@ -200,9 +211,10 @@ module gime_registers #(
     // output is high.
     wire [5:0] int_level = {timer_event, COCO3_SOCKET ? hborder_level : !hs_n, COCO3_SOCKET ? vborder_level : !fs_n,
                             !serint_n, !keyint_n, !cart_n};
-    wire [5:0] irq_and = int_level & irq_enable, firq_and = int_level & firq_enable;
-    wire [5:0] irq_set  = (irq_and & ~irq_gate)   | {timer_expiry && irq_enable[5], 5'd0};
-    wire [5:0] firq_set = (firq_and & ~firq_gate) | {timer_expiry && firq_enable[5], 5'd0};
+    wire [5:0] irq_en = w_live_late && w_at[2] ? cpu_data[5:0] : irq_enable, firq_en = w_live_late && w_at[3] ? cpu_data[5:0] : firq_enable;
+    wire [5:0] irq_and = int_level & irq_en, firq_and = int_level & firq_en;
+    wire [5:0] irq_set  = (irq_and & ~irq_gate)   | {timer_expiry && irq_en[5], 5'd0};
+    wire [5:0] firq_set = (firq_and & ~firq_gate) | {timer_expiry && firq_en[5], 5'd0};
     // INIT0.MC1:MC0: 0x is 16K internal plus 16K external, 10 is
     // 32K internal, and 11 is 32K external except for vectors.  The FPGA
     // contains the complete internal 32K image; external portions must
@@ -418,8 +430,8 @@ module gime_registers #(
             prior_line_hs_n <= line_hs_n;
 
             // (the timer's bit already holds an expiry of this clock, so that it sets the flag once)
-            irq_gate  <= {irq_enable[5]  && (timer_event || timer_expiry), irq_and[4:0]};
-            firq_gate <= {firq_enable[5] && (timer_event || timer_expiry), firq_and[4:0]};
+            irq_gate  <= {irq_en[5]  && (timer_event || timer_expiry), irq_and[4:0]};
+            firq_gate <= {firq_en[5] && (timer_event || timer_expiry), firq_and[4:0]};
 
             // The 279 ns clock runs all the time, in step with E: every E fall is at the same point of it (not in turbo, which a
             // GIME87 does not have: there only a $FF94 write sets its phase).

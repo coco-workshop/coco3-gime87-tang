@@ -73,6 +73,9 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
   frame (our core then 262; corrected 2026-12-10, HDMI 2 x 263 = 526 lines); timer
   reload n+1 (our core right; XRoar's default 1986 GIME uses n+2, its `-vdg-type gime1987` setting n+1); no interrupt lost on $FF92 reads at either speed in that mode (see the
   $FF92 read item below for the modes where a GIME87 does lose one). CPU was an HD6309 in 6809 mode; the measured items are the GIME's. Native-mode frame lengths (192 / 200 / 225 lines) still to measure.
+- **Interrupt flags and timer writes (2026-12-27):** as the GIME87's gates (gime-die) and Luc Dion's measurements (gime-measurements 1 and 2).
+  A flag is set by the rise of (source level and enable bit), cleared only by a read; a write to $FF92/$FF93 clears nothing. The timer
+  reloads itself and never stops; with N = 0 its output stays high after one expiry. Checked by `fpga/sim/beam/regs.py`.
 - **$FF92 / $FF93 reads: our core never loses a flag; a GIME87 does, in a narrow window (deliberate difference,
   2026-12-13).** GIME87 measured (coco-workshop/gime-data `gime87/README.md`, GRACE/GRACEB/GRACEX/GCOCO): the read
   passes the flags to the bus until the CPU takes the data at E fall and clears every flag 36-74 ns after E fall
