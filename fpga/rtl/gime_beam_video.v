@@ -117,7 +117,8 @@ module gime_beam_video (
         end else begin
             if (t) begin
                 if (k4) begin
-                    start1 <= !pic && h==(x5?7'd19:7'd27); start2 <= start1;
+                    // the start gate has no input for h[5] (gime-die): counts 51 and 59 start a picture too, if none is open
+                    start1 <= !pic && {h[6],h[4:0]}==(x5?6'd19:6'd27); start2 <= start1;
                     if (h==(x5?7'd101:7'd93)) pic<=0; else if (start2) pic<=1;
                     if (h==16) hblank<=0; if (h==109) hblank<=1;
                     if (h==113) sync<=1; if (h==8) sync<=0;
