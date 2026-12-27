@@ -25,5 +25,6 @@ int main(int c,char**v){Verilated::commandArgs(c,v);auto*t=new Vpic; auto tick=[
    if(L>=0&&t->bx<1024)fr[L][t->bx]=t->brgb|t->bin<<6; uint64_t k=0; for(int x:ks)if(got+1>=x&&got+1<x+4)k=1ull<<8; t->kb=k;}
   if(getenv("TR")){unsigned long pc=0;for(int n=0;n<atoi(getenv("TR"));){tick(); if(t->cyc!=pc){pc=t->cyc;printf("%04x ",t->Ao);n++;}} puts("");}
   auto peek=[&](unsigned a){t->rda=a;t->eval();return (int)t->rdd;};
+  {string o; for(int i=0;i<0x8000;i++)o+=(char)peek(0x70000+i); ofstream(out+"/ram_ours",ios::binary)<<o;}   // for regs.py
   printf("%s late=%d err=%x ram7D00=%02x%02x%02x%02x refresh=%u turbo cycles: n=%u longest=%u over40=%u\n",out.c_str(),t->blate-late0,t->xerr,peek(0x77d00),peek(0x77d01),peek(0x77d02),peek(0x77d03),t->nref,t->tcn,t->tcmax,t->tcover); fflush(stdout); _exit(0);}
  while(running--)wait(0);}

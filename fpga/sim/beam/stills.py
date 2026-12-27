@@ -50,6 +50,7 @@ if __name__ == '__main__':
         sys.exit()
     if what == 'modes': S = [(n, r) for n, r in F.jobs if not r.get('ff98', 0) & 8]
     if what == 'old': S = [('v%d_g%x' % (v, g), dict(coco=1, ff22=0x80 | g << 4 | 8 * (v & 1), v=v, f=0x11 + v + 8 * g, ff9c=0xf)) for v in range(8) for g in range(8)]
+    if what == 'coco4': S = [('c%d_%x_%x' % (v, g, b >> 4), dict(coco=1, ff22=0x80 | g << 4 | 8 * (g >> 1 & 1), v=v, f=0x11 + v + 8 * g, ff9c=0xf, ff99=b)) for v in (6, 7) for g in range(8) for b in (0, 0x10)]
     if what == 'random':
         S = []
         for i in range(int(sys.argv[2]) if len(sys.argv) > 2 else 80):

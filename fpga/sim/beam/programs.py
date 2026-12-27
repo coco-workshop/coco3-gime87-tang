@@ -74,6 +74,24 @@ def pulses():
     for nm, a, b in (('160_80', 0x1e, 0x16), ('80_160', 0x16, 0x1e), ('128_160', 0x1a, 0x1e), ('80_40', 0x15, 0x0d), ('40_80', 0x0d, 0x15), ('32_64', 0x08, 0x11)):
         for s in (0, 55): J['p%s_%d' % (nm, s)] = make('p%s_%d' % (nm, s), a, [w for i in range(60) for n in [(50 + 3 * i) * 114 + s + i] for w in ((n, 0xff99, b), (n + 7, 0xff99, a))], fill)
     show(J, run(J, 26))                                             # 26 frames: filling the screen takes about 13
+def pulses2():
+    fill = ' ldx #$4000\nq tfr x,d\n eora #$5a\n stb ,x+\n cmpx #$7e00\n bne q\n'; J = {}
+    for nm, a, b in (('160_128', 0x1e, 0x1a), ('80_64', 0x15, 0x11), ('128_160', 0x1a, 0x1e)):
+        for s in (0, 55): J['q%s_%d' % (nm, s)] = make5('q%s_%d' % (nm, s), a, [((50 + 3 * i) * 114 + s + i, b, a) for i in range(56)], fill)
+    show(J, run(J, 26))
+def make5(name, ff99, ws, extra=''):                               # pulses 5 cycles long: both values ready in A and B
+    f = OUT + '/' + name; init = ' lda #$80\n sta $ff98\n lda #$%02x\n sta $ff99\n lda #$e8\n sta $ff9d\n' % ff99 + extra; t = 5; o = 'loop sync\n lda $ff02\n'
+    for n, x, y in ws: o += delay(n - t - 9) + ' lda #$%02x\n ldb #$%02x\n sta $ff99\n stb $ff99\n' % (x, y); t = n + 5
+    open(f + '.asm', 'w').write(SETUP.replace('*INIT*', init).replace('*LOOP*', o + ' lbra loop\n')); subprocess.run(['lwasm', '--format=decb', '-o', f + '.BIN', f + '.asm'], check=True); return f + '.BIN'
+def makel(name, ff99, first, p, n, b, extra='', w=5):             # one pulse of w cycles (5, 8) a line at cycle p, on n lines
+    f = OUT + '/' + name; init = ' lda #$80\n sta $ff98\n lda #$%02x\n sta $ff99\n lda #$e8\n sta $ff9d\n' % ff99 + extra
+    o = 'loop sync\n lda $ff02\n' + delay(first * 114 + p - 5 - 12) + ' lda #$%02x\n ldb #$%02x\n ldx #%d\n' % (b, ff99, n)
+    o += 'LL sta $ff99\n' + (' brn *\n' if w == 8 else '') + ' stb $ff99\n' + delay(114 - 5 - w - 8) + ' leax -1,x\n bne LL\n lbra loop\n'
+    open(f + '.asm', 'w').write(SETUP.replace('*INIT*', init).replace('*LOOP*', o)); subprocess.run(['lwasm', '--format=decb', '-o', f + '.BIN', f + '.asm'], check=True); return f + '.BIN'
+def over():
+    fill = ' ldx #$4000\nq tfr x,d\n eora #$5a\n stb ,x+\n cmpx #$7e00\n bne q\n lda #$80\n sta $ff9f\n'; J = {}
+    for p in map(int, os.environ.get('POS', '78 80 82 84').split()): J['ov%d' % p] = makel('ov%d' % p, 0x1e, 42, p, 191, 0x1a, fill)
+    show(J, run(J, 22))
 def border():
     J = {'b%02x' % m: make('b%02x' % m, m, [w for i in range(70) for n in [(20 + 3 * i) * 114 + 3 + i] for w in ((n, 0xff9a, 0x24), (n + 9, 0xff9a, 0x1b))]) for m in (0x14, 0x08, 0x0a)}; show(J, run(J, 14))
 def turbo():
@@ -86,7 +104,7 @@ def turbo():
     for t, f in J.items(): d = OUT + '/o_' + t; subprocess.run(['rm', '-rf', d]); os.makedirs(d); open(d + '/ram', 'wb').write(image(f)); js.append('%s/ram %s 40 1 -' % (d, d))
     print(subprocess.run([OUT + '/program/bench'], cwd=rundir(), input='\n'.join(js) + '\n', capture_output=True, text=True).stdout.replace(OUT + '/o_', ''), end='')
 if __name__ == '__main__':
-    G = {'luc': luc, 'pulses': pulses, 'border': border, 'turbo': turbo}; names = sys.argv[1:] or OURS + list(G); mine = {n: '%s/%s.BIN' % (T, n) for n in names if n not in G}
+    G = {'luc': luc, 'pulses': pulses, 'pulses2': pulses2, 'over': over, 'border': border, 'turbo': turbo}; names = sys.argv[1:] or OURS + list(G); mine = {n: '%s/%s.BIN' % (T, n) for n in names if n not in G}
     if mine: show(mine, run(mine, 30))
     for n in names:
         if n in G: G[n]()

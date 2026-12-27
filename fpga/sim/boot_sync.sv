@@ -141,8 +141,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
    if(ien==6'h20 && tm_n!=0) begin if(now-irq_t<tm_min) tm_min<=now-irq_t; if(now-irq_t>tm_max) tm_max<=now-irq_t; end
    if(ien==6'h20) tm_n<=tm_n+1; end end
  // timer expiries inside the GIME during the timer phase, to compare with the IRQs the CPU saw
- reg [31:0] tm_exp=0; always @(posedge clk) if(ien==6'h20 && dut.machine.registers.timer_running &&
-   dut.machine.registers.timer_clock && dut.machine.registers.timer_count<=12'd1) tm_exp<=tm_exp+1;
+ reg [31:0] tm_exp=0; always @(posedge clk) if(ien==6'h20 && dut.machine.registers.timer_expiry) tm_exp<=tm_exp+1;
  `ifdef WDBG
  // Width / mode pass monitor (GTIMING): marker B bursts with marker A low name the phase; while marker A is high,
  // print the first HBORD and VBORD of each phase as time before the next /HS or /FS fall (8 clocks a dot).
@@ -248,7 +247,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  `endif
  `ifdef TMRDBG
  integer tdn=0; always @(posedge clk) if(ien==6'h20 && tdn<60) begin
-  if(dut.machine.registers.timer_running && dut.machine.registers.timer_clock && dut.machine.registers.timer_count<=12'd1) begin
+  if(dut.machine.registers.timer_expiry) begin
    tdn<=tdn+1; $display("%0d EXPIRE pend=%h irq=%b E=%b A=%h",now,dut.machine.registers.irq_pending,irqd,E,A); end
   if(Ed&!E&&A==16'hff92&&RW) begin tdn<=tdn+1; $display("%0d READ  $FF92 D=%h pend=%h",now,D,dut.machine.registers.irq_pending); end end
  `endif
@@ -345,16 +344,13 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(tf_err<5) $display("TFERR at %0d: t=%0d flags %b live %b",now,dut.machine.timing.t,
     {dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan},tf_live);
   tf_err<=tf_err+1; end
- // Timer: reload_plus must equal timer_reload + TIMER_EXTRA at every clock, and the write data must be unchanged over
- // the clock before each register write's E fall (sum94/sum95 rely on it).
+ // Timer: the write data must be unchanged over the clock before each register write's E fall (n94_zero relies on it).
  integer tm_err=0; reg [7:0] cd_prev=0;
  always @(posedge clk) begin cd_prev<=dut.machine.registers.cpu_data;
-  if(dut.machine.registers.reload_plus!=({1'b0,dut.machine.registers.timer_reload}+dut.machine.registers.TIMER_EXTRA) ||
-     (dut.machine.registers.e_fall && !dut.machine.registers.w_rw_n && dut.machine.registers.cpu_data!=cd_prev)) begin
-   if(tm_err<5) $display("TMERR at %0d: reload %h plus %h data %h prev %h",now,dut.machine.registers.timer_reload,
-     dut.machine.registers.reload_plus,dut.machine.registers.cpu_data,cd_prev); tm_err<=tm_err+1; end
+  if(dut.machine.registers.e_fall && !dut.machine.registers.w_rw_n && dut.machine.registers.cpu_data!=cd_prev) begin
+   if(tm_err<5) $display("TMERR at %0d: data %h prev %h",now,dut.machine.registers.cpu_data,cd_prev); tm_err<=tm_err+1; end
   // The 279 ns timer step formed a clock ahead (step_r, div_rst) must equal its live form at every clock.
-  if((dut.machine.registers.step_r && !dut.machine.registers.div_rst) !== (dut.machine.registers.timer_divider==13'd1 &&
+  if((dut.machine.registers.step_r && !dut.machine.registers.div_rst) !== (dut.machine.registers.tins && dut.machine.registers.timer_divider==13'd1 &&
      dut.machine.registers.mt_cnt==3'd3 && !dut.machine.registers.master_tick)) begin
    if(tm_err<5) $display("TMERR at %0d: timer step %b live %b",now,dut.machine.registers.step_r && !dut.machine.registers.div_rst,
      dut.machine.registers.timer_divider==13'd1 && dut.machine.registers.mt_cnt==3'd3); tm_err<=tm_err+1; end

@@ -65,19 +65,10 @@ module gime_registers #(
     output [127:0] gime_trace_registers,
     output [95:0] mmu_register_debug
 );
-    localparam [12:0] TIMER_EXTRA = GIME87 ? 13'd1 : 13'd2;
-    // Timer load values kept ready in registers (timing, Gowin 2026-12-12). reload_plus is timer_reload + TIMER_EXTRA,
-    // written together with timer_reload. sum94/sum95 are the reload + TIMER_EXTRA a $FF94/$FF95 write would give,
-    // worked out from the write data one clock before E falls: the CPU holds its write data for far longer than a
-    // clock before E falls, and sim/boot_sync.sv checks the data is unchanged over that clock at every register write.
-    reg [12:0] reload_plus = TIMER_EXTRA, sum94 = 13'd0, sum95 = 13'd0;
-    reg nz94 = 1'b0, lo94_zero = 1'b1;   // the $FF94 zero tests, from the same data
-    always @(posedge clk) begin
-        sum94 <= {1'b0,cpu_data[3:0],timer_reload[7:0]} + TIMER_EXTRA;
-        sum95 <= {1'b0,timer_reload[11:8],cpu_data} + TIMER_EXTRA;
-        nz94 <= {cpu_data[3:0],timer_reload[7:0]} != 0;
-        lo94_zero <= cpu_data[3:0] == 0 && timer_reload[7:0] == 0;
-    end
+    // Timer: see "The interval timer" below. n94_zero: would a $FF94 write make the reload value zero? Worked out from the write
+    // data one clock before E falls; sim/boot_sync.sv checks the data is unchanged over that clock at every register write.
+    reg n94_zero = 1'b1;
+    always @(posedge clk) n94_zero <= {cpu_data[3:0],timer_reload[7:0]} == 12'd0;
     reg [7:0] init0, init1;
     reg [5:0] irq_enable, firq_enable;
     reg [5:0] irq_pending, firq_pending;
@@ -87,12 +78,12 @@ module gime_registers #(
     // 2026-12-10 the whole register was cleared at E fall, losing anything that arrived after the data was sampled.
     reg [5:0] irq_shown, firq_shown; reg e_prev; integer k;
     reg [11:0] timer_reload;
-    reg [12:0] timer_count;
-    reg timer_running;
+    reg [11:0] timer_count;              // steps left before the expiry step
+    reg timer_event;                     // the chip's timer output: 1 from an expiry step to the next step that is none
     reg blink_half;                      // counts the first of the two expiries of a blink phase
     reg [12:0] timer_divider;
-    reg prior_serint_n, prior_keyint_n, prior_cart_n;
-    reg prior_hs_n, prior_fs_n;
+    reg prior_hs_n;
+    reg [5:0] irq_gate, firq_gate;       // each source's level AND its enable bit, one clock ago
     reg prior_line_hs_n = 1'b1;
     reg [5:0] palette [0:15];
     reg [5:0] mmu [0:15];
@@ -162,7 +153,14 @@ module gime_registers #(
     // TINS=0 selects the horizontal-sync clock, not an unrelated nominal
     // 63.5 us divider.  Sharing the actual HS edge keeps timer-driven raster
     // effects phase-locked to HBORD and to the displayed scan lines.
-    wire timer_clock = init1[5] ?
+    // The chip's register latches are open while E is high in a write, so $FF91 bit 5 and $FF95 act on the timer from there on,
+    // not from the E fall. The write data is valid at every step: the first comes 12 clocks after E rises, 28 after Q.
+    wire w_live = e && !w_rw_n && w_gime;
+    wire live91 = w_live && w_lo == 8'h91, live94 = w_live && w_lo == 8'h94, live95 = w_live && w_lo == 8'h95;
+    wire tins = live91 ? cpu_data[5] : init1[5];
+    reg hs_in_live91 = 1'b0;                          // /HS fell, and was counted, inside this write
+    always @(posedge clk) hs_in_live91 <= live91 && (hs_in_live91 || (prior_line_hs_n && !line_hs_n));
+    wire timer_clock = tins ?
         (COCO3_SOCKET ? (master_tick && timer_divider == 13'd3) : timer_divider == 13'd29) :
                                   (COCO3_SOCKET ? (prior_line_hs_n && !line_hs_n) : (prior_hs_n && !hs_n));
     // GIME87 (measured 2026-12-13/15, GRACEX on two chips): the 279 ns timer's /IRQ falls about 352 ns after the CPU's
@@ -173,12 +171,38 @@ module gime_registers #(
     always @(posedge clk) mt_cnt <= master_tick ? 3'd0 : mt_cnt + 1'b1;
     // That step is timer_divider==1 && mt_cnt==3 && !master_tick. It is formed one clock ahead as step_r (timing):
     // mt_cnt is 3 exactly when it was 2 with no dot tick, a dot tick cannot follow 4 clocks after the last one, and the
-    // divider stays at 1 unless a dot tick or a reset to 0 comes between. Resets by $FF91/$FF94 writes set div_rst;
-    // the others need TINS=0 or the timer stopped, which step_r excludes. sim/boot_sync.sv checks it against the live
-    // form at every clock.
+    // divider stays at 1 unless a dot tick or a reset to 0 comes between; resets set div_rst. sim/boot_sync.sv checks
+    // it against the live form at every clock.
     reg step_r = 1'b0, div_rst = 1'b0;
-    wire timer_step = init1[5] ?
+    wire timer_step = tins ?
         (COCO3_SOCKET ? (step_r && !div_rst) : timer_clock) : timer_clock;
+    // The interval timer, as the GIME87's gates have it (gime-die; the rules are also Luc Dion's measurements, gime-measurements
+    // section 1). It never stops. Every step: at 0 it reloads and raises timer_event, otherwise it counts down and timer_event
+    // falls. So the period is N+1; with N = 0 it stays at 0 and timer_event stays high: one expiry, then none. $FF95 alone changes
+    // only what the next reload takes, which starts a timer that stands at 0.
+    // While $FF94 is written the chip steps the timer from its 279 ns clock, and such a step loads. That is one step at 1.79 MHz
+    // and two at 0.89 MHz, where E is high twice as long. With the line clock selected there is one more as the write ends, if
+    // /HS is low then: the switch back to it is itself an edge (it still loads: no shift in Luc Dion's M5 V0.6 on a 1987).
+    // $FF91 bit 5 only selects the clock; it reloads nothing. To the line clock while /HS is low is an edge too, one step.
+    wire timer_zero = timer_count == 12'd0;
+    wire [11:0] timer_n = live95 ? {timer_reload[11:8],cpu_data} : timer_reload;
+    wire [11:0] timer_load = (GIME87 || timer_n == 0) ? timer_n : timer_n + 1'b1;   // 1986: N+2
+    wire wr94 = e_fall && !w_rw_n && w_gime && w_lo == 8'h94, wr91 = e_fall && !w_rw_n && w_gime && w_lo == 8'h91;
+    wire wr94_twice = !fast_mode || (!init1[5] && !line_hs_n);
+    wire tins_edge = wr91 && init1[5] && !cpu_data[5] && !line_hs_n && !hs_in_live91;
+    wire timer_go = (timer_step && !live94) || tins_edge;
+    // an expiry: timer_event rises
+    wire timer_expiry = wr94 ? (timer_zero && !timer_event) || (wr94_twice && n94_zero && !timer_zero) :
+                        timer_go && timer_zero && !timer_event;
+    // The interrupt sources as levels, active high, and the flags' set terms. A flag is set when (level AND enable bit) rises,
+    // whichever of the two changes (gime-die; measured by Luc Dion, section 2): enabling a source that is already active sets it,
+    // and writing $FF92/$FF93 never clears a flag, only reading does. The timer's term is its expiry, or enabling it while its
+    // output is high.
+    wire [5:0] int_level = {timer_event, COCO3_SOCKET ? hborder_level : !hs_n, COCO3_SOCKET ? vborder_level : !fs_n,
+                            !serint_n, !keyint_n, !cart_n};
+    wire [5:0] irq_and = int_level & irq_enable, firq_and = int_level & firq_enable;
+    wire [5:0] irq_set  = (irq_and & ~irq_gate)   | {timer_expiry && irq_enable[5], 5'd0};
+    wire [5:0] firq_set = (firq_and & ~firq_gate) | {timer_expiry && firq_enable[5], 5'd0};
     // INIT0.MC1:MC0: 0x is 16K internal plus 16K external, 10 is
     // 32K internal, and 11 is 32K external except for vectors.  The FPGA
     // contains the complete internal 32K image; external portions must
@@ -353,17 +377,13 @@ module gime_registers #(
             irq_shown <= 6'd0;
             firq_shown <= 6'd0;
             e_prev <= 1'b0;
-            timer_reload <= 12'd0; reload_plus <= TIMER_EXTRA;
-            timer_count <= 12'd0;
-            timer_running <= 1'b0;
+            timer_reload <= 12'd0;
+            timer_count <= 12'hfff; timer_event <= 1'b0;   // as the chip's reset leaves them
+            irq_gate <= 6'd0; firq_gate <= 6'd0;
             blink <= 1'b0; blink_half <= 1'b0;
             timer_divider <= 13'd0; step_r <= 1'b0; div_rst <= 1'b0;
-            prior_serint_n <= 1'b1;
-            prior_keyint_n <= 1'b1;
-            prior_cart_n <= 1'b1;
             prior_hs_n <= 1'b1;
             prior_line_hs_n <= 1'b1;
-            prior_fs_n <= 1'b1;
             // A CoCo 3 powers up and resets at 0.89 MHz.
             selected_fast_mode <= COCO3_SOCKET ? 1'b0 : 1'b1;
             speed_explicit <= 1'b0;
@@ -394,72 +414,38 @@ module gime_registers #(
             palette[8]<=6'd0;  palette[9]<=6'd18; palette[10]<=6'd0; palette[11]<=6'd63;
             palette[12]<=6'd0; palette[13]<=6'd18; palette[14]<=6'd0; palette[15]<=6'd38;
         end else begin
-            prior_serint_n <= serint_n;
-            prior_keyint_n <= keyint_n;
-            prior_cart_n <= cart_n;
             prior_hs_n <= hs_n;
             prior_line_hs_n <= line_hs_n;
-            prior_fs_n <= fs_n;
 
-            // External and border sources are edge-latched separately for
-            // IRQ and FIRQ. Reading the corresponding status register clears
-            // only that interrupt class.
-            if (prior_serint_n && !serint_n) begin
-                irq_pending[2] <= irq_enable[2];
-                firq_pending[2] <= firq_enable[2];
-            end
-            if (prior_keyint_n && !keyint_n) begin
-                irq_pending[1] <= irq_enable[1];
-                firq_pending[1] <= firq_enable[1];
-            end
-            if (prior_cart_n && !cart_n) begin
-                irq_pending[0] <= irq_enable[0];
-                firq_pending[0] <= firq_enable[0];
-            end
-            if (prior_hs_n && !hs_n) begin
-                irq_pending[4] <= irq_enable[4];
-                firq_pending[4] <= firq_enable[4];
-            end
-            if (prior_fs_n && !fs_n) begin
-                irq_pending[3] <= irq_enable[3];
-                firq_pending[3] <= firq_enable[3];
-            end
+            // (the timer's bit already holds an expiry of this clock, so that it sets the flag once)
+            irq_gate  <= {irq_enable[5]  && (timer_event || timer_expiry), irq_and[4:0]};
+            firq_gate <= {firq_enable[5] && (timer_event || timer_expiry), firq_and[4:0]};
 
-            step_r <= init1[5] && timer_running && timer_divider == 13'd1 && mt_cnt == 3'd2 && !master_tick;
-            div_rst <= 1'b0;
-            // INIT1.TINS selects approximately 279 ns or the HS line clock.
-            if (timer_running) begin
-                if (init1[5]) begin
-                    if (timer_clock) timer_divider <= 13'd0;
-                    else if (!COCO3_SOCKET || master_tick)
-                        timer_divider <= timer_divider + 1'b1;
-                end else timer_divider <= 13'd0;
-                if (timer_step) begin
-                    if (timer_count <= 12'd1) begin
-                        irq_pending[5] <= irq_enable[5];
-                        firq_pending[5] <= firq_enable[5];
-                        {blink,blink_half} <= {blink,blink_half} + 1'b1;
-                        if (timer_reload != 0)
-                            // The common 1986 GIME effectively counts the
-                            // programmed interval plus two timer clocks.
-                            timer_count <= reload_plus;
-                        else begin
-                            timer_count <= 12'd0;
-                            timer_running <= 1'b0;
-                        end
-                    end else timer_count <= timer_count - 1'b1;
-                end
-            end else begin
-                timer_divider <= 13'd0;
-                timer_count <= 12'd0;
+            // The 279 ns clock runs all the time, in step with E: every E fall is at the same point of it (not in turbo, which a
+            // GIME87 does not have: there only a $FF94 write sets its phase).
+            step_r <= tins && timer_divider == 13'd1 && mt_cnt == 3'd2 && !master_tick;
+            div_rst <= e_fall && (!turbo || wr94);
+            if (e_fall && (!turbo || wr94)) timer_divider <= 13'd0;
+            else if (COCO3_SOCKET ? (master_tick && timer_divider == 13'd3) : timer_divider == 13'd29) timer_divider <= 13'd0;
+            else if (!COCO3_SOCKET || master_tick) timer_divider <= timer_divider + 1'b1;
+            if (wr94) begin
+                timer_count <= (GIME87 || n94_zero) ? {cpu_data[3:0],timer_reload[7:0]} : {cpu_data[3:0],timer_reload[7:0]} + 1'b1;
+                timer_event <= wr94_twice ? n94_zero : timer_zero;
+            end else if (timer_go) begin
+                timer_count <= timer_zero ? timer_load : timer_count - 1'b1;
+                timer_event <= timer_zero;
             end
+            // GIME87 (GBLINK): two expiries a phase; the expiry that stops the timer counts, a write that only restarts it does not.
+            if (timer_expiry) {blink,blink_half} <= {blink,blink_half} + 1'b1;
 
             e_prev <= e;
             if (e && !e_prev) begin irq_shown <= irq_pending; firq_shown <= firq_pending; end
             // Per bit, so a different source becoming pending on this same clock is kept.
             for (k = 0; k < 6; k = k + 1) begin
-                if (e_fall && w_rw_n && (w_ff && w_lo == 8'h92) && irq_shown[k]) irq_pending[k] <= 1'b0;
-                if (e_fall && w_rw_n && (w_ff && w_lo == 8'h93) && firq_shown[k]) firq_pending[k] <= 1'b0;
+                if (irq_set[k]) irq_pending[k] <= 1'b1;
+                else if (e_fall && w_rw_n && (w_ff && w_lo == 8'h92) && irq_shown[k]) irq_pending[k] <= 1'b0;
+                if (firq_set[k]) firq_pending[k] <= 1'b1;
+                else if (e_fall && w_rw_n && (w_ff && w_lo == 8'h93) && firq_shown[k]) firq_pending[k] <= 1'b0;
             end
 
             if (e_fall && !w_rw_n) begin
@@ -492,70 +478,11 @@ module gime_registers #(
                 if (w_gime) begin
                     case (w_lo)
                          8'h90: init0 <= cpu_data;
-                         8'h91: begin
-                            init1 <= cpu_data;
-                            // Changing TINS switches the timer's clock
-                            // domain. The GIME restarts the countdown from
-                            // the programmed reload value on that change.
-                            if (init1[5] != cpu_data[5]) begin
-                                timer_divider <= 13'd0; div_rst <= 1'b1;
-                                timer_running <= (timer_reload != 0);
-                                if (timer_reload != 0)
-                                    timer_count <= reload_plus;
-                                else
-                                    timer_count <= 13'd0;
-                            end
-                        end
-                         8'h92: begin
-                            irq_enable <= cpu_data[5:0];
-                            // Disabling a source acknowledges its pending
-                            // flag; changing the mask must not discard flags
-                            // for sources that remain enabled.
-                            irq_pending <= irq_pending & cpu_data[5:0];
-                            // A zero timer has no running countdown, but
-                            // enabling its IRQ while zero generates an
-                            // immediate timer request on GIME hardware.
-                            if (timer_reload == 0 && cpu_data[5] && !irq_enable[5])
-                                irq_pending[5] <= 1'b1;
-                            // GIME87: newly enabled HBORD / VBORD raise at once if their level is true.
-                            if (COCO3_SOCKET && cpu_data[4] && !irq_enable[4] && hborder_level)
-                                irq_pending[4] <= 1'b1;
-                            if (COCO3_SOCKET && cpu_data[3] && !irq_enable[3] && vborder_level)
-                                irq_pending[3] <= 1'b1;
-                        end
-                         8'h93: begin
-                            firq_enable <= cpu_data[5:0];
-                            firq_pending <= firq_pending & cpu_data[5:0];
-                            if (timer_reload == 0 && cpu_data[5] && !firq_enable[5])
-                                firq_pending[5] <= 1'b1;
-                            // As $FF92 (FIRQ assumed to behave like IRQ; not measured).
-                            if (COCO3_SOCKET && cpu_data[4] && !firq_enable[4] && hborder_level)
-                                firq_pending[4] <= 1'b1;
-                            if (COCO3_SOCKET && cpu_data[3] && !firq_enable[3] && vborder_level)
-                                firq_pending[3] <= 1'b1;
-                        end
-                         8'h94: begin
-                            timer_reload[11:8] <= cpu_data[3:0]; reload_plus <= sum94;
-                            timer_running <= nz94;
-                            if (nz94)
-                                timer_count <= sum94;
-                            else timer_count <= 13'd0;
-                            timer_divider <= 13'd0; div_rst <= 1'b1;
-                            // Loading zero stops the countdown, but the
-                            // zero terminal event still requests the timer
-                            // interrupt when its enable is already active.
-                            if (lo94_zero) begin
-                                if (irq_enable[5]) irq_pending[5] <= 1'b1;
-                                if (firq_enable[5]) firq_pending[5] <= 1'b1;
-                                // GIME87 (GBLINK): stopping a running timer counts as one
-                                // more expiry for the text blink. A non-zero write does not.
-                                if (timer_running)
-                                    {blink,blink_half} <= {blink,blink_half} + 1'b1;
-                            end
-                        end
-                         8'h95: begin
-                            timer_reload[7:0] <= cpu_data; reload_plus <= sum95;
-                        end
+                         8'h91: init1 <= cpu_data;
+                         8'h92: irq_enable <= cpu_data[5:0];
+                         8'h93: firq_enable <= cpu_data[5:0];
+                         8'h94: timer_reload[11:8] <= cpu_data[3:0];      // and loads the timer, above
+                         8'h95: timer_reload[7:0] <= cpu_data;
                          8'h98: vmode <= cpu_data;
                          8'h99: vres <= cpu_data;
                          8'h9a: border_color <= cpu_data[5:0];

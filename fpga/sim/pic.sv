@@ -112,7 +112,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  // Text blink (GBLINK): timer expiries and time between blink changes. One line per change up to 12 a field, and the
  // changes and expiries of every 60 fields.
  integer bl_t=0, bl_exp=0, bl_n=0, bl_f=0, bl_nx=0; reg bl_d=0; integer bl_last=0;
- wire bl_expiry=dut.machine.registers.timer_running && dut.machine.registers.timer_step && dut.machine.registers.timer_count<=12'd1;
+ wire bl_expiry=dut.machine.registers.timer_expiry;
  always @(posedge clk) begin bl_t<=bl_t+1; bl_d<=dut.machine.text_blink;
   if(bl_expiry) begin bl_exp<=bl_exp+1; bl_nx<=bl_nx+1; end
   if(bl_d!=dut.machine.text_blink) begin bl_n<=bl_n+1; bl_f<=bl_f+1; bl_last<=bl_t; bl_exp<=bl_expiry;
