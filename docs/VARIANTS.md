@@ -18,7 +18,7 @@ applies to both: `hardware/REQUIREMENTS.md`.
 
 | Feature | Status | Where |
 |---|---|---|
-| GIME87 (1987 GIME) behaviour, cycle-exact at 0.89 and 1.79 MHz | done in simulation: frame, sync, HBORD/VBORD, keyboard interrupt, timer and the picture at 60 and 50 Hz match a GIME87 in every test we have. Open: the GRACEX timer step is one cycle late in three settings ("fix B", for review). Deliberate: a $FF92/$FF93 read never loses a flag | `docs/STATUS.md`, `fpga/test/gtiming/README.md` |
+| GIME87 (1987 GIME) behaviour, cycle-exact at 0.89 and 1.79 MHz | done in simulation: frame, sync, HBORD/VBORD, keyboard interrupt, timer and the picture at 60 and 50 Hz match a GIME87 in every test we have. $FF92/$FF93 reads lose an HBORD where a GIME87 does (2026-12-27) | `docs/STATUS.md`, `fpga/test/gtiming/README.md` |
 | 8 MB in the FPGA's SDRAM | done in simulation: Disto 2 MB and NoCan3 8 MB banking; memtest passes all 8192K | `fpga/rtl/gime_registers.v` |
 | 2.86 MHz turbo | done in simulation, matched to the GIME-Z measurement (every turbo cycle the same length, ROM, PIA and cartridge included) | `fpga/README.md`, coco-workshop/gime-data `gimez/` |
 | HDMI picture, 60 and 50 Hz | done in simulation (912 x 526 at 59.69 Hz, 912 x 628 at 50.00 Hz); whether monitors accept it is untested | `docs/STATUS.md` |

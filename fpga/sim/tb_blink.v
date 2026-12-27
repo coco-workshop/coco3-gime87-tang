@@ -8,7 +8,7 @@ module tb_blink; reg clk=0; always #4.3651 clk=~clk; reg rn=0; wire e,ef,vt; reg
  gime_registers #(.COCO3_SOCKET(1),.GIME87(1)) r(.clk(clk),.reset_n(rn),.e(e),.e_fall(ef),.cpu_addr(a),.cpu_addr_hi_ff(a[15:8]==8'hff),.cpu_addr_hi_fe(a[15:8]==8'hfe),.cpu_slot_rom(1'b0),.cpu_slot_ext(1'b0),.cpu_page(10'd0),.cpu_rw_n(rw),.cpu_data(d),.serint_n(1'b1),.keyint_n(1'b1),.cart_n(1'b1),.hs_n(1'b1),.fs_n(1'b1),.master_tick(vt),.blink(blink));
  task w(input [15:0] x,input [7:0] y); begin @(posedge ef); #1 ; @(negedge ef); a=x; d=y; rw=0; @(posedge ef); @(negedge ef); rw=1; a=0; end endtask
  integer ex=0, chg=0, bad=0, i; reg pb=0; reg [1:0] want; reg b0;
- wire expiry = r.timer_running && r.timer_step && r.timer_count<=1;
+ wire expiry = r.timer_expiry;
  always @(posedge clk) if(rn) begin if(expiry) ex=ex+1; if(blink!==pb) begin chg=chg+1; pb=blink; end end
  task ck(input ok, input [8*60:1] s); begin $display("%s  %0s", ok?"ok  ":"FAIL", s); if(!ok) bad=bad+1; end endtask
  task start; begin w(16'hff95,8'hff); w(16'hff94,8'h03); ex=0; chg=0; want={r.blink,r.blink_half}; end endtask

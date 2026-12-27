@@ -43,6 +43,7 @@ module coco3 #(
     output            cpu_mem_is_rom,
     output     [22:0] cpu_mem_addr,
     output      [7:0] core_rdata,
+    output            flag_read, output [5:0] flag_data,
     output            core_data_oe,
 
     input       [7:0] video_memory_data,
@@ -193,6 +194,13 @@ module coco3 #(
     end
     assign video_50hz = vmode[3];
     wire text_blink;                     // text blink, from the timer
+    wire [7:0] vmode_live, vres_live;
+`ifndef OLD_RENDERER
+    wire vborder_level_r=vborder_level;
+`else
+    reg vborder_level_r=1'b1;            // as the event above: the level begins when the old renderer has cached the last row
+    always @(posedge clk) if(!vborder_level) vborder_level_r<=1'b0; else if(compatibility_mode||!safe_vborder_irq_n) vborder_level_r<=1'b1;
+`endif
     gime_registers #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(COCO3_SOCKET),.GIME87(GIME87)) registers (
         .clk(clk), .reset_n(core_reset_n), .e(e), .e_fall(e_fall),
@@ -203,11 +211,12 @@ module coco3 #(
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .blink(text_blink),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),
-        .line_hs_n(hs_n), .hborder_level(hborder_level), .vborder_level(vborder_level),
+        .line_hs_n(hs_n), .hborder_level(hborder_level), .vborder_level(vborder_level_r),
+        .vmode_live(vmode_live), .vres_live(vres_live),
         .master_tick(compatibility_clock_tick),
         .irq_assert(irq_assert), .firq_assert(firq_assert),
         .fast_mode(fast_mode),.turbo(turbo),
-        .core_rdata(core_rdata), .core_data_oe(core_data_oe), .sam_s(sam_s),
+        .core_rdata(core_rdata), .core_data_oe(core_data_oe), .flag_read(flag_read), .flag_data(flag_data), .sam_s(sam_s),
         .cpu_mem_read(cpu_mem_read), .cpu_mem_write(cpu_mem_write),
         .cpu_mem_is_rom(cpu_mem_is_rom), .cpu_mem_addr(cpu_mem_addr),
         .vmode(vmode), .vres(vres), .border_color(border_color),
@@ -535,7 +544,7 @@ module coco3 #(
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
         .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
 `ifndef OLD_RENDERER
-        .dot_width(beam_dot_width),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
+        .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
 `endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),

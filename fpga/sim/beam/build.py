@@ -1,6 +1,6 @@
 """Builds the two sides of the beam tests into a scratch folder: our core (Verilator) and the GIME87 model of gime-die.
 Needs: verilator, lwasm, yosys (YOSYS=), the cxxrtl headers (CXXRTL_INCLUDE=), COCOTANG= and MC6809I= as the other benches
-in sim/, and GIME_DIE= a clone of https://github.com/brazilofmux/gime-die (tested with 7807b3a). OUT= is the scratch folder."""
+in sim/, and GIME_DIE= a clone of https://github.com/brazilofmux/gime-die (tested with e186d36). OUT= is the scratch folder."""
 import os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); FPGA = os.path.dirname(os.path.dirname(HERE))
 DIE = os.environ.get('GIME_DIE', '/tmp/gime-die'); OUT = os.environ.get('OUT', '/tmp/beam'); COCOTANG = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga/src')
@@ -21,6 +21,8 @@ def ours(tag, romname, main, artifact=0):
         s = s.replace(a, b, 1)
     r('output gk);', 'output gk, output ben, output [9:0] bx, output [8:0] by, output [5:0] brgb, output bin, output [15:0] blate, output reg [31:0] nref, output reg [31:0] tcn, output reg [31:0] tcmax, output reg [31:0] tcover);')
     r('"/tmp/coco3.hex"', '"%s/%s.hex"' % (OUT, romname)); r('.RESET_HOLD_CYCLES(2000)', '.RESET_HOLD_CYCLES(2000),.ARTIFACT_MODE(ART)')
+    # a write to $FF60 sets the GIME's three interrupt inputs, for regs.py (the same in die())
+    r(".il_n(3'b111)", '.il_n(ilp)'); r(' wire nhalt,nnmi;', " reg [2:0] ilp=7; always @(posedge clk) if(fall&&!RW&&A==16'hff60) ilp<=WD[2:0];\n wire nhalt,nnmi;")
     r('module pic(', 'module pic #(parameter [1:0] ART=0) (')
     r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb=dut.machine.beam.out_rgb,bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
       ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer tcl=0; initial begin tcn=0; tcmax=0; tcover=0; end always @(posedge clk) begin tcl<=tcl+1; if(Ed&!E) begin tcl<=1; if(nres&&dut.turbo_active&&sd==7&&A<16\'hff00) begin tcn<=tcn+1; if(tcl>tcmax) tcmax<=tcl; if(tcl>40) tcover<=tcover+1; end end end\n integer ce=0,lastn=0;')
@@ -39,19 +41,19 @@ def die():
     sys.path.insert(0, DIE + '/verilog'); import check_frame86 as F, check_chip87 as K
     for d in ('die', 'die_program'): shutil.rmtree(OUT + '/' + d, ignore_errors=True)
     K.make(OUT, 'die')
-    s = open(DIE + '/verilog/sim86_coco.cc').read(); a = 'waiting(w, "SYNC"); idle(); return;'; assert a in s
-    # SYNC as in the MC6809E data sheet (figure 16; pointed out by Luc Dion, 2026-12-25): the interrupt is sampled when Q falls;
-    # sampled in cycle n, the next fetch is n + 4. At 7807b3a the model looks at the end of the cycle and fetches at n + 2. With this
-    # GPALGAP6 is where the photos of a GIME87 have it (94 dots, not 62). A corrected model was announced the same day, not yet pushed; when it is, use it and drop this.
-    s = s.replace(a, 'do idle(); while (!b.at_q && !(pia[0].flag[0] && pia[0].cr[0] & 1) && !(pia[0].flag[1] && pia[0].cr[1] & 1)); idle(3); return;').replace('"sim86_chip.cc"', '"%s/chip.cc"' % OUT); open(OUT + '/coco.cc', 'w').write(s)
+    s = open(DIE + '/verilog/sim86_coco.cc').read(); a = 'cycles++; piadone(a & 0xffff, rd, d);'; assert a in s
+    s = s.replace(a, a + ' if ((a & 0xffff) == 0xff60 && !rd) set(b.m.p_il, d & 7);').replace('"sim86_chip.cc"', '"%s/chip.cc"' % OUT); open(OUT + '/coco.cc', 'w').write(s)
     c = open(DIE + '/verilog/sim86_chip.cc').read()
     a, b = 'if (v && !vs) { if (state == 2)', 'while (pic.size() % 912) pic.push_back(0);'; assert a in c and b in c
-    q = 'if (nq && !q) qseen = true;'; assert q in c; c = c.replace(q, q + ' if (!nq && q) at_q = !m.p_irq__n.data[0] || !m.p_firq__n.data[0];')   # the pins when Q falls
     c = c.replace(b, ';').replace(a, 'if (v && !vs) { if (state == 2) { char n[400]; snprintf(n, 400, "%s/f%03d.bin", out.c_str(), seq); std::ofstream(n, std::ios::binary).write((char *)pic.data(), pic.size()); '
-        'if (seq >= keep) { snprintf(n, 400, "%s/f%03d.bin", out.c_str(), seq - keep); remove(n); } seq++; pic.clear(); } else if (state == 1) { state = 2; pic.clear(); } } if (0) { if (state == 2)').replace('int state = 0;', 'int state = 0, seq = 0, keep = 4; bool at_q = false;')
+        'if (seq >= keep) { snprintf(n, 400, "%s/f%03d.bin", out.c_str(), seq - keep); remove(n); } seq++; pic.clear(); } else if (state == 1) { state = 2; pic.clear(); } } if (0) { if (state == 2)').replace('int state = 0;', 'int state = 0, seq = 0, keep = 4;')
     open(OUT + '/chip.cc', 'w').write(c)
     open(OUT + '/die_main.cc', 'w').write(open(HERE + '/die_main.cc').read().replace('COCO_CC', OUT + '/coco.cc'))
-    F.build(OUT, 'die_program', '', None, 'gime87_chip', K.FILES, OUT + '/die_main.cc')
+    # $FF94 written while /HS is low: the timer's clock gets one more edge as the write ends, and the load must still be on then. In the
+    # joined model it is off. Measured on a real 1987 (gime-measurements, M5_V0.6_1987 Z001-Z012: no shift), and gime-die's notes say so too.
+    a = 'gime87_timer_next tm (.wr94(wr9[4]),'
+    c = ('gime87_chip.v', a, 'reg wr94_held; always @(posedge ck) wr94_held <= wr9[4]; ' + a.replace('wr9[4]', 'wr9[4] | wr94_held'))
+    F.build(OUT, 'die_program', '', c, 'gime87_chip', K.FILES, OUT + '/die_main.cc')
 
 def rundir():
     d = OUT + '/w/a/b'; os.makedirs(d, exist_ok=True)               # where the character ROMs' relative paths resolve

@@ -67,7 +67,7 @@ module gime_tang_top #(
 
     wire cpu_mem_read,cpu_mem_write,cpu_mem_is_rom;
     wire [22:0] cpu_mem_addr;
-    wire [7:0] core_rdata;
+    wire [7:0] core_rdata; wire flag_read; wire [5:0] flag_data;
     wire core_data_oe,gime_irq,gime_firq;
     wire [2:0] machine_sam_s;
     wire [7:0] active_height;
@@ -252,7 +252,7 @@ module gime_tang_top #(
         .e_rise(e_rise),.e_fall(e_fall),
         .cpu_mem_read(cpu_mem_read),.cpu_mem_write(cpu_mem_write),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_addr(cpu_mem_addr),
-        .core_rdata(core_rdata),.core_data_oe(core_data_oe),
+        .core_rdata(core_rdata),.core_data_oe(core_data_oe),.flag_read(flag_read),.flag_data(flag_data),
         .video_memory_data(video_memory_data32[7:0]),
         .video_memory_data32(video_memory_data32),
         .video_memory_valid(video_memory_valid),
@@ -470,7 +470,10 @@ module gime_tang_top #(
             if (live) begin read_pipe<=periph_oe_r?periph_rdata_r:memory_rdata; hold<=READ_HOLD; end
             else if (hold!=0) hold<=hold-1'b1;
         end
-    wire [7:0] fpga_read_data=read_pipe;
+    // Interrupt flags ($FF92, $FF93) join here, three clocks (26 ns) later than the other registers: a GIME87 shows a flag that comes
+    // up to about 100 ns before the CPU takes the data, and HBORD does in graphics HRES 110 and 111 at 1.79 MHz.
+    reg flags=0; always @(posedge clk108) if (live) flags<=flag_read && periph_oe_r;
+    wire [7:0] fpga_read_data=flags?{2'b00,flag_data}:read_pipe;
     wire fpga_data_oe=live_d || hold!=0;
     // External transceiver: FPGA-owned reads, or any write while E is high.
     reg data_oe_n_r=1; assign data_oe_n=data_oe_n_r;
