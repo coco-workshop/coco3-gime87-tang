@@ -104,12 +104,14 @@ FPGA:
   - HBORD and VBORD follow the picture's own latches: no HBORD while software holds the side borders open, VBORD right when the picture
     height changes within the frame (3 of Luc Dion's 8 cases were wrong). Their places in the line and frame are unchanged.
   - A picture line can start late, at counts 51 and 59 (128 dots further right). `test/gtiming` GLATE shows it; not yet run on a real 1987.
-  - `sim/beam/regs.py`: compares every value a program reads with gime-die's 1987 model. Not done: reading `$FF90`-`$FF9F` still
-    returns the settings.
+  - `sim/beam/regs.py`: compares every value a program reads with gime-die's 1987 model.
 - `$FF92`/`$FF93` reads as a GIME87: a flag that comes during the read is returned by it (before: by the next read), and one that comes
   in the 61 ns after the read is lost, which happens to about one HBORD in 526 when polling in the modes where a GIME87 loses it. GRACE, GRACEB,
   all nine GRACEX settings and the counts of GWIDE and GCOCO now match the GIME87 (simulation). No timer or VBORD interrupt lost at 0.89,
   1.79 MHz or turbo; turbo loses no HBORD either. This replaces "never lose an interrupt flag" and the known GRACEX difference below.
+- `$FF90`-`$FF9F` can no longer be read back, `$FF92` and `$FF93` apart: as on a GIME87 (Luc Dion's gime-measurements, section 7) a read
+  returns the byte of the cycle before: `$1B` for `LDA >$FF98`, 126 for BASIC's `PEEK`. Ours returned the settings, so a program could
+  rely on that here and fail on a CoCo 3. `sim/beam/regs.py empty`: 14 addresses, 12 kinds of read, both speeds, as gime-die's 1987 model.
 - Blinking text (attribute bit 7) in the new picture path had its two states swapped: hidden when it should show, and out of sight for good
   where software keeps the timer stopped. Now as before the new path: shown after reset, then changing with the timer (GBLINK). Found with
   Dungeon Escape against the old renderer; `sim/beam/stills.py` had accepted either state and now fails the wrong one (12 of 60 screens).
