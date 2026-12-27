@@ -14,7 +14,7 @@ merged back once verified.
 - **Timer, interrupts and borders after the gates (2026-12-27, simulation):** every value read by `sim/beam/regs.py` is that of gime-die's
   1987 model: 51 single cases, timer writes at every place in the line at both speeds, VBORD in Luc Dion's 8 height cases, HBORD in 12
   modes and with the borders open. GTIMW shows the screen measured on a GIME87; VBORD 227 ns and HBORD 742 ns after E falls, as before
-  (GIME87 229 and 735). Base variant: 0 failing paths in the three option sets, least margin 0.462 ns, 3536 logic. The games were not run
+  (GIME87 229 and 735). $FF92/$FF93 reads return and lose the same flags as a GIME87 (GRACE, GRACEB, GRACEX, GWIDE, GCOCO). Base variant: 0 failing paths in the three option sets, least margin 0.326 ns, 3563 logic; the full variant was not built again. The games were not run
   again. Open: a 1987's late picture start (GLATE on CoCo3 System-1); what reads of $FF90-$FF9F should return.
 - **Games on the new picture path (simulation, 2026-12-26), loaded from their own disks with Disk BASIC, the same keys on the old renderer:**
   The Long Dusk 0.22.1 (title, hero, map scrolling, a battle): 68 pictures, all the same dot for dot. Dungeon Escape 0.29.0 (title, walking,
@@ -29,8 +29,8 @@ merged back once verified.
   screenshots pixel for pixel. Untested then: real hardware, sound, disks, HEXMAP.
 - **Core (current, 2026-12-15):** frame, sync, HBORD/VBORD, the keyboard interrupt, timer counts and timer writes, and
   the picture lines at 60 and 50 Hz match a GIME87 in every test we have (`fpga/test/gtiming/README.md`; requirement 8 in
-  `hardware/REQUIREMENTS.md`). Text blink follows the timer as measured on a GIME87 (2026-12-23, GBLINK). PMODE 0 and 2 row heights corrected 2026-12-24 (simulation only; the full variant fails one of its three timing sets with it, CHANGELOG). Timer, VBORD and 0.89 MHz E phases corrected 2026-12-16: in simulation, against the E fall: timer /IRQ 340 ns at 1.79 MHz (GIME87 about 352 ns); VBORD /IRQ 227 ns at 1.79 and 0.89 MHz (GIME87 229 / 240 ns); HBORD /IRQ in CoCo HRES 0xx 183 / 742 ns (GIME87 176 / 735 ns). Known difference: GRACEX timer switch step one cycle later than the GIME87 in three settings (1.79 MHz reload 399; 0.89 MHz reload 399 and 402): our $FF92 read takes the flags at E rise. Deliberate difference: a $FF92/$FF93 read never loses a
-  flag (a GIME87 can). Compiled with Gowin EDA, 0 failing paths in the three sign-off option sets. Untested: everything
+  `hardware/REQUIREMENTS.md`). Text blink follows the timer as measured on a GIME87 (2026-12-23, GBLINK). PMODE 0 and 2 row heights corrected 2026-12-24 (simulation only; the full variant fails one of its three timing sets with it, CHANGELOG). Timer, VBORD and 0.89 MHz E phases corrected 2026-12-16: in simulation, against the E fall: timer /IRQ 340 ns at 1.79 MHz (GIME87 about 352 ns); VBORD /IRQ 227 ns at 1.79 and 0.89 MHz (GIME87 229 / 240 ns); HBORD /IRQ in CoCo HRES 0xx 183 / 742 ns (GIME87 176 / 735 ns). $FF92/$FF93 reads as a GIME87 since 2026-12-27, its lost HBORDs included: GRACE, GRACEB and all nine GRACEX settings switch and lose on the same cycles (requirement 8).
+  Compiled with Gowin EDA, 0 failing paths in the three sign-off option sets. Untested: everything
   on real hardware, and whether monitors accept the HDMI frames (912x526 at 59.69 Hz; 912x628 at 50.00 Hz).
 - **Two boards, all through-hole, routed drafts** (`hardware/main`, `hardware/plug`; `hardware/build.sh` rebuilds and checks):
   main board about 74 x 65 mm, 4 layers; plug board 2 layers. 0 unconnected, 0 DRC errors, 0 ERC, 253 connection and position

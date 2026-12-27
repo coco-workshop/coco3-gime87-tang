@@ -344,6 +344,10 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   if(tf_err<5) $display("TFERR at %0d: t=%0d flags %b live %b",now,dut.machine.timing.t,
     {dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan},tf_live);
   tf_err<=tf_err+1; end
+ // Flags lost in the clear after a $FF92/$FF93 read, by source (bit 5 timer, 4 HBORD, 3 VBORD, 2 serial, 1 keyboard, 0 cartridge)
+ integer lost[0:5]; integer lk; initial for(lk=0;lk<6;lk=lk+1) lost[lk]=0;
+ wire [5:0] lostb=((dut.machine.registers.rd92||dut.machine.registers.clr92!=0)?dut.machine.registers.irq_set:6'd0)|((dut.machine.registers.rd93||dut.machine.registers.clr93!=0)?dut.machine.registers.firq_set:6'd0);
+ always @(posedge clk) for(lk=0;lk<6;lk=lk+1) if(lostb[lk]) begin lost[lk]<=lost[lk]+1; if(lk!=4) $display("LOST source bit %0d at %0d",lk,now); end
  // Timer: the write data must be unchanged over the clock before each register write's E fall (n94_zero relies on it).
  integer tm_err=0; reg [7:0] cd_prev=0;
  always @(posedge clk) begin cd_prev<=dut.machine.registers.cpu_data;

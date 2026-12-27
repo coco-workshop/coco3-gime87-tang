@@ -19,7 +19,7 @@ def results(k):
 def runs(v):                                                        # value*count, the first ten
     c = np.flatnonzero(np.diff(v)) + 1; c = np.concatenate([[0], c, [len(v)]]); o = ['%02x*%d' % (v[a], b - a) for a, b in zip(c, c[1:])]; return ' '.join(o[:10]) + (' ..' if len(o) > 10 else '')
 def late(m, o):
-    """The same flags, some of them one read later: a flag that arrives during a read. Ours keeps it for the next read (hardware/REQUIREMENTS.md, 8)."""
+    """The same flags, some of them one read later: set in the last 70 ns before E falls. Ours keeps it for the next read (hardware/REQUIREMENTS.md, 8)."""
     if len(m) != len(o): return False
     m, o = m.copy(), o.copy()
     for i in np.flatnonzero(m != o):
@@ -122,4 +122,4 @@ def borders():
 
 if __name__ == '__main__':
     for n in sys.argv[1:] or ('cases', 'sweeps', 'heights', 'borders'): globals()[n]()
-    print(bad, 'different. (*) a flag that arrives during a read: ours shows it in the next read, a GIME87 at once or, in a 100 ns window, never'); sys.exit(bad != 0)
+    print(bad, 'different. (*) a flag set in the last 70 ns before E falls: ours shows it in the next read'); sys.exit(bad != 0)

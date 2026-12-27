@@ -7,8 +7,8 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 
 - `python3 build.py` builds both sides.
 - `python3 stills.py modes`, `old`, `random 80`: still screens. `stress`: memory reads that arrive late, at three CPU speeds.
-- `python3 regs.py`: timer, interrupts and border levels, every value the CPU reads against the die's. `(*)` marks a flag that arrives
-  during a read: ours keeps it for the next read (hardware/REQUIREMENTS.md, 8).
+- `python3 regs.py`: timer, interrupts and border levels, every value the CPU reads against the die's. `(*)` marks a flag that ours
+  returns one read later (hardware/REQUIREMENTS.md, 8: set in the last 70 ns of a read).
 - `python3 programs.py`: the programs of `test/gtiming`, and generated ones, frame against frame. Only the first step of programs
   that wait for a key. Names or `luc`, `pulses`, `border` run a part.
 

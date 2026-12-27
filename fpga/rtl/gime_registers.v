@@ -74,11 +74,10 @@ module gime_registers #(
     reg [7:0] init0, init1;
     reg [5:0] irq_enable, firq_enable;
     reg [5:0] irq_pending, firq_pending;
-    // $FF92/$FF93 reads (requirement 8, measured on a stock CoCo 3 with GIME87: no interrupt is ever lost). The pending
-    // bits are captured when E rises; the read returns that capture, and at E fall only the captured bits are cleared.
-    // An interrupt that arrives later in the read stays pending (and /IRQ asserted) for the next read. Before
-    // 2026-12-10 the whole register was cleared at E fall, losing anything that arrived after the data was sampled.
+    // $FF92/$FF93 reads (requirement 8, measured on a GIME87): the read shows the flags as they stand (irq_shown, firq_shown)
+    // and clears those at its E fall; one that comes just after is lost, as on the chip. Details where they are used, below.
     reg [5:0] irq_shown, firq_shown; reg e_prev; integer k;
+    reg [2:0] clr92, clr93;              // clocks the flags are still held clear after a read
     reg [11:0] timer_reload;
     reg [11:0] timer_count;              // steps left before the expiry step
     reg timer_event;                     // the chip's timer output: 1 from an expiry step to the next step that is none
@@ -214,6 +213,7 @@ module gime_registers #(
     // output is high.
     wire [5:0] int_level = {timer_event, COCO3_SOCKET ? hborder_level : !hs_n, COCO3_SOCKET ? vborder_level : !fs_n,
                             !serint_n, !keyint_n, !cart_n};
+    wire rd92 = e_fall && !turbo && w_rw_n && w_ff && w_lo == 8'h92, rd93 = e_fall && !turbo && w_rw_n && w_ff && w_lo == 8'h93;
     wire [5:0] irq_en = w_live_late && w_at[2] ? cpu_data[5:0] : irq_enable, firq_en = w_live_late && w_at[3] ? cpu_data[5:0] : firq_enable;
     wire [5:0] irq_and = int_level & irq_en, firq_and = int_level & firq_en;
     wire [5:0] irq_set  = (irq_and & ~irq_gate)   | {timer_expiry && irq_en[5], 5'd0};
@@ -389,7 +389,7 @@ module gime_registers #(
             firq_enable <= 6'd0;
             irq_pending <= 6'd0;
             firq_pending <= 6'd0;
-            irq_shown <= 6'd0;
+            irq_shown <= 6'd0; clr92 <= 3'd0; clr93 <= 3'd0;
             firq_shown <= 6'd0;
             e_prev <= 1'b0;
             timer_reload <= 12'd0;
@@ -459,11 +459,16 @@ module gime_registers #(
             // later and are steady about 50 ns before the CPU takes them (a 68B09E needs 40). The latest flag known to be returned comes
             // 104 ns before (/IRQ pin), 9 to 10 clocks here. In turbo, which a GIME87 does not have: as E rises.
             if (e && (!e_prev || (!turbo && e_age < (fast_mode ? 6'd24 : 6'd56)))) begin irq_shown <= irq_pending; firq_shown <= firq_pending; end
-            // Per bit, so a different source becoming pending on this same clock is kept.
+            // A read clears the flags it showed at its E fall; one that comes then or in the next 7 clocks (61 ns) is lost, as on a GIME87.
+            // Measured there: HBORD 36 ns after E falls is lost, the timer at 74 ns is kept (gime-data, GRACEB and GRACEX); here those are set
+            // 6 and 8 clocks after. The gates: a pulse from the end of the read to the next edge of the 3.58 MHz clock (gime-die).
+            clr92 <= rd92 ? 3'd7 : clr92 - (clr92 != 0); clr93 <= rd93 ? 3'd7 : clr93 - (clr93 != 0);
+            // One set in the 8 clocks before E falls was not shown and stays for the next read (a GIME87 returns at least the earlier of these
+            // at once). In turbo, which a GIME87 does not have, none is lost.
             for (k = 0; k < 6; k = k + 1) begin
-                if (irq_set[k]) irq_pending[k] <= 1'b1;
+                if (irq_set[k] && !rd92 && clr92 == 0) irq_pending[k] <= 1'b1;
                 else if (e_fall && w_rw_n && (w_ff && w_lo == 8'h92) && irq_shown[k]) irq_pending[k] <= 1'b0;
-                if (firq_set[k]) firq_pending[k] <= 1'b1;
+                if (firq_set[k] && !rd93 && clr93 == 0) firq_pending[k] <= 1'b1;
                 else if (e_fall && w_rw_n && (w_ff && w_lo == 8'h93) && firq_shown[k]) firq_pending[k] <= 1'b0;
             end
 
