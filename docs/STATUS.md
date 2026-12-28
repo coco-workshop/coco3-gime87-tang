@@ -22,7 +22,10 @@ merged back once verified.
   failed 96, 110 and 44 paths. Thin: the next change can break it again. Real margin needs the text-to-speech and sound mixer paths split too, or a slower clock for the cartridges.
 - **Reads of $FF90-$FF9F (2026-12-27, simulation):** as a GIME87, the byte of the cycle before (requirement 8). Register checks: 117, all as the model. Base variant: 0 failing
   paths in the three option sets, least margin 0.187 ns, 3523 logic; the full variant was not built. In BASIC (simulation) PEEK gives 126 and `LDA >$FF98` 27, at both speeds; the two
-  games' loading and first scenes are unchanged (34 pictures). Confirmed on CoCo3 System-1 (GREADS), which also shows bits 7-6 of the six-bit registers as leftovers; ours gives 0 there, to do.
+  games' loading and first scenes are unchanged (34 pictures). Confirmed on CoCo3 System-1 (GREADS), which also shows bits 7-6 of the six-bit registers as leftovers.
+- **Bits 7-6 of $FF92, $FF93 and the palette registers (2026-12-27, simulation):** the byte of the cycle before, as measured. $FFA0-$FFAF keep the 2 MB page bits (requirement 8).
+  Register checks: 135, all as the model. Games' loading and first scenes unchanged (34 pictures). Base variant: least margin 0.120 ns, 3505 logic; full variant 0.020 ns, 9620 logic;
+  0 failing paths in all three option sets for both.
 - **Games on the new picture path (simulation, 2026-12-26), loaded from their own disks with Disk BASIC, the same keys on the old renderer:**
   The Long Dusk 0.22.1 (title, hero, map scrolling, a battle): 68 pictures, all the same dot for dot. Dungeon Escape 0.29.0 (title, walking,
   turning, map, legend, menu, help): 24 pictures; view and panel the same; below the split the letters have the shapes read from CoCo3
