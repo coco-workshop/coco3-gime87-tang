@@ -211,50 +211,56 @@ module gime_beam_video (
                     : (D_attr && (D_h2 || D_h[0]));
     wire w1 = D_gfx ? D_h2 && D_h1 : (D_h2 ? D_attr || !hp[0] : D_attr ? !hp[0] : hp[1:0]==0);
     wire w2 = txt && !D_attr && (D_h2 ? !D_h[0] : D_h[1:0]==3);
+    // ---- the same signals one clock later, from flip-flops instead of straight from the memory block (timing). d changes one clock before dt,
+    // so while dt is high both are equal: everything below that acts on dt uses P_, what runs a clock earlier uses D_.
+    reg [W-1:0] d2=0; always @(posedge clk) d2<=d;
+    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0;
+    wire [8:0] P_y; wire [2:0] P_h, P_k, P_gm; wire [3:0] P_row, P_acci, P_pwa; wire [5:0] P_bd, P_bl; wire [7:0] P_pwd;
+    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl}=d2;
     // ---- dot rate and loading
-    wire r14 = D_gfx ? D_h2 && !D_c1 && (D_h1 ? D_attr : !D_attr) : D_h2;
-    wire r7  = D_gfx ? (!D_h2 && D_h1 && !D_c1 && !D_attr) || (D_h2 && !D_h1 && !D_c1 && D_attr) || (D_h2 && D_h1 && D_c1) : !D_h2;
-    wire r3  = D_gfx && ((!D_h2 && D_h1 && !D_c1 && D_attr) || (!D_h2 && !D_h1 && !D_c1 && !D_attr) || (D_h2 && !D_h1 && D_c1));
-    wire dot = r14 || (r7 && D_k[0]) || (r3 && D_k[1:0]==3) || D_k==3;
-    wire ld3 = D_gfx ? (D_h2 || (D_h1 ? D_h[0] : D_h[1:0]==1)) : (D_h2 || D_h[0]);
-    wire load = (D_k==3 && ld3) || (D_k==7 && D_gfx && D_h2 && D_h1);
-    wire [7:0] gb = (D_gfx && D_h2 && D_h1 && !D_k[2]) ? bw : bx;
+    wire r14 = P_gfx ? P_h2 && !P_c1 && (P_h1 ? P_attr : !P_attr) : P_h2;
+    wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
+    wire r3  = P_gfx && ((!P_h2 && P_h1 && !P_c1 && P_attr) || (!P_h2 && !P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && P_c1));
+    wire dot = r14 || (r7 && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
+    wire ld3 = P_gfx ? (P_h2 || (P_h1 ? P_h[0] : P_h[1:0]==1)) : (P_h2 || P_h[0]);
+    wire load = (P_k==3 && ld3) || (P_k==7 && P_gfx && P_h2 && P_h1);
+    wire [7:0] gb = (P_gfx && P_h2 && P_h1 && !P_k[2]) ? bw : bx;
     // ---- letters
     reg [7:0] at=0, rb=0; reg [6:0] sr=0; reg side=0;
-    wire old=D_coco && !D_ag;
+    wire old=D_coco && !D_ag, oldp=P_coco && !P_ag, txtp=!P_gfx;
     wire f6 = (bw[6] && (!D_coco || D_ag)) || (old && !bw[5]);
     wire f5 = bw[5] || (old && !bw[6] && D_gm[0]);
     reg [4:0] font[0:1023]; reg [4:0] glyph=0; integer fi;
 `include "gime87_font.vh"
     initial for (fi=0;fi<1024;fi=fi+1) font[fi]=FONT[fi*5+:5];
     always @(posedge clk) glyph<=font[{f6,f5,bw[4:0],D_row[2:0]}];
-    wire inv = old && (rb[6] ? !D_gm[1] : D_gm[1] ? (!D_gm[0] || rb[5]) : (D_gm[0] && !rb[5]));
-    wire show = !D_attr || !at[7] || !D_blink;                   // blink: 1 = characters hidden (gime_registers.v)
-    wire pix = ((sr[6] && show) || (D_ul && at[6] && D_attr && show)) ^ inv;
+    wire inv = oldp && (rb[6] ? !P_gm[1] : P_gm[1] ? (!P_gm[0] || rb[5]) : (P_gm[0] && !rb[5]));
+    wire show = !P_attr || !at[7] || !P_blink;                   // blink: 1 = characters hidden (gime_registers.v)
+    wire pix = ((sr[6] && show) || (P_ul && at[6] && P_attr && show)) ^ inv;
     // ---- graphics
-    reg [7:0] q=0; reg [7:0] qn; wire [1:0] cr={D_c1,D_attr};
+    reg [7:0] q=0; reg [7:0] qn; wire [1:0] cr={P_c1,P_attr};
     always @* case (cr)
         2'd0: qn = load ? {gb[0],gb[1],gb[2],gb[3],gb[4],gb[5],gb[6],gb[7]} : q>>1;
         2'd1: qn = load ? {gb[1:0],gb[3:2],gb[5:4],gb[7:6]} : q>>2;
         2'd2: qn = load ? {gb[3:0],gb[7:4]} : q>>4;
-        default: qn = !D_enh ? 8'd0 : load ? gb : q;           // 256 colours: the byte itself; undefined on a GIME87 (colour 0)
+        default: qn = !P_enh ? 8'd0 : load ? gb : q;           // 256 colours: the byte itself; undefined on a GIME87 (colour 0)
     endcase
     // ---- colour number: each group adds its own bits
-    wire semi = rb[7] && old, left = !(txt && !D_h2 && side);
-    wire lit = !D_ag && (D_half ? (left?rb[1]:rb[0]) : (left?rb[3]:rb[2]));
-    wire letter = txt && D_coco && !semi, en = D_attr && ((txt && !D_coco) || semi);
-    wire four = D_coco && D_gfx && !D_gm[0], two = D_coco && D_gfx && D_gm[0];
-    wire g1 = D_gfx && !D_coco && D_c1, g0 = D_gfx && !D_coco && D_attr;
+    wire semi = rb[7] && oldp, left = !(txtp && !P_h2 && side);
+    wire lit = !P_ag && (P_half ? (left?rb[1]:rb[0]) : (left?rb[3]:rb[2]));
+    wire letter = txtp && P_coco && !semi, en = P_attr && ((txtp && !P_coco) || semi);
+    wire four = P_coco && P_gfx && !P_gm[0], two = P_coco && P_gfx && P_gm[0];
+    wire g1 = P_gfx && !P_coco && P_c1, g0 = P_gfx && !P_coco && P_attr;
     wire [3:0] col;
-    assign col[0] = (D_gfx && q[0]) || (txt && D_attr && (pix?at[3]:at[0])) || (semi && txt && lit && rb[4]) || (txt && !D_attr && !semi && pix);
-    assign col[1] = ((g0||g1) && q[1]) || (en && (pix?at[4]:at[1])) || (semi && lit && rb[5]) || (four && q[1]) || (two && D_css) || (letter && D_css);
-    assign col[2] = letter || (semi && lit && rb[6]) || (four && D_css) || (en && (pix?at[5]:at[2])) || (g1 && q[2]);
+    assign col[0] = (P_gfx && q[0]) || (txtp && P_attr && (pix?at[3]:at[0])) || (semi && txtp && lit && rb[4]) || (txtp && !P_attr && !semi && pix);
+    assign col[1] = ((g0||g1) && q[1]) || (en && (pix?at[4]:at[1])) || (semi && lit && rb[5]) || (four && q[1]) || (two && P_css) || (letter && P_css);
+    assign col[2] = letter || (semi && lit && rb[6]) || (four && P_css) || (en && (pix?at[5]:at[2])) || (g1 && q[2]);
     assign col[3] = (g1 && q[3]) || (en && pix) || (semi && !lit) || two || letter;
     // ---- to the output. Sync goes through the same two dot stages, so the picture stays put against it in every mode
-    reg [3:0] cn=0; reg [11:0] pr=0; wire [3:0] pi4 = D_acc?D_acci:cn; reg pm=0; reg [1:0] hb=3, hs=0; reg hs_d=0;
-    wire oh = !D_gm[2] || D_gm[1];
-    wire gh = D_ag || (!oh && !D_css), gl = D_ag || !oh, re = D_css && (D_ag || !oh), bl = D_ag && D_css;
-    wire outside = hb[1] || D_vb; reg [11:0] bc=0; reg bk=1; reg [7:0] b0r=0, b1r=0; reg l0=0; reg [1:0] lx=0, lw=0;
+    reg [3:0] cn=0; reg [11:0] pr=0; wire [3:0] pi4 = P_acc?P_acci:cn; reg pm=0; reg [1:0] hb=3, hs=0; reg hs_d=0;
+    wire oh = !P_gm[2] || P_gm[1];
+    wire gh = P_ag || (!oh && !P_css), gl = P_ag || !oh, re = P_css && (P_ag || !oh), bl = P_ag && P_css;
+    wire outside = hb[1] || P_vb; reg [11:0] bc=0; reg bk=1; reg [7:0] b0r=0, b1r=0; reg l0=0; reg [1:0] lx=0, lw=0;
     always @(posedge clk) begin
         out_en<=0;
         b0r<=b0; b1r<=b1; l0<=D_k==0; lx<={x2,x1}; lw<={w2,w1};          // from the delay memory to a register first (timing)
@@ -264,15 +270,15 @@ module gime_beam_video (
         end
         if (dt) begin
             if (dot) begin
-                q<=qn; sr <= D_row[3] ? 7'd0 : load ? {1'b0,glyph,1'b0} : {sr[5:0],1'b0};
+                q<=qn; sr <= P_row[3] ? 7'd0 : load ? {1'b0,glyph,1'b0} : {sr[5:0],1'b0};
                 if (load) begin at<=bx; rb<=bw; end
-                cn<=col; cn8<=q; cm8<=D_enh && g1 && g0; pr<=cm8 ? c8 : rgb12(pal[pi4], D_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!D_pic}; hs<={hs[0],D_sync};
+                cn<=col; cn8<=q; cm8<=P_enh && g1 && g0; pr<=cm8 ? c8 : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
             end
-            if (D_k[1:0]==3) side<=!D_h[0];
-            hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=D_y;
-            out_en<=1; out_inside<=!outside; out_mono<=pm; out_pmode4<=D_coco && D_gfx && D_gm==3'd7; out_css<=D_css;
+            if (P_k[1:0]==3) side<=!P_h[0];
+            hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=P_y;
+            out_en<=1; out_inside<=!outside; out_mono<=pm; out_pmode4<=P_coco && P_gfx && P_gm==3'd7; out_css<=P_css;
             // border colour and blanking do not pass the dot clock: they change half a tick after a dot edge, seen one tick on
-            bc <= D_coco ? rgb12({re,gh,bl,re,gl,bl},{re,gh,bl,re,gl,bl}) : rgb12(D_bd, D_enh?D_bl:D_bd); bk <= D_blank;
+            bc <= P_coco ? rgb12({re,gh,bl,re,gl,bl},{re,gh,bl,re,gl,bl}) : rgb12(P_bd, P_enh?P_bl:P_bd); bk <= P_blank;
             out_rgb <= bk ? 12'd0 : !outside ? pr : bc;
         end
     end
