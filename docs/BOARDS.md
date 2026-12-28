@@ -143,7 +143,8 @@ under `hardware/plug/`.
 
 ## Not yet confirmed
 
-- Cable lengths: runs of about 58 mm (J3) and 108 mm (J4) are ASSUMED until the paper-strip test on the fit template.
+- Cable lengths: measured with paper strips on a stock CoCo 3 (2026-12-28): 65 mm (J3) and 110 mm (J4), connector ends included. The 3 in and 5 in parts
+  above leave 11 and 17 mm spare; other makes at 80 mm (J3) and 120 mm (J4) leave 15 and 10 mm. 100 mm is too short for J4. Not tried with real cables.
 - Plug: the fit is confirmed (2026-12-24, REQUIREMENTS "Socket board key"); electrical contact of the 68 pins is not tested
   until a board is built.
 - Tang supply current in a CoCo (0.21 A measured on USB with test designs, STATUS A13). /RESET high level in a CoCo (4.0 V needed

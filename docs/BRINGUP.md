@@ -48,7 +48,7 @@ Any failure stops the order and comes back here: what failed, the figures, and w
    If anything changes the boards, go through the circuit pipeline (requirements, simulation if needed, placement
    mock-up, routing, checks).
 2. **Owner, fit checks:** fit template 2 in the computer with paper strips for the two cables (decides the cable
-   lengths, now ASSUMED 58 and 108 mm); cable clearance beside RF1 (about 1 mm). Done 2026-12-27 on a stock CoCo 3 (template 5):
+   lengths; done 2026-12-28: 65 and 110 mm); cable clearance beside RF1 (about 1 mm). Done 2026-12-27 on a stock CoCo 3 (template 5):
    pin openings line up by eye, relay and C24 found under the rear edge (carrier raised 3.5 mm for them, BOARDS), lid closes, 25 mm behind the HDMI connector.
 3. **Test print of the socket board's plug: done 2026-12-24.** Samtec TMS strips with rows at 12.25 mm, key block and screw on the
    printed stand-in plate: 25.15 mm across the pins, very firm but no trouble, all the way down in the Athena's socket and a

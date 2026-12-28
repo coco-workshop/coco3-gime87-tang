@@ -101,7 +101,7 @@ V1.9.11.03 Education (Windows).
   (contacts on opposite sides, one 45-degree fold each).
 - **Cables run near-to-near and far-to-far (2026-12-09):** J3 (address) from the main board's right connector to the plug's rear one,
   J4 (data) from the main board's left connector, over J3, to the plug's front one. Each cable folds on its own, J4's over J3's,
-  so the stack never flips. J3 3 in (Molex 0151670360), J4 5 in (0151670364). Estimated runs about 58 and 108 mm (ASSUMED;
+  so the stack never flips. J3 3 in (Molex 0151670360), J4 5 in (0151670364). Runs measured 65 and 110 mm, 2026-12-28 (first estimated 58 and 108;
   the paper-strip test on the fit template decides).
 - **Tang on machined round-pin sockets (2026-12-19, replaces the Samtec SLW low-profile sockets of 2026-12-09):** the owner's
   round gold headers are soldered to the Tang; the carrier has two 1 x 20 machined socket strips (Mill-Max 310-43-120-41-001000,

@@ -504,7 +504,7 @@ Clearances (2026-12-21):
 - Tang socket strips (Mill-Max 310-43-120-41-001000, chosen 2026-12-19): stock to be checked again on the day of ordering;
   the gap between the header and strip plastics measured when fitted (no effect on the design, see above).
 - Plug: electrical contact of the 68 pins in the socket, on the first built board (fit confirmed 2026-12-24). (Tang header positions: measured 2026-12-18, see Confirmed.)
-- Flat cables, paper strips on template 5 (stock CoCo 3, owner 2026-12-28): about 65 mm (J3, short) and 110 mm (J4, long); 58 and 108 had been
-  assumed. To confirm: whether that includes the 4 mm inside the connector at each end.
+- Flat cables, paper strips on template 5 (stock CoCo 3, owner 2026-12-28): about 65 mm (J3, short) and 110 mm (J4, long), the 4 mm inside the
+  connector at each end included; 58 and 108 had been assumed. So J3 76 to 80 mm, J4 120 to 127 mm.
 - Future features: an SD card in SPI mode leaves IO80/IO85 (DAT2/DAT1) undriven while the buffer drives /IL1 and /IL2
   (bench test); a Tandy CoCo 3 decodes /CTS and /SCS the same way as the Athena (check the Tandy schematic).
