@@ -13,7 +13,7 @@ for n in root.find('nets'):
     for x in n: pn[(x.get('ref'),x.get('pin'))]=ni
 # ref -> position of pad 1 (or the footprint origin), rotation
 if B=='main':
-    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76,-24.6,0),'C8':(-45.0,-53.2,0)}   # tall capacitors kept out of the Tang's USB plug path; C8 (3.3 V reservoir) beside U2 since 2026-12-19 (review m2: it stood under the USB-C cable)
+    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76.5,-24.6,0),'C8':(-45.0,-53.2,0)}   # tall capacitors kept out of the Tang's USB plug path; C8 (3.3 V reservoir) beside U2 since 2026-12-19 (review m2: it stood under the USB-C cable)
     for u,(x,y,r) in pl['U'].items(): P[u]=(*dip((x,y),r,1),r)
     for k,(x,y,f) in pl['R'].items():
         h=1.27 if int(k[1:])<=8 else 5.08; P[k]=(x+h if f else x-h,y,180 if f else 0)
@@ -44,6 +44,8 @@ for c in root.find('components'):
     elif k=='C' and n in(1,2): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7))); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
     else: t.SetVisible(False)
+    if ref=='R28': at=(c.x,c.y+MM(2.1))   # clear of the two vias under it
+    if ref=='R19': at=(c.x-MM(1.3),c.y)   # and one under its 9
     if at: t.SetPosition(pcbnew.VECTOR2I(*at)); t.SetTextAngleDegrees(90 if k=='U' else 0); t.SetKeepUpright(True)
     if ref=='D1':   # its 'K' marks sit on the Tang outline's USB-C end line (review M2): put them left of the cathode pad
         k1=f.FindPadByNumber('1').GetPosition()
@@ -119,15 +121,16 @@ if routes:
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='plugdbg': zone(b.GetLayerID('In1.Cu'),'/GND')   # solid ground plane; In2 carries tracks
     if B=='main':
-        txt('GIME-TANG main  Rev A DRAFT  2026-12-20',TANG[0]-7.8,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
+        txt('GIME-TANG main  Rev A DRAFT  2026-12-27',TANG[0]+1.5,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
         tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
-        txt('^ TANG HDMI END OVERHANGS HERE ^',tx,-84.9,sz=.6); txt('TANG USB-C END',tx,-31.55,sz=.6); txt('TANG NANO 20K (U1)',tx-7.8,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
+        txt('^ TANG HDMI END OVERHANGS HERE ^',tx+2.5,-84.9,sz=.6); txt('TANG USB-C END',tx,-31.55,sz=.6); txt('TANG NANO 20K (U1)',-85.07,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
         txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-41,sz=.8,rot=90)
-        txt('J5 to CN4',-50.0,-24.9,pcbnew.B_SilkS,.7); txt('J6 to CN5',-107.0,-40,sz=.7,rot=90); txt('J7 to CN6',-107.0,-70.5,sz=.7,rot=90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
+        txt('J5 to CN4',-50.0,-22.9,pcbnew.B_SilkS,.7); txt('J6 to CN5',-108.6,-27.8,sz=.7,rot=90); txt('J7 to CN6',-101.6,-70.5,pcbnew.B_SilkS,.7,90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
         # Tang outline, full (review M2, 2026-12-19): both long edges and the USB-C end (Sipeed v3921 drawing: 22.55 mm wide,
         # USB-C end 2.61 mm past pin 1's row). The HDMI end overhangs the board's rear edge: the lines stop 0.5 mm inside it.
+        # The left long edge is 0.27 mm inside the board's own left edge (2026-12-27), which marks it: not drawn.
         hw=11.275; ue=ty+24.13+2.61
-        for a,c in(((tx+hw,-85.5),(tx+hw,ue)),((tx-hw,-85.5),(tx-hw,ue)),((tx-hw,ue),(tx+hw,ue))):
+        for a,c in(((tx+hw,-85.5),(tx+hw,ue)),((tx-hw,ue),(tx+hw,ue))):
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.2)); b.Add(s)
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
     elif B=='plugdbg':   # debug socket board: lettering placed as on the plug board, J8 by its header

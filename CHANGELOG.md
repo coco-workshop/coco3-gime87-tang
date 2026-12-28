@@ -7,6 +7,11 @@ Versions follow vMAJOR.MINOR.PATCH.
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
 Boards:
+- **Carrier: J5-J7 moved over the openings of CN4-CN6 (2026-12-27).** They stood over those connectors' solder holes, 2.1 mm off, so the
+  carrier could not have been plugged in. J6 and J7 2.37 mm right, J5 2.08 mm to the front, the front edge with it (74.1 x 67.5 mm), the Tang and most parts
+  under it 3.46 mm left, R28 beside U6. Routed again; `netcheck.py` now checks against the openings.
+- **Carrier: 4 mm higher, on taller J5-J7 headers (2026-12-27).** A printed template showed a stock CoCo 3's relay and C24 under the rear edge; outline and
+  layout unchanged. C2 moved 0.5 mm: its body touched R31's (found by an independent review).
 - Socket board plug, fit-tested 2026-12-24 in the Athena's socket and a stock CoCo 3's with all 68 pins (REQUIREMENTS "Socket board
   key"): pin rows at 12.25 mm (were 12.30) on both socket boards, with ten track runs beside the pads moved in to keep their
   spacing. One key block for both sockets: it stands on the floor, holes clear the Athena's bumps, pin tips stay about
