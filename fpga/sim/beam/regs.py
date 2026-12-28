@@ -128,12 +128,19 @@ def empty():
     B = lambda s, a: s % (a if '%04x' in s else a & 255) if '%' in s else s
     J = {'re%d_%d' % (f, i): prog('re%d_%d' % (f, i), 'loop ldx #$%04x\n' % R + ''.join(' ldu #$%04x\n' % a + B(s, a) + (' std ,x++\n' if n == 2 else ' sta ,x+\n') for a in A) + ' lbra halt\n',
          w(0xff91, 0x20) + w(0xff94, 5) + w(0xff95, 0x67) + w(0xff98, 0x83) + w(0xff99, 0x35) + w(0xff9a, 0x2a) + w(0xff9c, 5) + w(0xff9d, 0xe4) + w(0xff9e, 0x21) + w(0xff9f, 0x11) + w(0xffd8 + f, 0), 'ptr fdb 0\n') for f in (0, 1) for i, (_, s, n) in enumerate(W)}
+    # the six-bit registers: bits 7-6 are left from the cycle before
+    S = [0xff92, 0xff93] + list(range(0xffb0, 0xffc0)); O = [i for i, w_ in enumerate(W) if w_[2] == 1]
+    J.update({'rs%d_%d' % (f, i): prog('rs%d_%d' % (f, i), 'loop ldx #$%04x\n' % R + ''.join(' ldu #$%04x\n' % a + B(W[i][1], a) + ' sta ,x+\n' for a in S) + ' lbra halt\n',
+         w(0xff92, 0) + w(0xff93, 0) + ''.join(w(0xffb0 + c, c * 23 & 63) for c in range(16)) + w(0xffd8 + f, 0), 'ptr fdb 0\n') for f in (0, 1) for i in O})
     run(J, 26)
+    for f in (0, 1):
+        for i in O:
+            m, o = results('rs%d_%d' % (f, i)); m, o = m[:18], o[:18]; tell((m == o).all(), '%s MHz, $FF92, $FF93 and the palette, %s: %s' % (('0.89', '1.79')[f], W[i][0], runs(m)), m, o)
     for f in (0, 1):
         for i, (t, _, n) in enumerate(W):
             m, o = results('re%d_%d' % (f, i)); m, o = m[:n*len(A)].copy(), o[:n*len(A)].copy()
-            # LDD at $FF91 and $FF9F also reads $FF92 and $FFA0, six-bit registers: ours gives 0 in bits 7-6, the model the leftover byte's
-            if n == 2: m[[3, -1]] &= 63; o[[3, -1]] &= 63
+            # LDD at $FF9F also reads $FFA0: ours gives its 2 MB page bits in bits 7-6, the model the leftover byte's
+            if n == 2: m[-1] &= 63; o[-1] &= 63
             tell((m == o).all(), '%s MHz, 14 empty registers, %s: %s' % (('0.89', '1.79')[f], t, runs(m)), m, o)
 
 if __name__ == '__main__':

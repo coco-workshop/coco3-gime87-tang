@@ -357,15 +357,15 @@ module gime_registers #(
 
         core_rdata = 8'hff;
         if (cpu_addr_hi_ff) case (rd_lo)
-             8'h92: core_rdata = {2'b00,irq_shown};
-             8'h93: core_rdata = {2'b00,firq_shown};
+             8'h92: core_rdata = {bus_left[7:6],irq_shown};   // six bits: 7-6 are left from the cycle before (measured, GREADS)
+             8'h93: core_rdata = {bus_left[7:6],firq_shown};
             default: begin
                 if (rd_lo[7:4] == 4'ha)
-                    // Read the latched DISTO page bits, independent of the active task.
+                    // Read the latched DISTO page bits, independent of the active task (without a 2 MB board a GIME87 gives leftovers here too).
                     core_rdata = {DISTO_2MB ? disto_mmu[rd_lo[3:0]][1:0] :
                                   2'b00,mmu[rd_lo[3:0]]};
                 else if (rd_lo[7:4] == 4'hb)
-                    core_rdata = {2'b00,palette[rd_lo[3:0]]};
+                    core_rdata = {bus_left[7:6],palette[rd_lo[3:0]]};
                 else if (rd_lo[7:4] == 4'h9)
                     core_rdata = bus_left;          // no register can be read back: the byte of the cycle before, as on a GIME87
             end

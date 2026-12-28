@@ -776,6 +776,25 @@ second before each; any key moves on. Run on the GIME87 of CoCo3 System-1, 2026-
 ## Late picture start on a 1987: GLATE
 - `GLATE` (`glategen.py`): 320 x 192, 16 colours. In four bands of 16 lines the row width goes to 256 dots and back for 5 CPU cycles, at cycle
   108, 110, 111 and 112 after field sync's wake-up (modulo 114). gime-die reads in the gates of both chips that a line whose usual start
-  is missed can start 128 dots later; Luc Dion measured it on a 1986, nobody yet on a 1987.
+  is missed can start 128 dots later; Luc Dion measured it on a 1986.
 - Expected (gime-die's model and our core, the same dot for dot): the first band reaches the left edge, the other three start 128 dots
   further right with border in front. If all bands reach the left edge or stay border, a 1987 differs from its model.
+- **Measured on CoCo3 System-1 (GIME87), 2026-12-27: as expected.** The first band (cycle 108) reaches the left edge; the other three (110, 111, 112)
+  start 128 dots further right with border in front. Compared by eye with our core's picture. The late start stays in the core.
+
+## What the registers read as: GREADS
+- `GREADS` reads $FF80-$FFBF twice: `LDA >` (the 6809 reads $FFFF, $1B in the ROM, in the cycle before) and `LDB ,X` (it reads the next opcode, $E7).
+- **Measured on CoCo3 System-1 (GIME87, 63C09E in 6809 mode, Boomerang board), 2026-12-27, from a photo; 16 addresses a row:**
+```
+LDA >   $FF80  1B x 16
+        $FF90  1B 1B 00 00 1B x 12
+        $FFA0  38 39 3A 3B 3C 3D 3E 3F 38 30 31 32 33 3D 35 3F
+        $FFB0  12 24 0B 07 3F 1F 09 26 00 12 00 3F 00 12 00 26
+LDB ,X  $FF80  E7 x 16
+        $FF90  E7 E7 C0 C0 E7 x 12
+        $FFA0  F8 F9 FA FB FC FD FE FF F8 F0 F1 F2 F3 FD F5 FF
+        $FFB0  D2 E4 CB C7 FF DF C9 E6 C0 D2 C0 FF C0 D2 C0 E6
+$FF98 as BASIC's PEEK reads it (next opcode $7E): 7E
+```
+- So: an address without a readable register gives the byte of the cycle before, and $FF92, $FF93, $FFA0-$FFAF and $FFB0-$FFBF give their six bits with bits
+  7-6 of that byte. All 128 values are those XRoar 1.13.1 gives. The test cannot tell whether the chip drives $FF80-$FF8F or the bus just holds the byte.

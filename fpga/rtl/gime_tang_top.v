@@ -473,7 +473,7 @@ module gime_tang_top #(
     // Interrupt flags ($FF92, $FF93) join here, three clocks (26 ns) later than the other registers: a GIME87 shows a flag that comes
     // up to about 100 ns before the CPU takes the data, and HBORD does in graphics HRES 110 and 111 at 1.79 MHz.
     reg flags=0; always @(posedge clk108) if (live) flags<=flag_read && periph_oe_r;
-    wire [7:0] fpga_read_data=flags?{2'b00,flag_data}:read_pipe;
+    wire [7:0] fpga_read_data=flags?{bus_left[7:6],flag_data}:read_pipe;
     wire fpga_data_oe=live_d || hold!=0;
     // $FF90-$FF9F other than the two flag registers cannot be read back. A GIME87 drives the bus then, with the byte left on its inner
     // wires by the cycle before (measured by Luc Dion, gime-measurements section 7; the gates: gime-die). bus_left is that byte: what the
