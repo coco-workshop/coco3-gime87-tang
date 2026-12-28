@@ -1,18 +1,24 @@
-# Buy list: one carrier and one socket board
+# Buy list: carrier, socket board and debug socket board
 
 Draft, 2026-12-28. **Nothing on it is to be ordered until the board design is locked** ([STATUS.md](STATUS.md)); the J5-J7 headers are the
-exception, bought for a fit test. Quantities are for one set. Counts come from `hardware/main/bom.csv` and `hardware/plug/bom.csv`.
+exception, bought for a fit test. Quantities are for one carrier and one
+socket board of either kind, unless noted. Counts come from `hardware/main/bom.csv` and `hardware/plug/bom.csv`.
 Stock must be checked live on the day of ordering: "active" below is what distributors' pages showed in a web search, not a live check.
 
 Status: **ordered**, **on hand** (as recorded), **check** (the owner may have it), **buy**.
 
 ## Boards
 
-| Item | Qty | Notes | Status |
-|---|---|---|---|
-| Carrier | 1 | 74.1 x 67.5 mm, 4 layers, 1.6 mm | buy, once locked |
-| Socket board | 1 | 30 x 40 mm, 2 layers, 1.6 mm | buy, once locked |
-| Debug socket board | 0 or 1 | 35 x 40 mm, 4 layers; optional, takes the same parts as the socket board | to decide |
+All three from OSH Park, in one order (owner, 2026-12-28), once the design is locked. They come in sets of three, 1.6 mm thick.
+
+| Item | Layers | Size | Notes | Status |
+|---|---|---|---|---|
+| Carrier | 4 | 74.1 x 67.5 mm | | buy, once locked |
+| Socket board | 2 | 29.6 x 39.8 mm | | buy, once locked |
+| Debug socket board | 4 | 35.4 x 39.8 mm | takes the same parts as the socket board; only one of the two is fitted at a time | buy, once locked |
+
+Checked 2026-12-28 with KiCad's DRC at OSH Park's published limits (2 layers: 0.1524 mm track and spacing; 4 layers: 0.127 mm, and 0.254 mm from a
+plated hole to copper; 0.381 mm to the board edge): no errors on any of the three, only the known courtyard warnings. To be repeated on the final files.
 
 ## Chips and sockets
 
@@ -31,8 +37,8 @@ Status: **ordered**, **on hand** (as recorded), **check** (the owner may have it
 | Item | Qty | Where | Notes | Status |
 |---|---|---|---|---|
 | Double-plastic header 1 x 40, 15 mm, A 3 B 6 C 6 mm | 1 | J5-J7 | cut into three 1 x 12. E-Simpo assortment of eight lengths | **ordered**, due 2027-01-12 |
-| Amphenol HLW20R-2C7LF, 20-way 1.0 mm | 4 | J3, J4 on both boards | active | buy |
-| Samtec TMS-117-01-L-S, 17 pins, 1.27 mm | 4 | socket board J1 | 10 samples: 6 loose, 4 in the trial plug (2026-12-28). Enough for one board with 2 spare; for the debug board too if the trial plug's come out undamaged | **on hand** |
+| Amphenol HLW20R-2C7LF, 20-way 1.0 mm | 6 | J3, J4 on all three boards | 4 if only one socket board is built; active | buy |
+| Samtec TMS-117-01-L-S, 17 pins, 1.27 mm | 4 | socket board J1 | 4 per socket board. 10 samples: 6 loose, 4 in the trial plug (2026-12-28). Enough for one board with 2 spare; for the second too if the trial plug's come out undamaged | **on hand** |
 | Flat cable, 20-way 1.0 mm, **opposite-side contacts**, 76 to 80 mm | 1 | J3 | Molex 0151670360 (Type D, 3 in), active. Buy 2 or 3: a fold can spoil one | buy |
 | Flat cable, the same, 120 to 127 mm | 1 | J4 | Molex 0151670364 (Type D, 5 in). 100 mm is too short. Buy 2 or 3 | buy |
 | HDMI cable or adapter, right-angle plug, full size | 1 | the Tang | metal end toward you, wide side up, cable to your right; 20 mm deep or less | buy |
@@ -68,7 +74,7 @@ Status: buy.
 
 | Item | Qty | Notes | Status |
 |---|---|---|---|
-| Key block and washer | 1 each | printed in ASA, `hardware/plugkey/` | print |
+| Key block and washer | 1 each per socket board | printed in ASA, `hardware/plugkey/` | print |
 | ruthex RX-M3x5x4 heat-set insert | 1 | | **on hand** |
 | M3 x 10 button head screw (ISO 7380) | 1 | not longer | **on hand** |
 | Kapton (polyimide) tape | a strip | over the socket board's trimmed tails, under the J4 cable | **on hand** |
