@@ -18,6 +18,7 @@ first. See [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs
 | [docs/VARIANTS.md](docs/VARIANTS.md) | The basic and full variants: what each includes and where each part stands |
 | [fpga/](fpga/README.md) | The FPGA core, pin wiring, simulation, compiling |
 | [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's |
+| [docs/BUILD.md](docs/BUILD.md) | Building the boards and the first power-up, step by step (not tried yet) |
 | [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch |
 | [docs/BOARDS.md](docs/BOARDS.md) | The boards (carrier, socket board, debug socket board): pictures, parts, cables, check results |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
