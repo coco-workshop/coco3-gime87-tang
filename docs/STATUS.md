@@ -17,12 +17,12 @@ merged back once verified.
   (GIME87 229 and 735). $FF92/$FF93 reads return and lose the same flags as a GIME87 (GRACE, GRACEB, GRACEX, GWIDE, GCOCO). Base variant: 0 failing paths in the three option sets, least margin 0.326 ns, 3563 logic; the full variant was not built again. The Long Dusk
   0.22.1 and Dungeon Escape 0.29.0 run again from their disks with the same keys: 92 pictures, the CPU at the same cycle at every step, 91 the same dot
   for dot as before. The other (Dungeon Escape) shows a row of blinking text whose blink, clocked by the timer, now turns at another line: the new timer
-  counts an expiry the old one missed. The game's timer restart, tried at 24 places with blinking text, gives the 1987 model's picture dot for dot. Open: a 1987's late picture start (GLATE on CoCo3 System-1).
+  counts an expiry the old one missed. The game's timer restart, tried at 24 places with blinking text, gives the 1987 model's picture dot for dot. A 1987 does start a picture line late: measured on CoCo3 System-1 (GLATE).
 - **Full variant (2026-12-27):** passes 2/1 (least margin 0.112 ns), 2/2 (0.034) and 0/1 (0.011) with the Speech/Sound Cartridge's byte handling in two clocks; at 67e5699 it
   failed 96, 110 and 44 paths. Thin: the next change can break it again. Real margin needs the text-to-speech and sound mixer paths split too, or a slower clock for the cartridges.
 - **Reads of $FF90-$FF9F (2026-12-27, simulation):** as a GIME87, the byte of the cycle before (requirement 8). Register checks: 117, all as the model. Base variant: 0 failing
   paths in the three option sets, least margin 0.187 ns, 3523 logic; the full variant was not built. In BASIC (simulation) PEEK gives 126 and `LDA >$FF98` 27, at both speeds; the two
-  games' loading and first scenes are unchanged (34 pictures). To confirm on CoCo3 System-1.
+  games' loading and first scenes are unchanged (34 pictures). Confirmed on CoCo3 System-1 (GREADS), which also shows bits 7-6 of the six-bit registers as leftovers; ours gives 0 there, to do.
 - **Games on the new picture path (simulation, 2026-12-26), loaded from their own disks with Disk BASIC, the same keys on the old renderer:**
   The Long Dusk 0.22.1 (title, hero, map scrolling, a battle): 68 pictures, all the same dot for dot. Dungeon Escape 0.29.0 (title, walking,
   turning, map, legend, menu, help): 24 pictures; view and panel the same; below the split the letters have the shapes read from CoCo3
