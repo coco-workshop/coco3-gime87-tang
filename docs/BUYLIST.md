@@ -31,7 +31,7 @@ close to the limit, so read any message from their engineers before production. 
 | SN74AHCT245N, DIP-20 | 1 | U6 | active. Not HC or AHC: needs TTL-level inputs | buy |
 | CD74ACT05E, DIP-14 | 1 | U7 | active. **Not CD74AC05E** (sold beside it): its inputs need more than the Tang's 3.3 V to be sure of a high | buy |
 | DIP-20 socket, 0.3 inch, low profile | 5 | U2-U6 | optional (owner would like all chips socketed) | buy |
-| DIP-14 socket, 0.3 inch, low profile, 3 mm or less | 1 | U7 | under the Tang; needs the second pair of strips below | buy |
+| DIP-14 socket, 0.3 inch, low profile, top 4 mm or less above the board | 1 | U7 | under the Tang; needs the second pair of strips below | buy |
 | Mill-Max 310-43-120-41-001000, 1 x 20 | 4 | under the Tang | two stacked per row, which gives U7 room for its socket; 2 if U7 is soldered in. Mouser 575-143120; Digi-Key no longer carries it | buy |
 
 ## Connectors and cables

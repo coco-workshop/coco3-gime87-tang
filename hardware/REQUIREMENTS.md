@@ -255,7 +255,8 @@ pulled out at turn-off) and release the line about 200 ns late (to 1.4 V: 342 ns
   Tang is raised instead by stacking a second socket strip on each row: the upper strip's tail (3.18 mm) goes into the
   lower strip's contact (fingers 2.41 mm down) and its sleeve body (3.71-4.19 mm below its top, wider than the contact
   hole) rests on the lower strip, so the Tang rises about 3.7-4.2 mm (from the strip drawing; ASSUMED until fitted):
-  Tang underside 10.9-12.4 mm, U7 clearance about 2 mm with a socket (to be checked with the chosen socket's drawing),
+  Tang underside 10.9-12.4 mm, U7 clearance about 2 mm with a 3 mm socket. Worst case (2026-12-28): 10.9 less 1.0 (parts under the Tang) less 5.33 (tallest PDIP) leaves 4.57 mm,
+  so a socket up to 4.0 mm tall keeps 0.5 mm (to be checked with the chosen socket's drawing),
   HDMI socket top 18.3-19.8 mm (36 mm or more available). The Tang's header pins mate in the upper strip as before.
   No board change; two more strips.
 - To measure at bring-up: the line capacitances, U7's delays in place, /RESET high level (C1).
