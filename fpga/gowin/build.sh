@@ -7,7 +7,7 @@ G=$(cd "$(dirname "$0")/.."; pwd); C=${COCOTANG:-/home/claude/src/CoCoTANG/fpga}
 GW=${GOWIN:-/home/claude/gowin/IDE}
 mkdir -p $O/p && ln -sfn $C/src $O/p/src
 COCOTANG=$C/src; cd $G && . sim/files.sh
-# PARAMS="ENABLE_SSC=0 ENABLE_ORCHESTRA90=0 ...": build from a copy of gime_tang_top.v with those defaults changed.
+# PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ...": build from a copy of gime_tang_top.v with those defaults changed.
 if [ -n "$PARAMS" ]; then cp rtl/gime_tang_top.v $O/gime_tang_top.v
   for kv in $PARAMS; do k=${kv%%=*}; v=${kv#*=}; sed -i -E "s/(parameter integer [^;]*\b$k=)[0-9]+/\1$v/" $O/gime_tang_top.v
     grep -q "$k=$v" $O/gime_tang_top.v || { echo "PARAMS: $k not found"; exit 1; }; done

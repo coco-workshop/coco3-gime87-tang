@@ -7,7 +7,7 @@ documents linked.
 | | Basic | Full |
 |---|---|---|
 | What it is | a drop-in GIME87 with HDMI, 8 MB and turbo | the basic variant plus virtual cartridges |
-| Build | `PARAMS="ENABLE_SSC=0 ENABLE_ORCHESTRA90=0 ENABLE_IDE=0" gowin/build.sh <out>` | `gowin/build.sh <out>` (defaults) |
+| Build | `PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0" gowin/build.sh <out>` | `gowin/build.sh <out>` (defaults) |
 | Timing sign-off | must pass all three option sets (0 failing paths) for every change | built and reported for every change; must pass all three before anything goes to `main` or is tagged (one exception, 2026-12-23: STATUS) |
 | Timing now | passes all three | last built 2026-12-19: passes two of the three, fails place 0 / route 1 by 0.615 ns (STATUS) |
 
