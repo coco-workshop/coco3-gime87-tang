@@ -85,7 +85,9 @@ Any failure stops the order and comes back here: what failed, the figures, and w
 8. **Complete parts list:** every part for both boards plus off-board parts (cables, Tang sockets, pin strips): [BOM.md](BOM.md).
 9. **Release the board version** (VERSION, CHANGELOG, docs and pictures updated), then the owner tags it.
 
-## C. First power-up in a CoCo (after the boards are built; outline only)
+## C. First power-up in a CoCo (after the boards are built)
+
+The step-by-step build, meter checks and first power-up are in [BUILD.md](BUILD.md). This part holds the reasons and the reviews' findings.
 
 Handling the carrier (independent review m8, 2026-12-20): it has no mounting holes and needs none (the motherboard
 has no holes near CN4-CN6); like any memory board there, it is held by its pin strips. Its right side (U2, R1-R8,
