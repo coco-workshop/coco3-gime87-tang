@@ -36,7 +36,7 @@
       },
       {
         "name": "Power",
-        "clearance": 0.3,
+        "clearance": 0.25,
         "track_width": 0.6,
         "via_diameter": 0.6,
         "via_drill": 0.3,

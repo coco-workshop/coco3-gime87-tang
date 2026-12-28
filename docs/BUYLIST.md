@@ -9,7 +9,8 @@ Status: **ordered**, **on hand** (as recorded), **check** (the owner may have it
 
 ## Boards
 
-All three from OSH Park, in one order (owner, 2026-12-28), once the design is locked. They come in sets of three, 1.6 mm thick.
+All three from JLCPCB, in one order (owner, 2026-12-28), once the design is locked: five of each, 1.6 mm thick, 1 oz copper, lead-free solder
+finish (gold is not needed: every part is through-hole). At the checkout, see that the import duty is included. Chinese New Year is 2027-02-06.
 
 | Item | Layers | Size | Notes | Status |
 |---|---|---|---|---|
@@ -17,8 +18,9 @@ All three from OSH Park, in one order (owner, 2026-12-28), once the design is lo
 | Socket board | 2 | 29.6 x 39.8 mm | | buy, once locked |
 | Debug socket board | 4 | 35.4 x 39.8 mm | takes the same parts as the socket board; only one of the two is fitted at a time | buy, once locked |
 
-Checked 2026-12-28 with KiCad's DRC at OSH Park's published limits (2 layers: 0.1524 mm track and spacing; 4 layers: 0.127 mm, and 0.254 mm from a
-plated hole to copper; 0.381 mm to the board edge): no errors on any of the three, only the known courtyard warnings. To be repeated on the final files.
+JLCPCB's limits (its capabilities page, read 2026-12-28) against ours: ring round a component hole 0.18 mm (2 layers) and 0.15 mm (4 layers): ours
+0.185 on the socket board, 0.155 on the debug socket board, 0.25 on the carrier; spacing 0.10 mm: ours 0.15; component holes 0.45 mm apart: met. The rings are
+close to the limit, so read any message from their engineers before production. They meet OSH Park's limits too. To be repeated on the final files.
 
 ## Chips and sockets
 

@@ -134,6 +134,9 @@ worst RAMD4 1.79x; 13 vias; +5V at least 0.30 mm from everything else (its own r
 Plug pads moved in 0.05 mm on both socket boards (2026-12-24, rows at 12.25 mm). By hand in the saved routes, ten track runs beside
 them moved in 0.04 to 0.15 mm (2 on the socket board, 8 on the debug socket board) to keep their spacing; no via moved, no
 connection changed. Spacing also passes the board house's limits: socket board 0.1524 mm, debug socket board 0.127 mm.
+Plug pads widened along the row on both (2026-12-28) for JLCPCB's ring limits: 0.97 to 1.07 mm (socket board) and 1.01 mm (debug socket board), which leaves
+0.20 and 0.26 mm between neighbouring pads (0.30 before): check for solder bridges. Holes and pin positions unchanged. On the debug
+socket board six track runs moved in 0.002 to 0.03 mm for it, no via; +5V keeps 0.30 mm except between its plug pad and the two beside it (0.26 mm).
 The rest of this section is the carrier and socket board:
 Warnings, by design: courtyards touching (carrier 50: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
 end to end, U7 beside R17, J6 and J7 between the Tang's strip and the resistors; socket board 1, J1 and J4); short track pieces under 0.15 mm (carrier 14, socket board 56).
