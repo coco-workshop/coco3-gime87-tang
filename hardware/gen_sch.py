@@ -149,7 +149,7 @@ place('D','D1','1N5817',305,198,{'2':'+5V','1':'TANG_5V'},'Diode_THT:D_DO-41_SOD
 cn=1
 for i,(val,a) in enumerate((('47uF 10V','+5V'),('22uF 10V','TANG_5V'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','+3V3'),('100nF','TANG_5V'),('10uF 10V','+3V3'),('100nF','TANG_5V'))):
     place('C',f'C{cn}',val,305+(i%2)*55,215+(i//2)*11,{'1':a,'2':'GND'},'Capacitor_THT:CP_Radial_D5.0mm_P2.00mm' if 'uF' in val else 'Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal' if cn==9 else 'Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm',rv=(0,-5)); cn+=1   # C9 lies flat under the Tang
-text('GIME-TANG main board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
+text('GIME-TANG main board, Rev A',20,12,3,True)
 text('Remove the GIME and any RAM board first. HDMI only: R, G, B and CVIDEO are not driven.\\nNo card in the Tang TF slot in the base build (IO80 and IO85 are shared with it).',20,19,1.6)
 
 finish('main','GIME-TANG main board')
@@ -161,7 +161,7 @@ for n,v in GIME.items():
 for sig,z in Z.items(): G2[str(IC6Z[z])]=sig
 place('GIME_PLUG','J1','68-pin PLCC plug: 4 x Samtec TMS-117-01-L-S strips, all 68 positions, 1.27 mm',100,120,G2,'GT:PLCC68_Plug_THT')
 for ref,l,y in(('J3',J3,60),('J4',J4,120)): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',220,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
-text('GIME-TANG plug board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
+text('GIME-TANG plug board, Rev A',20,12,3,True)
 text('The eight slow signals go out on Z0-Z7, the memory-address traces to CN4: the RAM must be held off by the main board.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
 finish('plug','GIME-TANG plug board')
 # ================= debug socket board (REQUIREMENTS "Debug socket board", 2026-12-21): the plug board plus J8, a 2x14
@@ -177,6 +177,6 @@ for n in range(1,69):
 place('GIME_PLUG68','J1','68-pin PLCC plug: 4 x Samtec TMS-117-01-L-S strips, all 68 positions, 1.27 mm',100,120,G3,'GT:PLCC68_Plug_THT_All')
 for ref,l,y in(('J3',J3,60),('J4',J4,120)): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',220,y,{str(i+1):l[i] for i in range(20)},'GT:HLW20R-2C7LF')
 place('CONN28','J8','DNP: 2x14 header holes 2.54 mm, not fitted: the unused GIME pins',220,190,{str(i+1):v for i,v in enumerate(J8PINS)},HDR+'2x14_P2.54mm_Vertical')
-text('GIME-TANG debug socket board, Rev A DRAFT: not reviewed, not built',20,12,3,True)
+text('GIME-TANG debug socket board, Rev A',20,12,3,True)
 text('The plug board plus J8: the 21 GIME pins the plug board leaves unconnected. Bench use: +5V on J8 is the CoCo supply, unprotected.\\nNever fit a RAM board with this plug in place.',20,19,1.6)
 finish('plugdbg','GIME-TANG debug socket board')
