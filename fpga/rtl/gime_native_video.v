@@ -197,10 +197,16 @@ module gime_native_video #(
     wire [9:0] pp = compatibility_x>=10'd11 ? compatibility_x-10'd11 : compatibility_x+10'd901;
     wire [6:0] ph = pp[9:3]; wire [2:0] pk = pp[2:0];
     reg p_open=0, p_s1=0, p_s2=0; reg [3:0] hb_age=15;
-    wire v_first_c = compatibility_y==(live_50hz ? (live_lpf==0 ? 9'd70 : live_lpf==1 ? 9'd66 : live_lpf==3 ? 9'd53 : 9'd511) :
-                                                 (live_lpf==0 ? 9'd43 : live_lpf==1 ? 9'd41 : live_lpf==3 ? 9'd26 : 9'd511));
-    wire v_last_c = compatibility_y==(live_50hz ? (live_lpf==0 ? 9'd262 : live_lpf==1 ? 9'd267 : live_lpf==3 ? 9'd278 : 9'd511) :
-                                                 (live_lpf==0 ? 9'd235 : live_lpf==1 ? 9'd240 : live_lpf==3 ? 9'd251 : 9'd511));
+    // The line number is compared with all six places first, one clock ahead (timing): it changes at x = 0, count 112, far from the
+    // counts 16-109 where the result is looked at. Only then the mode as it stands now picks one. Order: 60 Hz LPF 0, 1, 3, 50 Hz 0, 1, 3.
+    reg [5:0] y_first=0, y_last=0;
+    always @(posedge clk) begin
+        y_first<={compatibility_y==9'd53, compatibility_y==9'd66, compatibility_y==9'd70, compatibility_y==9'd26, compatibility_y==9'd41, compatibility_y==9'd43};
+        y_last <={compatibility_y==9'd278,compatibility_y==9'd267,compatibility_y==9'd262,compatibility_y==9'd251,compatibility_y==9'd240,compatibility_y==9'd235};
+    end
+    wire [2:0] f_sel = live_50hz ? y_first[5:3] : y_first[2:0], l_sel = live_50hz ? y_last[5:3] : y_last[2:0];
+    wire v_first_c = live_lpf==0 ? f_sel[0] : live_lpf==1 ? f_sel[1] : live_lpf==3 ? f_sel[2] : 1'b0;
+    wire v_last_c  = live_lpf==0 ? l_sel[0] : live_lpf==1 ? l_sel[1] : live_lpf==3 ? l_sel[2] : 1'b0;
     // One clock later (timing): a write's data is valid several clocks before it is looked at.
     reg v_first=0, v_last=0, x5_r=0; always @(posedge clk) begin v_first<=v_first_c; v_last<=v_last_c; x5_r<=live_x5; end
     // From the latch to the interrupt level: two flip-flops on the dot clock, as /HS has them, so both move with the dot width.
