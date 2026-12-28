@@ -9,6 +9,7 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 - `python3 stills.py modes`, `old`, `random 80`: still screens. `stress`: memory reads that arrive late, at three CPU speeds.
 - `python3 enhanced.py`: the enhanced modes (`docs/ENHANCED-MODES.md`) on HDMI, against our own specification; no chip to compare with.
 - `python3 wide_rows.py`: how many bytes a line the picture could read beside the CPU, for rows of 256 to 640 bytes (`docs/ENHANCED-MODES.md`).
+- `python3 wide_split.py`: scroll, start address and mode changed partway down a picture with 320-byte rows.
 - `python3 regs.py`: timer, interrupts, border levels and reads of empty registers, every value the CPU reads against the die's. `(*)` marks a flag that ours
   returns one read later (hardware/REQUIREMENTS.md, 8: set in the last 70 ns of a read).
 - `python3 programs.py`: the programs of `test/gtiming`, and generated ones, frame against frame. Only the first step of programs

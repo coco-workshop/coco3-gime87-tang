@@ -22,7 +22,7 @@ module coco3_memory #(
     output [7:0] cpu_rdata, output cpu_data_oe, output cpu_wait,
 
     input video_req, input [22:0] video_addr,
-    output video_ack, output [31:0] video_rdata,
+    output video_ack, output refresh_due, output [31:0] video_rdata,
     output loader_done,
     output flash_vector_done, output flash_vector_pass,
     output [15:0] flash_vector,
@@ -426,7 +426,7 @@ module coco3_memory #(
         .video_req(video_req_r),.video_addr(video_addr_r),
         .video_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0),
         .refresh_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
-        .video_ack(video_ack),.video_rdata(video_rdata),
+        .video_ack(video_ack),.refresh_due(refresh_due),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),
         .loader_wdata(loader_wdata),.loader_ack(loader_ack),
         .loader_rdata(loader_rdata),

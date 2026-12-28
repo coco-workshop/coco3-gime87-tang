@@ -163,7 +163,7 @@ module gime_tang_top #(
             endcase
         end
     wire orch_on=devices[1];
-    wire enhanced=ENABLE_ENHANCED!=0 && devices[3];
+    wire enhanced=ENABLE_ENHANCED!=0 && devices[3]; wire refresh_due;
     wire [15:0] base_audio_left,base_audio_right,base_audio_mono,hdmi_pcm_left,hdmi_pcm_right;
     wire [15:0] orch_left,orch_right,orch_mono;
     coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
@@ -317,7 +317,7 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.refresh_due(refresh_due),
 `endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;
@@ -392,7 +392,7 @@ module gime_tang_top #(
         .cpu_wdata(cpu_write_data),.cpu_rdata(memory_rdata),
         .cpu_data_oe(memory_data_oe),.cpu_wait(cpu_memory_wait),
         .video_req(video_memory_request),.video_addr(video_memory_addr),
-        .video_ack(video_memory_valid),.video_rdata(video_memory_data32),
+        .video_ack(video_memory_valid),.refresh_due(refresh_due),.video_rdata(video_memory_data32),
         .loader_done(loader_done),
         .flash_vector_done(flash_vector_done),
         .flash_vector_pass(flash_vector_pass),.flash_vector(flash_vector),

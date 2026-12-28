@@ -1,7 +1,7 @@
 # Enhanced modes: specification draft (2026-12-28)
 
 Part of the basic variant (`docs/VARIANTS.md`). **Draft. A prototype of sections 2 (rows up to
-160 bytes) and 3 runs in simulation on the branch `enhanced-modes`: "Prototype" below. Nothing here has run on hardware. What is decided and
+320 bytes) and 3 runs in simulation on the branch `enhanced-modes`: "Prototype" below. Nothing here has run on hardware. What is decided and
 what is open is under "Decisions".** Written in our own words; no text, tables or code are copied from the sources below.
 
 ## Where the definition comes from
@@ -97,19 +97,23 @@ identification (`docs/REGISTERS.md`).
 5. Timing sign-off as usual (base variant, three option sets) and the picture regressions.
 
 ## Prototype (branch `enhanced-modes`, 2026-12-28, simulation only)
-Built: the lock, 256 colours with the GIME87's row lengths (16 to 160 bytes), the 256-entry palette with $FFE0, 12-bit palette registers and
-border. `ENABLE_ENHANCED=0` leaves all of it out. Not built: $FF98 bit 6 (rows of 256 to 640 bytes) and sections 4 to 7.
+Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
+`ENABLE_ENHANCED=0` leaves all of it out. Not built: rows of 512 and 640 bytes ($FF98 bit 6 does nothing there), $FF98 bit 6 with fewer colours, and
+sections 4 to 7.
 
 | Check | Result |
 |---|---|
-| New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 44 screens, 1.79 MHz and turbo | all the same, no late memory read |
+| New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 86 screens, 38 of them with rows of 256 and 320 bytes, at the three speeds | all the same, no late memory read |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |
 | Lock (`bfm_devsw.v`, both speeds): off at power-up, set by the knock, off after the reset button with the device bits kept | pass |
-| Timing, base variant, place/route 2/1, 2/2, 0/1 | 0 failing paths; least margin 0.935, 1.084, 0.959 ns (`dev` 064ba24: 1.053, 1.241, 0.120) |
-| Timing, full variant | fails: 7, 18, 0 paths (`dev` passes by 0.033, 0.020, 0.023 ns). Without the Speech/Sound Cartridge 0, 0, 0; without IDE 0, 0, 0 |
-| Size, base variant | 3655 logic, 6 memory blocks (`dev`: 3505, 4) |
+| Timing, base variant, place/route 2/1, 2/2, 0/1 | 0 failing paths; least margin 0.505, 0.871, 0.977 ns (`dev` 064ba24: 1.053, 1.241, 0.120) |
+| Timing, full variant | 0 failing paths, but only just: 0.022, 0.067, 0.032 ns. The version before the wide rows failed 7 and 18 paths in two of the sets, so this is luck of the placement, not margin |
+| Size, base variant | 3871 logic, 7 memory blocks (`dev`: 3505, 4) |
+
+The still screens, raster programs and turbo were run again after the wide rows went in (40 random screens; of the raster programs GRASTER, GPALGAP7, GSCR2,
+GVPOS and the border and width pulses); `regs.py` and the lock were run before, and what they look at has not changed since.
 
 The first prototype passed by only 0.016 ns. Two changes that move no cycle gave the margin: the picture's dot side takes its mode signals from
 flip-flops one clock after the memory block, and the line number is compared with the six border places before the mode picks one.
@@ -122,8 +126,8 @@ Our choices where the sources say nothing:
 - The 256 entries survive the reset button (the lock does not); a program has to load its own palette.
 - Entry writes and mode bits need the lock open first; $FFE0 does nothing while locked.
 
-**Rows of 256 to 640 bytes: do the reads fit?** (2026-12-28, simulated with the real memory logic and SDRAM controller, `fpga/sim/beam/wide_rows.py`;
-the picture itself is not built.) A reader takes a whole row from the start of each line, 7296 clocks long, and waits while a refresh is due. A
+**Rows of 256 to 640 bytes: do the reads fit?** (2026-12-28, simulated with the real memory logic and SDRAM controller, `fpga/sim/beam/wide_rows.py`,
+before the picture side was built.) A reader takes a whole row from the start of each line, 7296 clocks long, and waits while a refresh is due. A
 scripted CPU does nothing but RAM reads, read and write alternating, stacking in bursts, block moves (TFM), a random mix, or no RAM at all.
 Worst of these six, clock at which the last word is in:
 
@@ -142,9 +146,14 @@ Worst of these six, clock at which the last word is in:
 - Refresh: 6.0 or more a line, 94,000 a second; the SDRAM controller's notes ask for 4096 in 64 ms (64,000 a second).
 - Needed for it: a buffer for two rows (one shown, one filled), and the reader has to let refresh go first. Without that, refresh fell to 4.0 a line with 80
   words and to 1.0 or less with 160.
-- A row read ahead means that a write to $FF9D, $FF9E or $FF9F during a line acts up to a line later than in the GIME87's own modes. Only for these row lengths.
 - Not simulated: a program that writes to RAM in every single cycle without end. It would give refresh no turn, with today's core as well; no 6809 or 6309
   program can do it, since instructions have to be read.
+
+**Changes partway down the picture, rows of 256 and 320 bytes** (`fpga/sim/beam/wide_split.py`). Each row is read during the line before it, so:
+- Horizontal scroll ($FF9F) written during line n shows from line n+1 on; in the GIME87's modes from line n. A program moves its split one line up.
+- The first line after a switch into these modes shows the border colour. A split screen should have an empty line there.
+- The start address ($FF9D, $FF9E) is taken once a frame, as in the other modes. Palette, border and 256-colour entries act at once.
+- Our choice: with $FF9F bit 7 set, rows are 256 bytes apart and the column wraps within them, as in the GIME87's modes; without it, it doesn't wrap.
 
 ## Resource estimate (ESTIMATE)
 Palette RAM: 256 x 12 bits, one block RAM. Row buffer for 640-byte rows: one or two more block RAMs. Logic: a few hundred

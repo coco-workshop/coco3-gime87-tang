@@ -23,6 +23,7 @@ module gime_beam_video (
     input tick, input [9:0] x, input [8:0] y, input last_line, input fifty,   // raster position valid with tick
     input e, q_in, e_fall, io_page, rw_n, input [7:0] io_addr, io_data,          // CPU cycles: io_page = $FFxx; address and data valid at e_fall
     input [3:0] bank, input blink,
+    input rdue,                                          // a memory refresh is due: the wide rows' reads wait for it
     input enh,                                           // enhanced modes unlocked ($FFF0 bit 3; docs/ENHANCED-MODES.md). 0 = a GIME87
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
     output reg out_en, output reg [9:0] out_x, output reg [8:0] out_y, output reg [11:0] out_rgb, output reg out_inside,
@@ -85,6 +86,9 @@ module gime_beam_video (
     // 0..3: 16, 32, 64, 128 bytes per row (times 5/4 with x5)
     wire [1:0] width = graphics ? {h2,h1} : {h2|attr, h2 ? attr : !attr};
 
+    // Rows of 256 and 320 bytes, one byte a dot: $FF98 bit 6 with CRES 11 and $FF99 bits 4-3 = 0 (512 and 640: not built, bit 6 does nothing there)
+    reg wide=0; always @(posedge clk) wide <= enh && !coco && vmode[7:6]==2'b11 && vres[4:3]==0 && vres[1:0]==2'b11;
+
     // ---- along the line
     wire vis_on = h==17 && k==0, vis_off = h==110 && k==0;
     reg vis=0, start1=0, start2=0, pic=0, hblank=1, sync=0;
@@ -98,14 +102,14 @@ module gime_beam_video (
                  lsel==7 ? line==276 : 1'b0;
     // ---- rows
     reg [3:0] row=0; reg half=0; reg [18:3] a=0, a_next_r=0; reg a_go=0, a_load=0; reg [6:0] xc=0;
-    reg row_end;
-    always @* case (code)
-        3'd0: row_end=1;              3'd1: row_end=row[0];        3'd2: row_end=row[1];         3'd3: row_end=row[3];
-        3'd4: row_end=row[3]&row[0];  3'd5: row_end=row[3]&row[1]; 3'd6: row_end=row[3]&row[1]&row[0]; default: row_end=0;
-    endcase
+    function row_ends; input [2:0] c; input [3:0] r; case (c)
+        3'd0: row_ends=1;         3'd1: row_ends=r[0];      3'd2: row_ends=r[1];           3'd3: row_ends=r[3];
+        3'd4: row_ends=r[3]&r[0]; 3'd5: row_ends=r[3]&r[1]; 3'd6: row_ends=r[3]&r[1]&r[0]; default: row_ends=0;
+    endcase endfunction
+    wire row_end = row_ends(code,row);
     wire step_now = vborder_d ? vsync : row_end;
     reg [1:0] w1r=0; reg x5r=0; always @(posedge clk) begin w1r<=width; x5r<=x5; end   // steady by t1, inc by t2, when the sum is taken
-    reg [5:0] inc=0; always @(posedge clk) inc <= w1r==0 ? 6'd2 : w1r==1 ? (x5r?6'd5:6'd4) : w1r==2 ? (x5r?6'd10:6'd8) : (x5r?6'd20:6'd16);
+    reg [5:0] inc=0; always @(posedge clk) inc <= wide ? (x5r?6'd40:6'd32) : w1r==0 ? 6'd2 : w1r==1 ? (x5r?6'd5:6'd4) : w1r==2 ? (x5r?6'd10:6'd8) : (x5r?6'd20:6'd16);
     // 32-byte rows whose address ends in +24 with A6, A7 set carry into A8 as well (measured, and in the die)
     wire carry_fault = w1r==1 && !x5r && a[7:3]==5'b11011;
     wire [18:3] a_next = hoffset[7] ? a+16'd32 : a+{10'd0,inc}+(carry_fault?16'd32:16'd0);
@@ -155,15 +159,26 @@ module gime_beam_video (
     // ---- memory: one word of four bytes serves two pairs. Up to four words outstanding
     wire [18:1] va = {a,2'b0} + {11'd0,xc};
     localparam [2:0] FK=3'd2;                               // tick of the count at which the address is taken
-    wire need = t1 && k==FK && !vborder_d && vis;
+    wire need = t1 && k==FK && !vborder_d && vis && !wide;
     reg [18:2] have=0; reg have_v=0; reg [1:0] wr_s=0, rq_s=0, dn_s=0;   // newest word asked for, being read, arrived
     reg [18:2] qa[0:3]; reg [31:0] wd[0:3]; reg [3:0] got=0; reg [2:0] pend=0;
     reg [2:0] ref_[0:7];                                    // for each count: which word, which half
     wire same = have_v && have==va[18:2];
-    assign mem_addr={bank,qa[rq_s],2'b00};
-    wire push=need && !same, pop=mem_req && mem_ack;
+    // ---- wide rows: read a line ahead into a buffer of two rows, one shown while the other fills. The next line's address is this line's, or
+    // the next row's if this is the row's last line; both are settled well before count SW. So a write to $FF9F acts a line later
+    // here than in the GIME87's modes; the start address is taken once a frame, as there (sim/beam/wide_split.py). With $FF9F bit 7 rows are 256 bytes apart and the column wraps within them, as in those modes.
+    localparam [6:0] SW=7'd20;                              // after the address step (17), before the picture's first dot (21)
+    reg [3:0] nrow=0; reg nstep=0; reg [18:3] pa=0; always @(posedge clk) begin nrow<=row+4'd1; nstep<=row_ends(code,nrow) && !vborder_d; pa<=nstep ? a_next : a; end
+    reg w_on=0, w_have=0, w_bank=0, w_stale=0, mem_w=0, d_bank=0, d_ok=0, w_late=0, w_hv=0, rd_r=0; reg [2:0] w_st=0; reg [7:0] w_n=0, w_len=0;
+    reg [5:0] w_0=0; reg [18:3] w_base=0; reg [18:2] w_addr=0, w_next=0; reg [8:0] w_col=0; reg [1:0] w_odd=0;
+    wire [7:0] w_np = w_n+8'd1; wire [8:0] w_c = {3'd0,w_0}+{1'b0,w_np}; wire w_flip = t1 && h==SW && k==0;
+    reg b_we=0; reg [8:0] b_wa=0; reg [31:0] b_wd=0;
+    (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [31:0] rowbuf[0:511]; reg [31:0] b_rd=0; wire [8:0] b_ra;
+    always @(posedge clk) begin if (b_we) rowbuf[b_wa]<=b_wd; b_rd<=rowbuf[b_ra]; end
+    assign mem_addr={bank,mem_w?w_addr:qa[rq_s],2'b00};
+    wire push=need && !same, pop=mem_req && mem_ack && !mem_w, w_pop=mem_req && mem_ack && mem_w;
     always @(posedge clk or negedge reset_n)
-        if (!reset_n) begin have_v<=0; wr_s<=0; rq_s<=0; got<=0; pend<=0; mem_req<=0; end
+        if (!reset_n) begin have_v<=0; wr_s<=0; rq_s<=0; got<=0; pend<=0; mem_req<=0; mem_w<=0; w_on<=0; w_have<=0; w_st<=0; w_stale<=0; b_we<=0; d_ok<=0; w_late<=0; end
         else begin
             if (t && h==10) have_v<=0;      // start afresh on every line
             if (need) begin
@@ -172,20 +187,38 @@ module gime_beam_video (
             end
             pend<=pend+{2'd0,push}-{2'd0,pop};
             if (pop) begin wd[rq_s]<=mem_data; got[rq_s]<=1; mem_req<=0; end
-            else if (!mem_req && !mem_ack && pend!=0) begin mem_req<=1; rq_s<=rq_s+2'd1; end
+            else if (w_pop) mem_req<=0;
+            else if (!mem_req && !mem_ack) begin
+                if (pend!=0) begin mem_req<=1; mem_w<=0; rq_s<=rq_s+2'd1; end
+                else if (w_on && !rd_r && !w_flip) begin mem_req<=1; mem_w<=1; end
+            end
+            // wide rows
+            rd_r<=rdue; b_we<=0; w_late<=0;
+            w_col <= w_hv ? {3'd0,w_c[5:0]} : w_c; w_next <= {w_base,1'b0}+{8'd0,w_col};
+            if (w_pop) begin
+                w_stale<=0; b_we<=!w_stale; b_wa<={w_bank,w_n}; b_wd<=mem_data;
+                if (!w_stale) begin w_n<=w_n+8'd1; w_addr<=w_next; if (w_n==w_len) w_on<=0; end
+            end
+            if (!wide) w_on<=0;
+            if (w_st!=0) begin w_st<=w_st-3'd1; if (w_st==1 && wide) begin w_addr<=w_next; w_n<=0; w_on<=1; end end
+            if (w_flip) begin
+                d_bank<=w_bank; d_ok<=w_have; w_late<=w_have && w_on;             // the row read during the last line is shown now
+                w_bank<=!w_bank; w_have<=wide; w_on<=0; w_st<=3'd5; w_n<=8'hff; w_stale<=mem_req && mem_w && !mem_ack;
+                w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7]; w_odd[!w_bank]<=hoffset[0]; w_len<=(x5?8'd79:8'd63)+{7'd0,hoffset[0]};
+            end
         end
 
     // ---- everything the dot side needs, LATE ticks behind
-    localparam W=71;
+    localparam W=75;
     reg [W-1:0] dl[0:31]; reg [4:0] dp=0; reg [W-1:0] d=0, din_r=0; reg dt0=0, dt=0;
     wire [W-1:0] din={ry,rlast,h[2:0],k,sync,pic,hblank|vblank,vborder,row,half,underline,blink,
-                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo};
-    reg need_c=0; always @(posedge clk) if (t && k==3) need_c<=!vborder_d && vis;
+                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide,start2,d_bank,d_ok};
+    reg need_c=0; always @(posedge clk) if (t && k==3) need_c<=!vborder_d && vis && !wide;
     always @(posedge clk) begin dt0<=t2; dt<=dt0; if (t2) begin d<=dl[dp]; din_r<=din; end
         if (dt0) begin dl[dp]<=din_r; dp<=dp+5'd1; end end        // write one clock after the read: no read-before-write needed
     wire [8:0] D_y; wire D_l; wire [2:0] D_h, D_k; wire D_sync,D_pic,D_blank,D_vb; wire [3:0] D_row;
-    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl;
-    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl}=d;
+    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok;
+    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok}=d;
     // the palette, written the same number of ticks behind
     // Colours are 12 bits, {high 6, low 6}, each half in the GIME's order RGBRGB. A normal write sets both halves alike, which is the GIME's
     // colour; the low half is looked at only while unlocked.
@@ -214,14 +247,14 @@ module gime_beam_video (
     // ---- the same signals one clock later, from flip-flops instead of straight from the memory block (timing). d changes one clock before dt,
     // so while dt is high both are equal: everything below that acts on dt uses P_, what runs a clock earlier uses D_.
     reg [W-1:0] d2=0; always @(posedge clk) d2<=d;
-    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0;
+    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok;
     wire [8:0] P_y; wire [2:0] P_h, P_k, P_gm; wire [3:0] P_row, P_acci, P_pwa; wire [5:0] P_bd, P_bl; wire [7:0] P_pwd;
-    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl}=d2;
+    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok}=d2;
     // ---- dot rate and loading
     wire r14 = P_gfx ? P_h2 && !P_c1 && (P_h1 ? P_attr : !P_attr) : P_h2;
     wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
     wire r3  = P_gfx && ((!P_h2 && P_h1 && !P_c1 && P_attr) || (!P_h2 && !P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && P_c1));
-    wire dot = r14 || (r7 && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
+    wire dot = r14 || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
     wire ld3 = P_gfx ? (P_h2 || (P_h1 ? P_h[0] : P_h[1:0]==1)) : (P_h2 || P_h[0]);
     wire load = (P_k==3 && ld3) || (P_k==7 && P_gfx && P_h2 && P_h1);
     wire [7:0] gb = (P_gfx && P_h2 && P_h1 && !P_k[2]) ? bw : bx;
@@ -245,6 +278,12 @@ module gime_beam_video (
         2'd2: qn = load ? {gb[3:0],gb[7:4]} : q>>4;
         default: qn = !P_enh ? 8'd0 : load ? gb : q;           // 256 colours: the byte itself; undefined on a GIME87 (colour 0)
     endcase
+    // ---- wide rows: a byte every two ticks from the buffer, the first one at the k=3 before the picture opens, like the other modes' first dot
+    reg [8:0] w_i=0; reg [7:0] wq=0; assign b_ra={P_db,1'b0,w_i[8:2]};
+    always @(posedge clk) if (dt) begin
+        if (!P_pic && !P_st) w_i<={7'd0,w_odd[P_db],1'b0};
+        else if (P_k[0] && (P_pic || P_k==3)) begin w_i<=w_i+9'd1; wq<=w_i[1] ? (w_i[0]?b_rd[31:24]:b_rd[23:16]) : (w_i[0]?b_rd[15:8]:b_rd[7:0]); end
+    end
     // ---- colour number: each group adds its own bits
     wire semi = rb[7] && oldp, left = !(txtp && !P_h2 && side);
     wire lit = !P_ag && (P_half ? (left?rb[1]:rb[0]) : (left?rb[3]:rb[2]));
@@ -260,7 +299,8 @@ module gime_beam_video (
     reg [3:0] cn=0; reg [11:0] pr=0; wire [3:0] pi4 = P_acc?P_acci:cn; reg pm=0; reg [1:0] hb=3, hs=0; reg hs_d=0;
     wire oh = !P_gm[2] || P_gm[1];
     wire gh = P_ag || (!oh && !P_css), gl = P_ag || !oh, re = P_css && (P_ag || !oh), bl = P_ag && P_css;
-    wire outside = hb[1] || P_vb; reg [11:0] bc=0; reg bk=1; reg [7:0] b0r=0, b1r=0; reg l0=0; reg [1:0] lx=0, lw=0;
+    // border also for a wide row that was not read ahead: the first line after the mode comes on
+    wire outside = hb[1] || P_vb || (P_wide && !P_ok); reg [11:0] bc=0; reg bk=1; reg [7:0] b0r=0, b1r=0; reg l0=0; reg [1:0] lx=0, lw=0;
     always @(posedge clk) begin
         out_en<=0;
         b0r<=b0; b1r<=b1; l0<=D_k==0; lx<={x2,x1}; lw<={w2,w1};          // from the delay memory to a register first (timing)
@@ -272,7 +312,7 @@ module gime_beam_video (
             if (dot) begin
                 q<=qn; sr <= P_row[3] ? 7'd0 : load ? {1'b0,glyph,1'b0} : {sr[5:0],1'b0};
                 if (load) begin at<=bx; rb<=bw; end
-                cn<=col; cn8<=q; cm8<=P_enh && g1 && g0; pr<=cm8 ? c8 : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
+                cn<=col; cn8<=P_wide?wq:q; cm8<=P_enh && g1 && g0; pr<=cm8 ? c8 : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
             end
             if (P_k[1:0]==3) side<=!P_h[0];
             hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=P_y;
@@ -286,6 +326,7 @@ module gime_beam_video (
     reg need_p=0;
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin late<=0; need_p<=0; end
+        else if (w_late) late<=late+16'd1;
         else if (dt0 && D_k==0) begin if (need_p && !got[rf[2:1]]) late<=late+16'd1; end
         else if (dt0 && D_k==5) need_p<=D_need;
 endmodule

@@ -1,4 +1,4 @@
-"""How many bytes a line can the picture read beside the CPU? For the 256-640 byte rows of docs/ENHANCED-MODES.md, before any of it is built.
+"""How many bytes a line can the picture read beside the CPU? For the 256-640 byte rows of docs/ENHANCED-MODES.md, in general, whatever rows the core has.
 The real core, memory logic and SDRAM controller, in a scratch copy: there the picture's own reads are replaced by a reader that asks for a
 set number of 4-byte words from the start of every line and waits while a refresh is due. wide_rows_cpu.v stands in for the CPU.
 usage: OUT=scratch python3 wide_rows.py [words ...]    (0 = as many as it gets; default 40 80 128 160 0). About 2 minutes each."""
@@ -20,9 +20,7 @@ def copy():
         if (t && h==0 && k==0) begin xline<=1; xwords<=xn; xdone<=xlast; xn<=0; xt<=0; end
     end
 """ + s[j:]
-    open(p, 'w').write(s); put(p, [("    assign mem_addr={bank,qa[rq_s],2'b00};\n", ''), ('    input enh, ', '    input rdue, input enh, ')])
-    put(c + '/rtl/coco3.v', [('.enh(enhanced),', '.enh(enhanced),.rdue(rdue),'), ('input enhanced,', 'input enhanced, input rdue,')])
-    put(c + '/rtl/gime_tang_top.v', [('.enhanced(enhanced),', '.enhanced(enhanced),.rdue(memory.arbiter.refresh_due),')])
+    open(p, 'w').write(s); put(p, [("    assign mem_addr={bank,mem_w?w_addr:qa[rq_s],2'b00};\n", '')])
     put(c + '/sim/pic.sv', [(' // turbo statistics', r"""
  reg [7:0] Dq=0; integer ds=0,su=9999,wl=0,wmin=9999,wmax=0,rsum=0,rnow=0,dmax=0,c0=0,cmax=0,rgap=0,gmax=0; reg runq=0; reg [1:0] skip=0;
  always @(posedge clk) begin runq<=cpu.run; c0<=c0+1; rgap<=rgap+1; Dq<=D; ds<=(D!=Dq)?0:ds+1;

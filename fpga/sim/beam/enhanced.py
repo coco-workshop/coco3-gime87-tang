@@ -6,7 +6,7 @@ import numpy as np
 from build import OUT, rundir
 import stills as S
 RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
-rng = np.random.default_rng(5); RAM[BASE:BASE + 40000] = rng.integers(0, 256, 40000, dtype=np.uint8).tobytes()
+rng = np.random.default_rng(5); RAM[BASE:BASE + 80000] = rng.integers(0, 256, 80000, dtype=np.uint8).tobytes()
 spread3 = [0, 2, 4, 6, 9, 11, 13, 15]
 POWER_UP = [(spread3[i >> 5], spread3[i >> 2 & 7], (i & 3) * 5) for i in range(256)]
 KNOCK = lambda v: [(0xfff0, 0x47), (0xfff0, 0x54), (0xfff0, v)]
@@ -18,15 +18,15 @@ def split(c):                                                              # the
 def screen(ff98, ff99, border=(0x09,), hoff=0):
     v = BASE >> 3; return [(0xffd9, 0), (0xffde, 0), (0xff90, 0), (0xff98, ff98), (0xff99, ff99), (0xff9c, 0), (0xff9d, v >> 8), (0xff9e, v & 255), (0xff9f, hoff)] + [(0xff9a, b) for b in border]
 PAL16 = [(0xffb0 + i, c) for i, c in enumerate(S.F.PAL)]
-ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99: ROW[v99 >> 3 & 3] * (5 if v99 & 4 else 4) // 4
+ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99, v98=0: (256 if v98 & 64 and not v99 & 0x18 else ROW[v99 >> 3 & 3]) * (5 if v99 & 4 else 4) // 4
 def picture(v98, v99, pal, bd, deep, hoff=0):
     """240 raster lines of 720 dots. deep: 1 = a byte a dot, 0 = 16 colours; pal is indexed by it"""
-    lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99); w = 640 if v99 & 4 else 512
+    lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep else 0); w = 640 if v99 & 4 else 512
     rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
     im = np.empty((240, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
     step = 256 if hoff & 128 else 16 if n == 20 else n         # 20-byte rows are 16 apart, a GIME87 fault kept here
     for y in range(lines):
-        a = BASE + y // rep * step; i = (np.arange(n) + 2 * (hoff & 127)) % 256 if hoff & 128 else np.arange(n); b = mem[a + i]
+        a = BASE + y // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 else i; b = mem[a + i]
         d = b if deep else np.stack([b >> 4, b & 15], 1).ravel(); im[top + y, 360 - w // 2:360 + w // 2] = P[np.repeat(d, w // len(d))]
     return im
 def shots(scenes, bench='still_calm', procs=2):
@@ -74,4 +74,13 @@ if __name__ == '__main__':
     turbo = [('turbo_256_160', F + W1, picture(0x80, 0x1f, POWER_UP, bd, 1)), ('turbo_256_128', F + UNLOCK + screen(0x80, 0x1b)[1:], picture(0x80, 0x1b, POWER_UP, bd, 1)),
              ('turbo_load', F + W1 + [x for i in range(32) for x in [(0xffb0, v) for v in split(E[i])] + [(0xffe0, i)]], picture(0x80, 0x1f, E[:32] + POWER_UP[32:], bd, 1))]
     P3 += shots(turbo, procs=1) + shots(turbo, 'still_busy', 1)
+    # rows of 256 and 320 bytes: heights, lines per row, scrolling, all speeds, with and without a program that writes all the time
+    wide = [('%s_%d' % (t, bytes_row(v99, v98)) + x, sp + UNLOCK + screen(v98, v99, hoff=h)[1:], picture(v98, v99, POWER_UP, bd, 1, h))
+            for t, sp in (('wide', [(0xffd9, 0)]), ('wide_turbo', F), ('wide_slow', [(0xffd8, 0)])) for v98, v99, h, x in
+            [(0xc0, 0x03, 0, ''), (0xc0, 0x07, 0, ''), (0xc0, 0x67, 0, '_225'), (0xc0, 0x23, 0, '_199')]]
+    wide += [('wide_320_lpr%d' % l, UNLOCK + screen(0xc0 | l, 0x07), picture(0xc0 | l, 0x07, POWER_UP, bd, 1)) for l in range(1, 7)]
+    wide += [('wide_%d_x%02x' % (bytes_row(v, 0xc0), h), UNLOCK + screen(0xc0, v, hoff=h), picture(0xc0, v, POWER_UP, bd, 1, h)) for v in (3, 7) for h in (1, 6, 0x81, 0xd5)]
+    wide += [('back_160', UNLOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, POWER_UP, bd, 1)), ('512_not_built', UNLOCK + screen(0xc0, 0x0b), picture(0x80, 0x0b, POWER_UP, bd, 1)),
+             ('16col_bit6', UNLOCK + PAL16 + screen(0xc0, 0x1e), picture(0x80, 0x1e, G16, bd, 0)), ('wide_locked', LOCK + PAL16 + screen(0xc0, 0x07), picture(0x80, 0x07, [G16[0]] * 256, bd, 1))]
+    P3 += shots(wide) + shots(wide[:12], 'still_busy')
     sys.exit(P1 + P2 + P3 > 0)
