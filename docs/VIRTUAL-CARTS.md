@@ -115,6 +115,10 @@ motherboard ROM and PIAs; find out how the memory window shares the bus with the
   at exactly 260,096 clocks (440.40 Hz); bank loads ($B8, $98) land in the buffers byte for byte; speech enable
   2,559,978 Hz; text "HI" makes speech busy and its output move. 11 of 11 pass; Orchestra-90 test still 7 of 7.
   Not checked: that the speech sounds right (needs listening), Sierra's SSC loader and other real software.
+- Timing (2026-12-27): what a byte from the CPU is for, and where it is stored, is decided one clock (8.7 ns) before it is used; the busy bit covers
+  that clock. `fpga/sim/ssc/run.sh <commit>` runs another commit's cartridge beside this one on the same random command streams (direct and stored
+  sounds, text, allophones, stop, reset, bytes sent while busy): 110 streams, 88,834 bytes, the same sound-chip writes, speech sounds, buffers and
+  state; it catches five of six deliberate faults (the sixth removes a check that cannot matter). The whole-core test above: 11 of 11.
 - Compiled: LUT4 10,483 (50 %), DFF 5,892 (37 %), block RAM 31 of 46 (+10: speech and pronunciation ROMs, buffers,
   filter tables); core clock 129 MHz (needs 114.6).
 
