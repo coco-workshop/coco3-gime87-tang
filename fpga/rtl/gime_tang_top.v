@@ -130,7 +130,7 @@ module gime_tang_top #(
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),
         .cpu_data(cpu_write_data),.dac_level(),.sound_enable(),.pwm_sample(),
         .pcm_sample(pia1_pcm_sample),.audio_clk(pia1_audio_clk));
-    // Orchestra-90: two DACs written at $FF7A/$FF7B, mixed at half gain with the CoCo's own sound (CoCoTANG module).
+    // Orchestra-90: two DACs written at $FF7A/$FF7B (CoCoTANG module).
     // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
     // Virtual-device switch, $FFF0 (the 6809's reserved vector: never written, and only the 6309 reads it, as its trap
     // vector). Write $47 $54 ("GT") to $FFF0, then the setting: bit 0 SSC, bit 1 Orchestra-90, bit 2 Glenside IDE
@@ -161,24 +161,21 @@ module gime_tang_top #(
             endcase
         end
     wire orch_on=devices[1];
-    wire [15:0] base_audio_left,base_audio_right,base_audio_mono,hdmi_pcm_left,hdmi_pcm_right;
-    wire [15:0] orch_left,orch_right,orch_mono;
+    // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
+    wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
     coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
-        .mono_pcm(pia1_pcm_sample),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm(orch_mono));
-    assign base_audio_left=orch_on ? orch_left : pia1_pcm_sample;     // off: the CoCo's own sound only
-    assign base_audio_right=orch_on ? orch_right : pia1_pcm_sample;
-    assign base_audio_mono=orch_on ? orch_mono : pia1_pcm_sample;
-
-    // Speech/Sound Cartridge (CoCoTANG modules; the two clock-dependent ones copied into rtl/ with our clock).
-    // $FF7D/$FF7E are not decoded by anything on the motherboard (S0-S2 stay at 7 for $FF60-$FF7F), so the FPGA
-    // answers its reads itself. With a real SSC in the slot this one must be off, or both would drive a read.
-    // 48 kHz timing tick for its sound events and filters: clk108 x 11/26250, exact for 114.545 MHz.
+        .mono_pcm(16'd0),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm());
+    // 48 kHz tick for all sound: clk108 x 11/26250, exact for 114.545 MHz.
     reg [14:0] tick48_acc=0; reg tick48=0;
     always @(posedge clk108) begin
         tick48<=tick48_acc>=15'd26239;
         tick48_acc<=(tick48_acc>=15'd26239) ? tick48_acc-15'd26239 : tick48_acc+15'd11;
     end
+
+    // Speech/Sound Cartridge (CoCoTANG modules; the two clock-dependent ones copied into rtl/ with our clock).
+    // $FF7D/$FF7E are not decoded by anything on the motherboard (S0-S2 stay at 7 for $FF60-$FF7F), so the FPGA
+    // answers its reads itself. With a real SSC in the slot this one must be off, or both would drive a read.
     wire ssc_on=devices[0];
     // Registered locally (timing, 2026-12-11: the shared reset to the speech ROM's address registers was one seed's
     // critical path, 8.9 ns). Releases one clock after the machine reset; the SSC is idle then.
@@ -230,9 +227,9 @@ module gime_tang_top #(
     end endgenerate
     assign sd_sclk=ide_sclk; assign sd_cmd=ide_mosi; assign sd_dat3=ide_cs_n;
 
-    coco_psg_mix #(.ENABLED(ENABLE_SSC)) ssc_mix(.clk(clk108),.reset_n(machine_reset_n),
-        .base_left(base_audio_left),.base_right(base_audio_right),.base_mono(base_audio_mono),.psg_pcm(ssc_audio_pcm),
-        .left_pcm(hdmi_pcm_left),.right_pcm(hdmi_pcm_right),.mono_pcm());
+    gime_sound_mix sound_mix(.clk(clk108),.reset_n(board_reset_n),.tick48(tick48),.dac(pia1_pcm_sample),
+        .orch_l(orch_left),.orch_r(orch_right),.psg(10'd0),.gmc(11'd0),.sym_l(11'd0),.sym_r(11'd0),.ssc(ssc_audio_pcm),
+        .left(hdmi_pcm_left),.right(hdmi_pcm_right));
 `ifndef OLD_RENDERER
     wire [10:0] beam_rd_addr; wire [8:0] beam_rd_data;
 `endif

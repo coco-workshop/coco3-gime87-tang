@@ -11,6 +11,7 @@ module tb_boot;
  parameter real T_245=10, T_LVCOE=8;
  parameter real T_RIB=0;      // one-way delay added by a ribbon between the socket and the Tang board
  parameter integer MAXMS=1500; parameter integer FASTPOKE=0;
+ parameter integer SSC=0, IDE=0;   // builds with the two older cartridges still in, for bfm_ssc.v and bfm_ide.v
  reg ck27=0; always #18.5 ck27=~ck27;
  integer badaddr=0;
  wire e_o,q_o; wire [2:0] s_o; wire hs_n,fs_n,irqd,firqd,rstd; wire lo_n,hi_n,doe_n;
@@ -71,7 +72,7 @@ module tb_boot;
  real tD,dsmin=1e9; always @(D) tD=$realtime; always @(negedge Ep) if(nres&&crw&&cyc>20&&$realtime-tD<dsmin) dsmin=$realtime-tD;
  real hld,hmin=1e9; real tE; always @(negedge Ep) tE=$realtime; always @(negedge drv_fpga) if(nres&&Ep==0) begin hld=$realtime-tE; if(hld<hmin) hmin=hld; end else if(nres&&Ep==1&&RW) hmin=-1;
  wire sd_sclk,sd_mosi,sd_cs_n,sd_miso; sd_card_model sdcard(.sclk(sd_sclk),.mosi(sd_mosi),.cs_n(sd_cs_n),.miso(sd_miso));   // TF card
- gime_tang_top #(.RESET_HOLD_CYCLES(2000)) dut(.sd_sclk(sd_sclk),.sd_cmd(sd_mosi),.sd_dat3(sd_cs_n),.sd_dat0(sd_miso),.clkin(ck27),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RWf),.reset_pin(nres),.il_n(3'b111),.e_out(e_o),.q_out(q_o),.sam_s(s_o),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),
+ gime_tang_top #(.RESET_HOLD_CYCLES(2000),.ENABLE_SSC(SSC),.ENABLE_IDE(IDE)) dut(.sd_sclk(sd_sclk),.sd_cmd(sd_mosi),.sd_dat3(sd_cs_n),.sd_dat0(sd_miso),.clkin(ck27),.s1(1'b0),.mp(mp),.mp_lo_oe_n(lo_n),.mp_hi_oe_n(hi_n),.cpu_data(fd),.data_oe_n(doe_n),.rw_pin(RWf),.reset_pin(nres),.il_n(3'b111),.e_out(e_o),.q_out(q_o),.sam_s(s_o),.hs_n(hs_n),.fs_n(fs_n),.irq_drive(irqd),.firq_drive(firqd),.reset_drive(rstd),
   .O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(sdqm));
  initial if(FASTPOKE) begin if(FASTPOKE==2) force dut.machine.registers.turbo=1; force dut.machine.registers.selected_fast_mode=1; force dut.machine.registers.speed_explicit=1; end
  sdram_model ram(sck,ras,cas,we,sa,sba,sdqm,dq);

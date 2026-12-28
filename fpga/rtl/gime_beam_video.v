@@ -209,7 +209,8 @@ module gime_beam_video (
     wire old=D_coco && !D_ag;
     wire f6 = (bw[6] && (!D_coco || D_ag)) || (old && !bw[5]);
     wire f5 = bw[5] || (old && !bw[6] && D_gm[0]);
-    reg [4:0] font[0:1023]; reg [4:0] glyph=0; integer fi; `include "gime87_font.vh"
+    reg [4:0] font[0:1023]; reg [4:0] glyph=0; integer fi;
+`include "gime87_font.vh"
     initial for (fi=0;fi<1024;fi=fi+1) font[fi]=FONT[fi*5+:5];
     always @(posedge clk) glyph<=font[{f6,f5,bw[4:0],D_row[2:0]}];
     wire inv = old && (rb[6] ? !D_gm[1] : D_gm[1] ? (!D_gm[0] || rb[5]) : (D_gm[0] && !rb[5]));
