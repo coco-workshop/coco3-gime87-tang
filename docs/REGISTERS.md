@@ -28,10 +28,10 @@ reads return ROM bytes instead, so software can safely test for GIME-TANG.
 | 0 | Speech/Sound Cartridge | $FF7D-$FF7E | off |
 | 1 | Orchestra-90 (stereo over HDMI) | $FF7A-$FF7B, write only | on |
 | 2 | Glenside IDE on the Tang's TF card | $FF50-$FF58 | off |
-| 3 | reserved for the enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md), not built): write 0 | | 0 |
+| 3 | enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md)); prototype, branch `enhanced-modes` only | $FF99 CRES 11, $FFB0-$FFBF and $FF9A bits 7-6, $FFE0 | off |
 | 4-7 | reserved: write 0 | | 0 |
 
-Settings survive the CoCo's reset button and go back to the power-up values when power is removed.
+Bits 0-2 survive the CoCo's reset button and go back to the power-up values when power is removed. Bit 3 also goes off with the reset button.
 
 **Turn off any virtual device whose real cartridge is plugged in** (a real Speech/Sound Cartridge, or any card using
 $FF50-$FF5F): both would answer the same reads. Orchestra-90 is write-only and can stay on beside a real one.

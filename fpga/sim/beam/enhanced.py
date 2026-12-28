@@ -1,0 +1,72 @@
+"""The enhanced modes (docs/ENHANCED-MODES.md, sections 2 and 3), on HDMI, every dot of 24 bits against a picture worked out here from RAM and
+palette. There is no real chip or model to compare with: this checks our core against our specification, nothing more. Where the picture
+stands is taken from a 16-colour screen with the same row length (those are checked against gime-die in stills.py)."""
+import os, subprocess, sys
+import numpy as np
+from build import OUT, rundir
+import stills as S
+RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
+rng = np.random.default_rng(5); RAM[BASE:BASE + 40000] = rng.integers(0, 256, 40000, dtype=np.uint8).tobytes()
+spread3 = [0, 2, 4, 6, 9, 11, 13, 15]
+POWER_UP = [(spread3[i >> 5], spread3[i >> 2 & 7], (i & 3) * 5) for i in range(256)]
+KNOCK = lambda v: [(0xfff0, 0x47), (0xfff0, 0x54), (0xfff0, v)]
+UNLOCK, LOCK = KNOCK(0x0a), KNOCK(0x02)
+bits = lambda v: ((v >> 5 & 1) << 1 | v >> 2 & 1, (v >> 4 & 1) << 1 | v >> 1 & 1, (v >> 3 & 1) << 1 | v & 1)     # RGBRGB to three 2-bit values
+def colour(hi, lo=None): lo = hi if lo is None else lo; return tuple(a << 2 | b for a, b in zip(bits(hi), bits(lo)))
+def split(c):                                                              # the two writes that make a 12-bit colour
+    f = lambda k: sum((c[i] >> k + 1 & 1) << 5 - i | (c[i] >> k & 1) << 2 - i for i in range(3)); return f(2), 0x80 | f(0)
+def screen(ff98, ff99, border=(0x09,), hoff=0):
+    v = BASE >> 3; return [(0xffd9, 0), (0xffde, 0), (0xff90, 0), (0xff98, ff98), (0xff99, ff99), (0xff9c, 0), (0xff9d, v >> 8), (0xff9e, v & 255), (0xff9f, hoff)] + [(0xff9a, b) for b in border]
+PAL16 = [(0xffb0 + i, c) for i, c in enumerate(S.F.PAL)]
+ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99: ROW[v99 >> 3 & 3] * (5 if v99 & 4 else 4) // 4
+def picture(v98, v99, pal, bd, deep, hoff=0):
+    """240 raster lines of 720 dots. deep: 1 = a byte a dot, 0 = 16 colours; pal is indexed by it"""
+    lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99); w = 640 if v99 & 4 else 512
+    rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
+    im = np.empty((240, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
+    step = 256 if hoff & 128 else 16 if n == 20 else n         # 20-byte rows are 16 apart, a GIME87 fault kept here
+    for y in range(lines):
+        a = BASE + y // rep * step; i = (np.arange(n) + 2 * (hoff & 127)) % 256 if hoff & 128 else np.arange(n); b = mem[a + i]
+        d = b if deep else np.stack([b >> 4, b & 15], 1).ravel(); im[top + y, 360 - w // 2:360 + w // 2] = P[np.repeat(d, w // len(d))]
+    return im
+def shots(scenes, bench='still_calm', procs=2):
+    out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
+    for k in range(procs):
+        q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in w) + '\n' for n, w, _ in scenes[k::procs])); q.stdin.close(); ps.append(q)
+    for q in ps:
+        t = q.stdout.read(); assert q.wait() == 0; late += sum(int(l.split('late=')[1].split()[0]) for l in t.splitlines())
+    bad = 0
+    for n, w, want in scenes:
+        f = np.fromfile(out + '/%s.rgb' % n, np.uint8).reshape(480, 720, 3); d = (f != np.repeat(want, 2, 0)).any(2); k = int(d.sum()); bad += k > 0
+        print('%-22s %s' % (n, 'ok' if not k else 'WRONG dots %d, first (line, dot) %s' % (k, tuple(int(x) for x in np.argwhere(d)[0]))))
+    print(len(scenes), 'screens,', bad, 'wrong, late memory reads', late); return bad
+if __name__ == '__main__':
+    T = []; G16 = [colour(c) for c in S.F.PAL]; bd = colour(0x09)
+    for r in range(2, 8):                                                  # 16 and 20 bytes in 16 colours: not a usable GIME87 mode
+        a = r << 2; T.append(('16col_%d' % bytes_row(a), LOCK + PAL16 + screen(0x80, a | 2), picture(0x80, a | 2, G16, bd, 0)))
+    for r in range(8):
+        a = r << 2 | 3; T.append(('256_%d' % bytes_row(a), PAL16 + UNLOCK + screen(0x80, a), picture(0x80, a, POWER_UP, bd, 1)))
+    for l in (1, 3): T.append(('256_160_lines%d' % l, UNLOCK + screen(0x80, l << 5 | 0x1f), picture(0x80, l << 5 | 0x1f, POWER_UP, bd, 1)))
+    for l in (1, 2, 3, 4, 5, 6): T.append(('256_160_rows%d' % l, UNLOCK + screen(0x80 | l, 0x1f), picture(0x80 | l, 0x1f, POWER_UP, bd, 1)))
+    T.append(('256_160_scroll', UNLOCK + screen(0x80, 0x1f, hoff=0x85), picture(0x80, 0x1f, POWER_UP, bd, 1, 0x85)))
+    # locked: palette 0 over the whole picture, as a GIME87 (GUNDEF)
+    T.append(('locked_cres3', PAL16 + LOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, [G16[0]] * 256, bd, 1)))
+    # 12-bit palette registers and border
+    C = [tuple(int(x) for x in rng.integers(0, 16, 3)) for _ in range(17)]; W = [(0xffb0 + i, v) for i, c in enumerate(C[:16]) for v in split(c)]
+    T.append(('12bit_16col', UNLOCK + W + screen(0x80, 0x1e, split(C[16])), picture(0x80, 0x1e, C[:16], C[16], 0)))
+    # the same writes with the lock on set the colour from the low 6 bits, bits 7-6 ignored, as on a GIME87
+    g = [colour(split(c)[1] & 63) for c in C]; T.append(('12bit_locked', LOCK + W + screen(0x80, 0x1e, split(C[16])), picture(0x80, 0x1e, g[:16], g[16], 0)))
+    # low bits set, then locked: the GIME's colours again
+    g = [colour(split(c)[0]) for c in C]; T.append(('12bit_then_locked', UNLOCK + W + screen(0x80, 0x1e, split(C[16])) + LOCK, picture(0x80, 0x1e, g[:16], g[16], 0)))
+    # 256 entries of any colour through $FFB0 and $FFE0. Last: the entries stay
+    E = [tuple(int(x) for x in rng.integers(0, 16, 3)) for _ in range(256)]; pal = list(POWER_UP); L = []
+    for k in range(0, 256, 32):                                            # 32 at a time: the test ROM's list is short
+        w = list(UNLOCK) + screen(0x80, 0x1f); pal[k:k + 32] = E[k:k + 32]
+        for i in range(k, k + 32): w += [(0xffb0, v) for v in split(E[i])] + [(0xffe0, i)]
+        L.append(('load_to_%d' % (k + 31), w, picture(0x80, 0x1f, list(pal), bd, 1)))
+    # locked, $FFE0 does nothing: entry 5 keeps its colour
+    L.append(('locked_ffe0', LOCK + [(0xffb0, 0x3f), (0xffe0, 5)] + UNLOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, E, bd, 1)))
+    P1 = shots(T); P2 = shots(L, procs=1)
+    P3 = shots([('busy_256_%d' % bytes_row(a), [(0xffd9, 0)] + UNLOCK + screen(0x80, a), picture(0x80, a, POWER_UP, bd, 1)) for a in (0x1f, 0x1b)], 'still_busy')
+    sys.exit(P1 + P2 + P3 > 0)

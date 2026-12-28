@@ -1,7 +1,8 @@
 # Enhanced modes: specification draft (2026-12-28)
 
-Part of the basic variant (`docs/VARIANTS.md`). **Draft: nothing here is built. What is decided and what is open
-is under "Decisions".** Written in our own words; no text, tables or code are copied from the sources below.
+Part of the basic variant (`docs/VARIANTS.md`). **Draft. A prototype of sections 2 (rows up to
+160 bytes) and 3 runs in simulation on the branch `enhanced-modes`: "Prototype" below. Nothing here has run on hardware. What is decided and
+what is open is under "Decisions".** Written in our own words; no text, tables or code are copied from the sources below.
 
 ## Where the definition comes from
 - **Main source:** Gary Becker, *CoCo3FPGA Users Guide for Version 5.0* (October 2024), in the CoCo3FPGA group's files
@@ -94,6 +95,31 @@ identification (`docs/REGISTERS.md`).
    cycles stay exact. The main engineering risk; simulate the SDRAM schedule first.
 4. Later, if wanted: semigraphics modes, memory window, double vertical.
 5. Timing sign-off as usual (base variant, three option sets) and the picture regressions.
+
+## Prototype (branch `enhanced-modes`, 2026-12-28, simulation only)
+Built: the lock, 256 colours with the GIME87's row lengths (16 to 160 bytes), the 256-entry palette with $FFE0, 12-bit palette registers and
+border. `ENABLE_ENHANCED=0` leaves all of it out. Not built: $FF98 bit 6 (rows of 256 to 640 bytes) and sections 4 to 7.
+
+| Check | Result |
+|---|---|
+| New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 38 screens, 1.79 MHz | all the same, no late memory read |
+| Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
+| Lock (`bfm_devsw.v`, both speeds): off at power-up, set by the knock, off after the reset button with the device bits kept | pass |
+| Timing, base variant, place/route 2/1, 2/2, 0/1 | 0 failing paths; least margin 0.043, 0.405, **0.016 ns**. Thin: 1.053, 1.241, 0.120 without the prototype's changes (`dev` 064ba24) |
+| Size | 3701 logic, 6 memory blocks (`dev`: 3505, 4) |
+
+The first check shows that the core does what this page says, not that a GIME-X does. Not run: the timer, interrupt and raster-effect programs
+(`regs.py`, `programs.py`), turbo, the full variant, any hardware.
+
+Our choices where the sources say nothing:
+- 20-byte rows stand 16 bytes apart in memory, a fault of the GIME87 that the 256-colour mode inherits.
+- A palette register read or written while the picture is drawn shows for a moment on a GIME87; in 256 colours it doesn't.
+- The 256 entries survive the reset button (the lock does not); a program has to load its own palette.
+- Entry writes and mode bits need the lock open first; $FFE0 does nothing while locked.
+
+**Rows of 256 to 640 bytes, first look (calculated, not simulated):** a line lasts 114 CPU cycles at 1.79 MHz, and the picture reads one 4-byte word
+in each. That is 456 bytes a line at most, so 256 and 320 could fit with a row buffer that also fills outside the visible part, while 512 and 640 need
+two words per slot. Turbo gives fewer slots and has to be worked out separately.
 
 ## Resource estimate (ESTIMATE)
 Palette RAM: 256 x 12 bits, one block RAM. Row buffer for 640-byte rows: one or two more block RAMs. Logic: a few hundred

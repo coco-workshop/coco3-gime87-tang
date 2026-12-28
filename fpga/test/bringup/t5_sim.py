@@ -14,7 +14,7 @@ module tb(input clk, s1, s2, output [5:0] led, output ben, output [9:0] bx, outp
  wire sck,ras,cas,we; wire [10:0] sa; wire [1:0] sba; wire [3:0] m; wire [31:0] dq;
  t5_top #(.DEB_BITS(6),.RST_BITS(12),.HOLD(2000)) dut(.clkin(clk),.s1(s1),.s2(s2),.led_n(led),.O_sdram_clk(sck),.O_sdram_ras_n(ras),.O_sdram_cas_n(cas),.O_sdram_wen_n(we),.IO_sdram_dq(dq),.O_sdram_addr(sa),.O_sdram_ba(sba),.O_sdram_dqm(m));
  sdram_model ram(sck,ras,cas,we,sa,sba,m,dq); integer i; initial for(i=0;i<2097152;i=i+1) ram.mem[i]=i*32'h9e3779b1;   // rubbish, as after power-up
- assign ben=dut.core.machine.beam.out_en,bx=dut.core.machine.beam.out_x,by=dut.core.machine.beam.out_y,brgb=dut.core.machine.beam.out_rgb,bin=dut.core.machine.beam.out_inside,late=dut.core.machine.beam.late;
+ assign ben=dut.core.machine.beam.out_en,bx=dut.core.machine.beam.out_x,by=dut.core.machine.beam.out_y,brgb={dut.core.machine.beam.out_rgb[11],dut.core.machine.beam.out_rgb[7],dut.core.machine.beam.out_rgb[3],dut.core.machine.beam.out_rgb[10],dut.core.machine.beam.out_rgb[6],dut.core.machine.beam.out_rgb[2]},bin=dut.core.machine.beam.out_inside,late=dut.core.machine.beam.late;
  assign pclk=dut.core.hdmi_output.pixel_clk,px=dut.core.hdmi_output.x,py=dut.core.hdmi_output.y,prgb=dut.core.hdmi_output.rgb;
  reg [7:0] dd=0; reg [31:0] st=0, len=0; initial begin setup=9999; shortest=9999; end   // t5.sdc relies on these: clocks the read data is steady before the CPU takes it, and the shortest cycle
  always @(posedge clk) begin dd<=dut.Dr; st<=dut.Dr!=dd?1:st+1; len<=dut.ce_e?1:len+1; if(dut.ce_e&&dut.nres&&cyc>100) begin if(dut.RW&&(dut.Dr!=dd?0:st)<setup) setup<=dut.Dr!=dd?0:st; if(len<shortest) shortest<=len; end end

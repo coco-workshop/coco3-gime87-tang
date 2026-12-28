@@ -33,10 +33,18 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   st(1,16'hfff0,8'h47,0); st(1,16'hfff0,8'h54,0); st(1,16'hfff0,8'h02,0);   // SSC off, Orchestra-90 on
   st(0,16'hff7e,0,2);                                   // 2: SSC off again: not answered
   st(1,16'hff7a,8'hc0,0); st(0,16'ha000,0,3);           // 3: Orchestra-90 back: +8192
+  // bit 3, the enhanced modes: off at power-up, set by the knock, cleared by the CoCo's reset, the other bits kept
+  st(0,16'ha000,0,10);                                  // 10: not unlocked so far
+  st(1,16'hfff0,8'h47,0); st(1,16'hfff0,8'h54,0); st(1,16'hfff0,8'hfb,0);   // every bit but 2: the reserved ones stay 0
+  st(1,16'hfff0,8'h47,0); st(1,16'hfff0,8'h54,0); st(0,16'hfff0,0,11);      // 11: read-back = $0B
+  st(0,16'ha000,0,12);                                  // 12: unlocked in the picture path; then the reset button
+  st(1,16'hfff0,8'h47,0); st(1,16'hfff0,8'h54,0); st(0,16'hfff0,0,13);      // 13: read-back = $03
+  st(0,16'ha000,0,14);                                  // 14: locked in the picture path
   st(0,16'ha000,0,9);
  end
+ reg rst_req=0; always @(posedge rst_req) begin tb_boot.rst_n=0; #200000 tb_boot.rst_n=1; rst_req=0; end
  reg [7:0] want6=8'h01; reg waiting=0;
- always @(negedge E) if(nRESET) begin
+ always @(negedge E) if(nRESET && !rst_req) begin
   n=n+1;
   // check the step whose access just ended
   if (pend>=0) begin
@@ -48,6 +56,12 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
       5: if (D!==8'hff || !drove || s_mid!==3'd7) begin fail("SSC on: status not $FF driven with S=7"); $display("     D=%h drove=%b S=%0d",D,drove,s_mid); end else ok("SSC on: $FF7E = $FF, FPGA driving, S=7");
       7: if (D!==8'ha1 || !drove || s_mid!==3'd7) begin fail("ID read wrong"); $display("     D=%h drove=%b S=%0d",D,drove,s_mid); end else ok("second read $FFF0 = ID $A1, FPGA driving, S=7");
       6: if (D!==want6 || !drove || s_mid!==3'd7) begin fail("read-back wrong"); $display("     D=%h drove=%b S=%0d",D,drove,s_mid); end else ok("knock + read $FFF0 = setting, FPGA driving, S=7");
+      10: if (tb_boot.dut.machine.beam.enh!==1'b0) fail("enhanced modes not locked at power-up"); else ok("enhanced modes locked at power-up");
+      11: if (D!==8'h0b) begin fail("setting $FB: read-back not $0B"); $display("     D=%h",D); end else ok("setting $FB: read-back $0B, reserved bits 0");
+      12: begin if (tb_boot.dut.machine.beam.enh!==1'b1) fail("bit 3 set but the picture path is locked"); else ok("bit 3: enhanced modes unlocked");
+                rst_req=1; end
+      13: if (D!==8'h03) begin fail("after the reset button: read-back not $03"); $display("     D=%h",D); end else ok("reset button: bit 3 off, bits 0 and 1 kept");
+      14: if (tb_boot.dut.machine.beam.enh!==1'b0) fail("unlocked after the reset button"); else ok("reset button: enhanced modes locked");
       9: begin $display("device switch test: %0d failures", bad); $finish; end
       default: ;
     endcase
