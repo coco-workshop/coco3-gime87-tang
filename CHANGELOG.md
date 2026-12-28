@@ -7,6 +7,8 @@ Versions follow vMAJOR.MINOR.PATCH.
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
 Boards:
+- **All boards: lettered Rev A (2026-12-28),** no longer DRAFT; copper, holes and parts unchanged. New `hardware/fab.sh` writes the Gerber and drill files, one zip per
+  board; read back from those files: every net as in the schematic, no shorts, rings, gaps and hole spacing as designed, no lettering on a pad.
 - **Carrier: J5-J7 moved over the openings of CN4-CN6 (2026-12-27).** They stood over those connectors' solder holes, 2.1 mm off, so the
   carrier could not have been plugged in. J6 and J7 2.37 mm right, J5 2.08 mm to the front, the front edge with it (74.1 x 67.5 mm), the Tang and most parts
   under it 3.46 mm left, R28 beside U6. Routed again; `netcheck.py` now checks against the openings.

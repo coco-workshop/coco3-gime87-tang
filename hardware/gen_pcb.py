@@ -125,7 +125,7 @@ if routes:
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='plugdbg': zone(b.GetLayerID('In1.Cu'),'/GND')   # solid ground plane; In2 carries tracks
     if B=='main':
-        txt('GIME-TANG main  Rev A DRAFT  2026-12-28',TANG[0]+1.5,-65.5,pcbnew.B_SilkS,1.0,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
+        txt('GIME-TANG main  Rev A  2026-12-28',TANG[0]+1.5,-65.5,pcbnew.B_SilkS,1.0,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
         tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
         txt('^ TANG HDMI END ^',tx+2.0,-85.15,sz=.8); txt('TANG USB-C END',tx,-31.55,sz=.8); txt('TANG NANO 20K (U1)',-85.07,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
         txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-39.2,sz=1.0,rot=90)
@@ -138,12 +138,12 @@ if routes:
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.2)); b.Add(s)
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
     elif B=='plugdbg':   # debug socket board: lettering placed as on the plug board, J8 by its header
-        txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-28',0,-5.75,sz=1.0); txt('coco-workshop',0,-4.3,sz=1.0)
+        txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A 2026-12-28',0,-5.6,sz=1.0); txt('coco-workshop',0,-4.3,sz=1.0)
         txt('pin1',-9.75,0,sz=.8); txt('pins on the underside',0,4.4,sz=1.0); txt('REMOVE THE GIME FIRST',0,6.1,sz=1.0); txt('v front of computer v',0,9.4,sz=1.0); txt('J3',10.4,-15,sz=1.0); txt('J4',10.0,16,sz=1.0)
         txt('J8',-17.77,19.07,sz=1.0)   # name only, at the header's pin 1 end; the pin table is in docs/BOARDS.md (owner 2026-12-23)
         npth('H1',KEY_SCREW,3.2); npth('H2',KEY_PEG,KEY_PEG_HOLE)   # screw hole, key block peg hole
     else:
-        txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-28',0,-5.75,sz=1.0); txt('coco-workshop',0,-4.3,sz=1.0)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
+        txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A 2026-12-28',0,-5.6,sz=1.0); txt('coco-workshop',0,-4.3,sz=1.0)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
         txt('pin1',-9.75,0,sz=.8); txt('pins on the underside',0,4.4,sz=1.0); txt('REMOVE THE GIME FIRST',0,6.1,sz=1.0); txt('v front of computer v',0,9.4,sz=1.0); txt('J3',10.4,-15,sz=1.0); txt('J4',10.0,16,sz=1.0)
         # Key block screw (review M1, 2026-12-20): 3.2 mm hole for an M3 screw from the top into a heat-set insert in the
         # printed key block under the board, at the plug centre; the router keeps both layers clear of a washer-sized circle.

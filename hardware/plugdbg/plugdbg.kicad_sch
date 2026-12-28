@@ -287,6 +287,6 @@
 (label "TEST" (at 229.87 204.47 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "1ae23f91-1f2e-5caa-8f41-4221e4505a35"))
 (wire (pts (xy 227.33 207.01) (xy 229.87 207.01)) (stroke (width 0) (type default)) (uuid "fe706064-ffe4-53e3-b52e-f159674160e1"))
 (label "+5V" (at 229.87 207.01 0) (effects (font (size 1.1 1.1)) (justify left bottom)) (uuid "1594a61a-3f1f-57a8-b465-3fe9842a573f"))
-(text "GIME-TANG debug socket board, Rev A DRAFT: not reviewed, not built" (exclude_from_sim no) (at 20 12 0) (effects (font (size 3 3) (bold yes)) (justify left top)) (uuid "d0089b04-b13a-5450-9d37-19f480ef7814"))
+(text "GIME-TANG debug socket board, Rev A" (exclude_from_sim no) (at 20 12 0) (effects (font (size 3 3) (bold yes)) (justify left top)) (uuid "d0089b04-b13a-5450-9d37-19f480ef7814"))
 (text "The plug board plus J8: the 21 GIME pins the plug board leaves unconnected. Bench use: +5V on J8 is the CoCo supply, unprotected.\nNever fit a RAM board with this plug in place." (exclude_from_sim no) (at 20 19 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "840f6a32-2dc2-5371-92e5-e591f519f2ad"))
 (sheet_instances (path "/" (page "1"))))
