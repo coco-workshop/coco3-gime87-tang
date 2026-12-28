@@ -122,9 +122,29 @@ Our choices where the sources say nothing:
 - The 256 entries survive the reset button (the lock does not); a program has to load its own palette.
 - Entry writes and mode bits need the lock open first; $FFE0 does nothing while locked.
 
-**Rows of 256 to 640 bytes, first look (calculated, not simulated):** a line lasts 114 CPU cycles at 1.79 MHz, and the picture reads one 4-byte word
-in each. That is 456 bytes a line at most, so 256 and 320 could fit with a row buffer that also fills outside the visible part, while 512 and 640 need
-two words per slot. Turbo gives fewer slots and has to be worked out separately.
+**Rows of 256 to 640 bytes: do the reads fit?** (2026-12-28, simulated with the real memory logic and SDRAM controller, `fpga/sim/beam/wide_rows.py`;
+the picture itself is not built.) A reader takes a whole row from the start of each line, 7296 clocks long, and waits while a refresh is due. A
+scripted CPU does nothing but RAM reads, read and write alternating, stacking in bursts, block moves (TFM), a random mix, or no RAM at all.
+Worst of these six, clock at which the last word is in:
+
+| Row | Words | 0.89 MHz | 1.79 MHz | 2.86 MHz |
+|---|---|---|---|---|
+| 160 bytes (as now) | 40 | 1850 | 1773 | 1981 |
+| 256 | 64 | 2989 | 2541 | 2917 |
+| 320 | 80 | 3757 | 3066 | 3581 |
+| 512 | 128 | 5946 | 4653 | 5621 |
+| 640 | 160 | **does not fit: 157 to 160 words** | 6125 | 7028 |
+| most it can read | | 157-165 | 196-222 | 164-177 |
+
+- Up to 512 bytes fits at every speed; 320 needs about half of the line. 640 fits at 1.79 and 2.86 MHz and misses by up to 3 words at 0.89 MHz.
+- The CPU doesn't notice: no byte wrong, no longer cycle, and its read data is ready as early as with a 160-byte row (worst case 61, 10 and 7 clocks
+  before E falls).
+- Refresh: 6.0 or more a line, 94,000 a second; the SDRAM controller's notes ask for 4096 in 64 ms (64,000 a second).
+- Needed for it: a buffer for two rows (one shown, one filled), and the reader has to let refresh go first. Without that, refresh fell to 4.0 a line with 80
+  words and to 1.0 or less with 160.
+- A row read ahead means that a write to $FF9D, $FF9E or $FF9F during a line acts up to a line later than in the GIME87's own modes. Only for these row lengths.
+- Not simulated: a program that writes to RAM in every single cycle without end. It would give refresh no turn, with today's core as well; no 6809 or 6309
+  program can do it, since instructions have to be read.
 
 ## Resource estimate (ESTIMATE)
 Palette RAM: 256 x 12 bits, one block RAM. Row buffer for 640-byte rows: one or two more block RAMs. Logic: a few hundred
