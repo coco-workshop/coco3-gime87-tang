@@ -93,7 +93,7 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 11
     end
 
     // ---- the core as in the socket (t5_prep.py splits its data pins into in and out and brings its clock out)
-    gime_tang_top #(.RESET_HOLD_CYCLES(HOLD), .ENABLE_SSC(0), .ENABLE_ORCHESTRA90(0), .ENABLE_IDE(0)) core(
+    gime_tang_top #(.RESET_HOLD_CYCLES(HOLD), .ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12(0)) core(
         .clkin(clkin), .s1(1'b0), .clk_o(clk), .mp(!hi_n ? A[15:8] : A[7:0]), .mp_lo_oe_n(lo_n), .mp_hi_oe_n(hi_n),
         .cpu_data(WD), .cpu_data_o(fd), .late_o(late), .turbo_o(turbo), .data_oe_n(doe_n), .rw_pin(RW), .reset_pin(nres), .il_n(3'b111),
         .e_out(e), .q_out(q), .sam_s(s), .hs_n(hs_n), .fs_n(fs_n), .irq_drive(irqd), .firq_drive(firqd), .reset_drive(rstd),

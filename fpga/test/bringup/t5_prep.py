@@ -4,18 +4,25 @@
   mc6809i.v      Greg Miller's core (MC6809= its folder) clocked by the core's clock with enables, instead of by E and Q themselves
   gime_tang_top.v  the core's top with the data pins split into in and out (there are no pins here) and its clock brought out
   files.txt      all the Verilog files"""
-import os, re, subprocess, sys
+import math, os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B))
 PROGRAMS = 'GPARITY GRASTER GRASTER2 GPALGAP3 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR6 GVPOS GTURBO'.split()   # GTURBO is ours for T5: gturbo.asm here
+# SET=sound: gsound.asm instead, one program that shows seven screens, with the virtual sound cartridges in the core
+SOUND = os.environ.get('SET') == 'sound'
+if SOUND: PROGRAMS = ['GSOUND'] * 7
+
+NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12(0)'
 
 def sub(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a); return s.replace(a, b)
 
 def prep(out):
     out = os.path.abspath(out); os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
-    subprocess.run(['lwasm', '--format=decb', '-o', out + '/GTURBO.BIN', B + '/gturbo.asm'], check=True)
-    s = open(B + '/t5rom.asm').read() + ''.join(' fdb p%d\n' % i for i in range(len(PROGRAMS)))
-    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if n == 'GTURBO' else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS))
+    if SOUND: open(out + '/sine.bin', 'wb').write(bytes(round(128 + 127 * math.sin(i * math.pi / 32)) for i in range(64)))
+    ours = 'GSOUND' if SOUND else 'GTURBO'
+    subprocess.run(['lwasm', '--format=decb', '-I', out, '-o', out + '/' + ours + '.BIN', B + '/' + ours.lower() + '.asm'], check=True)
+    s = open(B + '/t5rom.asm').read() + ''.join(' fdb p%d\n' % PROGRAMS.index(n) for n in PROGRAMS)
+    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if n == ours else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS) if PROGRAMS.index(n) == i)
     open(out + '/t5rom.asm', 'w').write(s + ' fill $ff,$fff0-*\n fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start\n')
     subprocess.run(['lwasm', '--raw', '-o', out + '/t5rom.bin', out + '/t5rom.asm'], check=True)
     b = open(out + '/t5rom.bin', 'rb').read(); assert len(b) == 32768 and b[0x7fe0] == 0xff
@@ -38,6 +45,9 @@ def prep(out):
             open(out + '/' + n, 'w').write(s); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
     f += [out + '/mc6809i.v', B + '/t5_top.v']
+    if SOUND:
+        s = sub(open(B + '/t5_top.v').read(), 'PROGRAMS = 11', 'PROGRAMS = %d' % len(PROGRAMS)); s = sub(s, NOCARTS, NOCARTS.replace('(0)', '(1)'))
+        f[-1] = out + '/t5_top.v'; open(f[-1], 'w').write(s)
     open(out + '/files.txt', 'w').write('\n'.join(f) + '\n'); return f
 
 if __name__ == '__main__': prep(sys.argv[1]); print(len(PROGRAMS), 'programs:', ' '.join('%d %s' % (i + 1, n) for i, n in enumerate(PROGRAMS)))

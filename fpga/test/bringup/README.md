@@ -32,6 +32,24 @@ T5's programs (all but GPARITY are pictures that change within a line or a frame
 | 10 | GVPOS | the picture jumps about for a second, twice changing between 60 and 50 Hz (the monitor may lose it for a moment), then a table for 15 seconds, and again |
 | 11 | GTURBO (`gturbo.asm` here) | turbo (2.86 MHz) under 80-column text with attributes: RAM blocks written and read back in 448K, thousands of switches out of turbo and back, picture reads that came too late, turbo RAM cycles over 40 clocks. Border green: no error so far. **The counts must keep moving: if they stop, the CPU has crashed, whatever the border.** S1: one byte written wrong on purpose (BLOCKS WRONG goes to 1, border red); S1 again: counts from 0 |
 
+**T5 with sound** (`SET=sound`, with `build.sh` as for T5; `gsound.asm`; in simulation `snd_sim.py`, which saves the sound as .wav). **Bare Tang only, like T5.**
+S2: next sound (the LEDs show its number). S1: stop / start again; on 6, the next source.
+
+| No. | What it plays |
+|---|---|
+| 1 | the CoCo's DAC: four notes, square waves over its whole range |
+| 2 | Orchestra-90: four notes as sine waves, left, right, both |
+| 3 | CoCo PSG: four notes, a chord fading by the envelope, three bursts of noise |
+| 4 | Game Master: the same four notes, a chord fading in 2 dB steps, noise and buzz, three pitches each |
+| 5 | Symphony 12: four chords left, right, then all twelve voices |
+| 6 | how loud is each: 440 Hz from eight sources in turn, S1 for the next |
+| 7 | Symphony 12 chords with the DAC and the Game Master's noise over them |
+
+Simulation: pitches within 0.6 %, sides apart, silent after S1, no limiting in 7 apart from the DAC's start. Levels on 6 (RMS, full scale 32767):
+DAC 24070, Orchestra-90 8120, PSG 2030 (one voice) and 3510 (three), Game Master 1520 and 2630, Symphony 12 1020 (one voice a side) and 3510
+(all twelve). Gowin: 0 failing paths, least margins 0.647, 0.775, 0.163 ns (place/route 2/1, 2/2, 0/1; the bitstream used is 2/2, user code
+0x0000A2CE). Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 
