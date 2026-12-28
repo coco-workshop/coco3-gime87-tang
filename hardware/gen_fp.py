@@ -18,7 +18,8 @@ for FPN,USED in(('PLCC68_Plug_THT',PLUGPINS),('PLCC68_Plug_THT_All',range(1,69))
  o=[H%(FPN,0)]
  for n in range(1,69):
     s,i=divmod((n-1+8)%68,17); d=round((i-8)*1.27,3); x,y={0:(-c,d),1:(d,c),2:(c,-d),3:(-d,-c)}[s]
-    w,h=(1.6,.97) if s in(0,2) else (.97,1.6)
+    r=1.01 if FPN.endswith('_All') else 1.07   # ring 0.155 mm (4 layers) and 0.185 mm (2 layers) round the 0.70 mm hole: JLCPCB's minimums are 0.15 and 0.18 (2026-12-28; were 0.135)
+    w,h=(1.6,r) if s in(0,2) else (r,1.6)
     o.append(f'(pad "{n if n in USED else ""}" thru_hole {"rect" if n==1 else "oval"} (at {x} {y}) (size {w} {h}) (drill 0.70) (layers "*.Cu" "*.Mask"))')
  o+=[rc(-13.4,-13.4,13.4,13.4,'F.CrtYd'),rc(-12.1,-12.1,12.1,12.1,'F.Fab',.1),'(fp_poly (pts (xy -13.4 0) (xy -14.1 -0.4) (xy -14.1 0.4)) (stroke (width 0.1) (type solid)) (fill yes) (layer "F.SilkS"))',*(f'(fp_line (start {a} {b}) (end {p} {q}) (stroke (width 0.25) (type solid)) (layer "F.SilkS"))' for a,b,p,q in MARKS)]
  open(f'GT.pretty/{FPN}.kicad_mod','w').write('\n'.join(o)+')\n')
