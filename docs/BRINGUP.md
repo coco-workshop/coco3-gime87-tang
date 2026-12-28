@@ -1,11 +1,11 @@
 # Bring-up plan (draft 2026-12-17, for review)
 
-The Tang Nano 20K arrived 2026-12-18 and part A (the bare Tang) has passed (STATUS). **Nothing is ordered (carrier, socket board or parts) until the Tang has
-passed the tests below and the board design is decided and locked** (owner 2026-12-17).
+The Tang Nano 20K arrived 2026-12-18 and part A (the bare Tang) has passed (STATUS). The boards follow once the
+tests below have passed and the design is decided and locked (owner 2026-12-17).
 
 Two parts:
 - **A. Validate the bare Tang** (USB power only; no carrier, no CoCo): does the module do what the design assumes?
-- **B. Lock the board design**: close every open hardware item, review, then order.
+- **B. Lock the board design**: close every open hardware item, then review.
 
 Each test says what it shows, how, and the pass condition. Results go in `docs/STATUS.md` (figures only; no photos of
 the room, a photo only if needed and cropped to the screen). Gear: the HDMI monitor, the HiLetgo 8-channel analyser
@@ -82,9 +82,8 @@ Any failure stops the order and comes back here: what failed, the figures, and w
      stop the design; T3 (A12) shows whether any of them holds or drives a pin.
 6. **Second independent review** of the final boards by a reviewer that has not seen the design work.
 7. **KiCad 10 checks** on the final files: 0 DRC errors, 0 unconnected, 0 ERC, schematic parity.
-8. **Complete buy list:** every part for both boards plus off-board parts (cables, Tang sockets, pin strips), each
-   checked live for stock on the day.
-9. **Release the board version** (VERSION, CHANGELOG, docs and pictures updated), then the owner tags it and orders.
+8. **Complete parts list:** every part for both boards plus off-board parts (cables, Tang sockets, pin strips): [BOM.md](BOM.md).
+9. **Release the board version** (VERSION, CHANGELOG, docs and pictures updated), then the owner tags it.
 
 ## C. First power-up in a CoCo (after the boards are built; outline only)
 

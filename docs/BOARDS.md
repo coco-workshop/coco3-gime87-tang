@@ -10,7 +10,7 @@ GIME-TANG uses two boards joined by two flat cables:
 A third board, the **debug socket board** (`hardware/plugdbg`), is the socket board plus a header carrying the 21 GIME pins
 the socket board leaves unconnected, for bench work (below).
 
-**Draft. Not ordered, not built, nothing has run on real hardware.** See [STATUS.md](STATUS.md) for what is still to check
+**Draft. Not built, nothing has run on real hardware.** See [STATUS.md](STATUS.md) for what is still to check
 before ordering. Both boards are all through-hole. `hardware/build.sh` regenerates the KiCad files and runs the checks.
 
 Pictures: KiCad 10 renders of the current files (bare boards: parts that have no 3D model in the library are not drawn),
@@ -50,9 +50,8 @@ The front edge reaches 0.5 to 0.8 mm over IC4 and IC5 (the PIAs; height not meas
 10 mm further forward than on the Athena and reaches 8 mm under the carrier's rear edge, and C24 (13 mm tall) reaches 3 mm under it. So J5-J7
 are double-plastic "board spacer" headers, 1x12 cut from 1x40: 15 mm long overall, A = 3 mm (up, through the carrier), C = 6 mm across the two plastics,
 B = 6 mm (down, into CN4-CN6), 0.64 mm square pins. One plastic sits against the carrier, the other on the connector, which sets the height; the
-connector's contacts close about 4.5 mm down (from its 3D model). Fitted upside down, only 3 mm would reach in, short of the contacts. E-Simpo sells it
-("L15mm A=3 B=6 C=6", also in an assortment of eight lengths); one 40-pin strip makes one carrier. Figures from the seller's drawing: **measure one, and try it in
-CN4-CN6, before ordering boards.** Fallbacks: the same header 17 mm long (C = 8 mm, 5.5 mm higher), or a Samtec ZW made to order.
+connector's contacts close about 4.5 mm down (from its 3D model). Fitted upside down, only 3 mm would reach in, short of the contacts. One
+40-pin strip makes one carrier. Figures from the seller's drawing: **measure one, and try it in CN4-CN6, before relying on them.** Fallbacks: the same header 17 mm long (C = 8 mm, 5.5 mm higher), or a Samtec ZW made to order.
 Calculated on a stock CoCo 3: carrier underside 14.5 mm above the motherboard; relay about 3 mm clear (2.5 to 2.7 mm measured at a 3 mm raise), C24
 about 1 to 1.5 mm, 6.5 to 7.5 mm between the HDMI connector and the lid's lowest rib. On the Athena the relay is 16 mm tall, taller than the raised
 underside: the step in the rear edge clears it and must stay.

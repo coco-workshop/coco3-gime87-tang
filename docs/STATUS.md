@@ -221,7 +221,7 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 
 ## Open
 - Flat cables: confirm the Molex end thickness is 0.3 +/- 0.05 mm (FCI JSA 93383).
-- Cable parts: J3 Molex 0151670360 (3 in), J4 0151670364 (5 in), both opposite-side (Type D). **Not 0151670361 or 0151670363: same-side.** Check stock live before ordering.
+- Cable parts: J3 Molex 0151670360 (3 in), J4 0151670364 (5 in), both opposite-side (Type D). **Not 0151670361 or 0151670363: same-side.**
 - 68-pin plug: Samtec TMS pin strips with a printed block first; Winslow W9305 (through-board) as the fallback.
 
 ## Next (FPGA, `dev`)
@@ -235,7 +235,6 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 ## Next (boards)
 1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.
 2. ~~Independent review of the two socket boards.~~ Done 2026-12-28: no wiring, orientation or pin-number error; its findings are fixed (CHANGELOG).
-3. Owner: the double-plastic J5-J7 headers (due 2027-01-12): measure one, try the height over the relay and C24.
-4. Stack two of the Tang's socket strips when they arrive: Tang underside 10.9 mm or more above the carrier (U7's socket).
-5. Final review of both boards, then ordering from [BUYLIST.md](BUYLIST.md), stock checked on the day.
-6. Done: lfantoniosi applied GPL-3.0-or-later to CoCoTANG (2026-12-13); the repository is public from 2026-12-17.
+3. Owner: the double-plastic J5-J7 headers: measure one, try the height over the relay and C24.
+4. Final review of both boards. Parts: [BOM.md](BOM.md).
+5. Done: lfantoniosi applied GPL-3.0-or-later to CoCoTANG (2026-12-13); the repository is public from 2026-12-17.

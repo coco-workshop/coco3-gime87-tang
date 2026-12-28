@@ -208,7 +208,6 @@ same way.
 - Tang socket strips chosen (2026-12-19): 2 x Mill-Max 310-43-120-41-001000, 1 x 20 standard solder tail. Mill-Max product
   page (read 2026-12-19): sleeve 200 u" matte tin over nickel, inner contact 30 u" gold over nickel (contact #30, 4-finger
   beryllium copper; loose pin 1001), accepts 0.381-0.635 mm leads (the Tang's header pins are 0.51 mm), lifecycle Active.
-  Stock 2026-12-19: Mouser 575-143120, 4,698 in stock; Digi-Key lists it (ED6264-20-ND) as discontinued at Digi-Key.
   Tin tails for soldering, gold contact to mate the gold headers.
 - Its drawing (same page), each dimension from the insulator's top face: to the insulator's bottom face 2.79 mm (.110"); to
   the bottom of the sleeve's body 3.71 mm (.146"); to the step where the tail starts 4.19 mm (.165"); to the contact
@@ -250,7 +249,7 @@ pulled out at turn-off) and release the line about 200 ns late (to 1.4 V: 342 ns
   model: TF slot 0.89 mm, parts to 1.0 mm below it) less a PDIP's 5.08 mm (TI) or 5.33 mm (JEDEC) maximum height: about
   0.9 mm worst case (0.4 mm if the strips seat 0.48 mm lower). The owner's board is v3923: its underside not measured.
   The input pull-ups and C9 lie beside U7 (1.6-2.6 mm tall); R24 R26 R27 R31 stand above J5.
-- Socketing U7 (owner, 2026-12-20: if sockets are wanted for all the chips): a DIP socket lifts U7 about 2.5-3 mm
+- Socketing U7 (owner, 2026-12-20: if sockets are wanted for all the chips; **not used, chips soldered in, owner 2026-12-28**): a DIP socket lifts U7 about 2.5-3 mm
   (typical machined low-profile socket, ASSUMED until a socket is chosen), more than the 0.9 mm clearance. Then the
   Tang is raised instead by stacking a second socket strip on each row: the upper strip's tail (3.18 mm) goes into the
   lower strip's contact (fingers 2.41 mm down) and its sleeve body (3.71-4.19 mm below its top, wider than the contact
@@ -502,8 +501,7 @@ Clearances (2026-12-21):
 - Tang supply current in a CoCo, from CN6 pin 11: measure (0.21 A measured on USB with test designs, STATUS A13; up to about 18 mA more from the on-board LEDs on IO15-IO20 when their lines are low).
 - /RESET high level in a CoCo: an MC6809E needs 4.0 V; R1 is 100 k and the Z5 trace also reaches four DRAM address
   inputs (IC16-IC19 pin 7), so their leakage drops voltage across R1. Measure.
-- Tang socket strips (Mill-Max 310-43-120-41-001000, chosen 2026-12-19): stock to be checked again on the day of ordering;
-  the gap between the header and strip plastics measured when fitted (no effect on the design, see above).
+- Tang socket strips (Mill-Max 310-43-120-41-001000, chosen 2026-12-19): the gap between the header and strip plastics measured when fitted (no effect on the design, see above).
 - Plug: electrical contact of the 68 pins in the socket, on the first built board (fit confirmed 2026-12-24). (Tang header positions: measured 2026-12-18, see Confirmed.)
 - Flat cables, paper strips on template 5 (stock CoCo 3, owner 2026-12-28): about 65 mm (J3, short) and 110 mm (J4, long), the 4 mm inside the
   connector at each end included; 58 and 108 had been assumed. So J3 76 to 80 mm, J4 120 to 127 mm.
