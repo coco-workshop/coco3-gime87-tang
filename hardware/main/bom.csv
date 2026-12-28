@@ -2,9 +2,9 @@ Reference,Value,Footprint
 U1,"Tang Nano 20K on 2 x 1x20 machined socket strips Mill-Max 310-43-120-41-001000",GT:TangNano20K_Sockets
 J3,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
 J4,"HLW20R-2C7LF 20-way FFC",GT:HLW20R-2C7LF
-J5,"1x12 pins to CN4 (underside), 6.6 mm body height: see BOARDS",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
-J6,"1x12 pins to CN5 (underside), 6.6 mm body height: see BOARDS",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
-J7,"1x12 pins to CN6 (underside), 6.6 mm body height: see BOARDS",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
+J5,"1x12 pins to CN4 (underside), double-plastic header, 6 mm spacing, 3/6 mm ends: see BOARDS",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
+J6,"1x12 pins to CN5 (underside), double-plastic header, 6 mm spacing, 3/6 mm ends: see BOARDS",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
+J7,"1x12 pins to CN6 (underside), double-plastic header, 6 mm spacing, 3/6 mm ends: see BOARDS",Connector_PinHeader_2.54mm:PinHeader_1x12_P2.54mm_Vertical
 U2,"SN74LVC245AN",Package_DIP:DIP-20_W7.62mm
 U3,"SN74LVC245AN",Package_DIP:DIP-20_W7.62mm
 U4,"SN74LVC245AN",Package_DIP:DIP-20_W7.62mm
