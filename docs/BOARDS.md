@@ -42,7 +42,8 @@ their solder holes. The layout until then had them over the solder holes and cou
 the solder holes too, and now compares with the openings. Pin rows 40.64 mm across and 5.08 mm front to back from CN5 pin 1 to CN4 pin 1, as on
 published RAM boards; each pin within 0.28 mm of the middle of its opening. From the Athena KiCad file and the connector's 3D model. **Confirmed with real pins (2026-12-28):**
 three 12-pin strips in CN4-CN6 line up with a printed template of the carrier, all together, on a stock CoCo 3 and on the Athena. J6 and J7 pass between the Tang's left socket strip and R9-R22, so the Tang moved 3.46 mm left.
-Assembly: solder J6 and J7 first (their joints are on the top, 0.4 mm from the strip's body), and trim the leads beside them flush below.
+Assembly: solder J6 and J7 first (their joints are on the top, 0.4 mm from the strip's body) and check all 24 joints with a meter, pin to track and to the pins beside,
+before fitting the Tang's strips: afterwards an iron can't reach them; and trim the leads beside them flush below.
 The front edge reaches 0.5 to 0.8 mm over IC4 and IC5 (the PIAs; height not measured).
 
 **The carrier stands 3.5 mm higher than an ordinary header would put it (2026-12-27).** On a stock CoCo 3 the relay RY1 (11 mm tall) stands about
