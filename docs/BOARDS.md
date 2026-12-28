@@ -40,10 +40,23 @@ connectors J3 (right) and J4 (left) at the bottom right; the memory-connector st
 Pins to CN4-CN6 (corrected 2026-12-27): J5-J7 stand over the openings of the motherboard's connectors, which are 2.1 mm beside
 their solder holes. The layout until then had them over the solder holes and could not have been plugged in; `netcheck.py` compared with
 the solder holes too, and now compares with the openings. Pin rows 40.64 mm across and 5.08 mm front to back from CN5 pin 1 to CN4 pin 1, as on
-published RAM boards; each pin within 0.25 mm of the middle of its opening. From the Athena KiCad file and the connector's 3D model:
-**not yet tried on a real motherboard.** J6 and J7 pass between the Tang's left socket strip and R9-R22, so the Tang moved 3.46 mm left.
+published RAM boards; each pin within 0.28 mm of the middle of its opening. From the Athena KiCad file and the connector's 3D model. A printed template laid on the connectors of a stock CoCo 3
+(2026-12-27) lines up by eye; **not yet tried with real pins.** J6 and J7 pass between the Tang's left socket strip and R9-R22, so the Tang moved 3.46 mm left.
 Assembly: solder J6 and J7 first (their joints are on the top, 0.4 mm from the strip's body), and trim the leads beside them flush below.
-The new front edge reaches 0.8 mm over the footprints of IC4 and IC5 (the PIAs, socketed; height not measured).
+The front edge reaches 0.5 to 0.8 mm over IC4 and IC5 (the PIAs; height not measured).
+
+**The carrier stands 4 mm higher than an ordinary header would put it (2026-12-27).** On a stock CoCo 3 the relay RY1 (11 mm tall) stands about
+10 mm further forward than on the Athena and reaches 8 mm under the carrier's rear edge, and C24 (13 mm tall) reaches 3 mm under it. So J5-J7
+need a tall header: 6.6 mm from the connector's top to the carrier, 0.64 mm square pins, about 6 mm of pin below the plastic (the connector's
+contacts close about 4.5 mm down, from its 3D model). Proposed: Samtec ZW-12-15-G-S-260-135 (stacker height .260", tail .135", 16.0 mm overall);
+**to be confirmed on Samtec's drawing before ordering** (how its plastic sets the height; the series is sold as non-returnable). An ordinary long-pin
+header (TSW-112-14-G-S, 8.13 mm pins) with a printed spacer strip only reaches far enough up to a 3 mm raise.
+Calculated on a stock CoCo 3: carrier underside 15.0 mm above the motherboard; relay about 3.5 mm clear (2.5 to 2.7 mm measured at a 3 mm raise), C24
+about 1.5 to 2 mm, 6 to 7 mm between the HDMI connector and the lid's lowest rib. On the Athena the relay is 16 mm tall, taller than the raised
+underside: the step in the rear edge clears it and must stay.
+**After soldering, trim every lead under the carrier to 1 mm or less**, above all those over the relay: the rear of U2, C3, R2, R5 and R7.
+J6 and J7 meet end to end with almost no gap: if both don't sit flat, file the plastic at their ends.
+Part bodies: none overlap (all 50 courtyard warnings checked 2026-12-27; C2 was moved 0.5 mm away from R31, which it touched).
 
 What each block is for:
 
@@ -136,4 +149,5 @@ under `hardware/plug/`.
   by an MC6809E; see REQUIREMENTS).
 - Debug socket board: about 5.9 mm from its rear-left corner to the flat cables' turn toward the carrier (ASSUMED 21 mm
   cable width). The parts under it are measured (REQUIREMENTS "Debug socket board").
-- HDMI cable room behind the Tang (about 25 mm) and the cables' clearance beside RF1 (about 1 mm), on the printed fit template.
+- HDMI: 25 mm from the Tang's connector to the back shell, over the DIN ports (stock CoCo 3, measured 2026-12-27), so a right-angle plug. Which way it
+  turns depends on the DIN ports' height, not yet measured. The flat cables' clearance beside RF1 (about 1 mm) is still to check.

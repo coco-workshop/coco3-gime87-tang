@@ -13,7 +13,7 @@ for n in root.find('nets'):
     for x in n: pn[(x.get('ref'),x.get('pin'))]=ni
 # ref -> position of pad 1 (or the footprint origin), rotation
 if B=='main':
-    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76,-24.6,0),'C8':(-45.0,-53.2,0)}   # tall capacitors kept out of the Tang's USB plug path; C8 (3.3 V reservoir) beside U2 since 2026-12-19 (review m2: it stood under the USB-C cable)
+    P={'U1':(*TANG,0),'J3':(*J3M,90),'J4':(*J4M,90),'J5':(*J5,90),'J6':(*J6,180),'J7':(*J7,180),'D1':(-100.5,-29.5,0),'C1':(-82,-24.6,0),'C2':(-76.5,-24.6,0),'C8':(-45.0,-53.2,0)}   # tall capacitors kept out of the Tang's USB plug path; C8 (3.3 V reservoir) beside U2 since 2026-12-19 (review m2: it stood under the USB-C cable)
     for u,(x,y,r) in pl['U'].items(): P[u]=(*dip((x,y),r,1),r)
     for k,(x,y,f) in pl['R'].items():
         h=1.27 if int(k[1:])<=8 else 5.08; P[k]=(x+h if f else x-h,y,180 if f else 0)

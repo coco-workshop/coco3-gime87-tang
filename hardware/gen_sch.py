@@ -106,11 +106,11 @@ def c20(ref,l,x,y): place('CONN20',ref,'HLW20R-2C7LF 20-way FFC',x,y,{str(i+1):l
 c20('J3',J3,60,45); c20('J4',J4,60,90)
 n4={str(i):None for i in range(1,13)}; n4['1']=n4['12']='GND'; n4['2']='~{RAS}'
 for sig,z in Z.items(): n4[str(CN4Z[z])]=sig
-place('CONN12','J5','1x12 pins to CN4 (underside)',60,145,n4,HDR+'1x12_P2.54mm_Vertical')
+place('CONN12','J5','1x12 pins to CN4 (underside), 6.6 mm body height: see BOARDS',60,145,n4,HDR+'1x12_P2.54mm_Vertical')
 n5={str(i):None for i in range(1,13)}; n5['1']=n5['12']='GND'; n5['6']='~{CAS}'; n5['8']='~{WE0}'
-place('CONN12','J6','1x12 pins to CN5 (underside)',60,195,n5,HDR+'1x12_P2.54mm_Vertical')
+place('CONN12','J6','1x12 pins to CN5 (underside), 6.6 mm body height: see BOARDS',60,195,n5,HDR+'1x12_P2.54mm_Vertical')
 n6={str(i):None for i in range(1,13)}; n6['1']=n6['12']='GND'; n6['2']='~{WE1}'; n6['11']='+5V'
-place('CONN12P','J7','1x12 pins to CN6 (underside)',60,245,n6,HDR+'1x12_P2.54mm_Vertical')
+place('CONN12P','J7','1x12 pins to CN6 (underside), 6.6 mm body height: see BOARDS',60,245,n6,HDR+'1x12_P2.54mm_Vertical')
 text('Flat cables to the plug board',35,24,1.6,True); text('Memory connectors: power, grounds, RAM held off,\\nand eight slow signals on the memory-address traces',30,112,1.5,True)
 def x245(ref,val,x,y,dirn,oe,a,b,vcc):
     n={'1':dirn,'19':oe,'20':vcc,'10':'GND'}

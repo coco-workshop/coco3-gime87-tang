@@ -1,4 +1,5 @@
-"""Placement mock-up: Tang board on CN4-CN6, plug board in the GIME socket. mm from the GIME socket centre, seen from above."""
+"""SUPERSEDED (first mock-up, 2026-12-08: CN4-CN6 pins at the solder holes, not the openings; see hardware/layout.py).
+Placement mock-up: Tang board on CN4-CN6, plug board in the GIME socket. mm from the GIME socket centre, seen from above."""
 import csv,os,matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle as Rc, Polygon as Pg
 parts=[d for d in csv.DictReader(open(os.environ.get('NEO_PRIVATE','/home/claude/neo-private')+'/reference/coco3-clearances/athena_parts.csv')) if not d['ref'].startswith('G*')]
