@@ -40,8 +40,8 @@ connectors J3 (right) and J4 (left) at the bottom right; the memory-connector st
 Pins to CN4-CN6 (corrected 2026-12-27): J5-J7 stand over the openings of the motherboard's connectors, which are 2.1 mm beside
 their solder holes. The layout until then had them over the solder holes and could not have been plugged in; `netcheck.py` compared with
 the solder holes too, and now compares with the openings. Pin rows 40.64 mm across and 5.08 mm front to back from CN5 pin 1 to CN4 pin 1, as on
-published RAM boards; each pin within 0.28 mm of the middle of its opening. From the Athena KiCad file and the connector's 3D model. A printed template laid on the connectors of a stock CoCo 3
-(2026-12-27) lines up by eye; **not yet tried with real pins.** J6 and J7 pass between the Tang's left socket strip and R9-R22, so the Tang moved 3.46 mm left.
+published RAM boards; each pin within 0.28 mm of the middle of its opening. From the Athena KiCad file and the connector's 3D model. **Confirmed with real pins (2026-12-28):**
+three 12-pin strips in CN4-CN6 line up with a printed template of the carrier, all together, on a stock CoCo 3 and on the Athena. J6 and J7 pass between the Tang's left socket strip and R9-R22, so the Tang moved 3.46 mm left.
 Assembly: solder J6 and J7 first (their joints are on the top, 0.4 mm from the strip's body), and trim the leads beside them flush below.
 The front edge reaches 0.5 to 0.8 mm over IC4 and IC5 (the PIAs; height not measured).
 
