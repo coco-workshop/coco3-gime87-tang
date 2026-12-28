@@ -10,7 +10,7 @@ Status: **ordered**, **on hand** (as recorded), **check** (the owner may have it
 ## Boards
 
 All three from JLCPCB, in one order (owner, 2026-12-28), once the design is locked: five of each, 1.6 mm thick, 1 oz copper, lead-free solder
-finish (gold is not needed: every part is through-hole). At the checkout, see that the import duty is included. Chinese New Year is 2027-02-06.
+finish (gold is not needed: every part is through-hole), green mask (the gap between plug pads is too small for black or white). At the checkout, see that the import duty is included. Chinese New Year is 2027-02-06.
 
 | Item | Layers | Size | Notes | Status |
 |---|---|---|---|---|
@@ -20,7 +20,7 @@ finish (gold is not needed: every part is through-hole). At the checkout, see th
 
 JLCPCB's limits (its capabilities page, read 2026-12-28) against ours: ring round a component hole 0.18 mm (2 layers) and 0.15 mm (4 layers): ours
 0.185 on the socket board, 0.155 on the debug socket board, 0.25 on the carrier; spacing 0.10 mm: ours 0.15; component holes 0.45 mm apart: met. The rings are
-close to the limit, so read any message from their engineers before production. They meet OSH Park's limits too. To be repeated on the final files.
+close to the limit, so read any message from their engineers before production. In the order preview, see that the socket boards' 3.2 and 2.8 mm holes are there. They meet OSH Park's limits too. To be repeated on the final files.
 
 ## Chips and sockets
 
@@ -73,6 +73,8 @@ The seven small ones sit in 7.62 mm spaces, some of them under the Tang: a 1/4 W
 Status: buy.
 
 ## Key block and assembly
+
+For one socket board; building both kinds takes two of each printed part, insert and screw.
 
 | Item | Qty | Notes | Status |
 |---|---|---|---|

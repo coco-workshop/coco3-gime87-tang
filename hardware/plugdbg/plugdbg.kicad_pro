@@ -20,7 +20,8 @@
       },
       "rule_severities": {
         "lib_footprint_mismatch": "ignore",
-        "courtyards_overlap": "warning"
+        "courtyards_overlap": "warning",
+        "npth_inside_courtyard": "ignore"
       }
     }
   },
@@ -36,7 +37,7 @@
       },
       {
         "name": "Power",
-        "clearance": 0.25,
+        "clearance": 0.3,
         "track_width": 0.6,
         "via_diameter": 0.6,
         "via_drill": 0.3,

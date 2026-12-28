@@ -413,7 +413,7 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   in turned to any of the other three, no tight spots. The committed shape (square back-right corner at 24.6 mm, no
   shoulders) the same: dropped in without dragging, refused the other three turns. The 9.18 mm block of
   2026-12-22 in both sockets: table above.
-- Socket board: a 3.2 mm hole at the plug centre for the screw. The router keeps both copper layers out of a 4 mm square
+- Socket board: a 3.2 mm hole at the plug centre for the screw (it and the 2.8 mm peg hole are drilled, unplated, since 2026-12-28; before, cut-outs in the outline). The router keeps both copper layers out of a 4 mm square
   round it and both layers clear of a circle the size of the washer (tracks 3.8 mm or more from the centre);
   re-routed 2026-12-21 (best of 30 runs: worst net D6 2.48x, 43 vias; DRC 0, unconnected 0, parity 0; netcheck 253). Title text moved clear of the washer.
 - Peg hole, both socket boards (2026-12-23): 2.8 mm at (-6.55, 0), centred between pin 1's pad and the screw hole, 3.55 mm
@@ -425,8 +425,8 @@ strips, shaped like the GIME's own body and built like the GIME-Z's. `hardware/p
   the printed holes were too small for the strips, at 0.90 mm all 68 tails go through, owner 2026-12-23), to try the whole plug, pins and all, in a socket
   before ordering a board. Four 3.6 mm pegs go into the block's four 4 mm holes, and a 2 mm wall stands outside each strip. Fit only: never power the computer with it.
 - Pin holes 0.70 mm (were 0.65), both socket boards (2026-12-23): the strips' tails measure 0.45 x 0.5 mm, 0.57 mm corner to
-  corner (owner), and OSH Park's hole size can be 0.0635 mm under. 0.70 leaves 0.135 mm of copper round the hole (its
-  limits: 0.127 mm on 2 layers, 0.1016 mm on 4); 0.75 would leave 0.11. Checked against its track spacing too: socket board
+  corner (owner), and OSH Park's hole size can be 0.0635 mm under. 0.70 left 0.135 mm of copper round the hole; the pads were widened
+  for JLCPCB on 2026-12-28: 0.185 mm (socket board) and 0.155 mm (debug socket board). Checked against its track spacing too: socket board
   passes at 0.1524 mm (2 layers), the carrier and debug socket board at 0.127 mm (4 layers).
 - Pin strips: TMS-117-01-L-S as in the parts list (post 5.84 mm below the insulator, tail 3.05 mm, from Samtec's
   lead-style chart, insulator 2.54 mm by difference). Shorter styles were looked at (2026-12-21): -51 (4.83 mm) showed no
@@ -453,7 +453,7 @@ to all 21). The production socket board does not change.
 | Outline | the production outline with its whole left edge (the GIME's pin-1 side) moved out 5.8 mm, the same 1.2 mm corner chamfers | approved mock-up |
 | Everything else | plug J1, J3, J4, the key block's screw and peg holes, the washer keep-out and the lettering as the production board (J8's own pin legend removed, owner 2026-12-23); J8 sits outside the key block, so the block does not change | design |
 | Layers and routing | 4 layers: top and bottom tracks with ground fill, In1 a solid ground plane, In2 tracks. Freerouting through the shared pipeline (`hardware/fr/`), best of several runs. (On 2 layers neither our router nor Freerouting finished: 6 Freerouting runs left 3-10 nets unrouted, 2026-12-21.) The production socket board stays 2 layers | owner 2026-12-21 |
-| +5V | straight from GIME pin 35 to J8, no protection (owner 2026-12-21). On the Athena that pin is VCC1, the GIME's supply, fed from the CoCo's +5V through ferrite bead FB5: a short at J8 shorts the 5 V rail through FB5. Bench use only. Track 0.6 mm with 0.3 mm clearance to everything else (independent review 2026-12-22: it had passed 0.155 mm from eight plug pads under the pin-strip plastic); between its own plug pad and the two beside it 0.26 mm since the rings were widened (2026-12-28) | owner 2026-12-21 |
+| +5V | straight from GIME pin 35 to J8, no protection (owner 2026-12-21). On the Athena that pin is VCC1, the GIME's supply, fed from the CoCo's +5V through ferrite bead FB5: a short at J8 shorts the 5 V rail through FB5. Bench use only. Track 0.6 mm with 0.3 mm clearance to everything else (independent review 2026-12-22: it had passed 0.155 mm from eight plug pads under the pin-strip plastic); between its own plug pad and the two beside it 0.26 mm since the rings were widened (2026-12-28; that pad has its own 0.25 mm rule) | owner 2026-12-21 |
 
 Per wire (J8). With this board fitted the GIME is out of its socket and the FPGA drives none of these pins:
 | J8 signal | Joined to on the Athena (its PCB netlist, traced 2026-12-21) | Current |
@@ -465,7 +465,7 @@ Per wire (J8). With this board fitted the GIME is out of its socket and the FPGA
 | XTAL | X1 (28.63636 MHz), TC1 (10-50 pF trimmer), R65 (1 M) | probe current only |
 | Z8 | CN4 pin 11 (not used by the carrier) | probe current only |
 | TEST | R8 (4.7 k) | probe current only |
-| +5V | VCC1 (the GIME's supply: also C9, R27, R28, C50-C53), from +5V through FB5 | whatever is connected; unprotected (above) |
+| +5V | VCC1 (the GIME's supply: also C8, C9, C50, C52, C53, R8, R27, R28, R71), from +5V through FB5 | whatever is connected; unprotected (above) |
 | GND (7 pins) | ground fill | - |
 
 Clearances (2026-12-21):

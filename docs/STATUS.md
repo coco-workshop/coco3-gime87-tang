@@ -162,8 +162,7 @@ No wiring errors; GIME pin-out, memory connectors, cable order and cable type co
   holds the board clear of the socket rim. Every position is drilled, because the strips carry all 17 pins a side.
 - "REMOVE THE GIME FIRST" on both boards; chamfered corner marked on the plug.
 - C1, C2, C8 moved clear of the Tang's USB plug (C8 was still 1.5 mm into the path of a 12.35 mm-wide plug head; moved beside U2 2026-12-19, second review m2); Q2 and Q3 moved beside Q1; J3 and J4 spread apart so the left cable can climb over.
-Still to do: note the soldering order (J1 before J3 and J4) in the build notes.
-To check with the printed fit template: HDMI cable room behind the Tang (about 25 mm), cables beside RF1 (about 1 mm).
+Still to check: the flat cables beside RF1 (about 1 mm).
 On the real Tang: Q_3V must stay low before the FPGA loads. Never load FPGA-Companion firmware (it drives pins 76 and 86).
 
 ## FPGA timing margin (survey 2026-12-13)
@@ -234,9 +233,9 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
 
 ## Next (boards)
-1. Owner: fit template 2 in the computer, with paper strips for the cables.
-2. Owner: space above the GIME in the original case (flat-cable connectors are 3.9 mm tall).
-3. Test print of the plug.
-4. When the Tang arrives: HDMI test alone, set its clock chip, measure its current and dimensions.
+1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.
+2. ~~Independent review of the two socket boards.~~ Done 2026-12-28: no wiring, orientation or pin-number error; its findings are fixed (CHANGELOG).
+3. Owner: the double-plastic J5-J7 headers (due 2027-01-12): measure one, try the height over the relay and C24.
+4. Stack two of the Tang's socket strips when they arrive: Tang underside 10.9 mm or more above the carrier (U7's socket).
 5. Final review of both boards, then ordering from [BUYLIST.md](BUYLIST.md), stock checked on the day.
 6. Done: lfantoniosi applied GPL-3.0-or-later to CoCoTANG (2026-12-13); the repository is public from 2026-12-17.

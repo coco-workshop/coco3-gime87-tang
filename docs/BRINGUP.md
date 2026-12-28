@@ -112,7 +112,12 @@ the square (back-right) corner and its peg in the small hole beside pin 1 (if th
 don't force the screw); printed washer on the board's top, then an M3 x 10 button head screw (BHCS; not longer)
 down through the board into the insert, just snug: a bowed board spreads the pins. Hold each strip against the block and solder its
 end pins first, check that the pins stand square, then solder the rest. Keep each joint short and let the
-block cool between groups: ASA softens at about 100 C (soldering with the block in place is not tried yet). Before the plug goes near a socket, measure across the
+block cool between groups: ASA softens at about 100 C (soldering with the block in place is not tried yet). Solder the plug strips (J1) before J3 and J4: J4's body stands 0.4 mm from the front row's joints. Under the board, J3's inner row is
+0.25 mm from the rear strip's plastic: use a fine tip.
+**Meter check before the first insertion:** no continuity between any two neighbouring plug pins, and above all between pin 35 (the 9th of the 17 on the
+right side, seen from above) and 34, 36 or GND. Pin 35 goes to the CoCo's +5 V in the socket even on the plain socket board, where it has
+no track or label, and its neighbours are /FIRQ and /IRQ: a solder bridge would put 5 V on them.
+Before the plug goes near a socket, measure across the
 pins near the tips, both ways: 25.0 to 25.15 mm (25.15 was very firm but went in well; 25.2 and more was too firm).
 The plug seats fully only one way round: match the square corner and the pin 1 mark to the socket. Turned, it still starts to go in, so
 check before pressing. It comes out by lifting the board straight up, a little on each side in turn; expect a click as the
@@ -136,7 +141,7 @@ Before any power with the carrier fitted (independent review, 2026-12-19):
   IO80 and IO85 alone.
 - **Tang the right way round (independent review M2):** its socket strips are symmetric and all 40 pins are used, so
   nothing stops it going in backwards, and backwards puts the Tang's ground pins on its 5 V feed. The HDMI socket must
-  hang over the carrier's rear edge, under the silkscreen line "TANG HDMI END OVERHANGS HERE", and the USB-C socket must
+  hang over the carrier's rear edge, under the silkscreen line "TANG HDMI END", and the USB-C socket must
   sit at the "TANG USB-C END" line beside D1. The first time it is fitted the right way, put a paint dot on the Tang
   beside the carrier's dot (next to "1"); from then on the two dots must meet.
 

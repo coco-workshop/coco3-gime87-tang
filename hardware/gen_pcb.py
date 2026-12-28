@@ -33,16 +33,17 @@ for c in root.find('components'):
     f.SetPath(pcbnew.KIID_PATH('/'+c.find('tstamps').text)); x,y,r=P[ref]; f.SetPosition(W(x,y)); f.SetOrientationDegrees(r)
     for p in f.Pads():
         if (ref,p.GetNumber()) in pn: p.SetNet(pn[(ref,p.GetNumber())])
-    t=f.Reference(); t.SetTextSize(pcbnew.VECTOR2I(MM(.8),MM(.8))); t.SetTextThickness(MM(.12)); f.Value().SetVisible(False)
+        if B=='plugdbg' and (ref,p.GetNumber())==('J1','35'): p.SetLocalClearance(MM(.25))   # +5V: 0.26 mm to the pads beside it; 0.30 (net class) everywhere else
+    t=f.Reference(); t.SetTextSize(pcbnew.VECTOR2I(MM(.8),MM(.8))); t.SetTextThickness(MM(.15)); f.Value().SetVisible(False)
     k=ref[0]; n=int(ref[1:]); c=f.GetBoundingBox(False).GetCenter(); at=None
-    if k=='R' and ref in SPOTS: at=(c.x,int(W(0,-28.9).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.6),MM(.6))); t.SetTextThickness(MM(.09))
+    if k=='R' and ref in SPOTS: at=(c.x,int(W(0,-28.95).y))
     elif k=='U' and n>1 or k=='R' and (8<n<31 or n in(32,33)) or ref=='D1': at=(c.x,c.y)
-    elif k=='R': at=(min(p.GetPosition().x for p in f.Pads())-MM(1.9),c.y) if n<=8 else (int(W(-51.9,0).x),c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # R1-R8: left of their pads
-    elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y-MM(1.6)) if ref in QH else (p2.x,p2.y+MM(4.1)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif ref=='C8': at=(c.x,c.y+MM(3.5)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))   # below its circle: the pads are too close for a label between them
-    elif ref=='C9': at=(c.x,c.y); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif k=='C' and n in(1,2): at=(c.x,int(W(0,-21.35).y)); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
-    elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7))); t.SetTextSize(pcbnew.VECTOR2I(MM(.7),MM(.7)))
+    elif k=='R': at=(min(p.GetPosition().x for p in f.Pads())-MM(1.9),c.y) if n<=8 else (int(W(-51.9,0).x),c.y)   # R1-R8: left of their pads
+    elif k=='Q': p2=f.FindPadByNumber('2').GetPosition(); at=(p2.x,p2.y-MM(1.6)) if ref in QH else (p2.x,p2.y+MM(4.1))
+    elif ref=='C8': at=(c.x,c.y+MM(3.5))   # below its circle: the pads are too close for a label between them
+    elif ref=='C9': at=(c.x,c.y)
+    elif k=='C' and n in(1,2): at=(c.x,int(W(0,-21.35).y))
+    elif k=='C': p1,p2=[f.FindPadByNumber(q).GetPosition() for q in'12']; at=(p2.x,p2.y+(MM(1.7) if p2.y>p1.y else -MM(1.7)))
     else: t.SetVisible(False)
     if ref=='R28': at=(c.x,c.y+MM(2.1))   # clear of the two vias under it
     if ref=='R19': at=(c.x-MM(1.3),c.y)   # and one under its 9
@@ -105,7 +106,10 @@ os.makedirs('build',exist_ok=True)
 with open(f'build/{B}.in','w') as o:
     o.write(f'{X1} {Y1} {X2} {Y2}\n{len(names)}\n'+''.join(f'{int(n in WIDE)} {int(n in PLANE or n in SKIP)} {n.replace(" ","_")}\n' for n in names)+f'{len(pads)}\n'+''.join(' '.join(map(str,q))+'\n' for q in pads))
 def txt(s,x,y,l=pcbnew.F_SilkS,sz=1.0,rot=0):
-    t=pcbnew.PCB_TEXT(b); t.SetText(s); t.SetPosition(W(x,y)); t.SetLayer(l); t.SetTextSize(pcbnew.VECTOR2I(MM(sz),MM(sz))); t.SetTextThickness(MM(sz*.15)); t.SetTextAngleDegrees(rot); t.SetMirrored(l==pcbnew.B_SilkS); b.Add(t)
+    t=pcbnew.PCB_TEXT(b); t.SetText(s); t.SetPosition(W(x,y)); t.SetLayer(l); t.SetTextSize(pcbnew.VECTOR2I(MM(sz),MM(sz))); t.SetTextThickness(MM(max(.15,sz*.15))); t.SetTextAngleDegrees(rot); t.SetMirrored(l==pcbnew.B_SilkS); b.Add(t)
+def npth(ref,c,d):   # a drilled, unplated hole (2026-12-28; until then a cut-out in the outline, which a board house mills, +-0.2 mm)
+    f=pcbnew.FOOTPRINT(b); f.SetReference(ref); f.Reference().SetVisible(False); f.Value().SetVisible(False); f.SetAttributes(pcbnew.FP_BOARD_ONLY|pcbnew.FP_EXCLUDE_FROM_BOM|pcbnew.FP_EXCLUDE_FROM_POS_FILES)
+    p=pcbnew.PAD(f); p.SetAttribute(pcbnew.PAD_ATTRIB_NPTH); p.SetShape(pcbnew.PAD_SHAPE_CIRCLE); p.SetSize(pcbnew.VECTOR2I(MM(d),MM(d))); p.SetDrillSize(pcbnew.VECTOR2I(MM(d),MM(d))); p.SetLayerSet(pcbnew.PAD.UnplatedHoleMask()); p.SetLocalClearance(MM(.4)); f.Add(p); f.SetPosition(W(*c)); b.Add(f)
 if routes:
     LY=[pcbnew.F_Cu,pcbnew.B_Cu,pcbnew.In2_Cu]   # 2 = In2: the debug socket board's inner signal layer
     for l in open(routes):
@@ -121,11 +125,11 @@ if routes:
     if B=='main' and not os.environ.get('TWO'): zone(b.GetLayerID('In1.Cu'),'/GND'); zone(b.GetLayerID('In2.Cu'),'/+3V3')
     if B=='plugdbg': zone(b.GetLayerID('In1.Cu'),'/GND')   # solid ground plane; In2 carries tracks
     if B=='main':
-        txt('GIME-TANG main  Rev A DRAFT  2026-12-27',TANG[0]+1.5,-70.5,pcbnew.B_SilkS,.8,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
+        txt('GIME-TANG main  Rev A DRAFT  2026-12-28',TANG[0]+1.5,-65.5,pcbnew.B_SilkS,1.0,90); txt('coco-workshop',-59.4,-41,pcbnew.B_SilkS,1.0,90)   # in the strips free of pads
         tx,ty=TANG   # flow layout (2026-12-09): the Tang's long axis is front-to-back, HDMI at the rear edge
-        txt('^ TANG HDMI END OVERHANGS HERE ^',tx+2.5,-84.9,sz=.6); txt('TANG USB-C END',tx,-31.55,sz=.6); txt('TANG NANO 20K (U1)',-85.07,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
-        txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-41,sz=.8,rot=90)
-        txt('J5 to CN4',-50.0,-22.9,pcbnew.B_SilkS,.7); txt('J6 to CN5',-108.6,-27.8,sz=.7,rot=90); txt('J7 to CN6',-101.6,-70.5,pcbnew.B_SilkS,.7,90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,.8)
+        txt('^ TANG HDMI END ^',tx+2.0,-85.15,sz=.8); txt('TANG USB-C END',tx,-31.55,sz=.8); txt('TANG NANO 20K (U1)',-85.07,ty-10,sz=.8,rot=90); txt('1',tx+10.16,-32.9,sz=.8)
+        txt('J4',-47.8,-36.3,sz=.9,rot=90); txt('J3',-37.2,-36.3,sz=.9,rot=90); txt('REMOVE THE GIME FIRST',-59.4,-39.2,sz=1.0,rot=90)
+        txt('J5 to CN4',-50.0,-22.9,pcbnew.B_SilkS,1.0); txt('J6 to CN5',-108.6,-27.8,sz=.8,rot=90); txt('J7 to CN6',-101.6,-70.5,pcbnew.B_SilkS,1.0,90); txt('J5 J6 J7: fit pins from below',-75.5,-22.6,pcbnew.B_SilkS,1.0)
         # Tang outline, full (review M2, 2026-12-19): both long edges and the USB-C end (Sipeed v3921 drawing: 22.55 mm wide,
         # USB-C end 2.61 mm past pin 1's row). The HDMI end overhangs the board's rear edge: the lines stop 0.5 mm inside it.
         # The left long edge is 0.27 mm inside the board's own left edge (2026-12-27), which marks it: not drawn.
@@ -134,18 +138,16 @@ if routes:
             s=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_SEGMENT); s.SetStart(W(*a)); s.SetEnd(W(*c)); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(.2)); b.Add(s)
         d=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); d.SetCenter(W(tx+8.5,-32.9)); d.SetEnd(W(tx+8.5+.4,-32.9)); d.SetFilled(True); d.SetLayer(pcbnew.F_SilkS); d.SetWidth(MM(.1)); b.Add(d)   # pin-1 dot: match a dot on the Tang
     elif B=='plugdbg':   # debug socket board: lettering placed as on the plug board, J8 by its header
-        txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-21',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)
-        txt('pin1',-10.25,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
-        txt('J8',-17.77,19.07,sz=.8)   # name only, at the header's pin 1 end; the pin table is in docs/BOARDS.md (owner 2026-12-23)
-        for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole
-            h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*hc)); h.SetEnd(W(hc[0]+hr,hc[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
+        txt('GIME-TANG debug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-28',0,-5.75,sz=1.0); txt('coco-workshop',0,-4.3,sz=1.0)
+        txt('pin1',-9.75,0,sz=.8); txt('pins on the underside',0,4.4,sz=1.0); txt('REMOVE THE GIME FIRST',0,6.1,sz=1.0); txt('v front of computer v',0,9.4,sz=1.0); txt('J3',10.4,-15,sz=1.0); txt('J4',10.0,16,sz=1.0)
+        txt('J8',-17.77,19.07,sz=1.0)   # name only, at the header's pin 1 end; the pin table is in docs/BOARDS.md (owner 2026-12-23)
+        npth('H1',KEY_SCREW,3.2); npth('H2',KEY_PEG,KEY_PEG_HOLE)   # screw hole, key block peg hole
     else:
-        txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-20',0,-5.8,sz=.8); txt('coco-workshop',0,-4.4,sz=.8)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
-        txt('pin1',-10.25,0,sz=.6); txt('plug pins on the underside',0,4.4,sz=.8); txt('REMOVE THE GIME FIRST',0,6.0,sz=.8); txt('v front of computer v',0,9.5,sz=.8); txt('J3',10.4,-15,sz=.8); txt('J4',10.0,16,sz=.8)
+        txt('GIME-TANG plug',0,-7.4,sz=1.2); txt('Rev A DRAFT 2026-12-28',0,-5.75,sz=1.0); txt('coco-workshop',0,-4.3,sz=1.0)   # above and below the key block screw (2026-12-20), clear of its 7.0 mm washer
+        txt('pin1',-9.75,0,sz=.8); txt('pins on the underside',0,4.4,sz=1.0); txt('REMOVE THE GIME FIRST',0,6.1,sz=1.0); txt('v front of computer v',0,9.4,sz=1.0); txt('J3',10.4,-15,sz=1.0); txt('J4',10.0,16,sz=1.0)
         # Key block screw (review M1, 2026-12-20): 3.2 mm hole for an M3 screw from the top into a heat-set insert in the
         # printed key block under the board, at the plug centre; the router keeps both layers clear of a washer-sized circle.
-        for hc,hr in((KEY_SCREW,1.6),(KEY_PEG,KEY_PEG_HOLE/2)):   # screw hole, key block peg hole
-            h=pcbnew.PCB_SHAPE(b,pcbnew.SHAPE_T_CIRCLE); h.SetCenter(W(*hc)); h.SetEnd(W(hc[0]+hr,hc[1])); h.SetLayer(pcbnew.Edge_Cuts); h.SetWidth(MM(.1)); b.Add(h)
+        npth('H1',KEY_SCREW,3.2); npth('H2',KEY_PEG,KEY_PEG_HOLE)   # screw hole, key block peg hole
 if os.environ.get('PRE') and B!='main':   # Freerouting input only: the washer keep-out as a rule area on both copper layers
     import math                             # (our own router gets it as keep-out pads above; 2026-12-21)
     z=pcbnew.ZONE(b); z.SetIsRuleArea(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False)
