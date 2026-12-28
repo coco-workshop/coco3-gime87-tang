@@ -102,14 +102,19 @@ border. `ENABLE_ENHANCED=0` leaves all of it out. Not built: $FF98 bit 6 (rows o
 
 | Check | Result |
 |---|---|
-| New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 38 screens, 1.79 MHz | all the same, no late memory read |
+| New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 44 screens, 1.79 MHz and turbo | all the same, no late memory read |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
+| Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
+| Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |
 | Lock (`bfm_devsw.v`, both speeds): off at power-up, set by the knock, off after the reset button with the device bits kept | pass |
-| Timing, base variant, place/route 2/1, 2/2, 0/1 | 0 failing paths; least margin 0.043, 0.405, **0.016 ns**. Thin: 1.053, 1.241, 0.120 without the prototype's changes (`dev` 064ba24) |
-| Size | 3701 logic, 6 memory blocks (`dev`: 3505, 4) |
+| Timing, base variant, place/route 2/1, 2/2, 0/1 | 0 failing paths; least margin 0.935, 1.084, 0.959 ns (`dev` 064ba24: 1.053, 1.241, 0.120) |
+| Timing, full variant | fails: 7, 18, 0 paths (`dev` passes by 0.033, 0.020, 0.023 ns). Without the Speech/Sound Cartridge 0, 0, 0; without IDE 0, 0, 0 |
+| Size, base variant | 3655 logic, 6 memory blocks (`dev`: 3505, 4) |
 
-The first check shows that the core does what this page says, not that a GIME-X does. Not run: the timer, interrupt and raster-effect programs
-(`regs.py`, `programs.py`), turbo, the full variant, any hardware.
+The first prototype passed by only 0.016 ns. Two changes that move no cycle gave the margin: the picture's dot side takes its mode signals from
+flip-flops one clock after the memory block, and the line number is compared with the six border places before the mode picks one.
+
+The first check shows that the core does what this page says, not that a GIME-X does. Not run: any hardware.
 
 Our choices where the sources say nothing:
 - 20-byte rows stand 16 bytes apart in memory, a fault of the GIME87 that the 256-colour mode inherits.

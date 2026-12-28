@@ -69,4 +69,9 @@ if __name__ == '__main__':
     L.append(('locked_ffe0', LOCK + [(0xffb0, 0x3f), (0xffe0, 5)] + UNLOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, E, bd, 1)))
     P1 = shots(T); P2 = shots(L, procs=1)
     P3 = shots([('busy_256_%d' % bytes_row(a), [(0xffd9, 0)] + UNLOCK + screen(0x80, a), picture(0x80, a, POWER_UP, bd, 1)) for a in (0x1f, 0x1b)], 'still_busy')
+    # turbo, with a program that writes to RAM all the time and with one that doesn't; the low bits and the entries go through turbo writes too
+    F = [(0xffd9, 0), (0xffd9, 0x5a)]; W1 = UNLOCK + screen(0x80, 0x1f)[1:]
+    turbo = [('turbo_256_160', F + W1, picture(0x80, 0x1f, POWER_UP, bd, 1)), ('turbo_256_128', F + UNLOCK + screen(0x80, 0x1b)[1:], picture(0x80, 0x1b, POWER_UP, bd, 1)),
+             ('turbo_load', F + W1 + [x for i in range(32) for x in [(0xffb0, v) for v in split(E[i])] + [(0xffe0, i)]], picture(0x80, 0x1f, E[:32] + POWER_UP[32:], bd, 1))]
+    P3 += shots(turbo, procs=1) + shots(turbo, 'still_busy', 1)
     sys.exit(P1 + P2 + P3 > 0)
