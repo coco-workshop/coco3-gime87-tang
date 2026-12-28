@@ -28,7 +28,8 @@ reads return ROM bytes instead, so software can safely test for GIME-TANG.
 | 0 | Speech/Sound Cartridge | $FF7D-$FF7E | off |
 | 1 | Orchestra-90 (stereo over HDMI) | $FF7A-$FF7B, write only | on |
 | 2 | Glenside IDE on the Tang's TF card | $FF50-$FF58 | off |
-| 3-7 | reserved: write 0 | | 0 |
+| 3 | reserved for the enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md), not built): write 0 | | 0 |
+| 4-7 | reserved: write 0 | | 0 |
 
 Settings survive the CoCo's reset button and go back to the power-up values when power is removed.
 

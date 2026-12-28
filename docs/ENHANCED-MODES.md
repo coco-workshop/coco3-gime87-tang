@@ -1,7 +1,7 @@
-# Enhanced modes: specification draft (2026-12-17)
+# Enhanced modes: specification draft (2026-12-28)
 
-Part of the basic variant (`docs/VARIANTS.md`). **Draft: nothing here is built, and the decisions marked OPEN are the
-owner's.** Written in our own words; no text, tables or code are copied from the sources below.
+Part of the basic variant (`docs/VARIANTS.md`). **Draft: nothing here is built. What is decided and what is open
+is under "Decisions".** Written in our own words; no text, tables or code are copied from the sources below.
 
 ## Where the definition comes from
 - **Main source:** Gary Becker, *CoCo3FPGA Users Guide for Version 5.0* (October 2024), in the CoCo3FPGA group's files
@@ -11,6 +11,10 @@ owner's.** Written in our own words; no text, tables or code are copied from the
   us**, and no GIME-X is available to check against.
 - **Earlier versions differ:** the 4.1 guide (2017) took the 256-colour palette entry number at $FF7E; 5.0 moved it to
   $FFE0. The MiSTer port of CoCo3FPGA still uses $FF7E and adds its own turbo codes. We follow 5.0.
+- **Default colours differ too:** the 4.1 guide and its colour chart (2016) use the 64 GIME colours at four brightness levels (bits 7-6; levels
+  0-3 times 2, 3, 4 or 5, read from the chart: every one of the 256 fits). 5.0 replaced them. The chart is not for 5.0.
+- **Second source for details the guide leaves out:** the MiSTer port's code (`rtl/coco3fpga.sv`, read 2026-12-28; nothing copied). A port by
+  others, so a hint about the original, not proof.
 - **The GIME-Z** has turbo and 2 MB but no enhanced video modes that we could find; our turbo already follows it.
 - **Software that uses these modes:** only a few demo programs for the CoCo3FPGA board (2015-2017), none public.
   NitrOS-9 never gained a driver for them.
@@ -32,8 +36,9 @@ describes the same sequence for the GIME-X. Nothing to add.
   GIME87's 16 to 160 bytes; with it set, the same three $FF99 bits (4-2) give 256, 320, 512 or 640 bytes. So 320 x 225
   and 640 x 225 with one byte per pixel become possible.
 - **Colours:** each pixel byte picks one of 256 palette entries, each 12 bits (4 bits per red, green and blue).
-- **Power-up palette:** the common 8-bit colour layout (3 bits red, 3 green, 2 blue). How the 3- and 2-bit values are
-  widened to 4 bits is not stated: OPEN (to choose, and to record).
+- **Power-up palette:** as 5.0: the common 8-bit colour layout (3 bits red, 3 green, 2 blue), not the 4.1 set, which a program can load
+  itself. How the 3- and 2-bit values are widened to 4 bits is not stated in the guide or the code read. **Our choice, not known to match:** an even
+  spread, red and green 0 2 4 6 9 11 13 15, blue 0 5 10 15.
 - **Changing an entry:** put the colour in palette register 0, then write the entry number (0-255) to $FFE0; the colour
   is copied into that entry.
 - **Memory:** 640 x 225 at one byte per pixel is 144,000 bytes per screen.
@@ -41,8 +46,9 @@ describes the same sequence for the GIME-X. Nothing to add.
 ### 3. 12-bit palette registers
 The 16 GIME palette registers ($FFB0-$FFBF) widen to 12 bits, 4 per colour. A normal write sets the usual 2 bits per
 colour and copies the same value into the 2 extra low bits, so GIME software sees no change. A write with bits 7-6 = 10
-sets only the 2 extra low bits of each colour. The bit order of that write, and whether the border colour widens too, are
-not stated: OPEN.
+sets only the 2 extra low bits of each colour. Not stated in the guide, taken from the MiSTer port: the low bits come in the same order as a
+normal palette write (R G B R G B), and the border register $FF9A widens the same way. That port tests bit 7 alone; we follow the guide (bits 7-6 = 10).
+A GIME87 keeps no such bits, so this write, like the modes, works only while the enhanced modes are unlocked.
 
 On HDMI all 12 bits show. On a future RGB output only the GIME's 2 bits per colour would.
 
@@ -69,24 +75,24 @@ On the GIME-X / CoCo3FPGA these report the version, which features are present, 
 CoCo3FPGA. OPEN: whether GIME-TANG answers them (and as what), or leaves them as on a GIME87 and keeps $FFF0 for its own
 identification (`docs/REGISTERS.md`).
 
-## Decisions for the owner (OPEN)
-1. **How the modes are switched on.** As described, they turn on when a program writes values the GIME87 leaves undefined
-   (CRES = 11, $FF98 bit 6, $FF99 bit 7). A GIME87 program that happens to write those values would then behave
-   differently from a GIME87, which requirement 8 forbids. Options: (a) as described: GIME-X programs run unchanged,
-   but our parity relies on no GIME87 program writing those values; (b) a master enable, off at power-up (for example
-   a bit in $FFF0): parity is guaranteed, but GIME-X programs need the bit set first. First, measure what a GIME87
-   actually does with those values (step 1 below).
-2. Which features: all of 2-7, or a subset (256-colour and the palette first).
-3. The OPEN details above: palette widening, the 12-bit write's bit order and the border colour, SG6, the memory window's
-   16-bit use, the version bytes.
+## Decisions
+**Decided (owner, 2026-12-28)**
+1. **Locked until switched on.** All of this is off at power-up, and GIME-TANG is then a GIME87 (requirement 8). A program unlocks it first. A program
+   written for the GIME-X needs that extra step, for example a small loader. Measured on a GIME87 (GUNDEF, GUNDEF2, 2026-12-17): $FF98 bit 6 and
+   $FF99 bit 7 do nothing, CRES = 11 shows palette 0 over the whole picture area; the core does the same while locked.
+2. **256 colours and the 12-bit palette first** (sections 2 and 3). Sections 4 to 7 wait until something needs them.
+3. **The lock:** bit 3 of the $FFF0 setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
+   button, so that a reset always gives a plain GIME87.
+
+**Open, with the sections that wait:** double vertical, SG6, the memory window's 16-bit use, the version bytes.
 
 ## Steps, each built, simulated and checked before the next
-1. **Measure the GIME87** (owner's CoCo 3, a test program, the screen; no circuits): what CRES = 11, $FF98 bit 6 and
-   $FF99 bit 7 do today. Our core follows the result whatever is decided.
-2. 256-colour mode up to 160 bytes per row, palette RAM and $FFE0; 12-bit palette registers.
+1. ~~Measure what a GIME87 does with CRES = 11, $FF98 bit 6 and $FF99 bit 7.~~ Done 2026-12-17 (GUNDEF, GUNDEF2 in `fpga/test/gtiming/README.md`);
+   the core matches.
+2. After the basic variant has run in a CoCo: the lock, 256-colour mode up to 160 bytes per row, palette RAM and $FFE0; 12-bit palette registers.
 3. Rows of 256-640 bytes: the video fetch has to read up to four times what it reads now (640 bytes per line) while CPU
    cycles stay exact. The main engineering risk; simulate the SDRAM schedule first.
-4. Semigraphics modes; memory window; double vertical (if chosen).
+4. Later, if wanted: semigraphics modes, memory window, double vertical.
 5. Timing sign-off as usual (base variant, three option sets) and the picture regressions.
 
 ## Resource estimate (ESTIMATE)
