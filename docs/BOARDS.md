@@ -149,5 +149,5 @@ under `hardware/plug/`.
   by an MC6809E; see REQUIREMENTS).
 - Debug socket board: about 5.9 mm from its rear-left corner to the flat cables' turn toward the carrier (ASSUMED 21 mm
   cable width). The parts under it are measured (REQUIREMENTS "Debug socket board").
-- HDMI: 25 mm from the Tang's connector to the back shell, over the DIN ports (stock CoCo 3, measured 2026-12-27), so a right-angle plug. Which way it
-  turns depends on the DIN ports' height, not yet measured. The flat cables' clearance beside RF1 (about 1 mm) is still to check.
+- HDMI: 25 mm from the Tang's connector to the back shell, over the DIN ports (stock CoCo 3, measured 2026-12-27), so a right-angle plug,
+  turned sideways: the DIN ports are 18 mm tall, which leaves 14 to 16 mm below the socket's centre, and the lid is 6 to 7 mm above it. The flat cables' clearance beside RF1 (about 1 mm) is still to check.
