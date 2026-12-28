@@ -323,10 +323,9 @@ module gime_beam_video (
         end
     end
     // ---- the check: the pair of the count before must be here at the start of each count
-    reg need_p=0;
+    reg need_p=0, chk=0, chk_ok=0; always @(posedge clk) begin chk<=dt0 && D_k==0 && need_p; chk_ok<=got[rf[2:1]]; end   // counted a clock later (timing)
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin late<=0; need_p<=0; end
         else if (w_late) late<=late+16'd1;
-        else if (dt0 && D_k==0) begin if (need_p && !got[rf[2:1]]) late<=late+16'd1; end
-        else if (dt0 && D_k==5) need_p<=D_need;
+        else begin if (chk && !chk_ok) late<=late+16'd1; if (dt0 && D_k==5) need_p<=D_need; end
 endmodule

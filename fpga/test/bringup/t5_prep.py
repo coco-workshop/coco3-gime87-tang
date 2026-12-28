@@ -8,14 +8,81 @@ import os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B))
 PROGRAMS = 'GPARITY GRASTER GRASTER2 GPALGAP3 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR6 GVPOS GTURBO'.split()   # GTURBO is ours for T5: gturbo.asm here
 
+# SET=enhanced: the enhanced modes instead (docs/ENHANCED-MODES.md): genh.asm for screens 1-7 and 9, genh8.asm, and gturbo.asm as changed below
+ENH = os.environ.get('SET') == 'enhanced'
+if ENH: PROGRAMS = ['GENH%d' % i for i in range(1, 11)]
+CARDS = {                                   # what each card says: title, then lines
+ 1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
+ 2: ('256 COLOURS, 256 DOTS', 'THE SAME CHART AS SCREEN 1, A LITTLE NARROWER: WIDE BORDERS LEFT AND RIGHT.', 'EVERY CELL IS 16 DOTS WIDE.'),
+ 3: ('256 COLOURS, 320 DOTS', 'THE SAME CHART AS SCREEN 1, AND THE SAME WIDTH.', 'EVERY CELL IS 20 DOTS WIDE.'),
+ 4: ('320 DOTS: HOW SHARP?', 'EIGHT BANDS IN A WHITE FRAME, FROM THE TOP:', '1  BLACK AND WHITE DOTS IN TURN          2  TWO AND TWO', '3  BLACK AND WHITE LINES IN TURN         4  A FINE CHECK', '5  ONE WHITE DOT IN EIGHT                6  RED, GREEN, BLUE AND WHITE DOTS', '7  SLANTED LINES                         8  COLOURS 0 TO 255, THEN 0 TO 63', 'IT MUST STAND PERFECTLY STILL.'),
+ 5: ('12-BIT COLOUR', 'RED, GREEN, BLUE AND GREY. EACH TWICE:', 'ABOVE IN 16 STEPS, THE ENHANCED PALETTE. BELOW IN 4 STEPS, AS ON A GIME.'),
+ 6: ('MOVING COLOURS', 'A RAINBOW OF DIAMONDS RUNNING INWARDS OR OUTWARDS, SMOOTHLY.', 'THE PICTURE IN MEMORY DOES NOT CHANGE, ONLY ITS 256 COLOURS, ALL OF THEM', 'IN EVERY FRAME.'),
+ 7: ('SCROLLING, 256 DOTS', 'THE CHART OF SCREEN 2 MOVING SIDEWAYS, 2 DOTS A FRAME, WITHOUT A GAP.'),
+ 8: ('80-COLUMN TEXT ABOVE, 320 DOTS IN 256 COLOURS BELOW', 'ONE RED LINE BETWEEN, THE BORDER COLOUR: THE FIRST LINE OF A WIDE MODE.', 'NOTHING MAY FLICKER OR JUMP.'),
+ 9: ('THE LOCK', 'TWO SECONDS THE CHART OF SCREEN 3, TWO SECONDS ONE FLAT COLOUR, IN TURN.', 'FLAT: LOCKED. THE SAME SETTINGS THEN SHOW WHAT A GIME87 SHOWS.')}
+def split12(c):                              # a 12-bit colour as the two palette writes: high bits, then $80 + low bits
+    f = lambda k: sum((c[i] >> k + 1 & 1) << 5 - i | (c[i] >> k & 1) << 2 - i for i in range(3)); return f(2), 0x80 | f(0)
+def tables(out, n):
+    import colorsys
+    S3 = [0, 2, 4, 6, 9, 11, 13, 15]; t = [('deftab', [(S3[i >> 5], S3[i >> 2 & 7], (i & 3) * 5) for i in range(256)])]
+    if n == 5: t.append(('ramptab', [tuple((v if b & 1 == 0 else (v >> 2) * 5) if b >> 1 in (k, 3) else 0 for k in range(3)) if i < 128 else (0, 0, 0) for i in range(256) for b, v in [(i >> 4, i & 15)]]))
+    if n == 6: t.append(('raintab', [tuple(round(15 * x) for x in colorsys.hsv_to_rgb(i / 128, 1, 1)) for i in range(256)]))
+    open(out + '/genhtab.asm', 'w').write(''.join('%s\n' % a + ''.join(' fcb %d,%d\n' % split12(c) for c in v) for a, v in t))
+    if n in CARDS:
+        x = CARDS[n]; at = 1 if n == 8 else 4; L = [(at, 'SCREEN %d   %s' % (n, x[0]))] + [(at + 2 + i * (1 if n == 8 else 2), l) for i, l in enumerate(x[1:])] + [(9 if n == 8 else 21, 'S2: NEXT SCREEN' + ('' if n == 8 else '     S1: PICTURE / THIS CARD'))]
+        assert all(len(l) <= 77 for _, l in L), n; open(out + '/genhtext.asm', 'w').write(''.join(' fdb SCR+%d*160+4\n fcn "%s"\n' % l for l in L))
+
 def sub(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a); return s.replace(a, b)
 
+def stress(s):
+    """GTURBO under a 320-dot picture in 256 colours: the picture shows first; S1: the results; S1: a wrong byte on purpose; S1: from 0, the picture"""
+    s = sub(s, "        cmpa    #$38\n        blo     pg", "        cmpa    #$30            the picture lives in pages $30-$37\n        blo     pg")
+    s = sub(s, "        lda     #$03            text, 8 lines a row\n", "        lbsr    unlock\n        ldu     #deftab\n        clrb\n        lbsr    load256\n        clr     $FFB0\n        lbsr    draw\n        lda     #$03            text, 8 lines a row\n")
+    s = sub(s, "again   ldx     #blocks", "        lbsr    pict\nagain   ldx     #blocks")
+    i = s.index("        inc     held\n        tst     pressed"); j = s.index("p8      lda     #4")
+    s = s[:i] + """        inc     held
+        inc     pressed
+        lda     pressed
+        cmpa    #1
+        beq     text
+        cmpa    #2
+        bne     zero2
+        inc     inject
+down9   rts
+zero2   ldd     #0
+        std     blocks
+        std     blocks+2
+        std     wrong
+        std     wrong+2
+        std     switch
+        std     switch+2
+        clr     pressed
+        lda     $FFE7
+pict    ldd     #$C007
+        ldy     #$C000
+        bra     setv
+text    ldd     #$0315
+        ldy     #$E400
+setv    std     $FF98
+        sty     $FF9D
+        rts
+
+""" + s[j:]
+    s = sub(s, 'fcn     "GTURBO  RAM AND SPEED SWITCHES IN TURBO, UNDER A FULL PICTURE"', 'fcn     "RAM IN TURBO UNDER A 320-DOT PICTURE, 256 COLOURS"')
+    s = sub(s, "zend    equ     *\n", "zend    equ     *\nW       equ     320\nLINES   equ     192\nCELL    equ     12\nPSTART  equ     0\nmkline  equ     chart\n        include \"genhlib.asm\"\n        include \"genhtab.asm\"\nlinebuf rmb     320\n")
+    return s
 def prep(out):
     out = os.path.abspath(out); os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
-    subprocess.run(['lwasm', '--format=decb', '-o', out + '/GTURBO.BIN', B + '/gturbo.asm'], check=True)
+    if ENH:
+        for i in range(1, 11):
+            tables(out, i); a = B + ('/genh8.asm' if i == 8 else '/genh.asm')
+            if i == 10: a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read()))
+            subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % i, '-o', out + '/GENH%d.BIN' % i, a], check=True)
+    else: subprocess.run(['lwasm', '--format=decb', '-o', out + '/GTURBO.BIN', B + '/gturbo.asm'], check=True)
     s = open(B + '/t5rom.asm').read() + ''.join(' fdb p%d\n' % i for i in range(len(PROGRAMS)))
-    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if n == 'GTURBO' else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS))
+    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if ENH or n == 'GTURBO' else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS))
     open(out + '/t5rom.asm', 'w').write(s + ' fill $ff,$fff0-*\n fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start\n')
     subprocess.run(['lwasm', '--raw', '-o', out + '/t5rom.bin', out + '/t5rom.asm'], check=True)
     b = open(out + '/t5rom.bin', 'rb').read(); assert len(b) == 32768 and b[0x7fe0] == 0xff
@@ -37,7 +104,8 @@ def prep(out):
             if n == 'coco3.v': s = sub(s, '.out_css(b_css),.late()', '.out_css(b_css),.late(late_o)'); s, k = re.subn(r'(input \[10:0\] beam_rd_addr)', r'output [15:0] late_o, \1', s); assert k == 1, k
             open(out + '/' + n, 'w').write(s); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
-    f += [out + '/mc6809i.v', B + '/t5_top.v']
+    s = open(B + '/t5_top.v').read(); open(out + '/t5_top.v', 'w').write(sub(s, 'PROGRAMS = 11', 'PROGRAMS = %d' % len(PROGRAMS)))
+    f += [out + '/mc6809i.v', out + '/t5_top.v']
     open(out + '/files.txt', 'w').write('\n'.join(f) + '\n'); return f
 
 if __name__ == '__main__': prep(sys.argv[1]); print(len(PROGRAMS), 'programs:', ' '.join('%d %s' % (i + 1, n) for i, n in enumerate(PROGRAMS)))

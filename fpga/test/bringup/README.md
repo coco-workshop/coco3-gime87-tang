@@ -32,6 +32,23 @@ T5's programs (all but GPARITY are pictures that change within a line or a frame
 | 10 | GVPOS | the picture jumps about for a second, twice changing between 60 and 50 Hz (the monitor may lose it for a moment), then a table for 15 seconds, and again |
 | 11 | GTURBO (`gturbo.asm` here) | turbo (2.86 MHz) under 80-column text with attributes: RAM blocks written and read back in 448K, thousands of switches out of turbo and back, picture reads that came too late, turbo RAM cycles over 40 clocks. Border green: no error so far. **The counts must keep moving: if they stop, the CPU has crashed, whatever the border.** S1: one byte written wrong on purpose (BLOCKS WRONG goes to 1, border red); S1 again: counts from 0 |
 
+**T5 with the enhanced modes** (`SET=enhanced`, with `build.sh` as for T5; screens in simulation: `SET=enhanced python3 enh_sim.py <folder> [from to]`). **Bare Tang only, like T5.**
+S2: next screen (the LEDs show its number). Screens 1-7 and 9 start with a card that says what to expect, then the picture; S1 goes between them.
+
+| No. | What it shows |
+|---|---|
+| 1, 2, 3 | all 256 colours as 16 x 16 cells, black at the top left, white at the bottom right, blue border: 160, 256 (wider side borders) and 320 dots |
+| 4 | 320 dots: eight bands of fine patterns in a white frame one dot wide. It must stand still |
+| 5 | red, green, blue and grey in 16 steps (12-bit palette), each above the 4 steps of a 6-bit one |
+| 6 | rainbow diamonds, moved by the 256 palette entries alone |
+| 7 | the chart of 256 dots scrolling sideways, 2 dots a frame |
+| 8 | 80-column text above, one red line, the 320-dot chart below. No flicker. No card, S1 does nothing |
+| 9 | the lock: 2 seconds of chart, 2 seconds of flat blue (locked), in turn, green border |
+| 10 | GTURBO under a 320-dot picture. Border green: no error so far. S1: the counts; S1: one byte written wrong on purpose (red, 1 wrong); S1: from zero |
+
+Simulation: all ten screens as described, no late picture read, no wrong block. Gowin: 0 failing paths in all three option sets, least margins
+0.000, 0.364, 0.017 ns (place/route 2/1, 2/2, 0/1; the bitstream used is 2/2, user code 0x00007F1B). Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 
