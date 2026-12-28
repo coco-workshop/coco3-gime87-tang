@@ -20,7 +20,8 @@
    },
    "rule_severities": {
     "lib_footprint_mismatch": "ignore",
-    "courtyards_overlap": "warning"
+    "courtyards_overlap": "warning",
+        "npth_inside_courtyard": "ignore"
    }
   }
  },

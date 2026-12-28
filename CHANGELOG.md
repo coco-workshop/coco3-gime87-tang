@@ -10,6 +10,8 @@ Boards:
 - **Carrier: J5-J7 moved over the openings of CN4-CN6 (2026-12-27).** They stood over those connectors' solder holes, 2.1 mm off, so the
   carrier could not have been plugged in. J6 and J7 2.37 mm right, J5 2.08 mm to the front, the front edge with it (74.1 x 67.5 mm), the Tang and most parts
   under it 3.46 mm left, R28 beside U6. Routed again; `netcheck.py` now checks against the openings.
+- **All boards: larger lettering; socket boards: the key block's screw and peg holes are drilled (2026-12-28),** not cut-outs in the outline. From an independent
+  review of the socket boards, which found no wiring, orientation or pin-number error. Dates on the boards updated.
 - **Socket boards: wider copper rings round the plug's holes (2026-12-28),** to meet JLCPCB's limits. Holes and pin positions unchanged.
 - **Carrier: 3.5 mm higher, on double-plastic J5-J7 headers (2026-12-27).** A printed template showed a stock CoCo 3's relay and C24 under the rear edge; outline and
   layout unchanged. C2 moved 0.5 mm: its body touched R31's (found by an independent review).
