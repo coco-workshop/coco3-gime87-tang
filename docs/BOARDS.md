@@ -26,16 +26,24 @@ plots are each at their own scale.
 
 | | |
 |---|---|
-| Size | about 74 x 65 mm |
+| Size | 74.1 x 67.5 mm (front edge moved out 2.08 mm with J5, 2026-12-27) |
 | Layers | 4: outer layers ground fill, inner 1 ground, inner 2 +3.3 V |
 | Parts | 55: Tang Nano 20K (U1) on two 1 x 20 machined round-pin socket strips (Mill-Max 310-43-120-41-001000); SN74LVC245A x 4 (U2-U5), SN74AHCT245 (U6); CD74ACT05E (U7, under the Tang's USB-C end; U6 and U7 run from the Tang's 5 V, and U7 gate 4 enables U6 only while the CoCo is on); 1N5817 (D1); 33 resistors; 9 capacitors; 2 cable connectors (J3, J4: Amphenol HLW20R-2C7LF, 20-way 1.0 mm); 3 x 12-pin strips to the memory connectors (J5-J7, fitted from below) |
-| Routing | Freerouting through the shared pipeline (`hardware/fr/`, best of 12 runs, 2026-12-20), 45 vias, worst detour 1.60x (RW_3V) |
+| Routing | Freerouting through the shared pipeline (`hardware/fr/`, best of 12 runs, 2026-12-27; 3 of them complete), 49 vias, worst detour 1.64x (DX1) |
 | Power | the CoCo's 5 V (CN6 pin 11, via J7) feeds the 5 V parts directly and the Tang through D1, which stops the Tang's USB 5 V feeding back into the CoCo; the Tang supplies the 3.3 V |
 
 Layout ("flow" placement): the Tang at the left (HDMI end at the top, USB end at the bottom; its full outline, both
 ends and pin 1 are marked on the silkscreen, since nothing keys it: check its direction before power, docs/BRINGUP.md); address buffers U2 and U3 and
 data buffer U4 in a row; input and output buffers U5 and U6 below them; data resistors R1-R8 at the right; the cable
 connectors J3 (right) and J4 (left) at the bottom right; the memory-connector strips J5-J7 along the left and bottom edges.
+
+Pins to CN4-CN6 (corrected 2026-12-27): J5-J7 stand over the openings of the motherboard's connectors, which are 2.1 mm beside
+their solder holes. The layout until then had them over the solder holes and could not have been plugged in; `netcheck.py` compared with
+the solder holes too, and now compares with the openings. Pin rows 40.64 mm across and 5.08 mm front to back from CN5 pin 1 to CN4 pin 1, as on
+published RAM boards; each pin within 0.25 mm of the middle of its opening. From the Athena KiCad file and the connector's 3D model:
+**not yet tried on a real motherboard.** J6 and J7 pass between the Tang's left socket strip and R9-R22, so the Tang moved 3.46 mm left.
+Assembly: solder J6 and J7 first (their joints are on the top, 0.4 mm from the strip's body), and trim the leads beside them flush below.
+The new front edge reaches 0.8 mm over the footprints of IC4 and IC5 (the PIAs, socketed; height not measured).
 
 What each block is for:
 
@@ -102,9 +110,9 @@ Two 20-way 1.0 mm flat cables, contacts on opposite sides (Type D), each with on
 Each cable folds on its own (J4's over J3's), so the stack never flips. The cables carry signals and grounds only (no
 power). Not 0151670361 or 0151670363: those are same-side.
 
-## Check results (2026-12-24, dev)
+## Check results (carrier 2026-12-27, socket boards 2026-12-24)
 
-All three boards: 0 unconnected, 0 DRC errors, 0 ERC; 418 connection and position checks pass (253 for the carrier and
+All three boards: 0 unconnected, 0 DRC errors, 0 ERC; 419 connection and position checks pass (254 for the carrier and
 socket board, 165 for the debug socket board: it keeps every socket-board connection, and each J8 pin reaches the GIME pin
 the Athena netlist gives for its signal); 0 silkscreen findings.
 Debug socket board: courtyard warning J1-J4 as on the socket board; 2 track pieces under 0.15 mm; detour 1.11x overall,
@@ -113,9 +121,9 @@ Plug pads moved in 0.05 mm on both socket boards (2026-12-24, rows at 12.25 mm).
 them moved in 0.04 to 0.15 mm (2 on the socket board, 8 on the debug socket board) to keep their spacing; no via moved, no
 connection changed. Spacing also passes the board house's limits: socket board 0.1524 mm, debug socket board 0.127 mm.
 The rest of this section is the carrier and socket board:
-Warnings, by design: courtyards touching (carrier 39: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
-end to end, U7 beside R17; socket board 1, J1 and J4); short track pieces under 0.15 mm (carrier 13, socket board 56).
-Detours within the 2.5x target on both: carrier worst RW_3V 1.60x (45 vias); socket board worst D6 2.47x (43 vias), with
+Warnings, by design: courtyards touching (carrier 50: resistors at 2.54 mm, decoupling capacitors beside their chips, chips
+end to end, U7 beside R17, J6 and J7 between the Tang's strip and the resistors; socket board 1, J1 and J4); short track pieces under 0.15 mm (carrier 14, socket board 56).
+Detours within the 2.5x target on both: carrier worst DX1 1.64x (49 vias); socket board worst D6 2.47x (43 vias), with
 the copper kept clear round the key block's screw hole. The reports are `hardware/main/drc.rpt`, `erc.rpt` and the same
 under `hardware/plug/`.
 

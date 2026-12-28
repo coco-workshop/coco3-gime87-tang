@@ -87,7 +87,11 @@ for n,(x,y) in q.items():
     d=abs((math.atan2(y,x)-math.atan2(s[n][1],s[n][0])+math.pi)%(2*math.pi)-math.pi); chk(d<0.25,('plug pin place',n,x,y,s[n]))
 for j,c in CN.items():
     a=g(ab,c,222.105,127.475); m=g(mb,j,180,150)
-    for n in m: chk(math.dist(a[n],m[n])<0.06,(j,n,a[n],m[n]))
+    # the pin must enter the connector's opening, 2.13 mm from its solder hole (to the right on CN5 and CN6, to the front on CN4: 3D model
+    # 022182121.step). Until 2026-12-27 this compared with the solder holes, and passed a carrier that could not be plugged in.
+    dx,dy=(0,2.13) if c=='CN4' else (2.13,0)
+    for n in m: chk(math.dist((a[n][0]+dx,a[n][1]+dy),m[n])<0.3,(j,n,'opening',a[n][0]+dx,a[n][1]+dy,'pin',m[n]))
+u,v=g(mb,'J5',180,150)['1'],g(mb,'J6',180,150)['1']; chk(math.dist((u[0]-v[0],u[1]-v[1]),(40.64,5.08))<0.02,('J5 from J6, as on published RAM boards',u,v))
 # flat cables: one 45-degree fold maps plug (x,y) to main (.., y=x-c). Contact n must meet contact n, every pair at the same offset.
 for j in('J3','J4'):
     u=g(pb,j,100,100); v=g(mb,j,180,150); off={round(v[str(n)][1]-u[str(n)][0],2) for n in range(1,21)}; chk(len(off)==1,(j,'cable order',off))
