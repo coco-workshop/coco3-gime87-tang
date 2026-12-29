@@ -45,10 +45,17 @@ S2: next sound (the LEDs show its number). S1: stop / start again; on 6, the nex
 | 6 | how loud is each: 440 Hz from eight sources in turn, S1 for the next |
 | 7 | Symphony 12 chords with the DAC and the Game Master's noise over them |
 
-Simulation: pitches within 0.6 %, sides apart, silent after S1, no limiting in 7 apart from the DAC's start. Levels on 6 (RMS, full scale 32767):
-DAC 24070, Orchestra-90 8120, PSG 2030 (one voice) and 3510 (three), Game Master 1520 and 2630, Symphony 12 1020 (one voice a side) and 3510
-(all twelve). Gowin: 0 failing paths, least margins 0.647, 0.775, 0.163 ns (place/route 2/1, 2/2, 0/1; the bitstream used is 2/2, user code
-0x0000A2CE). Not yet run on a Tang.
+Levels on 6 (RMS, calculated from the mixer's scales, full scale 32767): DAC 10030, Orchestra-90 20300, PSG 7100 (one voice) and 12300 (three), Game
+Master 5070 and 8780, Symphony 12 3550 (one voice a side) and 12300 (all twelve). Checked in simulation: pitches within 0.6 %, sides, silence after S1.
+
+**On the Tang (2026-12-28):** all seven sounds play, no crackle or drop-out. With the first levels (DAC 3/4 of full, cartridges 6120) the cartridges were far
+too quiet. `SET=match` (`gmatch.asm`) finds the balance by ear: the same notes from the DAC and a cartridge in turn, S1 makes the DAC 3 dB softer. All four
+cartridges matched the DAC at step 2 (6 dB), hence the levels now; close enough, proper tuning comes with everything in a CoCo.
+
+**Builds of T5 that crashed (2026-12-28).** Some builds of T5 lost bits of the built-in 6809's stack pointer on the Tang although the tool passed them: its
+clock enable, made by logic, had 0 to 0.46 ns to spare there; builds with 2.2 ns or more ran clean. It comes from a register now, and a build is only
+used if the paths from `ce_e` to the CPU's registers have more than 1 ns (one build with such a register and 0.92 ns still failed, not explained).
+The Tang itself is good: all 46 block RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

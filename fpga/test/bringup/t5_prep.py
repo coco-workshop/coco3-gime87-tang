@@ -7,8 +7,8 @@
 import math, os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B))
 PROGRAMS = 'GPARITY GRASTER GRASTER2 GPALGAP3 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR6 GVPOS GTURBO'.split()   # GTURBO is ours for T5: gturbo.asm here
-# SET=sound: gsound.asm instead, one program that shows seven screens, with the virtual sound cartridges in the core
-SOUND = os.environ.get('SET') == 'sound'
+# SET=sound: gsound.asm instead, one program that shows seven screens, with the virtual sound cartridges in the core; SET=match: gmatch.asm the same way
+SOUND = os.environ.get('SET') in ('sound', 'match')
 if SOUND: PROGRAMS = ['GSOUND'] * 7
 
 NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12(0)'
@@ -19,8 +19,11 @@ def sub(s, a, b, n=1):
 def prep(out):
     out = os.path.abspath(out); os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
     if SOUND: open(out + '/sine.bin', 'wb').write(bytes(round(128 + 127 * math.sin(i * math.pi / 32)) for i in range(64)))
+    if SOUND:                                                          # GMATCH: a fuller wave, six harmonics
+        w = [sum(math.sin(k * i * math.pi / 32) / k for k in range(1, 7)) for i in range(64)]; m = max(map(abs, w))
+        open(out + '/organ.bin', 'wb').write(bytes(round(128 + 127 * v / m) for v in w))
     ours = 'GSOUND' if SOUND else 'GTURBO'
-    subprocess.run(['lwasm', '--format=decb', '-I', out, '-o', out + '/' + ours + '.BIN', B + '/' + ours.lower() + '.asm'], check=True)
+    subprocess.run(['lwasm', '--format=decb', '-I', out, '-o', out + '/' + ours + '.BIN', B + '/' + ('gmatch' if os.environ.get('SET') == 'match' else ours.lower()) + '.asm'], check=True)
     s = open(B + '/t5rom.asm').read() + ''.join(' fdb p%d\n' % PROGRAMS.index(n) for n in PROGRAMS)
     s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if n == ours else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS) if PROGRAMS.index(n) == i)
     open(out + '/t5rom.asm', 'w').write(s + ' fill $ff,$fff0-*\n fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start\n')

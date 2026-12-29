@@ -2,7 +2,7 @@
 """Runs T5 with SET=sound (t5_prep.py) in Verilator and saves what goes to HDMI, picture (s<n>.ppm) and sound (s<n>.wav, 48 kHz stereo).
 Usage: SET=sound snd_sim.py <folder> <first> <last> [seconds, 6]; on screen 6 S1 is pressed every 0.35 s. A second of sound takes a minute or so."""
 import os, subprocess, sys
-B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ['SET'] = 'sound'; sys.path[:0] = [B]
+B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ.setdefault('SET', 'sound'); sys.path[:0] = [B]
 import t5_prep
 O = os.path.abspath(sys.argv[1]); f = t5_prep.prep(O); s = open(B + '/t5_sim.py').read(); i = s.index("open(O + '/tb.sv'"); j = s.index("open(O + '/tb.cpp'"); exec(s[i:j])
 s = open(O + '/tb.sv').read().replace('module tb(', 'module tb(output tick, output [31:0] snd, ', 1).replace(' initial begin cyc=0;', ' assign tick=dut.core.tick48, snd={dut.core.hdmi_pcm_right,dut.core.hdmi_pcm_left};\n initial begin cyc=0;', 1); open(O + '/tb.sv', 'w').write(s)

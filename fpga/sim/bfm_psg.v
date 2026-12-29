@@ -10,7 +10,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   0: begin n0=0; hi=0; end
   1: begin if(n0<12||c0!=100800) begin fail(tx[i]); $display("     %0d edges, %0d clocks",n0,c0); end else ok(tx[i]); end
   2: begin if(n0<12||c0!=201600) begin fail(tx[i]); $display("     %0d edges, %0d clocks",n0,c0); end else ok(tx[i]); end
-  3: if(hi<1900||hi>4100) begin fail(tx[i]); $display("     peak %0d",hi); end else ok(tx[i]);
+  3: if(hi<6700||hi>14360) begin fail(tx[i]); $display("     peak %0d",hi); end else ok(tx[i]);
   4: if(tb_boot.dut.psg_sound!==0) fail(tx[i]); else ok(tx[i]); endcase endtask
  initial begin
   st(N,16'hff5f,0,6,"off: read $FF5F, not driven, /SCS as on a GIME87"); st(NW,16'hff5f,8'h55,6,"off: write $FF5F goes to the slot"); st(NW,16'hff5d,1,6,"off: write $FF5D goes to the slot");

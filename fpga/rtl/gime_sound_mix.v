@@ -7,8 +7,9 @@
 // parked at one end leaves the others their full range, and all are added. The sum is limited once, at the very end.
 // One adder does all of it, a source at a time, so nothing here is near a critical path.
 //
-// Largest steady swing of each source at the output (of 32767): CoCo DAC 24192 (3/4 of full level), Orchestra-90 8192 a side, each chip cartridge
-// 6120 a side. A sudden step can reach twice that for a moment, before the steady level settles.
+// Levels set by ear (Daniel Spears, bare Tang, 2026-12-28): each cartridge matched the CoCo's DAC when that was 6 dB softer. Largest steady swings at the
+// output (of 32767): CoCo DAC 10080; Orchestra-90 20480 a side, PSG 21420, Game Master 20400, Symphony 12 21420 a side. The DAC and any one cartridge
+// fit together; more at their loudest are limited. A sudden step can reach twice its source's swing for a moment, before the steady level settles.
 module gime_sound_mix (
     input clk, reset_n, tick48,
     input signed [15:0] dac,                    // the CoCo's DAC, full scale
@@ -19,18 +20,29 @@ module gime_sound_mix (
     input signed [15:0] ssc,                    // Speech/Sound Cartridge, in builds that still have it
     output reg signed [15:0] left=0, right=0
 );
-    // to the output's scale, 18 bits
+    // Each source to the output's scale, 18 bits, in registers of its own (timing: these inputs change slowly, a clock more is nothing)
+    reg signed [15:0] d0=0,o0=0,o1=0; reg [9:0] p0=0; reg signed [10:0] g0=0; reg [10:0] y0=0,y1=0;
+    reg signed [17:0] d=0,ol=0,o2=0,g=0; reg [16:0] pk=0,yl=0,yr=0;
+    always @(posedge clk) begin
+        d0<=dac; o0<=orch_l; o1<=orch_r; p0<=psg; g0<=gmc; y0<=sym_l; y1<=sym_r;
+        d <=$signed({{4{d0[15]}},d0[15:2]})+$signed({{6{d0[15]}},d0[15:4]});       // x 5/16
+        ol<=$signed({{2{o0[15]}},o0})+$signed({{4{o0[15]}},o0[15:2]});             // x 5/4
+        o2<=$signed({{2{o1[15]}},o1})+$signed({{4{o1[15]}},o1[15:2]});
+        g <=$signed({{3{g0[10]}},g0,4'd0})+$signed({{5{g0[10]}},g0,2'd0});         // x 20
+        pk<={1'b0,p0,6'd0}-{4'd0,p0,3'd0};                                         // x 56
+        yl<={1'b0,y0,5'd0}-{4'd0,y0,2'd0}; yr<={1'b0,y1,5'd0}-{4'd0,y1,2'd0};      // x 28
+    end
     reg [2:0] s=0; reg signed [17:0] x=0; reg [2:0] s1=0;
     always @(posedge clk) begin
         s1<=s;
         case (s)
-            3'd0: x <= $signed({{3{dac[15]}},dac[15:1]})+$signed({{4{dac[15]}},dac[15:2]});       // 3/4
-            3'd1: x <= $signed({{3{orch_l[15]}},orch_l[15:1]});
-            3'd2: x <= $signed({{3{orch_r[15]}},orch_r[15:1]});
-            3'd3: x <= {4'd0,psg,4'd0};
-            3'd4: x <= $signed({{5{gmc[10]}},gmc,2'b0})+$signed({{6{gmc[10]}},gmc,1'b0});         // x 6
-            3'd5: x <= {4'd0,sym_l,3'd0};
-            3'd6: x <= {4'd0,sym_r,3'd0};
+            3'd0: x <= d;
+            3'd1: x <= ol;
+            3'd2: x <= o2;
+            3'd3: x <= {1'b0,pk};
+            3'd4: x <= g;
+            3'd5: x <= {1'b0,yl};
+            3'd6: x <= {1'b0,yr};
             default: x <= {{2{ssc[15]}},ssc};
         endcase
     end

@@ -38,7 +38,9 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 11
 
     // ---- the CPU, with the delays of the board: E and Q arrive two clocks late, a new address 11 clocks after E falls
     reg [2:0] ep = 0, qp = 0; always @(posedge clk) begin ep <= {ep[1:0], e}; qp <= {qp[1:0], q}; end
-    wire E = ep[1], ce_e = ep[1] && !ep[0], ce_q = qp[1] && !qp[0];  // ce_e, ce_q: the clock edge at which E, Q fall
+    wire E = ep[1];
+    reg ce_e = 0, ce_q = 0; always @(posedge clk) begin ce_e <= ep[0] && !e; ce_q <= qp[0] && !q; end   // the clock edge at which E, Q fall. From
+    // registers (2026-12-28): made by logic from ep, builds with under 0.5 ns to spare lost bits of S on the Tang, though the tool passed them
     reg Ed = 0; always @(posedge clk) Ed <= E;
     wire fall = Ed && !E;
     wire [15:0] ca; wire crw; wire [7:0] cdo; reg [15:0] A = 0; reg RW = 1; reg [7:0] D, Dr = 0, WD = 0; reg [3:0] dl = 0;

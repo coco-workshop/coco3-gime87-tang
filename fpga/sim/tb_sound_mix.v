@@ -16,14 +16,14 @@ module tb_sound_mix;
  always @* begin psg = mode==1 ? (sq?765:0) : 0; gmc = mode==2 ? (sq?1020:-1020) : 0; sl = mode==3 ? (sq?1530:0) : 0; end
  initial begin #100 rst=1; clr; ticks(3);
   near(l,0,0,"silent at start");
-  dac=16'sd31744; ticks(3); near(l,23808,60,"DAC step 0 to +31744 at 3/4, left"); near(r,23808,60,"the same, right");
+  dac=16'sd31744; ticks(3); near(l,9920,60,"DAC step 0 to +31744 at 5/16, left"); near(r,9920,60,"the same, right");
   ticks(7000); near(l,0,40,"steady DAC level is taken out");
-  dac=0; ticks(8000); ol=16'sd16256; ticks(3); near(l,8128,40,"Orchestra-90 left step"); near(r,0,20,"nothing of it on the right");
-  ol=0; ticks(8000); o2=-16'sd16384; ticks(3); near(r,-8192,40,"Orchestra-90 right step"); near(l,0,20,"nothing of it on the left"); o2=0; ticks(8000);
-  mode=1; ticks(8000); clr; ticks(480); near(lmax,6120,250,"PSG at full volume, top"); near(lmin,-6120,250,"PSG, bottom"); near(rmax,lmax,8,"PSG on both sides");
-  dac=-16'sd32768; ticks(8000); clr; ticks(480); near(lmin,-6120,250,"PSG with the DAC parked at 0, bottom"); near(lmax,6120,250,"PSG with the DAC parked at 0, top"); near(at,0,0,"samples at the limit");
-  mode=2; ticks(8000); clr; ticks(480); near(lmax,6120,250,"Game Master at full volume, top"); near(lmin,-6120,250,"Game Master, bottom");
-  mode=3; ticks(8000); clr; ticks(480); near(lmax,6120,250,"Symphony 12 left, top"); near(rmax,0,5,"nothing on the right");
+  dac=0; ticks(8000); ol=16'sd16256; ticks(3); near(l,20320,100,"Orchestra-90 left step"); near(r,0,20,"nothing of it on the right");
+  ol=0; ticks(8000); o2=-16'sd16384; ticks(3); near(r,-20480,100,"Orchestra-90 right step"); near(l,0,20,"nothing of it on the left"); o2=0; ticks(8000);
+  mode=1; ticks(8000); clr; ticks(480); near(lmax,21420,870,"PSG at full volume, top"); near(lmin,-21420,870,"PSG, bottom"); near(rmax,lmax,8,"PSG on both sides");
+  dac=-16'sd32768; ticks(8000); clr; ticks(480); near(lmin,-21420,870,"PSG with the DAC parked at 0, bottom"); near(lmax,21420,870,"PSG with the DAC parked at 0, top"); near(at,0,0,"samples at the limit");
+  mode=2; ticks(8000); clr; ticks(480); near(lmax,20400,830,"Game Master at full volume, top"); near(lmin,-20400,830,"Game Master, bottom");
+  mode=3; ticks(8000); clr; ticks(480); near(lmax,21420,870,"Symphony 12 left, top"); near(rmax,0,5,"nothing on the right");
   mode=0; dac=0; ticks(8000);
   // everything pushed one way at once from rest: limits, does not wrap
   dac=-16'sd32768; ol=-16'sd16384; o2=-16'sd16384; ssc=-16'sd32768; ticks(3); near(l,-32768,0,"all sources at the bottom: limited"); near(r,-32768,0,"the same, right");

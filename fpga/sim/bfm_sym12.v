@@ -11,8 +11,8 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   0: begin n1=0; n2=0; n3=0; n4=0; hl=0; hr=0; end
   1: if(n1<5||c0!=4*16*8*128) begin fail(tx[i]); $display("     %0d edges, %0d clocks",n1,c0); end else ok(tx[i]);
   2: if(!(n1>n2&&n2>n3&&n3>n4&&n4>0)) begin fail(tx[i]); $display("     %0d %0d %0d %0d",n1,n2,n3,n4); end else ok(tx[i]);
-  3: if(hl<1200||hr>100) begin fail(tx[i]); $display("     left %0d right %0d",hl,hr); end else ok(tx[i]);
-  4: if(hr<1200||hl>100) begin fail(tx[i]); $display("     left %0d right %0d",hl,hr); end else ok(tx[i]);
+  3: if(hl<2500||hr>100) begin fail(tx[i]); $display("     left %0d right %0d",hl,hr); end else ok(tx[i]);
+  4: if(hr<2500||hl>100) begin fail(tx[i]); $display("     left %0d right %0d",hl,hr); end else ok(tx[i]);
   5: if(n1<5||c0<4*16*8*efast*99/100||c0>4*16*8*efast*101/100) begin fail(tx[i]); $display("     %0d edges, %0d clocks, E %0d",n1,c0,efast); end else ok(tx[i]);
   6: if(tb_boot.dut.sym_left!==0||tb_boot.dut.sym_right!==0) fail(tx[i]); else ok(tx[i]); endcase endtask
  integer efast=0,el=0; always @(negedge E) begin efast=ck-el; el=ck; end                    // core clocks in an E cycle
