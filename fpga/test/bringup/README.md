@@ -47,7 +47,12 @@ S2: next screen (the LEDs show its number). Screens 1-7 and 9 start with a card 
 | 10 | GTURBO under a 320-dot picture. Border green: no error so far. S1: the counts; S1: one byte written wrong on purpose (red, 1 wrong); S1: from zero |
 
 Simulation: all ten screens as described, no late picture read, no wrong block. Gowin: 0 failing paths in all three option sets, least margins
-0.000, 0.364, 0.017 ns (place/route 2/1, 2/2, 0/1; the bitstream used is 2/2, user code 0x00007F1B). Not yet run on a Tang.
+0.000, 0.364, 0.017 ns (place/route 2/1, 2/2, 0/1; the first bitstream was 2/2, user code 0x00007F1B).
+
+**On the Tang (2026-12-28):** all ten screens as in simulation, steady, in every build that runs (user code 0x0000B2A0 and four more). Some other builds of
+the same source crash, always at the same place, the first one among them, although the tool passes them all. Cause not known: the built-in 6809's stack
+pointer loses a bit, the program in block RAM is intact, and the margin on the CPU's clock enable does not explain it. A crashing build on a second Tang
+will tell whether it is this chip.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

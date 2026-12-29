@@ -1,7 +1,7 @@
 # Enhanced modes: specification draft (2026-12-28)
 
 Part of the basic variant (`docs/VARIANTS.md`). **Draft. A prototype of sections 2 (rows up to
-320 bytes) and 3 runs in simulation on the branch `enhanced-modes`: "Prototype" below. Nothing here has run on hardware. What is decided and
+320 bytes) and 3 runs in simulation on the branch `enhanced-modes`: "Prototype" below. Its test screens are right on a bare Tang (2026-12-28); it has not run in a CoCo. What is decided and
 what is open is under "Decisions".** Written in our own words; no text, tables or code are copied from the sources below.
 
 ## Where the definition comes from
@@ -96,7 +96,7 @@ identification (`docs/REGISTERS.md`).
 4. Later, if wanted: semigraphics modes, memory window, double vertical.
 5. Timing sign-off as usual (base variant, three option sets) and the picture regressions.
 
-## Prototype (branch `enhanced-modes`, 2026-12-28, simulation only)
+## Prototype (branch `enhanced-modes`, 2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
 `ENABLE_ENHANCED=0` leaves all of it out. Not built: rows of 512 and 640 bytes ($FF98 bit 6 does nothing there), $FF98 bit 6 with fewer colours, and
 sections 4 to 7.
@@ -155,7 +155,7 @@ Worst of these six, clock at which the last word is in:
 - The start address ($FF9D, $FF9E) is taken once a frame, as in the other modes. Palette, border and 256-colour entries act at once.
 - Our choice: with $FF9F bit 7 set, rows are 256 bytes apart and the column wraps within them, as in the GIME87's modes; without it, it doesn't wrap.
 
-**Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). Not yet run on a Tang.
+**Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). All ten right on the Tang (2026-12-28), but some builds of the test crash there, cause not yet known (same README).
 
 ## Resource estimate (ESTIMATE)
 Palette RAM: 256 x 12 bits, one block RAM. Row buffer for 640-byte rows: one or two more block RAMs. Logic: a few hundred
