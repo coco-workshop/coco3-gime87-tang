@@ -75,12 +75,18 @@ does not block a change, but nothing goes to `main` or is tagged until it also p
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
-not yet planned. Last compile (branch `sound-carts`, 2026-12-28), 0 failing paths in all six builds, least margin:
+not yet planned.
 
-| Variant | place 2 / route 1 | place 2 / route 2 | place 0 / route 1 | Logic | Registers |
-|---|---|---|---|---|---|
-| base | 0.420 ns | 0.553 ns | 0.441 ns | 21 % | 18 % |
-| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.338 ns | 0.224 ns | 0.090 ns | 33 % | 30 % |
+**Files that go into a CoCo (2026-12-29)** need more: at least 1.0 ns of setup margin for base and 0.75 ns for full, at the real clock. Asking the tool for a
+faster clock than we use (`CLK_NS=7.93` instead of 8.730 ns) often makes it leave that; `gowin/margin.py <out dir>` gives the margin at the real clock. Try the
+settings and use the best file. Last compile (branch `sound-carts`, 2026-12-29), 0 failing paths in all of them, least margin at the real clock:
+
+| Variant | 2 / 1 | 2 / 2 | 0 / 1 | Best file | Logic | Registers |
+|---|---|---|---|---|---|---|
+| base | 0.438 ns | 0.036 ns | 0.030 ns | 1.299 ns (`PLACE=0 ROUTE=2 CLK_NS=7.93`) | 21 % | 18 % |
+| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.486 ns | 1.073 ns | 0.273 ns | 1.073 ns (`PLACE=2 ROUTE=2`) | 33 % | 30 % |
+
+`dev` 064ba24 base, the file for the first carrier test: 1.373 ns (`PLACE=2 ROUTE=2 CLK_NS=7.93`, user code 0x00001BA2).
 
 Earlier figures and what was tried for margin: `../docs/STATUS.md`, FPGA timing margin.
 

@@ -13,6 +13,8 @@ Sound cartridges (branch `sound-carts`, 2026-12-28; not in `dev` yet):
 - One mixer for all sound, levels set by ear on the bare Tang.
 - `software/carts`: CARTS, a menu for Disk BASIC that turns the cartridges on and off.
 - Bare-Tang sound tests (`fpga/test/bringup`, `SET=sound`, `SET=match`).
+- Sound samples cross to the HDMI clock whole: one read while it changed could have crackled (never heard).
+- More timing margin: /FS decided one clock ahead (same clocks out); `CLK_NS` in `gowin/build.sh`, `gowin/margin.py`; a file for a CoCo needs 1.0 ns (base) or 0.75 ns (full).
 
 Boards:
 - **All boards: lettered Rev A (2026-12-28),** no longer DRAFT; copper, holes and parts unchanged. New `hardware/fab.sh` writes the Gerber and drill files, one zip per

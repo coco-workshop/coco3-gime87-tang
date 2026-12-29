@@ -59,11 +59,11 @@ register now all the same.
 
 **Two Tangs compared (2026-12-29).** Two builds that crash on the first Tang on every load ran clean on a second one, all ten enhanced-mode screens of each (user codes
 0x00007F1B and 0x0000B6CE); a third (0x0000B2A0) runs on both. `clk` and `clk regs` print the same on both: 28636360 Hz, spread spectrum off. So the first Tang (Tang 1)
-is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else (T1-T4, block RAM, sound). Tang 2 goes on
-the carrier, after its own T2, sound test and T3; Tang 1 goes in no CoCo.
+is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else: T1-T4, sound, all 46 block
+RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one. It goes in no CoCo. Tang 2 passes T3 (all 34 pins; half-blue on 18, the
+on-board LED) and the sound test (2026-12-29).
 The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider
 usually give less jitter: a possible later improvement, not measured.
-What was tested on it is good: all 46 block RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

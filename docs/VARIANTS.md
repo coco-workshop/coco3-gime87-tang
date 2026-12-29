@@ -9,7 +9,7 @@ documents linked.
 | What it is | a drop-in GIME87 with HDMI, 8 MB and turbo | the basic variant plus virtual sound cartridges |
 | Build | `PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0" gowin/build.sh <out>` | `gowin/build.sh <out>` (defaults) |
 | Timing sign-off | must pass all three option sets (0 failing paths) for every change | built and reported for every change; must pass all three before anything goes to `main` or is tagged (one exception, 2026-12-23: STATUS) |
-| Timing now (branch `sound-carts`, 2026-12-28) | passes all three, least margin 0.420 ns; 21 % of the logic | passes all three, least margin 0.090 ns; 33 % of the logic |
+| Timing now (branch `sound-carts`, 2026-12-29) | passes all three; best file 1.299 ns; 21 % of the logic | passes all three; best file 1.073 ns; 33 % of the logic |
 
 Timing rule and figures: `fpga/README.md`. Requirement 8 (cycle-exact with a GIME87, every addition switched off)
 applies to both: `hardware/REQUIREMENTS.md`.
