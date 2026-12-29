@@ -1,5 +1,5 @@
 // gime_sound_cross: samples whose bits arrive at different moments, at every place relative to the pixel clock. Only whole samples may come out,
-// each of them once, in order. Also counts what two plain registers (as before 2026-12-29) would have let through. iverilog -g2012 ../rtl/gime_sound_mix.v
+// each of them once, in order. Also counts what two plain registers (as before 2026-12-29) would have let through. Run: iverilog -g2012 -s tb tb_sound_cross.v ../rtl/coco3_dvi.sv
 `timescale 1ps/1ps
 module tb;
     reg clk=0; always #17460 clk=!clk;

@@ -80,11 +80,3 @@ module gime_sound_mix (
             if (fin) begin fin<=0; left<=limit(al); right<=limit(ar); end
         end
 endmodule
-
-// A stereo sample from the core clock to the HDMI pixel clock. It changes once every 48 kHz tick, all bits in one core clock, but the bits do not arrive at the
-// pixel clock's registers at quite the same moment: read just then, a sample could be part old, part new. So it is taken over only once two
-// readings in a row agree. Four pixel clocks late, left and right alike.
-module gime_sound_cross (input clk, input [31:0] in, output reg [31:0] out);
-    reg [31:0] a=0, b=0, c=0; initial out=0;
-    always @(posedge clk) begin a<=in; b<=a; c<=b; if (b==c) out<=c; end
-endmodule
