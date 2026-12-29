@@ -312,11 +312,9 @@ module coco3_hdmi #(
     assign rgb=debug_rgb;   // GIME-TANG: no status banner
 `endif
 
-    // Sound into the pixel clock: two stages. The core clock is 4x this one from the same PLL.
-    logic [15:0] audio_l_m=0,audio_l_s=0,audio_r_m=0,audio_r_s=0;
-    always_ff @(posedge pixel_clk) begin
-        audio_l_m<=audio_pcm_left; audio_l_s<=audio_l_m; audio_r_m<=audio_pcm_right; audio_r_s<=audio_r_m;
-    end
+    // Sound into the pixel clock, whole samples only (gime_sound_mix.v)
+    wire [15:0] audio_l_s,audio_r_s;
+    gime_sound_cross sound_cross(.clk(pixel_clk),.in({audio_pcm_left,audio_pcm_right}),.out({audio_l_s,audio_r_s}));
     logic [29:0] tmds_words;
     hdmi_encoder encoder(.clk_pixel(pixel_clk),.reset(reset),
         .frame_mark(frame_mark),.video_50hz(video_50hz_s),.rgb(rgb),
