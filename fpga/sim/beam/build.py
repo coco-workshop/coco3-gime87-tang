@@ -24,7 +24,7 @@ def ours(tag, romname, main, artifact=0):
     # a write to $FF60 sets the GIME's three interrupt inputs, for regs.py (the same in die())
     r(".il_n(3'b111)", '.il_n(ilp)'); r(' wire nhalt,nnmi;', " reg [2:0] ilp=7; always @(posedge clk) if(fall&&!RW&&A==16'hff60) ilp<=WD[2:0];\n wire nhalt,nnmi;")
     r('module pic(', 'module pic #(parameter [1:0] ART=0) (')
-    r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb=dut.machine.beam.out_rgb,bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
+    r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb={dut.machine.beam.out_rgb[11],dut.machine.beam.out_rgb[7],dut.machine.beam.out_rgb[3],dut.machine.beam.out_rgb[10],dut.machine.beam.out_rgb[6],dut.machine.beam.out_rgb[2]},bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
       ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer tcl=0; initial begin tcn=0; tcmax=0; tcover=0; end always @(posedge clk) begin tcl<=tcl+1; if(Ed&!E) begin tcl<=1; if(nres&&dut.turbo_active&&sd==7&&A<16\'hff00) begin tcn<=tcn+1; if(tcl>tcmax) tcmax<=tcl; if(tcl>40) tcover<=tcover+1; end end end\n integer ce=0,lastn=0;')
     open('%s/%s.sv' % (OUT, tag), 'w').write(s)
     sh = open(FPGA + '/sim/files.sh').read(); files = subprocess.run(['sh', '-c', sh + '\necho $FILES'], capture_output=True, text=True, env=dict(os.environ, COCOTANG=COCOTANG)).stdout.split(); f = []

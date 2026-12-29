@@ -123,7 +123,7 @@ module coco3 #(
     output     [3:0]   gime_trace_dma_line,
     output     [95:0] mmu_register_debug,
 `ifndef OLD_RENDERER
-    input [10:0] beam_rd_addr, output [8:0] beam_rd_data,
+    input [10:0] beam_rd_addr, output [12:0] beam_rd_data, input enhanced, refresh_due,
 `endif
     output reg [31:0] raster_debug
 );
@@ -505,11 +505,11 @@ module coco3 #(
     );
 `else
     // The picture path of the GIME87, drawn in step with the raster: gime_beam_video.v. No line cache, no second path for CoCo modes.
-    wire b_en,b_in,b_mono,b_p4,b_css; wire [9:0] b_x; wire [8:0] b_y; wire [5:0] b_rgb; wire beam_tick,beam_last; wire [9:0] beam_x;
+    wire b_en,b_in,b_mono,b_p4,b_css; wire [9:0] b_x; wire [8:0] b_y; wire [11:0] b_rgb; wire beam_tick,beam_last; wire [9:0] beam_x;
     gime_beam_video beam(
         .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
         .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
-        .bank(video_bank),.blink(text_blink),
+        .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.enh(enhanced),
         .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),
         .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late());
     gime_beam_output beam_output(.clk(clk),.artifact_mode(artifact_mode),

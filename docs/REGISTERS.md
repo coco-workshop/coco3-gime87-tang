@@ -28,16 +28,15 @@ reads return ROM bytes instead, so software can safely test for GIME-TANG.
 | 0 | was the Speech/Sound Cartridge, dropped 2026-12-28 | | 0 |
 | 1 | Orchestra-90 | $FF7A-$FF7B, write only | 1 (on) |
 | 2 | was the Glenside IDE, dropped 2026-12-28 | | 0 |
-| 3 | reserved for the enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md)): leave it as it is | | 0 |
+| 3 | enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md)); prototype, in both variants | $FF99 CRES 11, $FF98 bit 6, $FFB0-$FFBF and $FF9A bits 7-6, $FFE0 | 0 (off) |
 | 4 | CoCo PSG | $FF5D-$FF5F | 0 (off) |
 | 5 | Game Master Cartridge, its sound | $FF41, write only | 0 (off) |
 | 6 | Symphony 12 | $FF60-$FF67 | 0 (off) |
 | 7 | the Symphony 12's clock: 0 = 0.895 MHz always, 1 = the CPU's E | | 0 |
 
-**The bit of a part that is not built in reads 0, whatever is written:** write the bit, read it back, and you know. The basic variant has none of them, so its
-setting is always 0. To change one device, read the setting, change its bit and write the rest back as it was.
+**The bit of a part that is not built in reads 0, whatever is written:** write the bit, read it back, and you know. The basic variant has only bit 3. To change one device, read the setting, change its bit and write the rest back as it was.
 
-Settings survive the CoCo's reset button and go back to the power-up values when power is removed.
+The settings survive the CoCo's reset button and go back to the power-up values when power is removed. Only bit 3 also goes off with the reset button.
 
 **Symphony 12: keep it off while a real one or a CoCoFLASH ($FF64-$FF67) is plugged in**, or both answer the same reads. While the PSG or the Game Master is on,
 its addresses are kept from the cartridge port. Orchestra-90 is only written and can stay on beside a real one. More in [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).

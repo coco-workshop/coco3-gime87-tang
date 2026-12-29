@@ -7,15 +7,18 @@ no tag, VERSION stays 0.4.1. From here the rules apply again. Each new change ge
 merged back once verified.
 
 ## Where things stand
-- **Timing margin (branch `sound-carts`, 2026-12-29):** a file for a CoCo now needs 1.0 ns (base) or 0.75 ns (full) at the real clock; best files 1.299 and 1.073 ns
+- **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
+  waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
+- **Timing margin (2026-12-29):** a file for a CoCo now needs 1.0 ns (base) or 0.75 ns (full) at the real clock; best files 1.521 and 0.826 ns
   (`fpga/README.md`). /FS is decided one clock ahead, the same on every one of 24 million dots compared in simulation (BASIC's start, and GVPOS at 60 and 50 Hz).
   Clock crossings listed from the netlist: resets, single signals through two or more registers, the two-line picture memory, and the sound samples, which had no
   protection against being read while they change; they do now (`gime_sound_cross`, `sim/tb_sound_cross.v`). The sound test with these changes runs on the
   second Tang with no issues; the best files above have not been loaded.
-- **Virtual sound cartridges (branch `sound-carts`, 2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, one mixer for all sound, and a program
+- **Enhanced modes (2026-12-28):** 256 colours in five widths and a 12-bit palette, in both variants, locked until bit 3 of $FFF0 is set; locked, the picture is a GIME87's.
+  Ten test screens right on the bare Tang. [ENHANCED-MODES.md](ENHANCED-MODES.md).
+- **Virtual sound cartridges (2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, one mixer for all sound, and a program
   to switch them (`software/carts`). The Speech/Sound Cartridge and the IDE are dropped (owner). Whole-core tests pass; heard on the bare Tang, levels set by ear.
-  Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1 for both variants. It stays out of
-  `dev` until the first run in a CoCo (owner). [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
+  Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1 for both variants. [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
 - **The first Tang is probably faulty (2026-12-29), not proven:** two builds of the bare-Tang test T5 that always crash on it run clean on a second one with the
   same clock settings (`fpga/test/bringup/README.md`). The second passes T3, the sound test and the green screen of the base core
   (`dev` 064ba24, built for 1.373 ns of margin) and T2 (1,586 passes, 0 errors). It came with square-pin headers, which do not fit the carrier's round-pin strips (round pins up to 0.635 mm):

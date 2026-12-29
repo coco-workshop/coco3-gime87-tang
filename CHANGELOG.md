@@ -6,7 +6,10 @@ Versions follow vMAJOR.MINOR.PATCH.
 
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
-Sound cartridges (branch `sound-carts`, 2026-12-28; not in `dev` yet):
+Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 3 of $FFF0 is set and off again at reset:
+- 256 colours in 128, 160, 256 and 320 dots, a palette of 256 from 4096 colours ([docs/ENHANCED-MODES.md](docs/ENHANCED-MODES.md)).
+
+Sound cartridges (2026-12-28):
 - **New virtual cartridges:** CoCo PSG, Game Master (sound only) and Symphony 12, beside Orchestra-90, over HDMI; all but Orchestra-90 off at power-up.
   **Dropped:** the Speech/Sound Cartridge and the Glenside IDE (owner); their code stays, not built.
 - $FFF0 device switch version 2 (`$A2`): bits 4-7 for the new cartridges; the bit of a part that is not built in reads 0.

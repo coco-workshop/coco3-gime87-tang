@@ -20,6 +20,7 @@ module gime_tang_top #(
     parameter integer ENABLE_SSC=0,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E): dropped 2026-12-28, code still here
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
     parameter integer ENABLE_IDE=0,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card: dropped 2026-12-28, code still here
+    parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FFF0 bit 3 is set (docs/ENHANCED-MODES.md); 0 = left out
     parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FFF0 bits): Orchestra-90 on, the others off
 ) (
     input clkin, input s1,
@@ -137,13 +138,14 @@ module gime_tang_top #(
     // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
     // Virtual-device switch, $FFF0 (the 6809's reserved vector: never written, and only the 6309 reads it, as its trap
     // vector). Write $47 $54 ("GT") to $FFF0, then the setting: bit 1 Orchestra-90, bit 4 CoCo PSG, bit 5 Game
-    // Master, bit 6 Symphony 12, bit 7 its clock (1 = E); bit 0 SSC and bit 2 IDE, both dropped; bit 3 reserved. Bits of parts not built stay 0. Or after the key, read $FFF0: the first read gives the setting, a second read
+    // Master, bit 6 Symphony 12, bit 7 its clock (1 = E); bit 0 SSC and bit 2 IDE, both dropped; bit 3 the enhanced modes
+    // (also cleared by the CoCo's reset). Bits of parts not built stay 0. Or after the key, read $FFF0: the first read gives the setting, a second read
     // the identification byte DEV_ID (S0-S2 = 7, the FPGA answers). On other hardware those reads give ROM bytes.
     // Only accesses to $FFF0 move the key along, so a BASIC POKE sequence works; anything else at $FFF0 drops it.
     // Kept through CoCo resets; back to DEVICES_ON at power-up. TO SETTLE LATER: check $FFF0 against GIME-X/GIME-Z,
     // and add a physical toggle (e.g. holding reset) with some feedback.
     localparam [7:0] DEV_ID=8'hA2;     // GIME-TANG device switch, version 2 (high nibble A = GIME-TANG, low = version)
-    localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,1'b0,ENABLE_IDE!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0};
+    localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ENHANCED!=0,ENABLE_IDE!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0};
     reg [7:0] devices=DEVICES_ON & DEV_BITS; reg [1:0] dev_key=0;
     // Registered (timing): the address is complete the clock before cycle_open starts, so this equals the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
@@ -155,6 +157,7 @@ module gime_tang_top #(
                                                                   // is captured, before the cycle counts as open
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; dev_key<=0; end
+        else if (!socket_reset_n) devices[3]<=0;                       // a reset gives a plain GIME87
         else if (e_fall && dev_access) begin
             if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: setting, read 2: ID, then locked
             else case (dev_key)
@@ -167,6 +170,7 @@ module gime_tang_top #(
     wire orch_on=devices[1];
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
+    wire enhanced=ENABLE_ENHANCED!=0 && devices[3]; wire refresh_due;
     coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
         .mono_pcm(16'd0),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm());
@@ -253,7 +257,7 @@ module gime_tang_top #(
         .orch_l(orch_left),.orch_r(orch_right),.psg(psg_sound),.gmc(gmc_sound),.sym_l(sym_left),.sym_r(sym_right),.ssc(ssc_audio_pcm),
         .left(hdmi_pcm_left),.right(hdmi_pcm_right));
 `ifndef OLD_RENDERER
-    wire [10:0] beam_rd_addr; wire [8:0] beam_rd_data;
+    wire [10:0] beam_rd_addr; wire [12:0] beam_rd_data;
 `endif
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
@@ -333,7 +337,7 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.refresh_due(refresh_due),
 `endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;
@@ -408,7 +412,7 @@ module gime_tang_top #(
         .cpu_wdata(cpu_write_data),.cpu_rdata(memory_rdata),
         .cpu_data_oe(memory_data_oe),.cpu_wait(cpu_memory_wait),
         .video_req(video_memory_request),.video_addr(video_memory_addr),
-        .video_ack(video_memory_valid),.video_rdata(video_memory_data32),
+        .video_ack(video_memory_valid),.refresh_due(refresh_due),.video_rdata(video_memory_data32),
         .loader_done(loader_done),
         .flash_vector_done(flash_vector_done),
         .flash_vector_pass(flash_vector_pass),.flash_vector(flash_vector),

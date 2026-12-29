@@ -32,6 +32,7 @@ module cpu_sdram_arbiter #(
     input video_extra_slot,      // turbo write cycles (coco3_memory.v): video may start now, whatever E and Q are
     input refresh_slot_open,
     output reg video_ack,
+    output refresh_due,          // GIME-TANG: a refresh waits; the wide rows' reader then pauses, since video goes before refresh
     output reg [31:0] video_rdata,
 
     input loader_req,
@@ -79,7 +80,7 @@ module cpu_sdram_arbiter #(
     // before the CPU can fetch its reset vector.
     wire refresh_background_slot = !e && !q && refresh_slot_open;
 
-    wire refresh_due=refresh_count==REFRESH_CYCLES;
+    assign refresh_due=refresh_count==REFRESH_CYCLES;
     assign cpu_read_now = state==ACTIVE_READ && owner==OWNER_CPU && data_ready;
     assign cpu_read_now_data = byte_lane ? dout[15:8] : dout[7:0];
     wire refresh_grant=state==IDLE && !busy &&

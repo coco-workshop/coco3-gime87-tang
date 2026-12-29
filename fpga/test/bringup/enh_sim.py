@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Runs T5 with SET=enhanced (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
+for screens that move a second frame. Usage: SET=enhanced enh_sim.py <folder>. Also prints late picture reads and bus errors."""
+import os, re, subprocess, sys
+B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ['SET'] = 'enhanced'; sys.path[:0] = [B]
+import t5_prep
+O = os.path.abspath(sys.argv[1]); f = t5_prep.prep(O); s = open(B + '/t5_sim.py').read(); i = s.index("open(O + '/tb.sv'"); j = s.index("open(O + '/tb.cpp'"); exec(s[i:j])
+open(O + '/tb.cpp', 'w').write(r'''
+#include "Vtb.h"
+#include "verilated.h"
+#include <cstdio>
+#include <cstdlib>
+static unsigned char hd[628][912][3];
+int main(int c,char**v){ auto*t=new Vtb; int pk=0,got=0,prog=1,from=atoi(v[2]),to=atoi(v[3]); char p[400];
+ auto tick=[&]{t->clk=1;t->eval();t->clk=0;t->eval(); if(!t->pclk&&pk&&t->px<912&&t->py<628){unsigned char*q=hd[t->py][t->px];q[0]=t->prgb>>16;q[1]=t->prgb>>8;q[2]=t->prgb;if(t->px==0&&t->py==500)got++;} pk=t->pclk;};
+ auto frames=[&](int n){int e=got+n; while(got<e)tick();};
+ auto press=[&](int b){ (b==1?t->s1:t->s2)=1; for(int i=0;i<3000;i++)tick(); if(b==1)frames(3); (b==1?t->s1:t->s2)=0; for(int i=0;i<200;i++)tick(); };
+ auto shot=[&](const char*n){ sprintf(p,"%s/s%d_%s.ppm",v[1],prog,n); FILE*o=fopen(p,"wb"); fprintf(o,"P6 720 480 255\n"); for(int y=0;y<480;y++)fwrite(hd[y],1,2160,o); fclose(o); };
+ for(;prog<=to;prog++){ if(prog>1){ press(2); for(int i=0;i<20000;i++)tick(); } if(prog<from)continue; int late0=t->late, bad0=t->bad;
+  if(prog==8){ frames(140); shot("pic"); frames(1); shot("next"); frames(1); shot("third"); }
+  else if(prog==10){ frames(170); shot("pic"); frames(40); shot("next"); press(1); frames(4); shot("results"); press(1); frames(8); shot("wrong"); press(1); frames(4); shot("again"); press(1); frames(6); shot("results2"); }
+  else { frames(20); shot("card"); frames(150); press(1); frames(3); shot("pic"); frames(1); shot("next"); if(prog==9){ frames(130); shot("locked"); frames(130); shot("open"); } press(1); frames(3); shot("back"); }
+  printf("%d leds=%02x late=%d bad=%x read data steady %u clocks, shortest cycle %u\n",prog,63&~t->led,(t->late-late0)&65535,t->bad-bad0,t->setup,t->shortest); fflush(stdout); }
+ _exit(0);}
+''')
+src = [x for x in f if not any(k in x for k in ('startup_test', 'gime_tang_ide', 'glenside', 'sd_spi'))]
+s = s[s.index("p = subprocess.run(['verilator'"):]; exec(s[:s.index("for i in range(N)")])
+ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or [('1', '6'), ('7', '10')])]
+for q in ps: print(q.communicate()[0], end='')

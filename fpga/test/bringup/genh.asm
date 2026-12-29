@@ -1,0 +1,298 @@
+* GENH1-GENH9: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced. SC picks the screen.
+* A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
+SCR     equ     $2000           the card, physical $72000
+LINES   equ     192
+CELL    equ     12
+PSTART  equ     0
+        ifeq    SC-1
+W       equ     160
+V98     equ     $80
+V99     equ     $1F
+        endc
+        ifeq    (SC-2)*(SC-7)
+W       equ     256
+V98     equ     $C0
+V99     equ     $03
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)
+W       equ     320
+V98     equ     $C0
+V99     equ     $07
+        endc
+
+        org     $3000
+start   orcc    #$50
+        lds     #$2FF0
+        lda     #$4C
+        sta     $FF90
+        clra
+        sta     $FF91
+        lda     #$34
+        sta     $FF01
+        sta     $FF03
+        lbsr    regs16
+        lbsr    card
+        lbsr    unlock
+        ifne    SC-1            the first screen shows the colours the core powers up with
+        ldu     #deftab
+        clrb
+        lbsr    load256
+        endc
+        ifeq    SC-5
+        ldu     #ramptab
+        clrb
+        lbsr    load256
+        endc
+        lbsr    regs16          loading leaves palette register 0 changed
+        lbsr    draw
+        ldd     #240
+        std     wait            the card stays 4 seconds more, or until S1
+        clr     onpic
+loop    tst     $FF03
+        bpl     loop
+        lda     $FF02
+        tst     onpic
+        beq     lp1
+        lbsr    anim
+        bra     lp2
+lp1     ldd     wait
+        beq     lp2
+        subd    #1
+        std     wait
+        bne     lp2
+        lbsr    pic
+lp2     clr     $FF02
+        lda     $FF00
+        anda    #$7F
+        cmpa    #$7F
+        bne     dn
+        clr     held
+        bra     loop
+dn      tst     held
+        bne     loop
+        inc     held
+        ldd     #0
+        std     wait
+        tst     onpic
+        bne     tocard
+        lbsr    pic
+        bra     loop
+tocard  clr     onpic
+        lbsr    unlock
+        lbsr    regs16
+        lbsr    cardreg
+        bra     loop
+
+pic     inc     onpic
+        ldd     #0
+        std     frame
+        lda     #V98
+        sta     $FF98
+        lda     #V99
+        sta     $FF99
+        lda     #$C0
+        sta     $FF9D
+        clra
+        sta     $FF9E
+        sta     $FF9C
+        sta     $FF9F
+        ifeq    SC-9
+        lda     #$12            green: the flat colour is the usual border's blue
+        else
+        lda     #$09
+        endc
+        sta     $FF9A
+        rts
+
+* ---- what moves, once a frame
+anim    ldd     frame
+        addd    #1
+        std     frame
+        ifeq    SC-6            colours run round, 2 entries a frame; the picture in memory does not change
+        lda     frame+1
+        lsla
+        tfr     a,b
+        negb
+        ldu     #raintab
+        lbra    load256
+        endc
+        ifeq    SC-7            scroll: 2 dots a frame, wrapping within 256
+        lda     frame+1
+        ora     #$80
+        sta     $FF9F
+        endc
+        ifeq    SC-9            locked and unlocked in turn, about 2 seconds each
+        lda     frame+1
+        cmpa    #128
+        lbeq    lock
+        tsta
+        lbeq    unlock
+        endc
+        rts
+
+* ---- the picture, line by line
+        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)
+mkline  equ     chart
+        endc
+        ifeq    SC-4            eight bands of 24 lines: how sharp are single dots?
+mkline  ldx     #linebuf
+        lda     yy
+        clrb
+m1      suba    #24
+        bcs     m2
+        addb    #2
+        bra     m1
+m2      ldy     #bands
+        ldy     b,y
+        clrb                    B = dot number, low 8 bits
+m3      jsr     ,y
+        sta     ,x+
+        incb
+        cmpx    #linebuf+W
+        bne     m3
+        lda     #$FF            a frame round it, one dot wide
+        sta     linebuf
+        sta     linebuf+W-1
+        ldb     yy
+        beq     m5
+        cmpb    #LINES-1
+        bne     m6
+m5      ldx     #linebuf
+m7      sta     ,x+
+        cmpx    #linebuf+W
+        bne     m7
+m6      rts
+bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7
+b0      tfr     b,a             every other dot
+        anda    #1
+        bra     bw
+b1      tfr     b,a             two and two
+        anda    #2
+        bra     bw
+b2      lda     yy              every other line
+        anda    #1
+        bra     bw
+b3      tfr     b,a             both: a fine check
+        eora    yy
+        anda    #1
+        bra     bw
+b4      tfr     b,a             one dot in eight
+        anda    #7
+        beq     bw1
+        clra
+        rts
+b5      pshs    b               red, green, blue, white dots
+        andb    #3
+        ldu     #rgbw
+        lda     b,u
+        puls    b,pc
+b6      tfr     b,a             slanted lines
+        adda    yy
+        anda    #15
+        beq     bw1
+        clra
+        rts
+b7      tfr     b,a             the byte itself
+        rts
+bw      beq     bw9
+bw1     lda     #$FF
+bw9     rts
+rgbw    fcb     $E0,$1C,$03,$FF
+        endc
+        ifeq    SC-5            eight bands: red, green, blue, grey, each in 16 steps above the GIME87's 4
+mkline  tst     yy
+        bne     r0
+        clr     cbase
+        clr     csub
+r0      ldx     #linebuf
+        lda     csub
+        cmpa    #22
+        blo     r1
+        lda     #$80            two dark lines between
+r3      sta     ,x+
+        cmpx    #linebuf+W
+        bne     r3
+        bra     r4
+r1      lda     cbase
+r2      ldb     #W/16
+r5      sta     ,x+
+        decb
+        bne     r5
+        inca
+        cmpx    #linebuf+W
+        bne     r2
+r4      inc     csub
+        lda     csub
+        cmpa    #24
+        bne     r9
+        clr     csub
+        lda     cbase
+        adda    #16
+        sta     cbase
+r9      rts
+        endc
+        ifeq    SC-6            diamonds: distance from the middle
+mkline  lda     yy
+        suba    #96
+        bpl     q1
+        nega
+q1      sta     cbase
+        ldx     #linebuf
+        ldb     #160
+q2      tfr     b,a
+        adda    cbase
+        sta     ,x+
+        decb
+        bne     q2
+q3      tfr     b,a
+        adda    cbase
+        sta     ,x+
+        incb
+        cmpx    #linebuf+W
+        bne     q3
+        rts
+        endc
+
+* ---- the card: 80-column text
+card    ldx     #SCR
+        ldd     #$2000
+cd1     std     ,x++
+        cmpx    #SCR+24*160
+        bne     cd1
+        ldy     #texts
+cd2     ldx     ,y++
+        beq     cardreg
+cd3     lda     ,y+
+        beq     cd2
+        sta     ,x++
+        bra     cd3
+cardreg lda     #$03
+        sta     $FF98
+        lda     #$15
+        sta     $FF99
+        lda     #$E4
+        sta     $FF9D
+        clra
+        sta     $FF9C
+        sta     $FF9E
+        sta     $FF9F
+        sta     $FF9A
+        rts
+regs16  ldx     #pal
+        ldy     #$FFB0
+rg1     lda     ,x+
+        sta     ,y+
+        cmpy    #$FFC0
+        bne     rg1
+        rts
+pal     fcb     9,0,0,0,0,0,0,0,63,0,0,0,0,0,0,0
+texts   include "genhtext.asm"
+        fdb     0
+onpic   fcb     0
+held    fcb     0
+wait    fdb     0
+frame   fdb     0
+        include "genhlib.asm"
+        include "genhtab.asm"
+linebuf rmb     320
+        end     start

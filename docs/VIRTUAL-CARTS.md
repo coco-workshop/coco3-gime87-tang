@@ -57,7 +57,7 @@ them. **To settle later:** $FFF0 against the GIME-X and GIME-Z documentation; a 
 
 ## Later (owner 2026-12-10): GIME-X enhanced modes
 The enhanced video modes are the GIME-X's; the GIME-Z adds turbo and 2 MB but no video modes that we could find (2026-12-17).
-Now being worked on, on the branch `enhanced-modes` ([ENHANCED-MODES.md](ENHANCED-MODES.md)); bit 3 of $FFF0 is kept for it. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
+In `dev` since 2026-12-29, a prototype: [ENHANCED-MODES.md](ENHANCED-MODES.md), bit 3 of $FFF0. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
 ($FFE1-$FFE9), the missing semigraphics modes and 2.86 MHz. Rough estimate: all of it plus the cartridges fits
 (about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: settle the exact registers. The fullest
 description found is Gary Becker's CoCo3FPGA 5.0 User's Guide (2024, CoCo3FPGA group files), which treats the

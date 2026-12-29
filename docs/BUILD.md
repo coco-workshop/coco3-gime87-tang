@@ -31,7 +31,7 @@ about 0.9 mm corner to corner: they would spread the contacts and ruin the strip
 - [ ] Flash erased (Gowin Programmer: exFlash Bulk Erase thru GAO-Bridge), power cycled: HDMI stays dark. A new Tang holds a demo that drives our pins.
 - [ ] T2, memory: 30 minutes, bar green, 0 errors. Then S2 once: exactly 1 error.
 - [ ] The base core for the carrier: steady green screen, 720x480 at 60 Hz.
-- [ ] T5 with the enhanced modes (branch `enhanced-modes`; user codes 0x00007F1B and 0x0000B6CE, the two that crash on our bad module): all ten screens twice, then once more
+- [ ] T5 with the enhanced modes (`SET=enhanced`; user codes 0x00007F1B and 0x0000B6CE, the two that crash on our bad module): all ten screens twice, then once more
       after a power cycle.
 - [ ] T5 with sound (`SET=sound`): all seven sounds, no crackle.
 

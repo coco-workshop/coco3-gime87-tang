@@ -68,6 +68,28 @@ looked at the button between samples. It waits for the release now.
 The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider
 usually give less jitter: a possible later improvement, not measured.
 
+**T5 with the enhanced modes** (`SET=enhanced`, with `build.sh` as for T5; screens in simulation: `SET=enhanced python3 enh_sim.py <folder> [from to]`). **Bare Tang only, like T5.**
+S2: next screen (the LEDs show its number). Screens 1-7 and 9 start with a card that says what to expect, then the picture; S1 goes between them.
+
+| No. | What it shows |
+|---|---|
+| 1, 2, 3 | all 256 colours as 16 x 16 cells, black at the top left, white at the bottom right, blue border: 160, 256 (wider side borders) and 320 dots |
+| 4 | 320 dots: eight bands of fine patterns in a white frame one dot wide. It must stand still |
+| 5 | red, green, blue and grey in 16 steps (12-bit palette), each above the 4 steps of a 6-bit one |
+| 6 | rainbow diamonds, moved by the 256 palette entries alone |
+| 7 | the chart of 256 dots scrolling sideways, 2 dots a frame |
+| 8 | 80-column text above, one red line, the 320-dot chart below. No flicker. No card, S1 does nothing |
+| 9 | the lock: 2 seconds of chart, 2 seconds of flat blue (locked), in turn, green border |
+| 10 | GTURBO under a 320-dot picture. Border green: no error so far. S1: the counts; S1: one byte written wrong on purpose (red, 1 wrong); S1: from zero |
+
+Simulation: all ten screens as described, no late picture read, no wrong block. Gowin: 0 failing paths in all three option sets, least margins
+0.000, 0.364, 0.017 ns (place/route 2/1, 2/2, 0/1; the first bitstream was 2/2, user code 0x00007F1B).
+Since the changes of 2026-12-29 (/FS a clock ahead, whole sound samples, `CLK_NS=8.23`): 2/2, least margin 1.204 ns at the real clock, user code 0x00008304;
+screens 1 and 2 in simulation the same dot for dot. Not yet run on a Tang.
+
+**On the Tang (2026-12-28, 2026-12-29):** all ten screens as in simulation, steady, on the second Tang with every build loaded. On the first Tang some builds crash, see
+"Two Tangs compared" above.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 
