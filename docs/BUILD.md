@@ -19,6 +19,28 @@ for part 4: a bench supply with a current limit, and two socket-ended jumper wir
 
 ---
 
+## 0. The Tang, before any solder
+
+**It must come without headers, or with none soldered on.** The carrier's strips take round pins up to 0.635 mm. The square pins of a Tang sold with headers are
+about 0.9 mm corner to corner: they would spread the contacts and ruin the strips.
+
+**Test it bare on USB first.** Not every module is good: one of our first two passes the simple tests and crashes in others (2026-12-28). Every file goes to SRAM.
+
+- [ ] Clock: on the first USB serial port (115200 baud; Ctrl+X, Ctrl+C, Enter): `clk set 0 0 28.63636M`, `clk save`. Unplug, plug in, `clk`: CLK0 still about 28636360 Hz. Close the
+      terminal, or the Programmer may not get through.
+- [ ] Flash erased (Gowin Programmer: exFlash Bulk Erase thru GAO-Bridge), power cycled: HDMI stays dark. A new Tang holds a demo that drives our pins.
+- [ ] T2, memory: 30 minutes, bar green, 0 errors. Then S2 once: exactly 1 error.
+- [ ] The base core for the carrier: steady green screen, 720x480 at 60 Hz.
+- [ ] T5 with the enhanced modes (branch `enhanced-modes`; user codes 0x00007F1B and 0x0000B6CE, the two that crash on our bad module): all ten screens twice, then once more
+      after a power cycle.
+- [ ] T5 with sound (`SET=sound`): all seven sounds, no crackle.
+
+What each shows: `fpga/test/bringup/README.md`. **All good: now solder the round-pin headers on,** then:
+
+- [ ] T3, nothing connected to the pins: no red, no yellow. Half-blue on 18, and on 26 with a monitor connected, is normal.
+
+---
+
 ## 1. Carrier: solder
 
 ![Carrier, solder order](img/build-carrier.png)
@@ -50,7 +72,7 @@ The colours are the order: low parts first. The front of the computer is at the 
 - [ ] **Check all 24 joints of J6 and J7 now**, pin to its track and to both neighbours. The Tang's strips will cover them.
 
 **Step 4, the Tang's strips (red)**
-- [ ] Push both strips onto the Tang's pins, set the whole thing into the carrier, HDMI end to the rear, and solder two end pins of each strip. That keeps the
+- [ ] The Tang from part 0, **round pins only**. Push both strips onto its pins, set the whole thing into the carrier, HDMI end to the rear, and solder two end pins of each strip. That keeps the
       rows at the Tang's own spacing.
 - [ ] Lift the Tang off, then solder the rest. Keep solder out of the contacts.
 
@@ -175,7 +197,8 @@ The Tang's flash must be empty (erased in test A4), so nothing is loaded and HDM
 | [ ] | U6 pins 14, 15, 16 (S1, S0, S2) | 4 V or more |
 
 **Stage C: load the core.** Supply still on. Plug in USB and an HDMI monitor, and load the **base** bitstream to SRAM with Gowin Programmer, as in the
-bare-Tang tests. (Use a fresh base build from current `dev`; the one from test A14 is older.)
+bare-Tang tests. Use the file tested in part 0: `dev` 064ba24, base variant, built with 1.373 ns of margin (user code 0x00001BA2), or a newer one with at least 1.0 ns
+(`fpga/README.md`, "Files that go into a CoCo").
 
 | | Reading | Expect (*calc*) |
 |---|---|---|

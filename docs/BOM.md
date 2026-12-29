@@ -19,7 +19,7 @@ carrier, so the board maker must accept 0.18 mm on 2 layers and 0.15 mm on 4. Bo
 
 | Part | Qty | Where | Notes |
 |---|---|---|---|
-| Tang Nano 20K, round gold pin headers soldered on | 1 | U1 | v3923 |
+| Tang Nano 20K, round gold pin headers soldered on | 1 | U1 | v3923. Buy it **without** headers: square ones do not fit the strips below ([BUILD.md](BUILD.md), part 0) |
 | TI SN74LVC245AN, DIP-20 | 4 | U2-U5 | not LV, HC or AHC types: these must accept 5 V on a 3.3 V supply |
 | TI SN74AHCT245N, DIP-20 | 1 | U6 | not HC or AHC: needs TTL-level inputs |
 | TI CD74ACT05E, DIP-14 | 1 | U7 | **not CD74AC05E**: its inputs need more than the Tang's 3.3 V to be sure of a high |
