@@ -52,11 +52,18 @@ Master 5070 and 8780, Symphony 12 3550 (one voice a side) and 12300 (all twelve)
 too quiet. `SET=match` (`gmatch.asm`) finds the balance by ear: the same notes from the DAC and a cartridge in turn, S1 makes the DAC 3 dB softer. All four
 cartridges matched the DAC at step 2 (6 dB), hence the levels now; close enough, proper tuning comes with everything in a CoCo.
 
-**Builds of T5 that crash (2026-12-28), cause not known.** Some builds of T5 crash on the Tang, always at the same place, although the tool passes them; others
+**Builds of T5 that crash (2026-12-28), on one Tang only.** Some builds of T5 crash on the first Tang, always at the same place, although the tool passes them; others
 never do. In the one looked into, the built-in 6809's stack pointer lost bit 2 twice; the program in block RAM was intact. Too little margin on the CPU's
 clock enable, the first suspect, does not explain it: a build with 0.92 ns or more there crashes, one with 0.64 ns runs clean. The enable comes from a
-register now all the same. A chip fault, a tool fault and a fault in the test are all still possible; a crashing build on a second Tang will tell.
-The Tang itself is good: all 46 block RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one.
+register now all the same.
+
+**Two Tangs compared (2026-12-29).** Two builds that crash on the first Tang on every load ran clean on a second one, all ten enhanced-mode screens of each (user codes
+0x00007F1B and 0x0000B6CE); a third (0x0000B2A0) runs on both. `clk` and `clk regs` print the same on both: 28636360 Hz, spread spectrum off. So the first Tang (Tang 1)
+is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else (T1-T4, block RAM, sound). Tang 2 goes on
+the carrier, after its own T2, sound test and T3; Tang 1 goes in no CoCo.
+The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider
+usually give less jitter: a possible later improvement, not measured.
+What was tested on it is good: all 46 block RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

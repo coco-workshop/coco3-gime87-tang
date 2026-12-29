@@ -11,8 +11,8 @@ merged back once verified.
   to switch them (`software/carts`). The Speech/Sound Cartridge and the IDE are dropped (owner). Whole-core tests pass; heard on the bare Tang, levels set by ear.
   Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1: least margins 0.420, 0.553, 0.441 ns (base) and 0.338, 0.224, 0.090 ns (full). It stays out of
   `dev` until the first run in a CoCo (owner). [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
-- **Open: some builds of the bare-Tang test T5 crash (2026-12-28),** cause not known; a second Tang will tell whether it is the chip
-  (`fpga/test/bringup/README.md`). Nothing goes on the carrier until this is settled. The core alone (`dev` 064ba24, no CPU) gives a steady green screen,
+- **The first Tang is probably faulty (2026-12-29), not proven:** two builds of the bare-Tang test T5 that always crash on it run clean on a second one with the
+  same clock settings (`fpga/test/bringup/README.md`). The second goes on the carrier, after its own T2, sound test and T3. On the first, the core alone (`dev` 064ba24, no CPU) gives a steady green screen,
   720x480 at 60 Hz, warm to the touch.
 - **Picture path (`dev`, 2026-12-26):** `gime_beam_video.v`, drawn in step with the raster as the GIME does it, is now the standard one.
   It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the
