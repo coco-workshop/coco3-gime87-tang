@@ -10,14 +10,15 @@ merged back once verified.
 - **Timing margin (branch `sound-carts`, 2026-12-29):** a file for a CoCo now needs 1.0 ns (base) or 0.75 ns (full) at the real clock; best files 1.299 and 1.073 ns
   (`fpga/README.md`). /FS is decided one clock ahead, the same on every one of 24 million dots compared in simulation (BASIC's start, and GVPOS at 60 and 50 Hz).
   Clock crossings listed from the netlist: resets, single signals through two or more registers, the two-line picture memory, and the sound samples, which had no
-  protection against being read while they change; they do now (`gime_sound_cross`, `sim/tb_sound_cross.v`).
+  protection against being read while they change; they do now (`gime_sound_cross`, `sim/tb_sound_cross.v`). The sound test with these changes runs on the
+  second Tang with no issues; the best files above have not been loaded.
 - **Virtual sound cartridges (branch `sound-carts`, 2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, one mixer for all sound, and a program
   to switch them (`software/carts`). The Speech/Sound Cartridge and the IDE are dropped (owner). Whole-core tests pass; heard on the bare Tang, levels set by ear.
   Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1 for both variants. It stays out of
   `dev` until the first run in a CoCo (owner). [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
 - **The first Tang is probably faulty (2026-12-29), not proven:** two builds of the bare-Tang test T5 that always crash on it run clean on a second one with the
   same clock settings (`fpga/test/bringup/README.md`). The second passes T3, the sound test and the green screen of the base core
-  (`dev` 064ba24, built for 1.373 ns of margin); T2 is running. It came with square-pin headers, which do not fit the carrier's round-pin strips (round pins up to 0.635 mm):
+  (`dev` 064ba24, built for 1.373 ns of margin) and T2 (1,586 passes, 0 errors). It came with square-pin headers, which do not fit the carrier's round-pin strips (round pins up to 0.635 mm):
   the carrier needs a Tang without headers, with round ones soldered on. On the first, the core alone (`dev` 064ba24, no CPU) gives a steady green screen,
   720x480 at 60 Hz, warm to the touch.
 - **Picture path (`dev`, 2026-12-26):** `gime_beam_video.v`, drawn in step with the raster as the GIME does it, is now the standard one.

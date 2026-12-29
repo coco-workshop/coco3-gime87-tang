@@ -61,7 +61,8 @@ register now all the same.
 0x00007F1B and 0x0000B6CE); a third (0x0000B2A0) runs on both. `clk` and `clk regs` print the same on both: 28636360 Hz, spread spectrum off. So the first Tang (Tang 1)
 is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else: T1-T4, sound, all 46 block
 RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one. It goes in no CoCo. Tang 2 passes T3 (all 34 pins; half-blue on 18, the
-on-board LED) and the sound test (2026-12-29).
+on-board LED), the sound test, and T2: 1,586 passes with no error, then the one word written wrong on purpose (S2) found, one bit (2026-12-29). The sound test built again with
+the changes of a084003 (whole samples to HDMI, /FS a clock ahead; user code 0x000093F9) ran on it with no issues.
 The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider
 usually give less jitter: a possible later improvement, not measured.
 
