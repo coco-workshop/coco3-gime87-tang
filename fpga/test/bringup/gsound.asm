@@ -66,6 +66,9 @@ st1     lbsr    lines
         clr     source
 restart lds     #$2FF0
         lbsr    quiet
+rel     lda     $FF00           S1 still down? Wait: looking at it slows the loops and their notes
+        bita    #1
+        beq     rel
 again   ldb     prog
         aslb
         ldx     #tests

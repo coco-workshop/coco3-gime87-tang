@@ -62,7 +62,9 @@ register now all the same.
 is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else: T1-T4, sound, all 46 block
 RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one. It goes in no CoCo. Tang 2 passes T3 (all 34 pins; half-blue on 18, the
 on-board LED), the sound test, and T2: 1,586 passes with no error, then the one word written wrong on purpose (S2) found, one bit (2026-12-29). The sound test built again with
-the changes of a084003 (whole samples to HDMI, /FS a clock ahead; user code 0x000093F9) ran on it with no issues.
+the changes of a084003 (whole samples to HDMI, /FS a clock ahead; user code 0x000093F9) ran on it with no crackle and a steady
+picture. One fault, the test program's own: after S1 the first note was low until the button came up (146 Hz for 262, the same in simulation), as the loop
+looked at the button between samples. It waits for the release now.
 The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider
 usually give less jitter: a possible later improvement, not measured.
 
