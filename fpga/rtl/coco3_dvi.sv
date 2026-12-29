@@ -312,11 +312,9 @@ module coco3_hdmi #(
     assign rgb=debug_rgb;   // GIME-TANG: no status banner
 `endif
 
-    // Sound into the pixel clock: two stages. The core clock is 4x this one from the same PLL.
-    logic [15:0] audio_l_m=0,audio_l_s=0,audio_r_m=0,audio_r_s=0;
-    always_ff @(posedge pixel_clk) begin
-        audio_l_m<=audio_pcm_left; audio_l_s<=audio_l_m; audio_r_m<=audio_pcm_right; audio_r_s<=audio_r_m;
-    end
+    // Sound into the pixel clock, whole samples only (gime_sound_cross, below)
+    wire [15:0] audio_l_s,audio_r_s;
+    gime_sound_cross sound_cross(.clk(pixel_clk),.in({audio_pcm_left,audio_pcm_right}),.out({audio_l_s,audio_r_s}));
     logic [29:0] tmds_words;
     hdmi_encoder encoder(.clk_pixel(pixel_clk),.reset(reset),
         .frame_mark(frame_mark),.video_50hz(video_50hz_s),.rgb(rgb),
@@ -336,4 +334,12 @@ module coco3_hdmi #(
     ELVDS_OBUF ob0(.I(tmds[0]),.O(tmds_data_p[0]),.OB(tmds_data_n[0]));
     ELVDS_OBUF ob1(.I(tmds[1]),.O(tmds_data_p[1]),.OB(tmds_data_n[1]));
     ELVDS_OBUF ob2(.I(tmds[2]),.O(tmds_data_p[2]),.OB(tmds_data_n[2]));
+endmodule
+
+// A stereo sample from the core clock to the HDMI pixel clock. It changes once every 48 kHz tick, all bits in one core clock, but the bits do not arrive at the
+// pixel clock's registers at quite the same moment: read just then, a sample could be part old, part new. So it is taken over only once two
+// readings in a row agree. Four pixel clocks late, left and right alike.
+module gime_sound_cross (input clk, input [31:0] in, output reg [31:0] out);
+    reg [31:0] a=0, b=0, c=0; initial out=0;
+    always @(posedge clk) begin a<=in; b<=a; c<=b; if (b==c) out<=c; end
 endmodule
