@@ -22,7 +22,7 @@ not argued. With every added feature (virtual carts, turbo, enhanced modes) swit
 - **Video:** a register write (palette, scroll, mode, MMU used for video) changes the picture on the same pixel and line
   as a GIME87. Internal FPGA pipelining is allowed only if every path to the screen is delayed alike.
 - **GIME87 quirks** count as behaviour, including the palette-access glitch some demos rely on.
-- **Virtual cartridges** (Orchestra-90, SSC, IDE): answer on the same cycle as the real card, no wait states; off, the
+- **Virtual cartridges** (Orchestra-90, CoCo PSG, Game Master, Symphony 12): answer on the same cycle as the real card, no wait states; off, the
   cartridge port behaves as stock.
 - **Our additions** (2.86 MHz turbo, enhanced modes) may change timing only while the program has switched them on.
 
@@ -142,6 +142,9 @@ MAME, marked as stand-ins where (1) has not been measured; (3) published GIME no
 | Memory connectors | J5 J6 J7 | support, power, grounds; eight slow signals on Z0-Z7 |
 
 ## Future features (owner 2026-12-09)
+**Now (owner, 2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, sound only; the Speech/Sound Cartridge and the IDE are dropped
+(`docs/VIRTUAL-CARTS.md`). Board impact: none. The rest of this section is as written before that.
+
 Recorded 2026-12-09 as the direction, not agreed yet. Since 2026-12-10, at the owner's request, Orchestra-90, the
 Speech/Sound Cartridge, the Glenside IDE (planned for much later, low priority) and sound over HDMI are built in the
 FPGA, each switchable (`docs/VIRTUAL-CARTS.md`); simulated, not run on hardware. The analog SND output

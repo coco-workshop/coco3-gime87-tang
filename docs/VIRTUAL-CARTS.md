@@ -1,64 +1,63 @@
 # Virtual cartridges and HDMI sound
 
-Started 2026-12-09 at the owner's request. The requirements are in `hardware/REQUIREMENTS.md` ("Future features").
-All of it is FPGA work: the boards stay as they are (no analog SND pin in Rev A, owner 2026-12-09).
+Started 2026-12-09 at the owner's request. All of it is FPGA work: the boards stay as they are (no analog SND pin in Rev A, owner 2026-12-09), so the
+cartridges are heard over HDMI only. Only the cartridges' sound (and Orchestra-90's DACs) is built in: no ROM, flash, RAM or joystick port of theirs.
+
+| Cartridge | Addresses | What is built | At power-up |
+|---|---|---|---|
+| Orchestra-90 | $FF7A (left), $FF7B (right), write only | two 8-bit DACs, stereo | on |
+| CoCo PSG | $FF5D (bit 0: chip clock, 0 = 2 MHz, 1 = 1 MHz), $FF5E (register number), $FF5F (data, read and write) | YM2149 | off |
+| Game Master Cartridge | $FF41, write only | SN76489A at 4 MHz | off |
+| Symphony 12 / Philharmonic 12 | $FF60-$FF63 (6821), $FF64-$FF67 read $FF (no piano key held) | four AY-3-8912, two a side, stereo | off |
+
+**Dropped (owner, 2026-12-28):** the Speech/Sound Cartridge and the Glenside IDE. Their code is still here (`ENABLE_SSC=1`, `ENABLE_IDE=1`), but no variant
+builds it and it is no longer tested. What was done on them is under "Progress".
+
+**Tested:** in simulation, and by ear on a bare Tang (2026-12-28, `fpga/test/bringup/README.md`, "T5 with sound"). Not in a CoCo, not with any real program,
+and not compared with real cartridges.
+
+## Switching them
+`software/carts` is a small program for Disk BASIC: `LOADM"CARTS":EXEC` lists the cartridges this build has and turns each on or off. For programmers:
+the register is $FFF0, described in [REGISTERS.md](REGISTERS.md). The setting survives the CoCo's reset button and is lost at power-off.
+
+**A real cartridge at the same addresses:**
+- CoCo PSG and Game Master: while the built-in one is on, its cycles are kept from the cartridge port (S0-S2 = 7), so a card there that relies on the
+  port's select does not see them. That also keeps the Game Master's writes from a Tandy disk controller, whose motor latch answers at $FF41 too.
+- Symphony 12: a real one decodes the address bus itself, and so does a CoCoFLASH ($FF64-$FF67). Both would answer the same reads as the built-in one:
+  **keep it off while either is plugged in.**
+- Orchestra-90: written only, so the built-in one can stay on beside a real one.
 
 ## Where the logic comes from
-CoCoTANG (lfantoniosi) already has each feature, behind its own switch in `top_coco3.v`:
-
-| Feature | CoCoTANG files | Third-party code inside | Licence of that code |
+| Part | Our file | From | Licence |
 |---|---|---|---|
-| HDMI with sound | `video/coco3_hdmi.sv`, `video/hdmi/*` | Sameer Puri's HDMI core | MIT OR Apache-2.0 (upstream hdl-util/hdmi), used under MIT: see LICENSING.md |
-| The CoCo's own sound | `audio/coco_pia1_dac.v` (rebuilds the 6-bit DAC and single-bit sound from bus writes) | none | CoCoTANG's (GPL-3.0-or-later) |
-| Orchestra-90 | `audio/coco_orchestra90.v` (write-only, $FF7A-$FF7B) | none | CoCoTANG's |
-| Speech/Sound Cartridge | `audio/coco_ssc_psg.v`, `coco_ssc_speech.v` | JT49 (sound chip), Speech256 (speech chip) | GPL-3.0-or-later |
-| SSC text-to-speech (the real cartridge's TMS7040 firmware did this; rebuilt from the NRL rules, close but not identical) | `audio/coco_ssc_tts.v`, `coco_ssc_tts_rom.v` | nrl_tts pronunciation data | Unlicense |
-| Glenside IDE on the TF card | `storage/glenside_*.v`, `sd_*` | none | CoCoTANG's |
+| HDMI with sound | `hdmi_encoder.v`, `hdmi_packets.v` | Sameer Puri's HDMI core | MIT OR Apache-2.0, used under MIT |
+| The CoCo's own sound (6-bit DAC, single-bit sound, rebuilt from bus writes), Orchestra-90 | CoCoTANG's `coco_pia1_dac.v`, `coco_orchestra90.v` | CoCoTANG | GPL-3.0-or-later |
+| YM2149, AY-3-8912 | `gime_jt49.v` (changed copy), the rest of JT49 from CoCoTANG's tree | JT49, Jose Tejada | GPL-3.0-or-later |
+| SN76489A | `jt89/` (changed copy) | JT89, Jose Tejada | GPL-3.0-or-later |
+| The cartridges round the chips, the mixer | `gime_cart_psg.v`, `gime_cart_gmc.v`, `gime_cart_sym12.v`, `gime_sound_mix.v` | ours; registers from the CoCo PSG user's manual, the Symphony 12 owner's manual and the [Philharmonic 12](https://github.com/go4retro/Philharmonic12) schematic | GPL-3.0-or-later |
 
-CoCoTANG is GPL-3.0-or-later (2026-12-13); see LICENSING.md.
+See [LICENSING.md](../LICENSING.md).
 
-## Order (each step built, simulated and checked before the next)
-1. **HDMI sound:** our DVI output becomes HDMI with audio, carrying the CoCo's own sound rebuilt from bus writes.
-   Needs nothing else, and every later step uses it.
-2. **Orchestra-90:** two write-only DACs, stereo over HDMI. Smallest step; proves the bus-write path.
-3. **Speech/Sound Cartridge:** sound chip and speech chip, with the one status read answered by the FPGA (S code that nothing
-   decodes, see REQUIREMENTS), and text-to-speech: SSC software sends plain text, so without it most programs stay silent.
-4. **Glenside IDE on the TF card:** reads and writes answered by the FPGA; needs the SD bench test on real hardware.
+**Taken from documents, not checked against a real cartridge:** the Game Master's 4 MHz clock (from MAME's source); which two of the Symphony 12's chips are
+the left side (1 and 2 here). The Symphony 12's chips run at a fixed 0.895 MHz as on the Philharmonic 12, so their pitch does not change with the CPU speed;
+bit 7 of the setting gives them the CPU's E instead, as on the original.
 
-Each feature gets an on/off setting so a real cartridge at the same addresses still works.
+## Mixer
+`gime_sound_mix.v` averages each source over most of a 48 kHz sample (the chips switch far faster than that), takes out its steady level, adds them all and
+limits the sum once. Levels were set by ear on the bare Tang (2026-12-28): largest swing, of 32767, DAC 10080, Orchestra-90 20480 a side, PSG 21420, Game Master
+20400, Symphony 12 21420 a side. Close enough for now (owner); proper tuning comes with everything running in a CoCo.
 
-## Device switch ($FFF0), 2026-12-10
-Programmer's reference: `docs/REGISTERS.md`. One register for all virtual devices. Write $47 $54 ("GT") to $FFF0, then the setting byte; or after the key, read
-$FFF0: the first read gives the setting, a second read the identification byte $A1 (high nibble A = GIME-TANG, low
-nibble = version 1 of this register). The FPGA answers those reads with S0-S2 at 7, so the ROM is not selected. On a
-stock GIME, GIME-X or GIME-Z the same reads return ROM bytes, so software can detect GIME-TANG safely. A write after
-the setting read starts a new key (or locks), as on the first knock. Only accesses to $FFF0
-move the key along, so a BASIC POKE sequence works: `POKE &HFFF0,71:POKE &HFFF0,84:POKE &HFFF0,3`.
+## Tests
+Whole core in simulation, a bus model in place of the CPU: `bfm_orch90.v` 9 checks, `bfm_psg.v` 22, `bfm_gmc.v` 13, `bfm_sym12.v` 21, `bfm_devsw.v` 14, all
+pass (2026-12-28). `tb_sound_mix.v`: the mixer alone. `fpga/test/bringup/snd_sim.py`: a 6809 program plays each cartridge; pitches within 0.6 %.
 
-| Bit | Device | At power-up |
-|---|---|---|
-| 0 | Speech/Sound Cartridge | off (a real SSC in the slot would clash on $FF7E reads) |
-| 1 | Orchestra-90 | on (write-only, cannot clash) |
-| 2 | Glenside IDE on the TF card | off (a real card at $FF50-$FF5F would clash) |
-| 3-7 | reserved, write 0 | 0 |
-
-Kept through CoCo resets; back to the defaults at power-up (`DEVICES_ON` in `gime_tang_top.v`).
-$FFF0 is the 6809's reserved vector: nothing writes it, and only the 6309 reads it (its trap vector); while the key is
-entered and before the read-back, a 6309 trap would read the setting instead of the vector.
-**To settle later:** $FFF0 against GIME-X/GIME-Z documentation ($FF96/$FF97 were the first choice, dropped: Tim Lindner's
-hardware-cursor proposal uses them, and GIME-X may use $FF96 bit 0 for 2.86 MHz turbo, which NitrOS-9 EOU is said to set:
-worth copying with the GIME-X work, after the 2.86 MHz bus-timing check; not verified); a physical toggle (e.g. holding reset about
-2 s) with feedback (a beep over HDMI).
-Test (`fpga/sim/bfm_devsw.v`, whole core, steps separated by ROM reads as in BASIC): locked $FFF0 reads stay ROM reads
-(S=0, FPGA quiet); SSC off leaves $FF7E unanswered; knock and set switches SSC and Orchestra-90 as asked; read-back
-returns the setting, then the ID $A1, with S=7 and the FPGA driving, then locks; a write after the setting read changes
-nothing and a following knock still works; a wrong key changes nothing. 13 of 13 pass. It found
-one real fault on the first run (S0-S2 still selected the ROM during the read-back), now fixed.
-Compiled with it: LUT4 10,545, DFF 5,897, block RAM 31 of 46, core clock 126 MHz (needs 114.6).
+$FFF0, decided 2026-12-10: it is the 6809's reserved vector, which nothing writes and only the 6309 reads (its trap vector); while the key is entered and before
+the read-back, a 6309 trap would read the setting instead of the vector. $FF96/$FF97 were the first choice, dropped: Tim Lindner's hardware-cursor proposal uses
+them. **To settle later:** $FFF0 against the GIME-X and GIME-Z documentation; a physical toggle (for example holding reset about 2 s) with feedback over HDMI.
 
 ## Later (owner 2026-12-10): GIME-X enhanced modes
 The enhanced video modes are the GIME-X's; the GIME-Z adds turbo and 2 MB but no video modes that we could find (2026-12-17).
-Not started. 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
+Now being worked on, on the branch `enhanced-modes` ([ENHANCED-MODES.md](ENHANCED-MODES.md)); bit 3 of $FFF0 is kept for it. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
 ($FFE1-$FFE9), the missing semigraphics modes and 2.86 MHz. Rough estimate: all of it plus the cartridges fits
 (about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: settle the exact registers. The fullest
 description found is Gary Becker's CoCo3FPGA 5.0 User's Guide (2024, CoCo3FPGA group files), which treats the
@@ -66,12 +65,9 @@ GIME-X and CoCo3FPGA as one register set; it is documentation, not verified on h
 Reference lists the $FFE0-$FFEF registers but not the palette write procedure). Simulate 2.86 MHz against the
 motherboard ROM and PIAs; find out how the memory window shares the bus with the CPU.
 
-## To check before step 1
-- FPGA room: CoCoTANG fills all 46 block RAMs with everything on; ours uses 21. Each step is compiled and its use recorded here.
-- The HDMI core's licence: settled, MIT OR Apache-2.0, used under MIT (LICENSING.md). Still to check on hardware:
-  that the audio clock packets suit our video timing.
+## Progress (history, 2026-12-10 to 2026-12-27)
+The steps as they were done; the state now is above. Figures are those of the day. The device switch was version 1 (`$A1`) then.
 
-## Progress
 **Step 1, HDMI sound (2026-12-10): simulated and compiled; not run on hardware.**
 - `fpga/rtl/hdmi_encoder.v` replaces `dvi_encoder.v`: same frame (912 x 524, 28.63636 MHz, locked to the GIME raster),
   sync and picture; the blanking now carries HDMI data islands, four packets per line.
@@ -107,7 +103,7 @@ motherboard ROM and PIAs; find out how the memory window shares the bus with the
   conditions, so yosys keeps them as block RAM (written inside, it built them from 16,000 flip-flops and the design did
   not fit). The 48 kHz tick for sound-event timing: clk x 11/26250, exact.
 - Reads of $FF7E (status) are answered by the FPGA: S0-S2 stay at 7, so nothing on the motherboard is selected.
-  **A real SSC in the slot needs this one off**, or both drive the read: see the device switch below. Off at power-up.
+  **A real SSC in the slot needs this one off**, or both drive the read: see the device switch. Off at power-up.
 - `syn.sh` builds from copies with the Gowin memory hints translated (`syn_romstyle "block_rom"` to yosys's
   `rom_style "block"`, `syn_ramstyle` dropped as before); sources unchanged.
 - Test (`fpga/sim/bfm_ssc.v`, whole core): software-style polling of $FF7E; status $FF idle, $1F with a tone playing and

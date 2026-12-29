@@ -52,9 +52,10 @@ Master 5070 and 8780, Symphony 12 3550 (one voice a side) and 12300 (all twelve)
 too quiet. `SET=match` (`gmatch.asm`) finds the balance by ear: the same notes from the DAC and a cartridge in turn, S1 makes the DAC 3 dB softer. All four
 cartridges matched the DAC at step 2 (6 dB), hence the levels now; close enough, proper tuning comes with everything in a CoCo.
 
-**Builds of T5 that crashed (2026-12-28).** Some builds of T5 lost bits of the built-in 6809's stack pointer on the Tang although the tool passed them: its
-clock enable, made by logic, had 0 to 0.46 ns to spare there; builds with 2.2 ns or more ran clean. It comes from a register now, and a build is only
-used if the paths from `ce_e` to the CPU's registers have more than 1 ns (one build with such a register and 0.92 ns still failed, not explained).
+**Builds of T5 that crash (2026-12-28), cause not known.** Some builds of T5 crash on the Tang, always at the same place, although the tool passes them; others
+never do. In the one looked into, the built-in 6809's stack pointer lost bit 2 twice; the program in block RAM was intact. Too little margin on the CPU's
+clock enable, the first suspect, does not explain it: a build with 0.92 ns or more there crashes, one with 0.64 ns runs clean. The enable comes from a
+register now all the same. A chip fault, a tool fault and a fault in the test are all still possible; a crashing build on a second Tang will tell.
 The Tang itself is good: all 46 block RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run

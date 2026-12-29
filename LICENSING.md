@@ -8,6 +8,8 @@ The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`. Th
 | `fpga/rtl`, `docs/port-scripts` | Derived from [CoCoTANG](https://github.com/lfantoniosi/CoCoTANG) (lfantoniosi, commit 5ae5314). CoCoTANG is GPL-3.0-or-later (its LICENSE and README, commit 2b01dce, 2026-12-13), so these are **GPL-3.0-or-later**. Full text: `LICENSES/GPL-3.0.txt`. Each derived file has a header naming CoCoTANG and our modification (GPL-3.0 section 5a); `fpga/rtl/gime_socket_bus.v` is our own, also GPL-3.0-or-later |
 | CoCo3FPGA character and video reference used by CoCoTANG | Copyright (c) 2008 Gary Becker; redistribution allowed with notice. Full text: `fpga/COCO3FPGA_VIDEO_LICENSE.txt`; named in the headers of the files that follow it |
 | `fpga/rtl/hdmi_packets.v`, `fpga/rtl/hdmi_encoder.v` (HDMI packets and data islands) | Ported from Sameer Puri's HDMI core ([hdl-util/hdmi](https://github.com/hdl-util/hdmi), MIT OR Apache-2.0), used under MIT; notice in each file, full text `fpga/HDMI_CORE_LICENSE.txt` |
+| `fpga/rtl/gime_jt49.v` (from [JT49](https://github.com/jotego/jt49)) and `fpga/rtl/jt89/` (from [JT89](https://github.com/jotego/jt89)), Jose Tejada | Changed copies; our changes are named in each changed file. **GPL-3.0-or-later**; full text `fpga/rtl/jt89/LICENSE` and `LICENSES/GPL-3.0.txt` |
+| `fpga/rtl/gime_cart_*.v`, `fpga/rtl/gime_sound_mix.v`, `software/` | Our own work, **GPL-3.0-or-later** |
 | `hardware/` | Our own work (uses only facts from CoCoTANG's files: the Tang Nano 20K pin mapping and header spacing; `hardware/netcheck.py` reads CoCoTANG's schematic at check time, nothing copied); **CERN-OHL-S-2.0**. Full text: `LICENSES/CERN-OHL-S-2.0.txt` |
 | Our own scripts and test benches | **GPL-3.0-or-later**. Full text: `LICENSES/GPL-3.0.txt` |
 | Documentation | **CC BY-SA 4.0**. Full text: `LICENSES/CC-BY-SA-4.0.txt` |
@@ -16,9 +18,9 @@ The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`. Th
 | Code | Used for | Licence (as stated by its source) |
 |---|---|---|
 | `video/hdmi/tmds_channel.sv` (Sameer Puri) | TMDS encoding | MIT OR Apache-2.0 (upstream LICENSE-MIT/-APACHE; CoCoTANG carries no licence text) |
-| `third_party/jt49` (Jose Tejada, commit 47301ed) | SSC sound chip | GPL-3.0-or-later (LICENSE in that folder) |
-| `third_party/ssc_speech` (Speech256, trcwm, commit 4c311cf) | SSC speech chip | source headers GPL-3.0-or-later, upstream LICENSE says LGPL-3.0; treated as GPL-3.0 (as CoCoTANG does) |
-| `audio/coco_ssc_tts_rom.v` (generated from nrl_tts, Greg Kennedy) | text-to-speech rules | Unlicense |
+| `third_party/jt49` (Jose Tejada, commit 47301ed) | the parts of JT49 we did not change (CoCo PSG, Symphony 12, SSC) | GPL-3.0-or-later (LICENSE in that folder) |
+| `third_party/ssc_speech` (Speech256, trcwm, commit 4c311cf) | SSC speech chip (dropped 2026-12-28: only with `ENABLE_SSC=1`) | source headers GPL-3.0-or-later, upstream LICENSE says LGPL-3.0; treated as GPL-3.0 (as CoCoTANG does) |
+| `audio/coco_ssc_tts_rom.v` (generated from nrl_tts, Greg Kennedy) | text-to-speech rules (as above) | Unlicense |
 | other CoCoTANG files (`coco_orchestra90.v`, `coco_psg_mix.v`, ...) | as named | CoCoTANG: GPL-3.0-or-later |
 
 If any of these are ever copied into this repository, their licence texts come with them. All of them are compatible

@@ -1,4 +1,4 @@
-# Status (2026-12-26)
+# Status (2026-12-28)
 
 Branches: `main` is as of 2026-12-23, `dev` is ahead of it. `dev` was merged into `main` ahead of its rules as a one-time
 exception (owner, 2026-12-23), so that `main` is current and not confusing: the FPGA code has not run in a CoCo, and the
@@ -7,6 +7,13 @@ no tag, VERSION stays 0.4.1. From here the rules apply again. Each new change ge
 merged back once verified.
 
 ## Where things stand
+- **Virtual sound cartridges (branch `sound-carts`, 2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, one mixer for all sound, and a program
+  to switch them (`software/carts`). The Speech/Sound Cartridge and the IDE are dropped (owner). Whole-core tests pass; heard on the bare Tang, levels set by ear.
+  Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1: least margins 0.420, 0.553, 0.441 ns (base) and 0.338, 0.224, 0.090 ns (full). It stays out of
+  `dev` until the first run in a CoCo (owner). [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
+- **Open: some builds of the bare-Tang test T5 crash (2026-12-28),** cause not known; a second Tang will tell whether it is the chip
+  (`fpga/test/bringup/README.md`). Nothing goes on the carrier until this is settled. The core alone (`dev` 064ba24, no CPU) gives a steady green screen,
+  720x480 at 60 Hz, warm to the touch.
 - **Picture path (`dev`, 2026-12-26):** `gime_beam_video.v`, drawn in step with the raster as the GIME does it, is now the standard one.
   It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the
   logic, and has run on the bare Tang (A14b, A14c below). It has not run in a CoCo. The way back until it has: `OLD_RENDERER=1

@@ -16,7 +16,7 @@ After the knock, **one** of:
 | Next access to $FFF0 | Effect |
 |---|---|
 | Write a setting byte | Switches the devices (table below), then locks again |
-| Read | Returns the current setting; a **second read** returns the identification byte `$A1`, then it locks again |
+| Read | Returns the current setting; a **second read** returns the identification byte `$A2`, then it locks again |
 
 A write after the first read is not a setting (it may start a new knock). On a stock GIME, a GIME-X or a GIME-Z the two
 reads return ROM bytes instead, so software can safely test for GIME-TANG.
@@ -25,35 +25,43 @@ reads return ROM bytes instead, so software can safely test for GIME-TANG.
 
 | Bit | Device | Addresses | At power-up |
 |---|---|---|---|
-| 0 | Speech/Sound Cartridge | $FF7D-$FF7E | off |
-| 1 | Orchestra-90 (stereo over HDMI) | $FF7A-$FF7B, write only | on |
-| 2 | Glenside IDE on the Tang's TF card | $FF50-$FF58 | off |
-| 3 | reserved for the enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md), not built): write 0 | | 0 |
-| 4-7 | reserved: write 0 | | 0 |
+| 0 | was the Speech/Sound Cartridge, dropped 2026-12-28 | | 0 |
+| 1 | Orchestra-90 | $FF7A-$FF7B, write only | 1 (on) |
+| 2 | was the Glenside IDE, dropped 2026-12-28 | | 0 |
+| 3 | reserved for the enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md)): leave it as it is | | 0 |
+| 4 | CoCo PSG | $FF5D-$FF5F | 0 (off) |
+| 5 | Game Master Cartridge, its sound | $FF41, write only | 0 (off) |
+| 6 | Symphony 12 | $FF60-$FF67 | 0 (off) |
+| 7 | the Symphony 12's clock: 0 = 0.895 MHz always, 1 = the CPU's E | | 0 |
+
+**The bit of a part that is not built in reads 0, whatever is written:** write the bit, read it back, and you know. The basic variant has none of them, so its
+setting is always 0. To change one device, read the setting, change its bit and write the rest back as it was.
 
 Settings survive the CoCo's reset button and go back to the power-up values when power is removed.
 
-**Turn off any virtual device whose real cartridge is plugged in** (a real Speech/Sound Cartridge, or any card using
-$FF50-$FF5F): both would answer the same reads. Orchestra-90 is write-only and can stay on beside a real one.
+**Symphony 12: keep it off while a real one or a CoCoFLASH ($FF64-$FF67) is plugged in**, or both answer the same reads. While the PSG or the Game Master is on,
+its addresses are kept from the cartridge port. Orchestra-90 is only written and can stay on beside a real one. More in [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
 
-**Identification byte `$A1`:** high nibble `A` = GIME-TANG, low nibble = version of this register (1).
+**Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of this register: 2 now. Version 1 (before 2026-12-28) had only bits 0-2.
 
 ### Examples
 
-BASIC, turn on the Speech/Sound Cartridge and Orchestra-90:
+`software/carts` does all this from a menu.
+
+BASIC, turn on Orchestra-90 (2) and the Symphony 12 (64), the rest off:
 
 ```
-POKE &HFFF0,71:POKE &HFFF0,84:POKE &HFFF0,3
+POKE &HFFF0,71:POKE &HFFF0,84:POKE &HFFF0,66
 ```
 
 BASIC, read the setting and check for GIME-TANG:
 
 ```
 POKE &HFFF0,71:POKE &HFFF0,84:S=PEEK(&HFFF0):I=PEEK(&HFFF0)
-IF I=&HA1 THEN PRINT "GIME-TANG, DEVICES";S
+IF (I AND 240)=160 THEN PRINT "GIME-TANG, SETTING";S
 ```
 
-6809 assembly, test for GIME-TANG (A = setting, B = ID; Z set if found):
+6809 assembly, test for GIME-TANG (A = setting; Z set if found):
 
 ```
         LDA   #$47
@@ -62,7 +70,8 @@ IF I=&HA1 THEN PRINT "GIME-TANG, DEVICES";S
         STA   $FFF0
         LDA   $FFF0        setting
         LDB   $FFF0        identification
-        CMPB  #$A1
+        ANDB  #$F0
+        CMPB  #$A0
 ```
 
 ## Still to settle

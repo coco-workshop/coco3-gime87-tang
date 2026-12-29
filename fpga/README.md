@@ -26,8 +26,8 @@ Derived from CoCoTANG (lfantoniosi, commit 5ae5314), GPL-3.0-or-later since 2026
 | rest | Z8, RAMD0-7, EXTAL, XTAL, TEST, R G B, CVIDEO | none | not connected |
 
 Pull all three /OE lines up to 3.3 V, and pull S0-S2 HIGH at the buffer inputs (code 7 = nothing selected).
-Pins 80 and 85 are shared with the TF card slot: do not fit a card with a build that leaves the IDE out. The full variant uses the card for
-the Glenside IDE in SPI mode, where the card leaves pins 80 and 85 alone (to confirm on the bench).
+Pins 80 and 85 are shared with the TF card slot: do not fit a card with a build that leaves the IDE out, which is
+every variant since 2026-12-28 (`ENABLE_IDE=1` still builds it: the card in SPI mode, which leaves pins 80 and 85 alone, to confirm on the bench).
 
 ## Clock
 FPGA pin 10 takes 28.63636 MHz from the module's MS5351 (25 MHz x (34 + 4/11) / 30 = 315/11 MHz exactly). Console
@@ -44,8 +44,8 @@ The HDMI picture runs one GIME line behind the raster, at 60 and 50 Hz (50 Hz fr
   on a GIME87 (`test/gtiming/README.md`, `../hardware/REQUIREMENTS.md` requirement 8).
 - /RESET also resets the GIME registers; resets to 0.89 MHz.
 - Address read in two banks (CoCoTANG: three, through a 74HC139); R/W has its own pin.
-- Read data is held after E falls. Analog video removed. IDE, speech and Orchestra-90 were removed for v0.4.x and are
-  back as switchable virtual cartridges (`../docs/VIRTUAL-CARTS.md`).
+- Read data is held after E falls. Analog video removed. Orchestra-90 and other sound cartridges are built in and
+  switchable (`../docs/VIRTUAL-CARTS.md`); speech and IDE are not built since 2026-12-28.
 
 ## Assumptions to confirm by measurement
 E/Q buffer delay 18 ns; LS138 30 ns; ROM 200 ns access, 50 ns turn-off; cartridge ROM select on reads only;
@@ -70,23 +70,19 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 Timing sign-off (2026-12-12; revised 2026-12-16): Gowin, 0 failing paths in each of three placement/routing option
 sets (place 2 / route 1 = default, place 2 / route 2, place 0 / route 1) for the base variant
 (`PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0"`), which must pass for every change. The full variant (default
-parameters: SSC, Orchestra-90 and IDE on) is built in the same three sets for every change and its result reported; it
+parameters: Orchestra-90, CoCo PSG, Game Master and Symphony 12) is built in the same three sets for every change and its result reported; it
 does not block a change, but nothing goes to `main` or is tagged until it also passes all three (one exception, 2026-12-23: `docs/STATUS.md`). The earlier 5 % margin target is set aside: the
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same
 source has given 115 to 122 MHz across option sets; fixing the closest paths one group at a time only moved the
 closest paths elsewhere). Real margin would need a structural change (for example the renderer on a slower clock),
-not yet planned. Last compile, current source (2026-12-15, renderer with one-hot state), 114.55 MHz needed, 0 failing
-paths in all six builds:
+not yet planned. Last compile (branch `sound-carts`, 2026-12-28), 0 failing paths in all six builds, least margin:
 
-| Variant | place 2 / route 1 | place 2 / route 2 | place 0 / route 1 | Logic used |
-|---|---|---|---|---|
-| base | 115.43 MHz (+0.066 ns) | 117.74 MHz (+0.236 ns) | 114.81 MHz (+0.020 ns) | |
-| full (SSC, Orchestra-90, IDE) | 118.25 MHz (+0.273 ns) | 114.84 MHz (+0.022 ns) | 117.77 MHz (+0.239 ns) | 61 % |
+| Variant | place 2 / route 1 | place 2 / route 2 | place 0 / route 1 | Logic | Registers |
+|---|---|---|---|---|---|
+| base | 0.420 ns | 0.553 ns | 0.441 ns | 21 % | 18 % |
+| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.338 ns | 0.224 ns | 0.090 ns | 33 % | 30 % |
 
-The 50 Hz change (2026-12-14) failed place 0 / route 1 by 0.726 ns in the renderer, not in changed logic, and the
-renderer's local $FF9C copy fixed it; the 279 ns timer change then failed it by 0.026 ns, again in the renderer, which
-led to the one-hot renderer state (`../docs/STATUS.md`, FPGA timing margin). The full variant last compiled before the
-Gowin timing work (109-113 MHz with the old open-source flow) now passes too. IDE is planned for much later, low priority (docs/VIRTUAL-CARTS.md).
+Earlier figures and what was tried for margin: `../docs/STATUS.md`, FPGA timing margin.
 
 Turbo (2.86 MHz, GIME-Z only; reference: coco-workshop/gime-data gimez/): every turbo cycle that reads or writes
 FPGA RAM is 40 clocks (10 master clocks, 349 ns), measured in simulation with video running (80 columns, 16 colours,

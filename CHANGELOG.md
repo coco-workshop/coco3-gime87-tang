@@ -6,6 +6,14 @@ Versions follow vMAJOR.MINOR.PATCH.
 
 FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; not run on a CoCo.
 
+Sound cartridges (branch `sound-carts`, 2026-12-28; not in `dev` yet):
+- **New virtual cartridges:** CoCo PSG, Game Master (sound only) and Symphony 12, beside Orchestra-90, over HDMI; all but Orchestra-90 off at power-up.
+  **Dropped:** the Speech/Sound Cartridge and the Glenside IDE (owner); their code stays, not built.
+- $FFF0 device switch version 2 (`$A2`): bits 4-7 for the new cartridges; the bit of a part that is not built in reads 0.
+- One mixer for all sound, levels set by ear on the bare Tang.
+- `software/carts`: CARTS, a menu for Disk BASIC that turns the cartridges on and off.
+- Bare-Tang sound tests (`fpga/test/bringup`, `SET=sound`, `SET=match`).
+
 Boards:
 - **All boards: lettered Rev A (2026-12-28),** no longer DRAFT; copper, holes and parts unchanged. New `hardware/fab.sh` writes the Gerber and drill files, one zip per
   board; read back from those files: every net as in the schematic, no shorts, rings, gaps and hole spacing as designed, no lettering on a pad.

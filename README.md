@@ -9,8 +9,7 @@ Known limitation: on a TV, turn HDMI-CEC off (Anynet+, Bravia Sync, SimpLink, an
 memory address line (docs/BRINGUP.md, item 5).
 Licensing: GPL-3.0-or-later (FPGA core and software), CERN-OHL-S-2.0 (boards), CC BY-SA 4.0 (documentation); see [LICENSING.md](LICENSING.md).
 
-Branches: `main` and `dev` hold the same work as of 2026-12-23, newer than the last release (v0.4.1). New work goes to `dev`
-first. See [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs/STATUS.md).
+Branches: new work goes to `dev` first; `main` is as of 2026-12-23. Both are newer than the last release (v0.4.1). See [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs/STATUS.md).
 
 | Path | What |
 |---|---|
@@ -20,6 +19,7 @@ first. See [CHANGELOG.md](CHANGELOG.md) ("Unreleased") and [docs/STATUS.md](docs
 | [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's |
 | [docs/BUILD.md](docs/BUILD.md) | Building the boards and the first power-up, step by step (not tried yet) |
 | [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FFF0 device switch |
+| [software/carts/](software/carts/README.md) | CARTS: turns the virtual cartridges on and off from Disk BASIC |
 | [docs/BOARDS.md](docs/BOARDS.md) | The boards (carrier, socket board, debug socket board): pictures, parts, cables, check results |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |
 | `docs/port-scripts/` | The scripts that first adapted CoCoTANG's files, kept for the record |
@@ -44,8 +44,9 @@ on GIME-TANG.
   from.
 - CoCo3FPGA by Gary Becker: the character and video reference that parts of the core follow.
 - [HDMI core](https://github.com/hdl-util/hdmi) by Sameer Puri: HDMI encoding, sound and data packets.
-- For the optional Speech/Sound Cartridge: [JT49](https://github.com/jotego/jt49) by Jose Tejada (sound chip),
-  [Speech256](https://github.com/trcwm/Speech256) by Niels Moseley (speech chip) and
+- For the virtual sound cartridges: [JT49](https://github.com/jotego/jt49) and [JT89](https://github.com/jotego/jt89) by Jose Tejada (sound chips); the
+  [Philharmonic 12](https://github.com/go4retro/Philharmonic12) schematic by go4retro (how a Symphony 12 is wired).
+- For the Speech/Sound Cartridge, since dropped but still in the code: [Speech256](https://github.com/trcwm/Speech256) by Niels Moseley (speech chip) and
   [p5-NRL-TextToPhoneme](https://github.com/greg-kennedy/p5-NRL-TextToPhoneme) by Greg Kennedy (text-to-speech rules).
 
 **How the GIME really works**
