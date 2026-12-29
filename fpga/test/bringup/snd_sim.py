@@ -20,7 +20,8 @@ int main(int c,char**v){ auto*t=new Vtb; int pk=0,prog=1,from=atoi(v[2]),to=atoi
  for(;prog<=to;prog++){ if(prog>1){ press(2); for(int i=0;i<20000;i++)tick(); } if(prog<from)continue; w.clear(); int bad0=t->bad;
   if(prog==6) for(int i=0;i<9;i++){ run(i?0.35:0.75); press(1); } else run(sec);
   sprintf(p,"%s/s%d.ppm",v[1],prog); FILE*o=fopen(p,"wb"); fprintf(o,"P6 720 480 255\n"); for(int y=0;y<480;y++)fwrite(hd[y],1,2160,o); fclose(o);
-  if(prog<3){ press(1); run(0.2); press(1); run(0.3); }                     // S1: silent, S1: from the start
+  if(prog<3){ press(1); run(0.2); press(1); run(0.15); press(1); run(0.2); press(1); run(0.3); }   // S1: silent, S1: from the start, S1 again within the
+                                                                                                              // first note: silent, S1: from the start
   unsigned n=w.size()*4, h[11]={0x46464952,n+36,0x45564157,0x20746d66,16,0x20001,48000,192000,0x100004,0x61746164,n};
   sprintf(p,"%s/s%d.wav",v[1],prog); o=fopen(p,"wb"); fwrite(h,4,11,o); fwrite(w.data(),4,w.size(),o); fclose(o);
   printf("%d leds=%02x late=%d bad=%x read data steady %u clocks, shortest cycle %u\n",prog,63&~t->led,t->late,t->bad-bad0,t->setup,t->shortest); fflush(stdout); }

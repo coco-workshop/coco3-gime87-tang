@@ -74,6 +74,7 @@ restart lds     #$2FF0
 rel     lda     $FF00           S1 still down? Wait: looking at it slows the loops and their notes
         bita    #1
         beq     rel
+        clr     keyst           it is up: the next press counts at once, not only after the first note
 again   ldb     prog
         aslb
         ldx     #tests
