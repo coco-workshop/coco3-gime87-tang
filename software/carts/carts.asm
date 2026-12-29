@@ -1,0 +1,191 @@
+* CARTS: turns GIME-TANG's virtual cartridges on and off ($FFF0, docs/REGISTERS.md). LOADM"CARTS":EXEC from Disk BASIC, any CPU, any WIDTH.
+* Copyright (c) 2026 Daniel Spears (coco-workshop). GPL-3.0-or-later. Builds with lwasm (build.sh).
+* -DFAKE: for a test in an emulator, a few bytes of RAM play $FFF0; FAKE is what the build has (setting bits).
+
+CHROUT  equ     $A002           BASIC's vectors: print A; read a key (Z set: none)
+POLCAT  equ     $A000
+CLRSCR  equ     $A928           BASIC's CLS (32 columns)
+HRWIDTH equ     $E7             0 = 32 columns
+BITS    equ     %11110010       the bits this program offers: 1 Orchestra-90, 4 PSG, 5 Game Master, 6 Symphony 12, 7 its clock
+
+        org     $3000
+start   lbsr    read
+        lda     id
+        anda    #$F0
+        cmpa    #$A0            high half A: GIME-TANG
+        beq     found
+no      ldx     #m_no
+        lbra    print
+found   lda     id
+        cmpa    #$A2            these carts came with version 2
+        blo     no
+        lda     set             what does this build have? Absent parts' bits stay 0. The enhanced modes' lock (3) is left alone
+        sta     keep
+        ora     #BITS
+        lbsr    write
+        lbsr    read
+        lda     set
+        anda    #BITS
+        sta     have
+        lda     keep
+        lbsr    write
+menu    lda     have
+        lbeq    none
+        lbsr    read
+        tst     <HRWIDTH        32 columns: clear the screen
+        bne     mn1
+        jsr     CLRSCR
+mn1     ldx     #m_top
+        lbsr    print
+        ldy     #items
+it1     ldx     ,y              a line for each cartridge
+        beq     it9
+        lbsr    print
+        ldb     2,y
+        ldx     #m_absent
+        bitb    have
+        beq     it2
+        ldx     3,y             its word for off
+        bitb    set
+        beq     it2
+        ldx     5,y             and for on
+it2     lbsr    print
+        leay    7,y
+        bra     it1
+it9     ldx     #m_foot
+        lbsr    print
+key     jsr     [POLCAT]
+        beq     key
+        cmpa    #13             ENTER or BREAK: done
+        beq     done
+        cmpa    #3
+        beq     done
+        cmpa    #'0'
+        beq     alloff
+        suba    #'1'
+        blo     key
+        cmpa    #4
+        bhi     key
+        ldb     #7
+        mul
+        ldx     #items+2
+        abx
+        ldb     ,x
+        bitb    have
+        beq     key             not in this build
+        eorb    set
+        tfr     b,a
+        bra     put
+alloff  lda     set
+        anda    #^BITS
+put     lbsr    write
+        bra     menu
+done    ldx     #m_done
+        bra     print
+none    ldx     #m_none
+
+print   lda     ,x+
+        beq     prt9
+        pshs    x
+        jsr     [CHROUT]
+        puls    x
+        bra     print
+prt9    rts
+
+        ifndef  FAKE
+* the key, then the setting and the identification
+read    pshs    cc
+        orcc    #$50
+        bsr     knock
+        lda     $FFF0
+        sta     set
+        lda     $FFF0
+        sta     id
+        puls    cc,pc
+* the key, then A as the new setting
+write   pshs    cc,a
+        orcc    #$50
+        bsr     knock
+        lda     1,s
+        sta     $FFF0
+        puls    cc,a,pc
+knock   lda     #$47
+        sta     $FFF0
+        lda     #$54
+        sta     $FFF0
+        rts
+        else
+read    lda     cell
+        sta     set
+        lda     #$A2
+        sta     id
+        rts
+write   pshs    a
+        anda    #FAKE
+        sta     cell
+        puls    a,pc
+cell    fcb     $02
+        endc
+
+CR      equ     13
+items   fdb     i1
+        fcb     %00000010
+        fdb     m_off,m_on
+        fdb     i2
+        fcb     %00010000
+        fdb     m_off,m_on
+        fdb     i3
+        fcb     %00100000
+        fdb     m_off,m_on
+        fdb     i4
+        fcb     %01000000
+        fdb     m_off,m_on
+        fdb     i5
+        fcb     %10000000
+        fdb     m_fix,m_cpu
+        fdb     0
+i1      fcn     "1 ORCHESTRA-90    "
+i2      fcn     "2 COCO PSG        "
+i3      fcn     "3 GAME MASTER     "
+i4      fcn     "4 SYMPHONY 12     "
+i5      fcn     "5  ITS CLOCK      "
+m_on    fcb     'O','N',CR,0
+m_off   fcb     'O','F','F',CR,0
+m_fix   fcc     "0.9 MHZ"
+        fcb     CR,0
+m_cpu   fcc     "CPU'S"
+        fcb     CR,0
+m_absent fcc    "NOT BUILT IN"
+        fcb     CR,0
+m_top   fcb     CR
+        fcc     "GIME-TANG VIRTUAL CARTRIDGES"
+        fcb     CR,CR,0
+m_foot  fcb     CR
+        fcc     "1-5 CHANGE   0 ALL OFF"
+        fcb     CR
+        fcc     "ENTER DONE"
+        fcb     CR,CR
+        fcc     "TURN A CARTRIDGE OFF HERE IF"
+        fcb     CR
+        fcc     "THE REAL ONE IS PLUGGED IN."
+        fcb     CR
+        fcc     "SYMPHONY 12 OFF WITH COCOFLASH."
+        fcb     CR,0
+m_done  fcb     CR
+        fcc     "KEPT UNTIL POWER-OFF."
+        fcb     CR,0
+m_no    fcb     CR
+        fcc     "NO GIME-TANG WITH VIRTUAL"
+        fcb     CR
+        fcc     "CARTRIDGES FOUND."
+        fcb     CR,0
+m_none  fcb     CR
+        fcc     "GIME-TANG FOUND, BUILT WITHOUT"
+        fcb     CR
+        fcc     "VIRTUAL CARTRIDGES."
+        fcb     CR,0
+set     fcb     0
+id      fcb     0
+have    fcb     0
+keep    fcb     0
+        end     start
