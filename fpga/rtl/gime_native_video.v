@@ -178,6 +178,14 @@ module gime_native_video #(
     reg compatibility_clock_started=0;
     reg [9:0] compatibility_x=0;
     reg [8:0] compatibility_y=0;
+    // /FS for the current dot, decided a clock ahead (timing): x and y change only at a raster tick, and ticks are 8 clocks apart, so at the next one this
+    // is what the live comparison gives (checked at every tick in simulation with -DCHECK_FS)
+    wire fs_n_c = !((compatibility_y<9'd4 && !(compatibility_y==9'd0 && compatibility_x<FS87_DOT)) || (compatibility_y==9'd4 && compatibility_x<FS87_DOT));
+    reg fs_n_r=1; always @(posedge clk) fs_n_r<=fs_n_c;
+`ifdef CHECK_FS
+    integer fs_ticks=0, fs_wrong=0; always @(posedge clk) if (reset_n && compatibility_raster_tick && compatibility_clock_started) begin
+        fs_ticks=fs_ticks+1; if (fs_n_r!=fs_n_c) fs_wrong=fs_wrong+1; if (fs_ticks%2000000==0) $display("CHECK_FS: %0d ticks, %0d wrong",fs_ticks,fs_wrong); end
+`endif
     // hx = compatibility_x - hs87_dot (mod 912), kept as its own register for timing (Gowin, 2026-12-11): each raster
     // tick it advances by 1 - (new - old shift). The new shift is sampled one clock before the tick (hs87_step).
     reg [9:0] hx = 10'd912-HS87_SHIFT;
@@ -387,9 +395,7 @@ module gime_native_video #(
                 hs87_dot<=hs87_dot+10'd1-{{4{hs87_step[5]}},hs87_step};   // = the mode's shift sampled for hs87_step
                 hx<=hx_sum<0 ? hx_sum+12'sd912 : hx_sum>=12'sd912 ? hx_sum-12'sd912 : hx_sum;
                 compatibility_hs_n<=hx>=10'd72;
-                compatibility_fs_n<=!((compatibility_y<9'd4 &&
-                                       !(compatibility_y==9'd0 && compatibility_x<FS87_DOT)) ||
-                                      (compatibility_y==9'd4 && compatibility_x<FS87_DOT));
+                compatibility_fs_n<=fs_n_r;
                 compatibility_hblank<=hx<10'd200 || hx>=10'd840;
                 compatibility_vblank<=compatibility_y<live_top ||
                                       compatibility_y>=live_top+active_height;
