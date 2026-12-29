@@ -155,7 +155,7 @@ Worst of these six, clock at which the last word is in:
 - The start address ($FF9D, $FF9E) is taken once a frame, as in the other modes. Palette, border and 256-colour entries act at once.
 - Our choice: with $FF9F bit 7 set, rows are 256 bytes apart and the column wraps within them, as in the GIME87's modes; without it, it doesn't wrap.
 
-**Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). All ten right on the Tang (2026-12-28), but some builds of the test crash there, cause not yet known (same README).
+**Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). All ten right on the Tang (2026-12-28), though some builds of the test crash on the first Tang, which is probably faulty: the same files run on a second (same README).
 
 ## Resource estimate (ESTIMATE)
 Palette RAM: 256 x 12 bits, one block RAM. Row buffer for 640-byte rows: one or two more block RAMs. Logic: a few hundred

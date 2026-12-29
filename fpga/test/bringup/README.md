@@ -51,8 +51,12 @@ Simulation: all ten screens as described, no late picture read, no wrong block. 
 
 **On the Tang (2026-12-28):** all ten screens as in simulation, steady, in every build that runs (user code 0x0000B2A0 and four more). Some other builds of
 the same source crash, always at the same place, the first one among them, although the tool passes them all. Cause not known: the built-in 6809's stack
-pointer loses a bit, the program in block RAM is intact, and the margin on the CPU's clock enable does not explain it. A crashing build on a second Tang
-will tell whether it is this chip.
+pointer loses a bit, the program in block RAM is intact, and the margin on the CPU's clock enable does not explain it.
+
+**Two Tangs compared (2026-12-29).** Two builds that crash on the first Tang on every load ran clean on a second one, all ten enhanced-mode screens of each (user codes
+0x00007F1B and 0x0000B6CE); a third (0x0000B2A0) runs on both. `clk` and `clk regs` print the same on both: 28636360 Hz, spread spectrum off. So the first Tang (Tang 1)
+is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else (T1-T4, block RAM, sound). Tang 2 goes on
+the carrier, after its own T2, sound test and T3; Tang 1 goes in no CoCo.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
