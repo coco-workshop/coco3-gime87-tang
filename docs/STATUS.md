@@ -19,11 +19,10 @@ merged back once verified.
 - **Virtual sound cartridges (2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, one mixer for all sound, and a program
   to switch them (`software/carts`). The Speech/Sound Cartridge and the IDE are dropped (owner). Whole-core tests pass; heard on the bare Tang, levels set by ear.
   Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1 for both variants. [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
-- **The first Tang is probably faulty (2026-12-29), not proven:** two builds of the bare-Tang test T5 that always crash on it run clean on a second one with the
-  same clock settings (`fpga/test/bringup/README.md`). The second passes T3, the sound test and the green screen of the base core
-  (`dev` 064ba24, built for 1.373 ns of margin) and T2 (1,586 passes, 0 errors). It came with square-pin headers, which do not fit the carrier's round-pin strips (round pins up to 0.635 mm):
-  the carrier needs a Tang without headers, with round ones soldered on. On the first, the core alone (`dev` 064ba24, no CPU) gives a steady green screen,
-  720x480 at 60 Hz, warm to the touch.
+- **Three Tangs tested bare (2026-12-29;** `fpga/test/bringup/README.md`**):** the first is weaker than the others and probably faulty; it goes in no CoCo. A test build with 0.000 ns of
+  margin fails on the third as well, so margin counts. The combined `dev` (4676c8e, 0.812 ns) runs on the first and the third. The third is for the carrier: it passes the enhanced modes, the
+  green screen of the base core (`dev` 064ba24, built for 1.373 ns) and the sound test; T2 and T3 to finish. The second passes everything but has square-pin headers, which do not fit the
+  carrier's round-pin strips (round pins up to 0.635 mm).
 - **Picture path (`dev`, 2026-12-26):** `gime_beam_video.v`, drawn in step with the raster as the GIME does it, is now the standard one.
   It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the
   logic, and has run on the bare Tang (A14b, A14c below). It has not run in a CoCo. The way back until it has: `OLD_RENDERER=1

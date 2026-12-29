@@ -24,20 +24,20 @@ for part 4: a bench supply with a current limit, and two socket-ended jumper wir
 **It must come without headers, or with none soldered on.** The carrier's strips take round pins up to 0.635 mm. The square pins of a Tang sold with headers are
 about 0.9 mm corner to corner: they would spread the contacts and ruin the strips.
 
-**Test it bare on USB first.** Not every module is good: one of our first two passes the simple tests and crashes in others (2026-12-28). Every file goes to SRAM.
+**Test it bare on USB first.** Not every module is good: one of our first three passes the simple tests and crashes in others (2026-12-28). Every file goes to SRAM.
 
 - [ ] Clock: on the first USB serial port (115200 baud; Ctrl+X, Ctrl+C, Enter): `clk set 0 0 28.63636M`, `clk save`. Unplug, plug in, `clk`: CLK0 still about 28636360 Hz. Close the
       terminal, or the Programmer may not get through.
 - [ ] Flash erased (Gowin Programmer: exFlash Bulk Erase thru GAO-Bridge), power cycled: HDMI stays dark. A new Tang holds a demo that drives our pins.
 - [ ] T2, memory: 30 minutes, bar green, 0 errors. Then S2 once: exactly 1 error.
 - [ ] The base core for the carrier: steady green screen, 720x480 at 60 Hz.
-- [ ] T5 with the enhanced modes (`SET=enhanced`; user codes 0x00007F1B and 0x0000B6CE, the two that crash on our bad module): all ten screens twice, then once more
-      after a power cycle.
+- [ ] T5 with the enhanced modes (`SET=enhanced`; user codes 0x00007F1B and 0x00008C75, which crash on our bad module at once, and the newest): all ten screens twice,
+      then 10 minutes on screen 10, border green; once more after a power cycle. (Not 0x0000B6CE: it has no timing margin, and a good module can fail it.)
 - [ ] T5 with sound (`SET=sound`): all seven sounds, no crackle.
 
-What each shows: `fpga/test/bringup/README.md`. **All good: now solder the round-pin headers on,** then:
+What each shows: `fpga/test/bringup/README.md`. **All good: it is the one to use.** Its round-pin headers are soldered in part 1, step 4, not before: until then it can still be returned.
 
-- [ ] T3, nothing connected to the pins: no red, no yellow. Half-blue on 18, and on 26 with a monitor connected, is normal.
+- [ ] T3, nothing touching the header holes: no red, no yellow. Half-blue on 18, and on 26 with a monitor connected, is normal.
 
 ---
 
@@ -72,9 +72,10 @@ The colours are the order: low parts first. The front of the computer is at the 
 - [ ] **Check all 24 joints of J6 and J7 now**, pin to its track and to both neighbours. The Tang's strips will cover them.
 
 **Step 4, the Tang's strips (red)**
-- [ ] The Tang from part 0, **round pins only**. Push both strips onto its pins, set the whole thing into the carrier, HDMI end to the rear, and solder two end pins of each strip. That keeps the
-      rows at the Tang's own spacing.
-- [ ] Lift the Tang off, then solder the rest. Keep solder out of the contacts.
+- [ ] The Tang from part 0, **round pins only**. Push its two round-pin headers into the two strips, set the strips into the carrier, and lay the Tang on the pins, HDMI end to the rear.
+- [ ] Everything flat and square: solder the two end pins of each header to the Tang, then the two end pins of each strip to the carrier. That keeps the rows at the Tang's own spacing.
+- [ ] Lift the Tang off, then solder the rest of both. Keep solder out of the contacts.
+- [ ] T3 again on the Tang by itself, off the carrier: no red, no yellow. Red now means a solder bridge.
 
 **Step 5, standing parts (green)**
 - [ ] R1-R8 33 ohm; R24, R26 100 ohm; R27 220 ohm; R31 4.7 k; R18 10 k. All 1/4 W.

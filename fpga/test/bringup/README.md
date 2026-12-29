@@ -57,14 +57,23 @@ never do. In the one looked into, the built-in 6809's stack pointer lost bit 2 t
 clock enable, the first suspect, does not explain it: a build with 0.92 ns or more there crashes, one with 0.64 ns runs clean. The enable comes from a
 register now all the same.
 
-**Two Tangs compared (2026-12-29).** Two builds that crash on the first Tang on every load ran clean on a second one, all ten enhanced-mode screens of each (user codes
-0x00007F1B and 0x0000B6CE); a third (0x0000B2A0) runs on both. `clk` and `clk regs` print the same on both: 28636360 Hz, spread spectrum off. So the first Tang (Tang 1)
-is probably faulty; not proven, as the design could have a weak spot that the second (Tang 2) tolerates. Tang 1 passed everything else: T1-T4, sound, all 46 block
-RAMs, and the SDRAM at its clock phase with three steps of 0.55 ns to the nearest failing one. It goes in no CoCo. Tang 2 passes T3 (all 34 pins; half-blue on 18, the
-on-board LED), the sound test, and T2: 1,586 passes with no error, then the one word written wrong on purpose (S2) found, one bit (2026-12-29). The sound test built again with
-the changes of a084003 (whole samples to HDMI, /FS a clock ahead; user code 0x000093F9) ran on it with no crackle and a steady
-picture. One fault, the test program's own: after S1 the first note was low until the button came up (146 Hz for 262, the same in simulation), as the loop
-looked at the button between samples. It waits for the release now.
+**Three Tangs compared (2026-12-29),** same clock settings, same cable. T5 with the enhanced modes; least margin of the whole build at the real clock, as the tool gives it:
+
+| User code | Least margin | Tang 1 | Tang 2 | Tang 3 |
+|---|---|---|---|---|
+| 0x0000B6CE | 0.000 ns, at the test CPU's stack register | crashes | ran | **fails**: screen 10 red after seconds, twice |
+| 0x00007F1B | 0.364 ns | crashes | ran | ran, screen 10 for 2 minutes |
+| 0x00008C75 (with a watcher) | 0.921 ns | crashes, also with the clock below | - | ran, screen 10 for 1 minute |
+| 0x0000A686 (`dev` 4676c8e) | 0.812 ns | ran, screen 10 for 12 minutes and three more loads | - | ran, 10 minutes |
+
+- **A build the tool passes with nothing to spare can fail on a good module** (Tang 3): the limits for files that go into a CoCo (`../../README.md`) are needed.
+- **Tang 1 is weaker than the others, probably faulty:** it fails with 0.921 ns where Tang 3 runs. Not explained why it runs the newest build. It passed everything else
+  (T1-T4, sound, all 46 block RAMs, the SDRAM with three steps of 0.55 ns to the nearest failing phase). It goes in no CoCo.
+- **Clock jitter is not Tang 1's fault:** at 28.571428 MHz, where the divider is a whole number (28), 0x00008C75 crashes just the same.
+- Tang 2: T3 (all 34 pins; half-blue on 18, the on-board LED), sound, T2 with 1,586 passes and no error, then the one word written wrong on purpose found.
+- Tang 3: green screen of the base core, sound (0x0000B922, sources of 1555543).
+
+The sound test had two faults of its own, both at S1 on the Orchestra-90 (low notes while the button was down); found on the Tang, the same in simulation, corrected.
 The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider
 usually give less jitter: a possible later improvement, not measured.
 
@@ -87,8 +96,8 @@ Simulation: all ten screens as described, no late picture read, no wrong block. 
 Since the changes of 2026-12-29 (/FS a clock ahead, whole sound samples, `CLK_NS=8.23`): 2/2, least margin 1.204 ns at the real clock, user code 0x00008304;
 screens 1 and 2 in simulation the same dot for dot. Not yet run on a Tang.
 
-**On the Tang (2026-12-28, 2026-12-29):** all ten screens as in simulation, steady, on the second Tang with every build loaded. On the first Tang some builds crash, see
-"Two Tangs compared" above.
+**On the Tang (2026-12-28, 2026-12-29):** all ten screens as in simulation, steady, on the second Tang with every build loaded. Some builds fail on others, see
+"Three Tangs compared" above.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
