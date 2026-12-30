@@ -21,7 +21,7 @@ merged back once verified.
   Gowin, 0 failing paths in the option sets 2/1, 2/2 and 0/1 for both variants. [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
 - **Three Tangs tested bare (2026-12-29;** `fpga/test/bringup/README.md`**):** the first is weaker than the others and probably faulty; it goes in no CoCo. A test build with 0.000 ns of
   margin fails on the third as well, so margin counts. The combined `dev` (4676c8e, 0.812 ns) runs on the first and the third. The third is for the carrier: it passes the enhanced modes, the
-  green screen of the base core (`dev` 064ba24, built for 1.373 ns) and the sound test; T2 and T3 to finish. The second passes everything but has square-pin headers, which do not fit the
+  green screen of the base core (`dev` 064ba24, built for 1.373 ns), the sound test, T2 (1,595 passes, 0 errors) and T3; its headers go on with the carrier. The second passes everything but has square-pin headers, which do not fit the
   carrier's round-pin strips (round pins up to 0.635 mm).
 - **Picture path (`dev`, 2026-12-26):** `gime_beam_video.v`, drawn in step with the raster as the GIME does it, is now the standard one.
   It equals gime-die's 1987 GIME87 dot for dot in nearly every test (`fpga/sim/beam/README.md` lists the two exceptions), needs half the

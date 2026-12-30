@@ -71,7 +71,8 @@ register now all the same.
   (T1-T4, sound, all 46 block RAMs, the SDRAM with three steps of 0.55 ns to the nearest failing phase). It goes in no CoCo.
 - **Clock jitter is not Tang 1's fault:** at 28.571428 MHz, where the divider is a whole number (28), 0x00008C75 crashes just the same.
 - Tang 2: T3 (all 34 pins; half-blue on 18, the on-board LED), sound, T2 with 1,586 passes and no error, then the one word written wrong on purpose found.
-- Tang 3: green screen of the base core, sound (0x0000B922, sources of 1555543).
+- Tang 3: green screen of the base core, sound (0x0000B922, sources of 1555543), T2 with 1,595 passes and no error, then the one wrong word found, T3 without headers (all 34
+  pins green).
 
 The sound test had two faults of its own, both at S1 on the Orchestra-90 (low notes while the button was down); found on the Tang, the same in simulation, corrected.
 The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fractional divider (27.9365), read from `clk regs`. A fractional PLL and a whole divider

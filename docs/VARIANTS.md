@@ -1,4 +1,4 @@
-# The two variants (summary, 2026-12-28)
+# The two variants (summary, 2026-12-29)
 
 GIME-TANG is one FPGA design built two ways from the same source. Both run on the same boards (Rev A:
 Tang Nano 20K, HDMI only). The owner's plan (2026-12-11) and where each part stands are below; details are in the
@@ -19,11 +19,11 @@ applies to both: `hardware/REQUIREMENTS.md`.
 | Feature | Status | Where |
 |---|---|---|
 | GIME87 (1987 GIME) behaviour, cycle-exact at 0.89 and 1.79 MHz | done in simulation: frame, sync, HBORD/VBORD, keyboard interrupt, timer and the picture at 60 and 50 Hz match a GIME87 in every test we have. $FF92/$FF93 reads lose an HBORD where a GIME87 does (2026-12-27) | `docs/STATUS.md`, `fpga/test/gtiming/README.md` |
-| 8 MB in the FPGA's SDRAM | done in simulation: Disto 2 MB and NoCan3 8 MB banking; memtest passes all 8192K | `fpga/rtl/gime_registers.v` |
-| 2.86 MHz turbo | done in simulation, matched to the GIME-Z measurement (every turbo cycle the same length, ROM, PIA and cartridge included) | `fpga/README.md`, coco-workshop/gime-data `gimez/` |
-| HDMI picture, 60 and 50 Hz | done in simulation (912 x 526 at 59.69 Hz, 912 x 628 at 50.00 Hz); whether monitors accept it is untested | `docs/STATUS.md` |
-| HDMI sound: the CoCo's own 6-bit DAC and single-bit sound, rebuilt from bus writes | done in simulation | `docs/VIRTUAL-CARTS.md` (step 1) |
-| GIME-TANG ID and setting register ($FFF0) | done in simulation | `docs/REGISTERS.md` |
+| 8 MB in the FPGA's SDRAM | done in simulation: Disto 2 MB and NoCan3 8 MB banking; memtest passes all 8192K. The SDRAM itself is good on three bare Tangs (T2) | `fpga/rtl/gime_registers.v` |
+| 2.86 MHz turbo | done in simulation, matched to the GIME-Z measurement (every turbo cycle the same length, ROM, PIA and cartridge included); runs on a bare Tang with the built-in 6809 | `fpga/README.md`, coco-workshop/gime-data `gimez/` |
+| HDMI picture, 60 and 50 Hz | done (912 x 526 at 59.69 Hz, 912 x 628 at 50.00 Hz); steady from a bare Tang at 720 x 480, 60 Hz, on one monitor | `docs/STATUS.md` |
+| HDMI sound: the CoCo's own 6-bit DAC and single-bit sound, rebuilt from bus writes | done in simulation; the DAC heard on a bare Tang | `docs/VIRTUAL-CARTS.md` (step 1) |
+| GIME-TANG ID and setting register ($FFF0) | done in simulation; switches the parts on a bare Tang | `docs/REGISTERS.md` |
 | GIME-X enhanced video modes (256-colour first, then possibly DMA and the missing semigraphics modes) | first part done as a prototype: 256 colours, 12-bit palette, locked until switched on ($FFF0 bit 3); right on a bare Tang, not run in a CoCo | `docs/ENHANCED-MODES.md` (draft spec) |
 | Debugger | not started; not defined yet | |
 | Real Multi-Pak and Mini-Mega MPI cartridges work as on a GIME87 | nothing in the design should stop them (the cartridge port is the motherboard's); not tested | |
