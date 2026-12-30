@@ -55,6 +55,9 @@ if __name__ == '__main__':
     # 12-bit palette registers and border
     C = [tuple(int(x) for x in rng.integers(0, 16, 3)) for _ in range(17)]; W = [(0xffb0 + i, v) for i, c in enumerate(C[:16]) for v in split(c)]
     T.append(('12bit_16col', UNLOCK + W + screen(0x80, 0x1e, split(C[16])), picture(0x80, 0x1e, C[:16], C[16], 0)))
+    # GIME-X programs: any byte with bit 7 set is the second write, bit 6 does not matter; a write without it sets the colour as a GIME87 again
+    T.append(('gimex_bit6', UNLOCK + [(a, v | (v & 0x80) >> 1) for a, v in W] + screen(0x80, 0x1e, [v | (v & 0x80) >> 1 for v in split(C[16])]), picture(0x80, 0x1e, C[:16], C[16], 0)))
+    T.append(('gimex_cleared', UNLOCK + W + [(0xffb0 + i, split(c)[0]) for i, c in enumerate(C[:16])] + screen(0x80, 0x1e, split(C[16])), picture(0x80, 0x1e, [colour(split(c)[0]) for c in C[:16]], C[16], 0)))
     # the same writes with the lock on set the colour from the low 6 bits, bits 7-6 ignored, as on a GIME87
     g = [colour(split(c)[1] & 63) for c in C]; T.append(('12bit_locked', LOCK + W + screen(0x80, 0x1e, split(C[16])), picture(0x80, 0x1e, g[:16], g[16], 0)))
     # low bits set, then locked: the GIME's colours again
@@ -99,4 +102,4 @@ if __name__ == '__main__':
     shots([(n + s, PAL16 + k + screen((b & 0x7f | 3) if n[0] == 't' else b, v), np.zeros((240, 720, 3), np.uint8)) for n, k, v in N for s, b in (('_a', 0x80), ('_b', 0xc0))], quiet=True)
     for n, _, _ in N:
         a, b = (np.fromfile(out + n + s + '.rgb', np.uint8) for s in ('_a', '_b')); P3 += not (a == b).all() or a.max() == 0; print('%-22s %s' % (n + ' bit 6', 'ok' if (a == b).all() and a.max() else 'WRONG'))
-    sys.exit(P1 + P2 + P3 > 0)
+    sys.exit(int(P1 + P2 + P3 > 0))

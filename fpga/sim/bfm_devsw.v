@@ -12,7 +12,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
  reg good, rst_req=0; always @(posedge rst_req) begin tb_boot.rst_n=0; #200000 tb_boot.rst_n=1; rst_req=0; end
  task check(input [15:0] k); begin
   case(k) 0: good=$signed(tb_boot.dut.hdmi_pcm_left)>=3900; 1: good=tb_boot.dut.orch_left===0; 2: good=tb_boot.dut.machine.beam.enh===1'b0;
-   4: begin good=1; rst_req=1; end
+   4: begin good=1; rst_req=1; end 5: good=tb_boot.dut.machine.beam.enh===1'b1;
    default: begin good=tb_boot.dut.machine.beam.enh===1'b1; rst_req=1; end endcase
   if(!good) begin fail(tx[i]); $display("     left %0d, Orchestra-90 %0d",$signed(tb_boot.dut.hdmi_pcm_left),tb_boot.dut.orch_left); end else if(tx[i]!="") ok(tx[i]); end endtask
  integer j;
@@ -28,8 +28,8 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   wr(16'hff8a,8'h47); wr(16'hff89,8'h54); wr(16'hff89,8'h00); wr(16'hff8a,8'h00); setting(BITS,0,"nor with half of it at $FF89");
   wr(16'hff8a,8'h47); wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); st(R,16'hff8a,0,7,"first key byte twice"); wr(16'hff8a,8'h01); locked("a $FF8A write after the read only locks"); setting(BITS,0,"and changes nothing");
   // the control byte: each write leaves the devices alone, and the other way round
-  st(C,2,0,0,"enhanced modes locked in the picture path"); key; wr(16'hff8a,8'hff); locked("locked after a control byte"); setting(BITS,8'h01,"control: bit 0 on, the other bits stay 0; devices kept");
-  key; wr(16'hff89,8'h08); st(R,16'hff8a,8'h01,7,"devices written, control kept"); st(R,16'hff8a,8'ha3,7,""); setting(8'h08,8'h01,"");
+  st(C,2,0,0,"enhanced modes locked in the picture path"); key; wr(16'hff8a,8'hff); locked("locked after a control byte"); setting(BITS,8'h03,"control: bits 0, 1 on, others 0; devices kept");
+  key; wr(16'hff89,8'h08); st(R,16'hff8a,8'h03,7,"devices written, control kept"); st(R,16'hff8a,8'ha3,7,""); setting(8'h08,8'h03,"");
   key; wr(16'hff89,8'h30); wr(16'hff8a,8'h00); locked("both at once, as STD $FF89"); setting(8'h30,8'h00,"both set"); st(C,2,0,0,"");
   key; wr(16'hff89,8'h08); wr(16'hff8a,8'h01); setting(8'h08,8'h01,""); st(C,3,0,0,"unlocked in the picture path; reset button"); st(T,40,0,0,"");
   setting(8'h08,8'h00,"after the reset: control 0, devices kept"); st(C,2,0,0,"locked in the picture path");
@@ -38,6 +38,14 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   key; st(C,4,0,0,""); st(T,40,0,0,""); locked("reset after the whole key: locked"); wr(16'hff89,8'h00); setting(8'h08,0,"and a write does nothing");
   // a key left by another program: one read first, then the usual sequence
   key; st(R,16'hff8a,8'h00,7,""); key; wr(16'hff89,8'h00); wr(16'hff8a,8'h01); setting(8'h00,8'h01,"a read first clears a key left entered"); key; wr(16'hff89,8'h08); wr(16'hff8a,8'h00);
+  // KEEP, bit 1: the control byte goes through the reset button; the key does not
+  key; wr(16'hff8a,8'h03); st(C,3,0,0,"KEEP: reset button"); st(T,40,0,0,""); locked("locked after it"); st(C,5,0,0,"enhanced modes still on"); setting(8'h08,8'h03,"control kept, devices kept");
+  st(C,4,0,0,""); st(T,40,0,0,""); setting(8'h08,8'h03,"and after a second reset");
+  // $FFEF: the GIME-X's version byte while unlocked, with the ROM off the bus; its neighbours stay the ROM's; nothing to write
+  st(R,16'hffef,8'h21,7,"$FFEF reads $21, no ROM selected"); st(N,16'hffee,0,0,"$FFEE is the ROM's"); st(N,16'hfff0,0,0,"$FFF0 too"); st(N,16'hfffe,0,0,"and $FFFE");
+  wr(16'hffef,8'h55); st(R,16'hffef,8'h21,7,"a write changes nothing"); st(R,16'hffef,8'h21,7,"twice in a row");
+  key; wr(16'hff8a,8'h02); st(N,16'hffef,0,0,"locked: $FFEF is the ROM's"); st(C,2,0,0,""); setting(8'h08,8'h02,"KEEP without the modes");
+  key; wr(16'hff8a,8'h01); st(R,16'hffef,8'h21,7,""); st(C,3,0,0,""); st(T,40,0,0,""); setting(8'h08,8'h00,"without KEEP a reset clears it"); st(N,16'hffef,0,0,"and $FFEF is the ROM's again");
   // $FFF0, the address until 2026-12-29: a ROM vector again
   wr(16'hfff0,8'h47); wr(16'hfff0,8'h54); st(N,16'hfff0,0,0,"$FFF0 is the ROM's after a key there"); wr(16'hfff0,8'h00); setting(8'h08,0,"and changes nothing");
  end

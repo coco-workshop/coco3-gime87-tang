@@ -12,6 +12,9 @@ merged back once verified.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
+- **GIME-X programs, first part (owner, 2026-12-30),** on `wide-modes`: while unlocked, $FFEF reads $21 as a GIME-X, with the ROM off the bus in that cycle; bit 7 alone marks a write of the
+  extra colour bits; bit 1 of $FF8A keeps the control byte through the reset button. Simulated only (`bfm_devsw.v`, 45 checks at three speeds; `enhanced.py`). Still missing for
+  such programs: the memory window $FFE1-$FFE9 and reading registers back.
 - **256 colours in 512 dots (2026-12-30),** on `wide-modes`: simulated, not run on a Tang. No more memory blocks: the buffer for the 320-byte rows holds them. Still 0 failing paths in
   all six sign-off builds; it took 8 builds to find a base file over 1.0 ns.
 - **The slowest path shortened (owner, 2026-12-30),** the CPU's write data into the interrupt flags: the timer's clock select ($FF91 bit 5) and the interrupt enables ($FF92,

@@ -8,6 +8,8 @@ FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; no
 
 Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF8A is set and off again at reset:
 - 256 colours in 128, 160, 256 and 320 dots, a palette of 256 from 4096 colours ([docs/ENHANCED-MODES.md](docs/ENHANCED-MODES.md)).
+- For programs made for the GIME-X (2026-12-30): $FFEF reads $21 while unlocked, a palette write with bit 7 set takes the extra colour bits whatever bit 6 is, and bit 1 of $FF8A (KEEP) holds the
+  control byte through the reset button.
 - 256 colours in 512 dots (2026-12-30).
 - 16 colours in 512 and 640 dots (2026-12-29).
 - Semigraphics 8, 12 and 24, as on a CoCo 1 or 2 (2026-12-30).

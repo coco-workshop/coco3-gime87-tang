@@ -70,7 +70,7 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 </tbody>
 </table>
 
-- **Enhanced modes:** first write $47, $54, $01 to $FF8A ([REGISTERS.md](REGISTERS.md)). A palette
+- **Enhanced modes:** first write $47, $54, $01 to $FF8A ($03 to keep them through the reset button) ([REGISTERS.md](REGISTERS.md)). A palette
   entry: the color in $FFB0, then the entry's number in $FFE0.
 - **Semigraphics 8, 12, 24:** the 32 x 16 text screen with a new row of 32 bytes every 3, 2 or 1 lines, so 4, 6 or 12 rows of memory for each row of characters. A byte with bit 7
   set is two blocks of one color, side by side, as in the text screen's blocks; one without is that strip of a letter, so a whole letter has to be in all 4, 6 or 12 rows. A GIME87

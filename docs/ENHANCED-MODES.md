@@ -73,9 +73,11 @@ measurement, read in extracts 2026-12-30). The register reference above and the 
 
 ### 3. 12-bit palette registers
 The 16 GIME palette registers ($FFB0-$FFBF) widen to 12 bits, 4 per colour. A normal write sets the usual 2 bits per
-colour and copies the same value into the 2 extra low bits, so GIME software sees no change. A write with bits 7-6 = 10
+colour and copies the same value into the 2 extra low bits, so GIME software sees no change. A write with bit 7 set
 sets only the 2 extra low bits of each colour. Not stated in the guide, taken from the MiSTer port: the low bits come in the same order as a
-normal palette write (R G B R G B), and the border register $FF9A widens the same way. That port tests bit 7 alone; we follow the guide (bits 7-6 = 10).
+normal palette write (R G B R G B), and the border register $FF9A widens the same way. That port tests bit 7 alone, and so does a real GIME-X
+(VCC's author, measured). So do we since 2026-12-30; before, bits 7-6 had to be 10. A GIME-X takes only data bits 5-3 from that write, 9 bits in all; ours takes bits 5-0. A program
+that writes 0 in bits 2-0 gets colours up to 1/15 darker than full. A normal write gives the GIME87's colour here, on a GIME-X a slightly darker one.
 A GIME87 keeps no such bits, so this write, like the modes, works only while the enhanced modes are unlocked.
 
 On HDMI all 12 bits show. On a future RGB output only the GIME's 2 bits per colour would.
@@ -99,10 +101,11 @@ Reads and writes any byte of the 8 MB without the MMU:
 The guide's 16-bit use of $FFE8/$FFE9 is not fully described: OPEN (how the two bytes and the increment combine).
 The window's accesses must fit our SDRAM timing without slowing any normal CPU cycle.
 
-### 7. Version bytes ($FFEE, $FFEF)
-On the GIME-X / CoCo3FPGA these report the version, which features are present, and whether the machine is a GIME-X or a
-CoCo3FPGA. OPEN: whether GIME-TANG answers them (and as what), or leaves them as on a GIME87 and keeps $FF8A for its own
-identification (`docs/REGISTERS.md`).
+### 7. Version byte ($FFEF)
+Built (owner, 2026-12-30): **while unlocked, $FFEF reads $21, as a GIME-X.** With bit 0 of $FF8A set, programs made for the GIME-X should run unchanged as far as we have its features, so
+GIME-TANG answers as one. $21 is what a real GIME-X reads, measured by the author of VCC's GIME-X emulation (VCC source code, `gimex.cpp`, `tcc1014registers.cpp`, pull request 634).
+Locked, and at $FFEE always, a read gives the ROM's byte as on a GIME87. In the unlocked read the ROM is taken off the bus (S0-S2 = 7), or two chips would drive it.
+A program that insists on a CoCo3FPGA is not served. GIME-TANG's own identification stays at $FF8A.
 
 ## Decisions
 **Decided (owner, 2026-12-28)**
@@ -111,9 +114,10 @@ identification (`docs/REGISTERS.md`).
    $FF99 bit 7 do nothing, CRES = 11 shows palette 0 over the whole picture area; the core does the same while locked.
 2. **256 colours and the 12-bit palette first** (sections 2 and 3). Sections 4 to 7 wait until something needs them.
 3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
-   button, so that a reset always gives a plain GIME87.
+   button, so that a reset gives a plain GIME87, unless bit 1 (KEEP, 2026-12-30) is set too: then the byte stays until power-off.
 
-**Open, with the sections that wait:** double vertical, SG6, the memory window's 16-bit use, the version bytes.
+**Open, with the sections that wait:** double vertical, SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
+here they read as on a GIME87.
 
 ## Steps, each built, simulated and checked before the next
 1. ~~Measure what a GIME87 does with CRES = 11, $FF98 bit 6 and $FF99 bit 7.~~ Done 2026-12-17 (GUNDEF, GUNDEF2 in `fpga/test/gtiming/README.md`);

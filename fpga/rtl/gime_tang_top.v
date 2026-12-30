@@ -144,11 +144,12 @@ module gime_tang_top #(
     // Any other byte at $FF8A drops a key being entered, and so does the CoCo's reset; one read of $FF8A first clears a key left half entered.
     // Accesses anywhere else don't matter, so a BASIC POKE sequence works, and STD $FF89 sets both.
     // Devices: bit 7 the sound clock (1 = E) of cards the CPU clocks, 6 Symphony 12, 5 Game Master, 4 CoCo PSG, 3 Orchestra-90; 2 the dropped SSC and
-    // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes; all of it 0 after a CoCo reset.
+    // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes, bit 1 keep this register through
+    // a CoCo reset; without bit 1 a reset makes all of it 0, and power-up always does.
     // Bits of parts not built stay 0.
     localparam [7:0] DEV_ID=8'hA3;     // version 3 (high nibble A = GIME-TANG, low = version)
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0,ENABLE_IDE!=0,1'b0};
-    localparam [7:0] CTL_BITS={7'd0,ENABLE_ENHANCED!=0};
+    localparam [7:0] CTL_BITS={6'd0,{2{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
     // Registered (timing): the address is complete the clock before cycle_open starts, so these equal the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
@@ -158,7 +159,7 @@ module gime_tang_top #(
     wire dev_read=(dev_access || vdev_access) && rw_n && dev_key[1];             // an unlocked read
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; control<=0; dev_key<=0; end
-        else if (!socket_reset_n) begin control<=0; dev_key<=0; end              // a reset gives a plain GIME87, and a half-entered key is gone
+        else if (!socket_reset_n) begin if (!control[1]) control<=0; dev_key<=0; end   // a plain GIME87 again unless told to keep; a half-entered key is gone
         else if (e_fall && vdev_access) begin if (!rw_n && dev_key[1]) devices<=cpu_write_data & DEV_BITS; end
         else if (e_fall && dev_access) begin
             if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: control, read 2: ID, then locked
@@ -173,6 +174,13 @@ module gime_tang_top #(
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
     wire enhanced=ENABLE_ENHANCED!=0 && control[0]; wire refresh_due;
+    // $FFEF while unlocked: the version byte a GIME-X has there, read only. A real one reads $21 (measured by the author of VCC's GIME-X emulation).
+    // The motherboard's ROM answers reads there, so S0-S2 must not select it in such a cycle. Locked, it is the ROM's as on a GIME87.
+    // ver_lo is the low byte's compare, registered like s_lo_vec in gime_registers.v (the low byte comes first, four clocks before S0-S2 load).
+    localparam [7:0] GIMEX_VERSION=8'h21;
+    reg ver_lo=0, ver_pre=0; wire ver_s_pad=ver_lo && a_hi_ff && rw_n;
+    always @(posedge clk108) begin ver_lo<=enhanced && address[7:0]==8'hef; ver_pre<=cpu_release && ver_s_pad; end
+    wire ver_read=cycle_open && ver_pre;
     coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
         .mono_pcm(16'd0),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm());
@@ -466,7 +474,7 @@ module gime_tang_top #(
         else if (e_fall) s_hold<=(sam_s<=3'd1) ? S_HOLD_ROM : S_HOLD_IO;
         else if (s_hold!=0) begin
             s_hold<=s_hold-1'b1; if (s_hold==1) sam_s<=3'd7;
-        end else if (s_load && cpu_release) sam_s<=(idle_cycle_s || ide_s_pad || snd_s_pad) ? 3'd7 : machine_sam_s;
+        end else if (s_load && cpu_release) sam_s<=(idle_cycle_s || ide_s_pad || snd_s_pad || ver_s_pad) ? 3'd7 : machine_sam_s;
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
@@ -487,8 +495,8 @@ module gime_tang_top #(
         // after the HDMI palette replay moved placement). Smallest read margins then 60 / 28 / 13 clocks at 0.89 / 1.79 /
         // 2.86 MHz (sim/boot_sync.sv).
         core_rdata_r<=core_rdata; core_oe_r<=core_data_oe;
-        periph_oe_r<=cycle_open && (core_oe_r || snd_oe_r || ssc_data_oe || ide_oe_r || dev_read);
-        periph_rdata_r<=dev_read?(vdev_pre ? devices : dev_key==2'd2 ? control : DEV_ID):ide_oe_r?ide_rdata_r:snd_oe_r?snd_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
+        periph_oe_r<=cycle_open && (core_oe_r || snd_oe_r || ssc_data_oe || ide_oe_r || dev_read || ver_read);
+        periph_rdata_r<=ver_pre?GIMEX_VERSION:dev_read?(vdev_pre ? devices : dev_key==2'd2 ? control : DEV_ID):ide_oe_r?ide_rdata_r:snd_oe_r?snd_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
     end
     wire live=cpu_release && rw_n && cycle_open && e_core && (periph_oe_r || memory_data_oe);
     always @(posedge clk108 or negedge board_reset_n)

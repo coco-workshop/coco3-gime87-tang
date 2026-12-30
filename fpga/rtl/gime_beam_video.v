@@ -41,7 +41,7 @@ module gime_beam_video (
     wire [6:0] now=tc-EARLY[6:0]+CAL;
     wire at_te = evv && now==ev0[29:23], at_tf = evv && now==ev0[22:16], at_tq = evv && now==ev0[36:30];
     wire [7:0] ra=ev0[7:0], rd=ev0[15:8];
-    wire lowbits = enh && rd[7:6]==2'b10;                  // unlocked: this write sets only the two extra low bits of each colour
+    wire lowbits = enh && rd[7];                           // unlocked: this write sets only the two extra low bits of each colour
     reg rwq[0:3]; wire act = at_te && !rwq[evr];
     reg coco=0, ddr=0; reg [7:0] vmode=0, vres=0, hoffset=0; reg [5:0] border=0, border_lo=0; reg [3:0] vscroll=0; reg [15:0] voffset=0;
     reg [7:3] ff22=0; reg [2:0] sam_v=0; reg [6:0] sam_f=0; reg pw=0; reg [3:0] pwa=0; reg [7:0] pwd=0; reg pe0=0; reg acc=0; reg [3:0] acci=0;
@@ -231,7 +231,7 @@ module gime_beam_video (
     // the palette, written the same number of ticks behind
     // Colours are 12 bits, {high 6, low 6}, each half in the GIME's order RGBRGB. A normal write sets both halves alike, which is the GIME's
     // colour; the low half is looked at only while unlocked.
-    reg [5:0] pal[0:15], pal_lo[0:15]; wire D_low = D_enh && D_pwd[7:6]==2'b10;
+    reg [5:0] pal[0:15], pal_lo[0:15]; wire D_low = D_enh && D_pwd[7];   // bit 7 alone, as a GIME-X; bit 6 is free
     always @(posedge clk) if (dt0 && D_pw) begin pal_lo[D_pwa]<=D_pwd[5:0]; if (!D_low) pal[D_pwa]<=D_pwd[5:0]; end
     function [11:0] rgb12; input [5:0] c, l; rgb12={c[5],c[2],l[5],l[2], c[4],c[1],l[4],l[1], c[3],c[0],l[3],l[0]}; endfunction   // to R4 G4 B4
     // 256 colours: a write of n to $FFE0 copies palette register 0 to entry n. At power-up RRRGGGBB, spread evenly (our choice)
