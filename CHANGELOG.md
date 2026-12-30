@@ -8,6 +8,7 @@ FPGA, plus the carrier changes listed under "Boards". Simulated and compiled; no
 
 Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 3 of $FF8A is set and off again at reset:
 - 256 colours in 128, 160, 256 and 320 dots, a palette of 256 from 4096 colours ([docs/ENHANCED-MODES.md](docs/ENHANCED-MODES.md)).
+- 16 colours in 512 and 640 dots (2026-12-29).
 
 GIME87 parity:
 - CPU writes to $FFE0-$FFFF no longer reach the RAM under the ROM (2026-12-29), as measured at $FFE0 on a GIME87.

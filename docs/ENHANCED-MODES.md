@@ -36,7 +36,9 @@ describes the same sequence for the GIME-X. Nothing to add.
 - **Row length:** $FF98 bit 6 (unused on a GIME87) becomes a fourth row-length bit. With it clear, rows are the
   GIME87's 16 to 160 bytes; with it set, the same three $FF99 bits (4-2) give 256, 320, 512 or 640 bytes. So 320 x 225
   and 640 x 225 with one byte per pixel become possible.
-- **Colours:** each pixel byte picks one of 256 palette entries, each 12 bits (4 bits per red, green and blue).
+- **The same rows in 16 colours:** CRES = 10 with $FF98 bit 6 gives two dots a byte, so 256 bytes are 512 dots and 320 bytes are 640. The guide does not
+  spell this out; the MiSTer port's code sets the row length and the colour depth apart from each other, and the GIME-X's co-designer has shown 640 x 225 in 16 colours.
+- **Colours (CRES = 11):** each pixel byte picks one of 256 palette entries, each 12 bits (4 bits per red, green and blue).
 - **Power-up palette:** as 5.0: the common 8-bit colour layout (3 bits red, 3 green, 2 blue), not the 4.1 set, which a program can load
   itself. How the 3- and 2-bit values are widened to 4 bits is not stated in the guide or the code read. **Our choice, not known to match:** an even
   spread, red and green 0 2 4 6 9 11 13 15, blue 0 5 10 15.
@@ -98,12 +100,13 @@ identification (`docs/REGISTERS.md`).
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Not built: rows of 512 and 640 bytes ($FF98 bit 6 does nothing there), $FF98 bit 6 with fewer colours, and
-sections 4 to 7.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Not built: rows of 512 and 640 bytes, and sections 4 to 7.
+$FF98 bit 6 does nothing in those rows, nor in 2 and 4 colours.
 
 | Check | Result |
 |---|---|
 | New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 86 screens, 38 of them with rows of 256 and 320 bytes, at the three speeds | all the same, no late memory read |
+| 16 colours in 512 and 640 dots, the same way (2026-12-29): 41 screens, at three speeds, heights, lines per row, scrolling, 12-bit colours, and switching to and from other modes; and 15 settings where bit 6 must change nothing, locked and unlocked | all right, no late memory read; not run on a Tang |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |

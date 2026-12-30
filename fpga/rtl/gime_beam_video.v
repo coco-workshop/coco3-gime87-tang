@@ -86,8 +86,9 @@ module gime_beam_video (
     // 0..3: 16, 32, 64, 128 bytes per row (times 5/4 with x5)
     wire [1:0] width = graphics ? {h2,h1} : {h2|attr, h2 ? attr : !attr};
 
-    // Rows of 256 and 320 bytes, one byte a dot: $FF98 bit 6 with CRES 11 and $FF99 bits 4-3 = 0 (512 and 640: not built, bit 6 does nothing there)
-    reg wide=0; always @(posedge clk) wide <= enh && !coco && vmode[7:6]==2'b11 && vres[4:3]==0 && vres[1:0]==2'b11;
+    // Rows of 256 and 320 bytes: $FF98 bit 6 with $FF99 bits 4-3 = 0, CRES 11 (256 colours, a byte a dot: 256 or 320 dots) or CRES 10 (16 colours, two
+    // dots a byte: 512 or 640). Rows of 512 and 640 bytes: not built, bit 6 does nothing there, nor with CRES 00 and 01 (more than 640 dots)
+    reg wide=0; always @(posedge clk) wide <= enh && !coco && vmode[7:6]==2'b11 && vres[4:3]==0 && vres[1];
 
     // ---- along the line
     wire vis_on = h==17 && k==0, vis_off = h==110 && k==0;
@@ -254,7 +255,8 @@ module gime_beam_video (
     wire r14 = P_gfx ? P_h2 && !P_c1 && (P_h1 ? P_attr : !P_attr) : P_h2;
     wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
     wire r3  = P_gfx && ((!P_h2 && P_h1 && !P_c1 && P_attr) || (!P_h2 && !P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && P_c1));
-    wire dot = r14 || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
+    wire w16 = P_wide && !P_attr;                           // wide rows in 16 colours: a dot every tick, the high half of the byte first
+    wire dot = r14 || w16 || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
     wire ld3 = P_gfx ? (P_h2 || (P_h1 ? P_h[0] : P_h[1:0]==1)) : (P_h2 || P_h[0]);
     wire load = (P_k==3 && ld3) || (P_k==7 && P_gfx && P_h2 && P_h1);
     wire [7:0] gb = (P_gfx && P_h2 && P_h1 && !P_k[2]) ? bw : bx;
@@ -312,7 +314,7 @@ module gime_beam_video (
             if (dot) begin
                 q<=qn; sr <= P_row[3] ? 7'd0 : load ? {1'b0,glyph,1'b0} : {sr[5:0],1'b0};
                 if (load) begin at<=bx; rb<=bw; end
-                cn<=col; cn8<=P_wide?wq:q; cm8<=P_enh && g1 && g0; pr<=cm8 ? c8 : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
+                cn<=w16?(P_k[0]?wq[3:0]:wq[7:4]):col; cn8<=P_wide?wq:q; cm8<=P_enh && g1 && g0; pr<=cm8 ? c8 : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
             end
             if (P_k[1:0]==3) side<=!P_h[0];
             hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=P_y;

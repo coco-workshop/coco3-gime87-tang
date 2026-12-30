@@ -21,7 +21,7 @@ PAL16 = [(0xffb0 + i, c) for i, c in enumerate(S.F.PAL)]
 ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99, v98=0: (256 if v98 & 64 and not v99 & 0x18 else ROW[v99 >> 3 & 3]) * (5 if v99 & 4 else 4) // 4
 def picture(v98, v99, pal, bd, deep, hoff=0):
     """240 raster lines of 720 dots. deep: 1 = a byte a dot, 0 = 16 colours; pal is indexed by it"""
-    lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep else 0); w = 640 if v99 & 4 else 512
+    lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
     rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
     im = np.empty((240, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
     step = 256 if hoff & 128 else 16 if n == 20 else n         # 20-byte rows are 16 apart, a GIME87 fault kept here
@@ -29,7 +29,7 @@ def picture(v98, v99, pal, bd, deep, hoff=0):
         a = BASE + y // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 else i; b = mem[a + i]
         d = b if deep else np.stack([b >> 4, b & 15], 1).ravel(); im[top + y, 360 - w // 2:360 + w // 2] = P[np.repeat(d, w // len(d))]
     return im
-def shots(scenes, bench='still_calm', procs=2):
+def shots(scenes, bench='still_calm', procs=2, quiet=False):
     out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
     for k in range(procs):
         q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -39,8 +39,8 @@ def shots(scenes, bench='still_calm', procs=2):
     bad = 0
     for n, w, want in scenes:
         f = np.fromfile(out + '/%s.rgb' % n, np.uint8).reshape(480, 720, 3); d = (f != np.repeat(want, 2, 0)).any(2); k = int(d.sum()); bad += k > 0
-        print('%-22s %s' % (n, 'ok' if not k else 'WRONG dots %d, first (line, dot) %s' % (k, tuple(int(x) for x in np.argwhere(d)[0]))))
-    print(len(scenes), 'screens,', bad, 'wrong, late memory reads', late); return bad
+        if not quiet: print('%-22s %s' % (n, 'ok' if not k else 'WRONG dots %d, first (line, dot) %s' % (k, tuple(int(x) for x in np.argwhere(d)[0]))))
+    if not quiet: print(len(scenes), 'screens,', bad, 'wrong, late memory reads', late); return bad
 if __name__ == '__main__':
     T = []; G16 = [colour(c) for c in S.F.PAL]; bd = colour(0x09)
     for r in range(2, 8):                                                  # 16 and 20 bytes in 16 colours: not a usable GIME87 mode
@@ -82,5 +82,18 @@ if __name__ == '__main__':
     wide += [('wide_%d_x%02x' % (bytes_row(v, 0xc0), h), UNLOCK + screen(0xc0, v, hoff=h), picture(0xc0, v, POWER_UP, bd, 1, h)) for v in (3, 7) for h in (1, 6, 0x81, 0xd5)]
     wide += [('back_160', UNLOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, POWER_UP, bd, 1)), ('512_not_built', UNLOCK + screen(0xc0, 0x0b), picture(0x80, 0x0b, POWER_UP, bd, 1)),
              ('16col_bit6', UNLOCK + PAL16 + screen(0xc0, 0x1e), picture(0x80, 0x1e, G16, bd, 0)), ('wide_locked', LOCK + PAL16 + screen(0xc0, 0x07), picture(0x80, 0x07, [G16[0]] * 256, bd, 1))]
-    P3 += shots(wide) + shots(wide[:12], 'still_busy')
+    # the same rows in 16 colours: 512 and 640 dots
+    w16 = [('%s_%d' % (t, 512 if v99 & 4 == 0 else 640) + x, sp + PAL16 + UNLOCK + screen(v98, v99, hoff=h)[1:], picture(v98, v99, G16, bd, 0, h))
+           for t, sp in (('w16', [(0xffd9, 0)]), ('w16_turbo', F), ('w16_slow', [(0xffd8, 0)])) for v98, v99, h, x in
+           [(0xc0, 0x02, 0, ''), (0xc0, 0x06, 0, ''), (0xc0, 0x66, 0, '_225'), (0xc0, 0x22, 0, '_199')]]
+    w16 += [('w16_640_lpr%d' % l, PAL16 + UNLOCK + screen(0xc0 | l, 0x06), picture(0xc0 | l, 0x06, G16, bd, 0)) for l in range(1, 7)]
+    w16 += [('w16_%d_x%02x' % (bytes_row(v, 0xc0) * 2, h), PAL16 + UNLOCK + screen(0xc0, v, hoff=h), picture(0xc0, v, G16, bd, 0, h)) for v in (2, 6) for h in (1, 6, 0x81, 0xd5)]
+    w16 += [('w16_12bit', UNLOCK + W + screen(0xc0, 0x06, split(C[16])), picture(0xc0, 0x06, C[:16], C[16], 0)),
+            ('w16_from_256', PAL16 + UNLOCK + screen(0xc0, 0x07) + screen(0xc0, 0x06), picture(0xc0, 0x06, G16, bd, 0)), ('w16_to_160', PAL16 + UNLOCK + screen(0xc0, 0x06) + screen(0x80, 0x1e), picture(0x80, 0x1e, G16, bd, 0))]
+    P3 += shots(wide) + shots(wide[:12], 'still_busy') + shots(w16) + shots(w16[:12], 'still_busy')
+    # settings where bit 6 must do nothing: the picture is the one without it (no expectation worked out here, the two are compared)
+    out = OUT + '/enh/'; N = [('locked_%02x' % v, LOCK, v) for v in (0x02, 0x06)] + [('open_%02x' % v, UNLOCK, v) for v in (0x00, 0x01, 0x04, 0x05, 0x0a, 0x0e, 0x12, 0x1e, 0x1d, 0x14)] + [('text_%02x' % v, UNLOCK, v) for v in (0x02, 0x06, 0x15)]
+    shots([(n + s, PAL16 + k + screen((b & 0x7f | 3) if n[0] == 't' else b, v), np.zeros((240, 720, 3), np.uint8)) for n, k, v in N for s, b in (('_a', 0x80), ('_b', 0xc0))], quiet=True)
+    for n, _, _ in N:
+        a, b = (np.fromfile(out + n + s + '.rgb', np.uint8) for s in ('_a', '_b')); P3 += not (a == b).all() or a.max() == 0; print('%-22s %s' % (n + ' bit 6', 'ok' if (a == b).all() and a.max() else 'WRONG'))
     sys.exit(P1 + P2 + P3 > 0)

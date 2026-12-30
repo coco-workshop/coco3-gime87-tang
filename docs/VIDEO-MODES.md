@@ -27,8 +27,10 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 <tr><td>32 columns</td><td>Standard</td><td>8 + 8</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>000</td><td>01</td><td>01</td><td>21</td><td>61</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>1,536</td><td></td></tr>
 <tr><td>32 columns</td><td>Standard</td><td>2</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>000</td><td>00</td><td>00</td><td>20</td><td>60</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>32</td><td>768</td><td></td></tr>
 <tr><th colspan="21" align="left">CoCo 3 graphics</th></tr>
+<tr><td>640 pixels</td><td><b>Enhanced</b></td><td>16</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>001</td><td>10</td><td>06</td><td>26</td><td>66</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>320</td><td>61,440</td><td></td></tr>
 <tr><td>640 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>111</td><td>01</td><td>1D</td><td>3D</td><td>7D</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>160</td><td>30,720</td><td>HSCREEN 4</td></tr>
 <tr><td>640 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>101</td><td>00</td><td>14</td><td>34</td><td>74</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>15,360</td><td>HSCREEN 3</td></tr>
+<tr><td>512 pixels</td><td><b>Enhanced</b></td><td>16</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>000</td><td>10</td><td>02</td><td>22</td><td>62</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>256</td><td>49,152</td><td></td></tr>
 <tr><td>512 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>110</td><td>01</td><td>19</td><td>39</td><td>79</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>128</td><td>24,576</td><td></td></tr>
 <tr><td>512 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>100</td><td>00</td><td>10</td><td>30</td><td>70</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>12,288</td><td></td></tr>
 <tr><td>320 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>001</td><td>11</td><td>07</td><td>27</td><td>67</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>320</td><td>61,440</td><td></td></tr>
@@ -94,7 +96,7 @@ $4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 
 | Bit | Name | Description |
 |---|---|---|
 | Bit 7 | BP | 1=Graphics, 0=Text |
-| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 11. Unused on a GIME87. The name is ours |
+| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 10 or 11. Unused on a GIME87. The name is ours |
 | Bit 5 | BPI | 1=Composite color phase invert |
 | Bit 4 | MOCH | 1=Monochrome on composite |
 | Bit 3 | H50 | 1=50 Hz, 0=60 Hz |
