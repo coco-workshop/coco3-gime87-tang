@@ -23,6 +23,7 @@ module gime_beam_video (
     input tick, input [9:0] x, input [8:0] y, input last_line, input fifty,   // raster position valid with tick
     input e, q_in, e_fall, io_page, rw_n, input [7:0] io_addr, io_data,          // CPU cycles: io_page = $FFxx; address and data valid at e_fall
     input [3:0] bank, input blink,
+    output reg row640=0,                                 // rows of 640 bytes are on: at 0.89 MHz the memory then gives them a second slot
     input rdue,                                          // a memory refresh is due: the wide rows' reads wait for it
     input enh,                                           // enhanced modes unlocked ($FF8A bit 0; docs/ENHANCED-MODES.md). 0 = a GIME87
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
@@ -87,9 +88,9 @@ module gime_beam_video (
     wire [1:0] width = graphics ? {h2,h1} : {h2|attr, h2 ? attr : !attr};
 
     // Rows of 256 and 320 bytes: $FF98 bit 6 with $FF99 bits 4-3 = 0, CRES 11 (256 colours, a byte a dot: 256 or 320 dots) or CRES 10 (16 colours, two
-    // dots a byte: 512 or 640). Rows of 512 bytes: bits 4-2 = 010, CRES 11 only (512 dots); h1 tells them from the others. Rows of 640 bytes: not built,
-    // bit 6 does nothing there, nor with 512 bytes in 16 colours or with CRES 00 and 01 (more than 640 dots)
-    reg wide=0; always @(posedge clk) wide <= enh && !coco && vmode[7:6]==2'b11 && !vres[4] && vres[1] && (!vres[3] || (vres[0] && !vres[2]));
+    // dots a byte: 512 or 640). Rows of 512 bytes: bits 4-2 = 010, CRES 11 only (512 dots); 640 bytes: 011, the same (640 dots). h1 tells
+    // these two from the others. Bit 6 does nothing with 512 and 640 bytes in 16 colours or with CRES 00 and 01 (more than 640 dots)
+    reg wide=0; always @(posedge clk) begin wide <= enh && !coco && vmode[7:6]==2'b11 && !vres[4] && vres[1] && (!vres[3] || vres[0]); row640 <= wide && vres[3:2]==2'b11; end
 
     // ---- along the line
     wire vis_on = h==17 && k==0, vis_off = h==110 && k==0;
@@ -117,7 +118,7 @@ module gime_beam_video (
         sg8<=enh && coco && !ag && sam_v==3'd2; sg12<=enh && coco && !ag && sam_v==3'd4; sg24<=enh && coco && !ag && sam_v==3'd6; end
     wire sg_step = !vborder_d && ((sg8 && (row==4'd2 || row==4'd5 || row==4'd8)) || (sg12 && row[0]) || sg24);
     reg [1:0] w1r=0; reg x5r=0; always @(posedge clk) begin w1r<=width; x5r<=x5; end   // steady by t1, inc by t2, when the sum is taken
-    reg [6:0] inc=0; always @(posedge clk) inc <= wide ? (x5r?7'd40:w1r[0]?7'd64:7'd32) : w1r==0 ? 7'd2 : w1r==1 ? (x5r?7'd5:7'd4) : w1r==2 ? (x5r?7'd10:7'd8) : (x5r?7'd20:7'd16);
+    reg [6:0] inc=0; always @(posedge clk) inc <= wide ? (w1r[0] ? (x5r?7'd80:7'd64) : (x5r?7'd40:7'd32)) : w1r==0 ? 7'd2 : w1r==1 ? (x5r?7'd5:7'd4) : w1r==2 ? (x5r?7'd10:7'd8) : (x5r?7'd20:7'd16);
     // 32-byte rows whose address ends in +24 with A6, A7 set carry into A8 as well (measured, and in the die)
     reg row32=0; always @(posedge clk) row32 <= w1r==1 && !x5r && !wide;   // as steady as inc
     wire carry_fault = row32 && a[7:3]==5'b11011;
@@ -213,7 +214,7 @@ module gime_beam_video (
             if (w_flip) begin
                 d_bank<=w_bank; d_ok<=w_have; w_late<=w_have && w_on;             // the row read during the last line is shown now
                 w_bank<=!w_bank; w_have<=wide; w_on<=0; w_st<=3'd5; w_n<=8'hff; w_stale<=mem_req && mem_w && !mem_ack;
-                w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7]; w_odd[!w_bank]<=hoffset[0]; w_len<=(x5?8'd79:h1?8'd127:8'd63)+{7'd0,hoffset[0]};
+                w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7]; w_odd[!w_bank]<=hoffset[0]; w_len<=(x5?(h1?8'd159:8'd79):(h1?8'd127:8'd63))+{7'd0,hoffset[0]};
             end
         end
 
@@ -264,7 +265,7 @@ module gime_beam_video (
     wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
     wire r3  = P_gfx && ((!P_h2 && P_h1 && !P_c1 && P_attr) || (!P_h2 && !P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && P_c1));
     wire w16 = P_wide && !P_attr;                           // wide rows in 16 colours: a dot every tick, the high half of the byte first
-    wire w1t = P_wide && P_h1;                              // rows of 512 bytes: a byte every tick
+    wire w1t = P_wide && P_h1;                              // rows of 512 and 640 bytes: a byte every tick
     wire dot = r14 || w16 || w1t || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
     wire ld3 = P_gfx ? (P_h2 || (P_h1 ? P_h[0] : P_h[1:0]==1)) : (P_h2 || P_h[0]);
     wire load = (P_k==3 && ld3) || (P_k==7 && P_gfx && P_h2 && P_h1);
@@ -289,7 +290,7 @@ module gime_beam_video (
         2'd2: qn = load ? {gb[3:0],gb[7:4]} : q>>4;
         default: qn = !P_enh ? 8'd0 : load ? gb : q;           // 256 colours: the byte itself; undefined on a GIME87 (colour 0)
     endcase
-    // ---- wide rows: a byte every two ticks (512-byte rows: every tick) from the buffer, the first one at the k=3 before the picture opens, like the other modes' first dot
+    // ---- wide rows: a byte every two ticks (512 and 640: every tick) from the buffer, the first one at the k=3 before the picture opens, like the other modes' first dot
     reg [9:0] w_i=0; reg [7:0] wq=0; assign b_ra={P_db,w_i[9:2]};
     always @(posedge clk) if (dt) begin
         if (!P_pic && !P_st) w_i<={8'd0,w_odd[P_db],1'b0};

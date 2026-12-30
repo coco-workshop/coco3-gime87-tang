@@ -21,6 +21,7 @@ def copy():
     end
 """ + s[j:]
     open(p, 'w').write(s); put(p, [("    assign mem_addr={bank,mem_w?w_addr:qa[rq_s],2'b00};\n", '')])
+    put(p, [("row640 <= wide && vres[3:2]==2'b11;", 'row640 <= `WORDS==0 || `WORDS>=160;')])
     put(c + '/sim/pic.sv', [(' // turbo statistics', r"""
  reg [7:0] Dq=0; integer ds=0,su=9999,wl=0,wmin=9999,wmax=0,rsum=0,rnow=0,dmax=0,c0=0,cmax=0,rgap=0,gmax=0; reg runq=0; reg [1:0] skip=0;
  always @(posedge clk) begin runq<=cpu.run; c0<=c0+1; rgap<=rgap+1; Dq<=D; ds<=(D!=Dq)?0:ds+1;

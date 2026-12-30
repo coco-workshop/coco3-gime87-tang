@@ -6,7 +6,7 @@ import numpy as np
 from build import OUT, rundir
 import stills as S
 RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
-rng = np.random.default_rng(5); RAM[BASE:BASE + 120000] = rng.integers(0, 256, 120000, dtype=np.uint8).tobytes()
+rng = np.random.default_rng(5); RAM[BASE:BASE + 150000] = rng.integers(0, 256, 150000, dtype=np.uint8).tobytes()
 spread3 = [0, 2, 4, 6, 9, 11, 13, 15]
 POWER_UP = [(spread3[i >> 5], spread3[i >> 2 & 7], (i & 3) * 5) for i in range(256)]
 KNOCK = lambda v: [(0xff8a, 0x47), (0xff8a, 0x54), (0xff8a, v)]
@@ -18,7 +18,7 @@ def split(c):                                                              # the
 def screen(ff98, ff99, border=(0x09,), hoff=0):
     v = BASE >> 3; return [(0xffd9, 0), (0xffde, 0), (0xff90, 0), (0xff98, ff98), (0xff99, ff99), (0xff9c, 0), (0xff9d, v >> 8), (0xff9e, v & 255), (0xff9f, hoff)] + [(0xff9a, b) for b in border]
 PAL16 = [(0xffb0 + i, c) for i, c in enumerate(S.F.PAL)]
-ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99, v98=0: 512 if v98 & 64 and v99 & 0x1f == 0x0b else (256 if v98 & 64 and not v99 & 0x18 else ROW[v99 >> 3 & 3]) * (5 if v99 & 4 else 4) // 4
+ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99, v98=0: 512 if v98 & 64 and v99 & 0x1f == 0x0b else 640 if v98 & 64 and v99 & 0x1f == 0x0f else (256 if v98 & 64 and not v99 & 0x18 else ROW[v99 >> 3 & 3]) * (5 if v99 & 4 else 4) // 4
 def picture(v98, v99, pal, bd, deep, hoff=0):
     """240 raster lines of 720 dots. deep: 1 = a byte a dot, 0 = 16 colours; pal is indexed by it"""
     lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
@@ -80,11 +80,13 @@ if __name__ == '__main__':
     # rows of 256 and 320 bytes: heights, lines per row, scrolling, all speeds, with and without a program that writes all the time
     wide = [('%s_%d' % (t, bytes_row(v99, v98)) + x, sp + UNLOCK + screen(v98, v99, hoff=h)[1:], picture(v98, v99, POWER_UP, bd, 1, h))
             for t, sp in (('wide', [(0xffd9, 0)]), ('wide_turbo', F), ('wide_slow', [(0xffd8, 0)])) for v98, v99, h, x in
-            [(0xc0, 0x03, 0, ''), (0xc0, 0x07, 0, ''), (0xc0, 0x67, 0, '_225'), (0xc0, 0x23, 0, '_199'), (0xc0, 0x0b, 0, ''), (0xc0, 0x6b, 0, '_225')]]
+            [(0xc0, 0x03, 0, ''), (0xc0, 0x07, 0, ''), (0xc0, 0x67, 0, '_225'), (0xc0, 0x23, 0, '_199'), (0xc0, 0x0b, 0, ''), (0xc0, 0x6b, 0, '_225'), (0xc0, 0x0f, 0, ''), (0xc0, 0x6f, 0, '_225'), (0xc0, 0x0f, 0x7f, '_odd')]]
     wide += [('wide_320_lpr%d' % l, UNLOCK + screen(0xc0 | l, 0x07), picture(0xc0 | l, 0x07, POWER_UP, bd, 1)) for l in range(1, 7)]
     wide += [('wide_512_lpr%d' % l, UNLOCK + screen(0xc0 | l, 0x0b), picture(0xc0 | l, 0x0b, POWER_UP, bd, 1)) for l in range(1, 7)]
-    wide += [('wide_%d_x%02x' % (bytes_row(v, 0xc0), h), UNLOCK + screen(0xc0, v, hoff=h), picture(0xc0, v, POWER_UP, bd, 1, h)) for v in (3, 7, 0x0b) for h in (1, 6, 0x7f, 0x81, 0xd5)]
-    wide += [('back_160', UNLOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, POWER_UP, bd, 1)), ('640_not_built', UNLOCK + screen(0xc0, 0x0f), picture(0x80, 0x0f, POWER_UP, bd, 1)), ('512_from_320', UNLOCK + screen(0xc0, 0x07) + screen(0xc0, 0x0b), picture(0xc0, 0x0b, POWER_UP, bd, 1)),
+    wide += [('wide_640_lpr%d' % l, UNLOCK + screen(0xc0 | l, 0x0f), picture(0xc0 | l, 0x0f, POWER_UP, bd, 1)) for l in range(1, 7)]
+    wide += [('wide_%d_x%02x' % (bytes_row(v, 0xc0), h), UNLOCK + screen(0xc0, v, hoff=h), picture(0xc0, v, POWER_UP, bd, 1, h)) for v in (3, 7, 0x0b, 0x0f) for h in (1, 6, 0x7f, 0x81, 0xd5)]
+    wide += [('back_160', UNLOCK + screen(0x80, 0x1f), picture(0x80, 0x1f, POWER_UP, bd, 1)), ('640_from_320', UNLOCK + screen(0xc0, 0x07) + screen(0xc0, 0x0f), picture(0xc0, 0x0f, POWER_UP, bd, 1)), ('320_from_640', UNLOCK + screen(0xc0, 0x0f) + screen(0xc0, 0x07), picture(0xc0, 0x07, POWER_UP, bd, 1)),
+             ('640_to_40', UNLOCK + screen(0xc0, 0x0f) + screen(0x80, 0x0f), picture(0x80, 0x0f, POWER_UP, bd, 1)), ('640_locked', LOCK + PAL16 + screen(0xc0, 0x0f), picture(0x80, 0x0f, [G16[0]] * 256, bd, 1)), ('512_from_320', UNLOCK + screen(0xc0, 0x07) + screen(0xc0, 0x0b), picture(0xc0, 0x0b, POWER_UP, bd, 1)),
              ('320_from_512', UNLOCK + screen(0xc0, 0x0b) + screen(0xc0, 0x07), picture(0xc0, 0x07, POWER_UP, bd, 1)), ('512_to_32', UNLOCK + screen(0xc0, 0x0b) + screen(0x80, 0x0b), picture(0x80, 0x0b, POWER_UP, bd, 1)), ('512_locked', LOCK + PAL16 + screen(0xc0, 0x0b), picture(0x80, 0x0b, [G16[0]] * 256, bd, 1)),
              
              ('16col_bit6', UNLOCK + PAL16 + screen(0xc0, 0x1e), picture(0x80, 0x1e, G16, bd, 0)), ('wide_locked', LOCK + PAL16 + screen(0xc0, 0x07), picture(0x80, 0x07, [G16[0]] * 256, bd, 1))]
@@ -96,7 +98,7 @@ if __name__ == '__main__':
     w16 += [('w16_%d_x%02x' % (bytes_row(v, 0xc0) * 2, h), PAL16 + UNLOCK + screen(0xc0, v, hoff=h), picture(0xc0, v, G16, bd, 0, h)) for v in (2, 6) for h in (1, 6, 0x81, 0xd5)]
     w16 += [('w16_12bit', UNLOCK + W + screen(0xc0, 0x06, split(C[16])), picture(0xc0, 0x06, C[:16], C[16], 0)),
             ('w16_from_256', PAL16 + UNLOCK + screen(0xc0, 0x07) + screen(0xc0, 0x06), picture(0xc0, 0x06, G16, bd, 0)), ('w16_to_160', PAL16 + UNLOCK + screen(0xc0, 0x06) + screen(0x80, 0x1e), picture(0x80, 0x1e, G16, bd, 0))]
-    P3 += shots(wide) + shots(wide[:18], 'still_busy') + shots(w16) + shots(w16[:12], 'still_busy')
+    P3 += shots(wide) + shots(wide[:27], 'still_busy') + shots(w16) + shots(w16[:12], 'still_busy')
     # settings where bit 6 must do nothing: the picture is the one without it (no expectation worked out here, the two are compared)
     out = OUT + '/enh/'; N = [('locked_%02x' % v, LOCK, v) for v in (0x02, 0x06)] + [('open_%02x' % v, UNLOCK, v) for v in (0x00, 0x01, 0x04, 0x05, 0x0a, 0x0e, 0x12, 0x1e, 0x1d, 0x14)] + [('text_%02x' % v, UNLOCK, v) for v in (0x02, 0x06, 0x15)]
     shots([(n + s, PAL16 + k + screen((b & 0x7f | 3) if n[0] == 't' else b, v), np.zeros((240, 720, 3), np.uint8)) for n, k, v in N for s, b in (('_a', 0x80), ('_b', 0xc0))], quiet=True)

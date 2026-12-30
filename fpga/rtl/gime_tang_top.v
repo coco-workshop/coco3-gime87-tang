@@ -173,7 +173,10 @@ module gime_tang_top #(
     wire orch_on=devices[3];
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
-    wire enhanced=ENABLE_ENHANCED!=0 && control[0]; wire refresh_due;
+    wire enhanced=ENABLE_ENHANCED!=0 && control[0]; wire refresh_due,row640,cpu_slow;
+`ifdef OLD_RENDERER
+    assign row640=0; assign cpu_slow=0;
+`endif
     // $FFEF while unlocked: the version byte a GIME-X has there, read only. A real one reads $21 (measured by the author of VCC's GIME-X emulation).
     // The motherboard's ROM answers reads there, so S0-S2 must not select it in such a cycle. Locked, it is the ROM's as on a GIME87.
     // ver_lo is the low byte's compare, registered like s_lo_vec in gime_registers.v (the low byte comes first, four clocks before S0-S2 load).
@@ -347,7 +350,7 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.refresh_due(refresh_due),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
 `endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;
@@ -414,7 +417,7 @@ module gime_tang_top #(
         ) memory(.clk(clk108),.reset_n(sdram_reset_n),
         .loader_start(loader_start),.cpu_access_enable(cpu_memory_service),
         .cpu_bus_valid(bus_valid),.cpu_address_valid(address_valid),
-        .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),
+        .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),.slow_row640(cpu_slow && row640),
         .cpu_mem_read(cpu_mem_read),
         .cpu_mem_write(cpu_mem_write && cpu_bus_active),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_logical_addr(address),
