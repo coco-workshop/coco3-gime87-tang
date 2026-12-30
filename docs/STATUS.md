@@ -10,12 +10,13 @@ merged back once verified.
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
-  ([REGISTERS.md](REGISTERS.md)). On branch `wide-modes`, with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Simulated, not loaded in a Tang.
+  ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
+  through $FF89, by ear); not run in a CoCo.
 - **The slowest path shortened (owner, 2026-12-30),** the CPU's write data into the interrupt flags: the timer's clock select ($FF91 bit 5) and the interrupt enables ($FF92,
   $FF93) are taken from the write data one clock (8.7 ns) earlier and held. Full variant: least margin of the three option sets 0.011 -> 0.653 ns, best file 0.802 -> 1.743 ns;
   base: 0.017 -> 0.309 and 1.155 -> 1.140. Simulated: no difference from the live form at any clock (`sim/boot_sync.sv` checks it), and the same output as the core before
   in boot, turbo and six timing programs; the 1987 die model's interrupt, timer, height and border checks and 124 screens all the same. It takes the write data to be steady by then, 5 clocks after E rises (it was 6) for the timer and 8 (it was 9) for the enables.
-  Not run on a Tang or in a CoCo. The same flags' way from the E clock is now the slowest in some builds.
+  The bare-Tang screens and sounds of 2026-12-30 ran with it; they use no GIME interrupts. Not run in a CoCo. The same flags' way from the E clock is now the slowest in some builds.
 - **Device switch moved from $FFF0 to $FF8A (owner, 2026-12-29),** out of the vector area; the reset button also clears a half-entered key. Simulated: the switch (25 checks at
   two CPU speeds; a copy without the new reset fails 3 of them), all four cartridges, the 86 enhanced screens, BASIC's start at 0.89 MHz and turbo, the bare-Tang sound program.
   Not loaded in a Tang yet. Test files made before this knock at $FFF0 and still work: core and program are in one file. Why $FF8A: [REGISTERS.md](REGISTERS.md).

@@ -79,7 +79,7 @@ The `clk` command makes 28.63636 MHz with a whole-number PLL (800 MHz) and a fra
 usually give less jitter: a possible later improvement, not measured.
 
 **T5 with the enhanced modes** (`SET=enhanced`, with `build.sh` as for T5; screens in simulation: `SET=enhanced python3 enh_sim.py <folder> [from to]`). **Bare Tang only, like T5.**
-S2: next screen (the LEDs show its number). Screens 1-7 and 9 start with a card that says what to expect, then the picture; S1 goes between them.
+S2: next screen (the LEDs show its number). Screens 1-7, 9 and 11-13 start with a card that says what to expect, then the picture; S1 goes between them.
 
 | No. | What it shows |
 |---|---|
@@ -91,6 +91,8 @@ S2: next screen (the LEDs show its number). Screens 1-7 and 9 start with a card 
 | 8 | 80-column text above, one red line, the 320-dot chart below. No flicker. No card, S1 does nothing |
 | 9 | the lock: 2 seconds of chart, 2 seconds of flat blue (locked), in turn, green border |
 | 10 | GTURBO under a 320-dot picture. Border green: no error so far. S1: the counts; S1: one byte written wrong on purpose (red, 1 wrong); S1: from zero |
+| 11, 12 | 16 colours in 640 and 512 dots: 16 bars, then six bands of fine patterns, in a white frame one dot wide |
+| 13 | semigraphics: S1 goes from the card to SG8, SG12, SG24. Its name in whole letters, stripes in eight colours, sloping lines of blocks, 3, 2 and 1 lines high |
 
 Simulation: all ten screens as described, no late picture read, no wrong block. Gowin: 0 failing paths in all three option sets, least margins
 0.000, 0.364, 0.017 ns (place/route 2/1, 2/2, 0/1; the first bitstream was 2/2, user code 0x00007F1B).
@@ -99,6 +101,11 @@ screens 1 and 2 in simulation the same dot for dot. Not yet run on a Tang.
 
 **On the Tang (2026-12-28, 2026-12-29):** all ten screens as in simulation, steady, on the second Tang with every build loaded. Some builds fail on others, see
 "Three Tangs compared" above.
+
+**With screens 11-13, and the core of `wide-modes` 8655760 (2026-12-30).** **On Tang 3 (2026-12-30): all 13 screens pass,** and the seven sounds seem right by ear. Simulation: all 13 screens as described and all seven sounds at the right pitch and
+side, no late picture read, no bus error. Least margin at the real clock: screens 1.010 ns (2/2, `CLK_NS=8.23`, user code 0x0000EBD0), sound 0.719 ns (2/2, `CLK_NS=7.93`,
+0x0000B872). Two changes to the test itself: the ROM's loader switches all 32K of it in (the programs now pass 16K), and the built-in 6809's clock enable is kept
+out of its flags' logic, which had been the slowest path of the sound build.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

@@ -19,11 +19,12 @@ int main(int c,char**v){ auto*t=new Vtb; int pk=0,got=0,prog=1,from=atoi(v[2]),t
  for(;prog<=to;prog++){ if(prog>1){ press(2); for(int i=0;i<20000;i++)tick(); } if(prog<from)continue; int late0=t->late, bad0=t->bad;
   if(prog==8){ frames(140); shot("pic"); frames(1); shot("next"); frames(1); shot("third"); }
   else if(prog==10){ frames(170); shot("pic"); frames(40); shot("next"); press(1); frames(4); shot("results"); press(1); frames(8); shot("wrong"); press(1); frames(4); shot("again"); press(1); frames(6); shot("results2"); }
+  else if(prog==13){ frames(20); shot("card"); press(1); frames(12); shot("sg8"); press(1); frames(12); shot("sg12"); press(1); frames(12); shot("sg24"); frames(1); shot("next"); press(1); frames(4); shot("back"); }
   else { frames(20); shot("card"); frames(150); press(1); frames(3); shot("pic"); frames(1); shot("next"); if(prog==9){ frames(130); shot("locked"); frames(130); shot("open"); } press(1); frames(3); shot("back"); }
   printf("%d leds=%02x late=%d bad=%x read data steady %u clocks, shortest cycle %u\n",prog,63&~t->led,(t->late-late0)&65535,t->bad-bad0,t->setup,t->shortest); fflush(stdout); }
  _exit(0);}
 ''')
 src = [x for x in f if not any(k in x for k in ('startup_test', 'gime_tang_ide', 'glenside', 'sd_spi'))]
 s = s[s.index("p = subprocess.run(['verilator'"):]; exec(s[:s.index("for i in range(N)")])
-ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or [('1', '6'), ('7', '10')])]
+ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or [('1', '7'), ('8', '13')])]
 for q in ps: print(q.communicate()[0], end='')

@@ -60,7 +60,7 @@ module t5_top #(parameter integer DEB_BITS = 18, parameter integer PROGRAMS = 11
     // $FFE0-$FFE7: the program's number, and what GTURBO shows of the core at work: picture reads that came too late, the longest
     // turbo RAM cycle in core clocks and how many took over 40, CPU cycles in the last frame. A read of $FFE7 starts the first three
     // from 0. A high byte's read keeps the low byte for the next.
-    reg [15:0] late0 = 0, cyc = 0, frame = 0; wire [15:0] lates = late - late0; reg [7:0] longest = 0, over = 0, lo = 0, stat = 0, len = 0;
+    reg [15:0] late0 = 0, cyc = 0, frame = 0, lates = 0; always @(posedge clk) lates <= late - late0; reg [7:0] longest = 0, over = 0, lo = 0, stat = 0, len = 0;
     reg tc = 0, fsc = 1; wire tram = turbo && tc && sd == 7 && !(&A[15:8]);
     always @(posedge clk) begin
         fsc <= fs_n; if (fsc && !fs_n) begin frame <= cyc; cyc <= {15'd0, fall}; end else if (fall) cyc <= cyc + 16'd1;

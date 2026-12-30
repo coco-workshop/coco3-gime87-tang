@@ -13,9 +13,9 @@ if SOUND: PROGRAMS = ['GSOUND'] * 7
 
 NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12(0)'
 
-# SET=enhanced: the enhanced modes instead (docs/ENHANCED-MODES.md): genh.asm for screens 1-7 and 9, genh8.asm, and gturbo.asm as changed below
+# SET=enhanced: the enhanced modes instead (docs/ENHANCED-MODES.md): genh.asm for screens 1-7, 9, 11 and 12, genh8.asm, genh13.asm, and gturbo.asm as changed below
 ENH = os.environ.get('SET') == 'enhanced'
-if ENH: PROGRAMS = ['GENH%d' % i for i in range(1, 11)]
+if ENH: PROGRAMS = ['GENH%d' % i for i in range(1, 14)]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
  2: ('256 COLOURS, 256 DOTS', 'THE SAME CHART AS SCREEN 1, A LITTLE NARROWER: WIDE BORDERS LEFT AND RIGHT.', 'EVERY CELL IS 16 DOTS WIDE.'),
@@ -25,7 +25,10 @@ CARDS = {                                   # what each card says: title, then l
  6: ('MOVING COLOURS', 'A RAINBOW OF DIAMONDS RUNNING INWARDS OR OUTWARDS, SMOOTHLY.', 'THE PICTURE IN MEMORY DOES NOT CHANGE, ONLY ITS 256 COLOURS, ALL OF THEM', 'IN EVERY FRAME.'),
  7: ('SCROLLING, 256 DOTS', 'THE CHART OF SCREEN 2 MOVING SIDEWAYS, 2 DOTS A FRAME, WITHOUT A GAP.'),
  8: ('80-COLUMN TEXT ABOVE, 320 DOTS IN 256 COLOURS BELOW', 'ONE RED LINE BETWEEN, THE BORDER COLOUR: THE FIRST LINE OF A WIDE MODE.', 'NOTHING MAY FLICKER OR JUMP.'),
- 9: ('THE LOCK', 'TWO SECONDS THE CHART OF SCREEN 3, TWO SECONDS ONE FLAT COLOUR, IN TURN.', 'FLAT: LOCKED. THE SAME SETTINGS THEN SHOW WHAT A GIME87 SHOWS.')}
+ 9: ('THE LOCK', 'TWO SECONDS THE CHART OF SCREEN 3, TWO SECONDS ONE FLAT COLOUR, IN TURN.', 'FLAT: LOCKED. THE SAME SETTINGS THEN SHOW WHAT A GIME87 SHOWS.'),
+ 11: ('16 COLOURS, 640 DOTS', 'EIGHT BANDS IN A WHITE FRAME, FROM THE TOP:', '1, 2  SIXTEEN BARS, BLACK TO WHITE', '3  BLACK AND WHITE DOTS IN TURN          4  TWO AND TWO', '5  A FINE CHECK                          6  ONE WHITE DOT IN EIGHT', '7  RED, GREEN, BLUE AND WHITE DOTS       8  SLANTED LINES', 'IT MUST STAND PERFECTLY STILL.'),
+ 12: ('16 COLOURS, 512 DOTS', 'THE SAME AS SCREEN 11, A LITTLE NARROWER: WIDE BORDERS LEFT AND RIGHT.', 'IT MUST STAND PERFECTLY STILL.'),
+ 13: ('SEMIGRAPHICS 8, 12 AND 24', 'S1 GOES FROM THIS CARD TO SG8, SG12, SG24 AND BACK HERE. EACH SHOWS:', 'ITS NAME AT THE TOP, IN WHOLE LETTERS.', 'LEFT: STRIPES IN EIGHT COLOURS. RIGHT: SLOPING LINES OF BLOCKS.', 'THE STRIPES AND BLOCKS GET THINNER: 3 LINES, 2 LINES, 1 LINE.')}
 def split12(c):                              # a 12-bit colour as the two palette writes: high bits, then $80 + low bits
     f = lambda k: sum((c[i] >> k + 1 & 1) << 5 - i | (c[i] >> k & 1) << 2 - i for i in range(3)); return f(2), 0x80 | f(0)
 def tables(out, n):
@@ -36,6 +39,7 @@ def tables(out, n):
     open(out + '/genhtab.asm', 'w').write(''.join('%s\n' % a + ''.join(' fcb %d,%d\n' % split12(c) for c in v) for a, v in t))
     if n in CARDS:
         x = CARDS[n]; at = 1 if n == 8 else 4; L = [(at, 'SCREEN %d   %s' % (n, x[0]))] + [(at + 2 + i * (1 if n == 8 else 2), l) for i, l in enumerate(x[1:])] + [(9 if n == 8 else 21, 'S2: NEXT SCREEN' + ('' if n == 8 else '     S1: PICTURE / THIS CARD'))]
+        if n == 13: L[-1] = (21, 'S2: NEXT SCREEN     S1: SG8, SG12, SG24, THIS CARD')
         assert all(len(l) <= 77 for _, l in L), n; open(out + '/genhtext.asm', 'w').write(''.join(' fdb SCR+%d*160+4\n fcn "%s"\n' % l for l in L))
 
 def sub(s, a, b, n=1):
@@ -85,8 +89,10 @@ def prep(out):
         w = [sum(math.sin(k * i * math.pi / 32) / k for k in range(1, 7)) for i in range(64)]; m = max(map(abs, w))
         open(out + '/organ.bin', 'wb').write(bytes(round(128 + 127 * v / m) for v in w))
     if ENH:
-        for i in range(1, 11):
-            tables(out, i); a = B + ('/genh8.asm' if i == 8 else '/genh.asm')
+        vdg = lambda t: ','.join(str(ord(c) | 0x40 if ord(c) < 0x60 else ord(c)) for c in t.ljust(32))   # the CoCo 1/2 screen's codes, dark on light
+        open(out + '/genh13t.asm', 'w').write(''.join('%s fcb %s\n' % (l, vdg(t)) for l, t in (('', 'SG8   64 ROWS OF 3 LINES'), ('t12', 'SG12  96 ROWS OF 2 LINES'), ('t24', 'SG24  192 ROWS OF 1 LINE'))))
+        for i in range(1, 14):
+            tables(out, i); a = B + {8: '/genh8.asm', 13: '/genh13.asm'}.get(i, '/genh.asm')
             if i == 10: a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read()))
             subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % i, '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:
@@ -102,6 +108,8 @@ def prep(out):
     s = re.sub(r'input\s+E,\s*input\s+Q,', 'input clk, input ce_e, input ce_q,', s, count=1); assert 'ce_e' in s
     s = sub(s, 'always @(negedge E)', 'always @(posedge clk) if (ce_e)'); s = sub(s, 'always @(negedge Q)', 'always @(posedge clk) if (ce_q)')
     s, n = re.subn(r'always @\(negedge NMISample2 or posedge wNMIClear\)\s*begin.*?\nend\n', 'always @(posedge clk) NMILatched <= 1;   // /NMI is not used here\n', s, flags=re.S); assert n == 1
+    # the tool folded the clock enable into the flags' logic, the slowest path of the sound build; kept apart it goes straight to the flip-flops
+    s = sub(s, 'cc <= cc_nxt;', 'cc <= cc_k;'); s = sub(s, 'always @(posedge clk) if (ce_e)', 'wire [7:0] cc_k /* synthesis syn_keep=1 */ = cc_nxt;\nalways @(posedge clk) if (ce_e)')
     open(out + '/mc6809i.v', 'w').write(s)
     fl = subprocess.run(['sh', '-c', open(G + '/sim/files.sh').read() + '\necho $FILES'], capture_output=True, text=True, env=dict(os.environ, COCOTANG=C + '/src')).stdout.split(); f = []
     for x in fl:

@@ -1,4 +1,4 @@
-* GENH1-GENH9: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced. SC picks the screen.
+* GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
 LINES   equ     192
@@ -14,7 +14,17 @@ W       equ     256
 V98     equ     $C0
 V99     equ     $03
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)
+        ifeq    SC-11
+W       equ     320             640 dots, two in a byte
+V98     equ     $C0
+V99     equ     $06
+        endc
+        ifeq    SC-12
+W       equ     256             512 dots
+V98     equ     $C0
+V99     equ     $02
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -102,6 +112,10 @@ pic     inc     onpic
         lda     #$09
         endc
         sta     $FF9A
+        ifeq    (SC-11)*(SC-12)
+        ldx     #pal16
+        lbra    rg0
+        endc
         rts
 
 * ---- what moves, once a frame
@@ -253,6 +267,88 @@ q3      tfr     b,a
         rts
         endc
 
+        ifeq    (SC-11)*(SC-12) 16 colours: two bands of bars, then six of fine patterns, 24 lines each
+mkline  ldx     #linebuf
+        lda     yy
+        cmpa    #48
+        bhs     w1
+        clra                    16 bars, one for each colour
+w2      ldb     #W/16
+w3      sta     ,x+
+        decb
+        bne     w3
+        adda    #$11
+        cmpx    #linebuf+W
+        bne     w2
+        bra     w8
+w1      ldy     #wbands
+        suba    #48
+w4      cmpa    #24
+        blo     w5
+        suba    #24
+        leay    2,y
+        bra     w4
+w5      ldy     ,y
+        clrb                    B = byte number, low 8 bits
+w6      jsr     ,y
+        sta     ,x+
+        incb
+        cmpx    #linebuf+W
+        bne     w6
+w8      lda     linebuf         a frame round it, one dot wide
+        ora     #$F0
+        sta     linebuf
+        lda     linebuf+W-1
+        ora     #$0F
+        sta     linebuf+W-1
+        ldb     yy
+        beq     w9
+        cmpb    #LINES-1
+        bne     w10
+w9      ldx     #linebuf
+        lda     #$FF
+w11     sta     ,x+
+        cmpx    #linebuf+W
+        bne     w11
+w10     rts
+wbands  fdb     c1,c2,c3,c4,c5,c6
+c1      lda     #$F0            every other dot
+        rts
+c2      tfr     b,a             two and two
+        anda    #1
+        beq     cw
+cb      clra
+        rts
+c3      lda     yy              a fine check
+        anda    #1
+        beq     c1
+        lda     #$0F
+        rts
+c4      tfr     b,a             one dot in eight
+        anda    #3
+        beq     c1
+        bra     cb
+c5      tfr     b,a             red, green, blue, white dots
+        anda    #1
+        beq     c5a
+        lda     #$1F
+        rts
+c5a     lda     #$42
+        rts
+c6      tfr     b,a             slanted lines
+        lsla
+        adda    yy
+        anda    #15
+        beq     c1
+        cmpa    #15
+        bne     cb
+        lda     #$0F
+        rts
+cw      lda     #$FF
+        rts
+pal16   fcb     $00,$09,$12,$1B,$24,$2D,$36,$38,$07,$01,$02,$03,$04,$05,$06,$3F
+        endc
+
 * ---- the card: 80-column text
 card    ldx     #SCR
         ldd     #$2000
@@ -279,7 +375,7 @@ cardreg lda     #$03
         sta     $FF9A
         rts
 regs16  ldx     #pal
-        ldy     #$FFB0
+rg0     ldy     #$FFB0
 rg1     lda     ,x+
         sta     ,y+
         cmpy    #$FFC0

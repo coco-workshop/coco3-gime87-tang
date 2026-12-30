@@ -25,7 +25,7 @@ m sta 8,x
  inca
  cmpa #$40
  bne m
- lda #$cc
+ lda #$ce the whole 32K ROM while the programs are unpacked: they reach past $C000
  sta $ff90
  clra
  sta $ff01
@@ -80,7 +80,9 @@ b lda ,y+
  cmpu #0
  bne b
  bra seg
-run leay 2,y
- jmp [,y]
+run ldx 2,y
+ lda #$cc as BASIC leaves it
+ sta $ff90
+ jmp ,x
 pal fcb 18,54,9,36,63,27,45,38,0,18,0,63,0,18,0,38
 table equ *
