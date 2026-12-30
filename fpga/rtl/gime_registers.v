@@ -169,7 +169,20 @@ module gime_registers #(
     always @(posedge clk) e_age <= !e ? 6'd0 : e_age == 6'd63 ? e_age : e_age + 1'b1;
     wire w_live = ((e && e_age >= 6'd6) || e_fall) && !turbo, w_live_late = ((e && e_age >= 6'd9) || e_fall) && !turbo;
     wire live91 = w_live && w_at[1], live94 = w_live && w_at[4], live95 = w_live && w_at[5];
-    wire tins = live91 ? cpu_data[5] : init1[5];
+    // The write data's way to the interrupt flags (timer clock select, expiry, enable, flag) was the longest in the full variant. So the
+    // timer's clock select and the interrupt enables are taken a clock ahead: the live forms (*_live, unused in the chip) one clock earlier
+    // in E, with the data of that clock, which has long been steady. Equal at every clock, in turbo too: sim/boot_sync.sv checks it.
+    wire tins_live = live91 ? cpu_data[5] : init1[5];
+    wire w_pre = e && e_age >= 6'd5 && !turbo || e_fall, w_pre_late = e && e_age >= 6'd8 && !turbo || e_fall;
+    reg tins = 1'b0, d5_r = 1'b0; reg [5:0] irq_en = 6'd0, firq_en = 6'd0;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) begin tins <= 1'b0; irq_en <= 6'd0; firq_en <= 6'd0; end
+        else begin
+            tins    <= w_pre && w_at[1]      ? cpu_data[5]   : init1[5];
+            irq_en  <= w_pre_late && w_at[2] ? cpu_data[5:0] : irq_enable;
+            firq_en <= w_pre_late && w_at[3] ? cpu_data[5:0] : firq_enable;
+        end
+    always @(posedge clk) d5_r <= cpu_data[5];
     assign vmode_live = w_live_late && w_at[8] ? cpu_data : vmode, vres_live = w_live_late && w_at[9] ? cpu_data : vres;
     reg hs_in_live91 = 1'b0;                          // /HS fell, and was counted, inside this write
     always @(posedge clk) hs_in_live91 <= live91 && (hs_in_live91 || (prior_line_hs_n && !line_hs_n));
@@ -202,7 +215,7 @@ module gime_registers #(
     wire [11:0] timer_load = (GIME87 || timer_n == 0) ? timer_n : timer_n + 1'b1;   // 1986: N+2
     wire wr94 = e_fall && w_at[4], wr91 = e_fall && w_at[1];
     wire wr94_twice = !fast_mode || (!init1[5] && !line_hs_n);
-    wire tins_edge = wr91 && init1[5] && !cpu_data[5] && !line_hs_n && !hs_in_live91;
+    wire tins_edge = wr91 && init1[5] && !d5_r && !line_hs_n && !hs_in_live91;
     wire timer_go = (timer_step && !live94) || tins_edge;
     // an expiry: timer_event rises
     wire timer_expiry = wr94 ? (timer_zero && !timer_event) || (wr94_twice && n94_zero && !timer_zero) :
@@ -214,7 +227,7 @@ module gime_registers #(
     wire [5:0] int_level = {timer_event, COCO3_SOCKET ? hborder_level : !hs_n, COCO3_SOCKET ? vborder_level : !fs_n,
                             !serint_n, !keyint_n, !cart_n};
     wire rd92 = e_fall && !turbo && w_rw_n && w_ff && w_lo == 8'h92, rd93 = e_fall && !turbo && w_rw_n && w_ff && w_lo == 8'h93;
-    wire [5:0] irq_en = w_live_late && w_at[2] ? cpu_data[5:0] : irq_enable, firq_en = w_live_late && w_at[3] ? cpu_data[5:0] : firq_enable;
+    wire [5:0] irq_en_live = w_live_late && w_at[2] ? cpu_data[5:0] : irq_enable, firq_en_live = w_live_late && w_at[3] ? cpu_data[5:0] : firq_enable;
     wire [5:0] irq_and = int_level & irq_en, firq_and = int_level & firq_en;
     wire [5:0] irq_set  = (irq_and & ~irq_gate)   | {timer_expiry && irq_en[5], 5'd0};
     wire [5:0] firq_set = (firq_and & ~firq_gate) | {timer_expiry && firq_en[5], 5'd0};

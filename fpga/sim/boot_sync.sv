@@ -255,6 +255,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
   for(i=0;i<8;i=i+1) if(ccnt[i]!=0) $display("cycle class %0d: %0d cycles, length %0d-%0d clocks",i,ccnt[i],cmin[i],cmax[i]);
   $display("HBORD IRQ: %0d, /HS fall to IRQ %0d-%0d clocks, IRQ to next /HS fall %0d-%0d",hb_n,hb_min,hb_max,hl_min,hl_max);
   $display("VBORD IRQ: %0d, /FS fall to IRQ %0d-%0d clocks, IRQ to next /FS fall %0d-%0d",vb_n,vb_min,vb_max,vl_min,vl_max);
+  $display("Enables and timer clock select a clock ahead: %0d writes to $FF91-$FF93, %0d changes, %0d differences from the live form",en_live,en_chg,en_err);
   $display("timer IRQ: %0d, interval %0d-%0d clocks; first: %0d %0d %0d %0d %0d %0d %0d %0d",tm_n,tm_min,tm_max,
    tm_list[0],tm_list[1],tm_list[2],tm_list[3],tm_list[4],tm_list[5],tm_list[6],tm_list[7]);
   $display("timer expiries in the GIME during that phase: %0d",tm_exp); end endtask
@@ -348,6 +349,13 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  integer lost[0:5]; integer lk; initial for(lk=0;lk<6;lk=lk+1) lost[lk]=0;
  wire [5:0] lostb=((dut.machine.registers.rd92||dut.machine.registers.clr92!=0)?dut.machine.registers.irq_set:6'd0)|((dut.machine.registers.rd93||dut.machine.registers.clr93!=0)?dut.machine.registers.firq_set:6'd0);
  always @(posedge clk) for(lk=0;lk<6;lk=lk+1) if(lostb[lk]) begin lost[lk]<=lost[lk]+1; if(lk!=4) $display("LOST source bit %0d at %0d",lk,now); end
+ // The timer's clock select and the interrupt enables, taken a clock ahead, must equal their live forms at every clock.
+ integer en_err=0,en_live=0,en_chg=0; reg [12:0] en_p=0; wire [12:0] en_q={dut.machine.registers.tins,dut.machine.registers.irq_en,dut.machine.registers.firq_en};
+ always @(posedge clk) if(nres) begin en_p<=en_q; if(en_q!==en_p) en_chg<=en_chg+1;
+  if((|dut.machine.registers.w_at[1+:3]) && Ed&!E) en_live<=en_live+1;
+  if(en_q!=={dut.machine.registers.tins_live,dut.machine.registers.irq_en_live,dut.machine.registers.firq_en_live} ||
+     (dut.machine.registers.wr91 && dut.machine.registers.d5_r!==dut.machine.registers.cpu_data[5])) begin en_err<=en_err+1;
+   if(en_err<5) $display("ENERR at %0d: tins/irq/firq enables %h live %h",now,en_q,{dut.machine.registers.tins_live,dut.machine.registers.irq_en_live,dut.machine.registers.firq_en_live}); end end
  // Timer: the write data must be unchanged over the clock before each register write's E fall (n94_zero relies on it).
  integer tm_err=0; reg [7:0] cd_prev=0;
  always @(posedge clk) begin cd_prev<=dut.machine.registers.cpu_data;
