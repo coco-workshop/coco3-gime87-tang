@@ -1,6 +1,6 @@
-* CARTS: turns GIME-TANG's virtual cartridges on and off ($FFF0, docs/REGISTERS.md). LOADM"CARTS":EXEC from Disk BASIC, any CPU, any WIDTH.
+* CARTS: turns GIME-TANG's virtual cartridges on and off ($FF8A, docs/REGISTERS.md). LOADM"CARTS":EXEC from Disk BASIC, any CPU, any WIDTH.
 * Copyright (c) 2026 Daniel Spears (coco-workshop). GPL-3.0-or-later. Builds with lwasm (build.sh).
-* -DFAKE: for a test in an emulator, a few bytes of RAM play $FFF0; FAKE is what the build has (setting bits).
+* -DFAKE: for a test in an emulator, a few bytes of RAM play $FF8A; FAKE is what the build has (setting bits).
 
 CHROUT  equ     $A002           BASIC's vectors: print A; read a key (Z set: none)
 POLCAT  equ     $A000
@@ -97,9 +97,9 @@ prt9    rts
 read    pshs    cc
         orcc    #$50
         bsr     knock
-        lda     $FFF0
+        lda     $FF8A
         sta     set
-        lda     $FFF0
+        lda     $FF8A
         sta     id
         puls    cc,pc
 * the key, then A as the new setting
@@ -107,12 +107,13 @@ write   pshs    cc,a
         orcc    #$50
         bsr     knock
         lda     1,s
-        sta     $FFF0
+        sta     $FF8A
         puls    cc,a,pc
-knock   lda     #$47
-        sta     $FFF0
+knock   lda     $FF8A           drops a key left half entered
+        lda     #$47
+        sta     $FF8A
         lda     #$54
-        sta     $FFF0
+        sta     $FF8A
         rts
         else
 read    lda     cell

@@ -3,23 +3,24 @@
 Draft (2026-12-10): simulated, not yet run on hardware. Everything a stock GIME87 has
 ($FF90-$FFBF, $FFC0-$FFDF) behaves as on the real chip. This page lists only what GIME-TANG adds.
 
-## Device switch and identification: $FFF0
+## Device switch and identification: $FF8A
 
 GIME-TANG adds virtual devices (cartridges built into the FPGA). One register switches them and identifies the chip.
-$FFF0 is the 6809's reserved vector: no software writes it, and on other hardware writes to it do nothing.
+$FF8A is outside the GIME87's registers, the SAM bits and the vectors, and nothing on the motherboard is selected there.
 
-**Unlock ("knock"):** write `$47` then `$54` ("GT") to $FFF0. Only accesses to $FFF0 count, so other code may run in
-between (a BASIC POKE sequence works). Any other byte written to $FFF0 starts over.
+**Unlock ("knock"):** write `$47` then `$54` ("GT") to $FF8A. Only accesses to $FF8A count, so other code may run in
+between (a BASIC POKE sequence works). Any other byte written to $FF8A starts over, and so does the CoCo's reset button.
+Programs should read $FF8A once before the knock: that clears a key another program left half entered.
 
 After the knock, **one** of:
 
-| Next access to $FFF0 | Effect |
+| Next access to $FF8A | Effect |
 |---|---|
 | Write a setting byte | Switches the devices (table below), then locks again |
 | Read | Returns the current setting; a **second read** returns the identification byte `$A2`, then it locks again |
 
-A write after the first read is not a setting (it may start a new knock). On a stock GIME, a GIME-X or a GIME-Z the two
-reads return ROM bytes instead, so software can safely test for GIME-TANG.
+A write after the first read is not a setting (it may start a new knock). Without the knock
+GIME-TANG leaves the read alone. A GIME87 has no register there and gives whatever byte was left on its bus, so test the identification byte, not the setting.
 
 **Setting byte:**
 
@@ -50,32 +51,51 @@ its addresses are kept from the cartridge port. Orchestra-90 is only written and
 BASIC, turn on Orchestra-90 (2) and the Symphony 12 (64), the rest off:
 
 ```
-POKE &HFFF0,71:POKE &HFFF0,84:POKE &HFFF0,66
+POKE &HFF8A,71:POKE &HFF8A,84:POKE &HFF8A,66
 ```
 
 BASIC, read the setting and check for GIME-TANG:
 
 ```
-POKE &HFFF0,71:POKE &HFFF0,84:S=PEEK(&HFFF0):I=PEEK(&HFFF0)
+POKE &HFF8A,71:POKE &HFF8A,84:S=PEEK(&HFF8A):I=PEEK(&HFF8A)
 IF (I AND 240)=160 THEN PRINT "GIME-TANG, SETTING";S
 ```
 
 6809 assembly, test for GIME-TANG (A = setting; Z set if found):
 
 ```
+        LDA   $FF8A        clears a half-entered key
         LDA   #$47
-        STA   $FFF0
+        STA   $FF8A
         LDA   #$54
-        STA   $FFF0
-        LDA   $FFF0        setting
-        LDB   $FFF0        identification
+        STA   $FF8A
+        LDA   $FF8A        setting
+        LDB   $FF8A        identification
         ANDB  #$F0
         CMPB  #$A0
 ```
 
+## Why $FF8A
+
+Until 2026-12-29 the register was at $FFF0, inside the vectors. Moved (owner) so that nothing of GIME-TANG's own is in $FFE0-$FFFF, and a 6309 trap, which
+reads $FFF0, can never get our setting. Checked on 2026-12-29:
+
+| Address | Used by | From |
+|---|---|---|
+| $FF80 | CocoFLASH cartridge (its command register) | the maker's product page |
+| $FF80-$FF88, $FF8E, $FF8F | CoCo3FPGA (clock, SDRAM, GPIO) | its Verilog source |
+| $FF89-$FF8D | nothing found | the two above, the CoCo 3 and Disk BASIC ROMs |
+| $FF96, $FF97 | CocoMEM memory board | the maker's project page |
+
+No register list was found for the GIME-Z. Nothing found is not proof that no cartridge uses $FF8A.
+
+The one address in $FFE0-$FFFF that a GIME-TANG can still answer to is $FFE0, the 256-colour palette entry number: there because the GIME-X and CoCo3FPGA 5.0
+have it there, write only, and dead until bit 3 is set ([ENHANCED-MODES.md](ENHANCED-MODES.md)).
+
 ## Still to settle
 
-- $FFF0 is to be confirmed against GIME-X and GIME-Z documentation before release (no conflict known).
 - A physical toggle (for example, holding the reset button) with feedback is planned, not built.
-- During the knock, between the key and the read-back, a 6309 trap (which reads $FFF0 as its vector) would read the
-  setting instead. Normal programs never trap there.
+- Reads of $FF80-$FF8F without the knock: by the gates (gime-die) a GIME87 drives the bus there with the byte left from the cycle before; GIME-TANG does not
+  drive it. Not compared on hardware.
+- Writes to $FFE0-$FFFF: GIME-TANG lets them through to the RAM underneath the ROM; by the gates a GIME87 does not. To be measured on a GIME87 before anything is
+  changed.

@@ -5,11 +5,11 @@ unlock  lda     #$0A            enhanced modes and Orchestra-90's bit
 lock    lda     #$02
 knock   pshs    a
         lda     #$47
-        sta     $FFF0
+        sta     $FF8A
         lda     #$54
-        sta     $FFF0
+        sta     $FF8A
         puls    a
-        sta     $FFF0
+        sta     $FF8A
         rts
 
 * 256 entries from the table at U (high byte, low byte each), the first to entry B

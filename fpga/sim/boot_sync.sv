@@ -27,7 +27,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  always @* begin pq=8'hff; if(pa[0]) pq=pr[pa]&8'h3f; if(pa==3) pq[7]=fsf; if(pa==1) pq[7]=hsf; if(!pa[0]) pq=pr[{pa[2:1],1'b1}][2]?((pr[pa]&dr[pa])|~dr[pa]):dr[pa]; end
  wire df=!doe_n&&RW; wire drom=sd==0; wire dpia=sd==2&&RW&&(E||Ed);
  // Timing test stub (requirement 8), run the way a program would: the reset vector points at a cartridge ROM at $C410
- // (via /CTS; every other cartridge read stays $FF). It sets the speed; reads $FFA0-$FFBF, $FF92, the $FFF0 knock and
+ // (via /CTS; every other cartridge read stays $FF). It sets the speed; reads $FFA0-$FFBF, $FF92, the $FF8A knock and
  // two reads, $FF22, $FF40, $FF7E; then with GIME IRQs on, waits for 300 HBORD, 4 VBORD and 100 timer interrupts
  // (reload 99, fast timer clock) by polling $FF92; turns it all off and jumps to BASIC's reset code ($8C1B). Source:
  // sim/timing_stub.py. The CoCo 3's internal ROM has no free bytes. (A Verilator 'force' on the speed register was
@@ -39,7 +39,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
 `else
  localparam [7:0] SPD_A=8'h00, SPD_REG=8'hd8;   // 0.89 MHz
 `endif
- wire [8*136-1:0] stub={8'h86,SPD_A,8'hb7,8'hff,SPD_REG,8'h8e,8'hff,8'ha0,8'ha6,8'h80,8'h8c,8'hff,8'hc0,8'h26,8'hf9,8'hb6,8'hff,8'h92,8'h86,8'h47,8'hb7,8'hff,8'hf0,8'h86,8'h54,8'hb7,8'hff,8'hf0,8'hb6,8'hff,8'hf0,8'hb6,8'hff,8'hf0,8'hb6,8'hff,8'h22,8'hb6,8'hff,8'h40,8'hb6,8'hff,8'h7e,8'h86,8'h20,8'hb7,8'hff,8'h90,8'h86,8'h10,8'hb7,8'hff,8'h92,8'h10,8'h8e,8'h01,8'h2c,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h86,8'h08,8'hb7,8'hff,8'h92,8'h10,8'h8e,8'h00,8'h04,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h86,8'h20,8'hb7,8'hff,8'h91,8'h86,8'h20,8'hb7,8'hff,8'h92,8'h86,8'h63,8'hb7,8'hff,8'h95,8'h86,8'h00,8'hb7,8'hff,8'h94,8'h10,8'h8e,8'h00,8'h64,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h4f,8'hb7,8'hff,8'h92,8'hb7,8'hff,8'h90,8'hb7,8'hff,8'h91,8'hb7,8'hff,8'h95,8'hb7,8'hff,8'h94,8'h7e,8'h8c,8'h1b};
+ wire [8*136-1:0] stub={8'h86,SPD_A,8'hb7,8'hff,SPD_REG,8'h8e,8'hff,8'ha0,8'ha6,8'h80,8'h8c,8'hff,8'hc0,8'h26,8'hf9,8'hb6,8'hff,8'h92,8'h86,8'h47,8'hb7,8'hff,8'h8a,8'h86,8'h54,8'hb7,8'hff,8'h8a,8'hb6,8'hff,8'h8a,8'hb6,8'hff,8'h8a,8'hb6,8'hff,8'h22,8'hb6,8'hff,8'h40,8'hb6,8'hff,8'h7e,8'h86,8'h20,8'hb7,8'hff,8'h90,8'h86,8'h10,8'hb7,8'hff,8'h92,8'h10,8'h8e,8'h01,8'h2c,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h86,8'h08,8'hb7,8'hff,8'h92,8'h10,8'h8e,8'h00,8'h04,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h86,8'h20,8'hb7,8'hff,8'h91,8'h86,8'h20,8'hb7,8'hff,8'h92,8'h86,8'h63,8'hb7,8'hff,8'h95,8'h86,8'h00,8'hb7,8'hff,8'h94,8'h10,8'h8e,8'h00,8'h64,8'hb6,8'hff,8'h92,8'h27,8'hfb,8'h31,8'h3f,8'h26,8'hf7,8'h4f,8'hb7,8'hff,8'h92,8'hb7,8'hff,8'h90,8'hb7,8'hff,8'h91,8'hb7,8'hff,8'h95,8'hb7,8'hff,8'h94,8'h7e,8'h8c,8'h1b};
  wire [15:0] co=A-16'hc410;
 `ifdef GTEST
  // GTEST: run the hardware test program test/gtiming (requirement 8). A loader at $C410 copies GTIMING from cartridge
@@ -302,7 +302,7 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  integer reg_err=0;
  wire live_ide=dut.ide_on && dut.cpu_release && dut.cycle_open && dut.ide_page;
  wire live_ssc=dut.ssc_on && dut.cpu_release && dut.cycle_open && dut.a_hi_ff && (dut.address[7:0]==8'h7d || dut.address[7:0]==8'h7e);
- wire live_dev=dut.cpu_release && dut.cycle_open && dut.a_hi_ff && dut.address[7:0]==8'hf0;
+ wire live_dev=dut.cpu_release && dut.cycle_open && dut.a_hi_ff && dut.address[7:0]==8'h8a;
  wire w_bad=dut.machine.registers.e_fall && (dut.machine.registers.w_ff!=dut.a_hi_ff || dut.machine.registers.w_lo!=dut.address[7:0] ||
    dut.machine.registers.w_rw_n!=dut.rw_n || dut.machine.registers.w_gime!=dut.machine.registers.gime_selected);
  always @(posedge clk) if(w_bad || dut.ide_selected!=live_ide || (dut.ENABLE_SSC!=0 && dut.ssc_selected!=live_ssc) || dut.dev_access!=live_dev ||

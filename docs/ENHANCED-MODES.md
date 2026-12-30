@@ -73,7 +73,7 @@ The window's accesses must fit our SDRAM timing without slowing any normal CPU c
 
 ### 7. Version bytes ($FFEE, $FFEF)
 On the GIME-X / CoCo3FPGA these report the version, which features are present, and whether the machine is a GIME-X or a
-CoCo3FPGA. OPEN: whether GIME-TANG answers them (and as what), or leaves them as on a GIME87 and keeps $FFF0 for its own
+CoCo3FPGA. OPEN: whether GIME-TANG answers them (and as what), or leaves them as on a GIME87 and keeps $FF8A for its own
 identification (`docs/REGISTERS.md`).
 
 ## Decisions
@@ -82,7 +82,7 @@ identification (`docs/REGISTERS.md`).
    written for the GIME-X needs that extra step, for example a small loader. Measured on a GIME87 (GUNDEF, GUNDEF2, 2026-12-17): $FF98 bit 6 and
    $FF99 bit 7 do nothing, CRES = 11 shows palette 0 over the whole picture area; the core does the same while locked.
 2. **256 colours and the 12-bit palette first** (sections 2 and 3). Sections 4 to 7 wait until something needs them.
-3. **The lock:** bit 3 of the $FFF0 setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
+3. **The lock:** bit 3 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
    button, so that a reset always gives a plain GIME87.
 
 **Open, with the sections that wait:** double vertical, SG6, the memory window's 16-bit use, the version bytes.
@@ -107,7 +107,7 @@ sections 4 to 7.
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |
-| Lock (`bfm_devsw.v`, both speeds): off at power-up, set by the knock, off after the reset button with the device bits kept | pass |
+| Lock (`bfm_devsw.v`, both speeds): off at power-up, set by the knock, off after the reset button with the device bits kept; at $FF8A since 2026-12-29 | pass |
 | Timing, base variant, place/route 2/1, 2/2, 0/1 | 0 failing paths; least margin 0.505, 0.871, 0.977 ns (`dev` 064ba24: 1.053, 1.241, 0.120) |
 | Timing, full variant | 0 failing paths, but only just: 0.022, 0.067, 0.032 ns. The version before the wide rows failed 7 and 18 paths in two of the sets, so this is luck of the placement, not margin |
 | Size, base variant | 3871 logic, 7 memory blocks (`dev`: 3505, 4) |

@@ -2,7 +2,7 @@
 // The virtual Game Master in the whole core: off, on, pitch, volumes, noise, never on the bus.
 module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,input E,Q,output BS,BA,input nIRQ,nFIRQ,nNMI,output AVMA,BUSY,LIC,input nHALT,nRESET,nDMABREQ);
 `include "bfm_sound.vh"
- task knock(input [7:0] v); begin wr(16'hfff0,8'h47); wr(16'hfff0,8'h54); wr(16'hfff0,v); end endtask
+ task knock(input [7:0] v); begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); wr(16'hff8a,v); end endtask
  integer ck=0; always @(posedge tb_boot.dut.clk108) ck=ck+1;      // the core clock
  integer c0,n0,j,v; reg [16:0] seen; integer per; always @(posedge tb_boot.dut.gmc_hardware.gmc.chip.u_tone0.out) begin n0=n0+1; if(n0==1) c0=ck; if(n0==12) c0=ck-c0; end
  // noise: bits shifted out, to find the length of the periodic pattern and check the white one against the register's definition

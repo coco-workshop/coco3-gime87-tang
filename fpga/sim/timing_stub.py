@@ -12,7 +12,7 @@ def ldy(v): b(0x10,0x8E,v>>8,v&255)
 b(0x86,'A'); b(0xB7,0xFF,'R')                        # LDA #speed ; STA $FFD8/$FFD9
 b(0x8E,0xFF,0xA0); L('rd'); b(0xA6,0x80); b(0x8C,0xFF,0xC0); bra(0x26,'rd')   # read $FFA0-$FFBF
 ldaext(0xFF92)
-lda_i(0x47); sta(0xFFF0); lda_i(0x54); sta(0xFFF0); ldaext(0xFFF0); ldaext(0xFFF0)   # device switch knock, 2 reads
+lda_i(0x47); sta(0xFF8A); lda_i(0x54); sta(0xFF8A); ldaext(0xFF8A); ldaext(0xFF8A)   # device switch knock, 2 reads
 ldaext(0xFF22); ldaext(0xFF40); ldaext(0xFF7E)      # PIA, cartridge SCS, $FF7x
 lda_i(0x20); sta(0xFF90)                            # INIT0: GIME IRQ on (MMU off, ROM map unchanged)
 for en,n,lab in ((0x10,300,'h'),(0x08,4,'v')):      # HBORD 300 lines, VBORD 4 frames

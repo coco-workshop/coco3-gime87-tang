@@ -590,11 +590,11 @@ quiet   lda     #$80
         lda     #$72            Orchestra-90, PSG, Game Master, Symphony 12 at 0.895 MHz
 knock   pshs    a
         lda     #$47
-        sta     $FFF0
+        sta     $FF8A
         lda     #$54
-        sta     $FFF0
+        sta     $FF8A
         puls    a
-        sta     $FFF0
+        sta     $FF8A
         rts
 
 * Y = text for the NOW line

@@ -2,7 +2,7 @@
 // The virtual CoCo PSG in the whole core: off, on, registers, the detection the Sierra games use, both clocks, sound on HDMI, reset by switching off.
 module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,input E,Q,output BS,BA,input nIRQ,nFIRQ,nNMI,output AVMA,BUSY,LIC,input nHALT,nRESET,nDMABREQ);
 `include "bfm_sound.vh"
- task knock(input [7:0] v); begin wr(16'hfff0,8'h47); wr(16'hfff0,8'h54); wr(16'hfff0,v); end endtask
+ task knock(input [7:0] v); begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); wr(16'hff8a,v); end endtask
  integer ck=0; always @(posedge tb_boot.dut.clk108) ck=ck+1;      // the core clock
  integer c0,n0,j; always @(posedge tb_boot.dut.psg_hardware.psg.chip.bitA) begin n0=n0+1; if(n0==1) c0=ck; if(n0==12) c0=ck-c0; end
  integer hi=0; always @(posedge tb_boot.dut.tick48) if($signed(tb_boot.dut.hdmi_pcm_left)>hi) hi=$signed(tb_boot.dut.hdmi_pcm_left);
@@ -14,7 +14,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   4: if(tb_boot.dut.psg_sound!==0) fail(tx[i]); else ok(tx[i]); endcase endtask
  initial begin
   st(N,16'hff5f,0,6,"off: read $FF5F, not driven, /SCS as on a GIME87"); st(NW,16'hff5f,8'h55,6,"off: write $FF5F goes to the slot"); st(NW,16'hff5d,1,6,"off: write $FF5D goes to the slot");
-  knock(8'h10); wr(16'hfff0,8'h47); wr(16'hfff0,8'h54); st(R,16'hfff0,8'h10,7,"setting reads back $10"); st(R,16'hfff0,8'ha2,7,"identification $A2");
+  knock(8'h10); wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); st(R,16'hff8a,8'h10,7,"setting reads back $10"); st(R,16'hff8a,8'ha2,7,"identification $A2");
   // the Sierra games' detection
   wr(16'hff5e,8); wr(16'hff5f,15); wr(16'hff5e,9); wr(16'hff5f,0); wr(16'hff5e,8); st(R,16'hff5f,15,7,"detection: register 8 reads 15"); wr(16'hff5e,8); wr(16'hff5f,0);
   for(j=0;j<14;j=j+1) begin wr(16'hff5e,j); wr(16'hff5f,8'h50+j*7); end      // STD $FF5E: two writes in consecutive cycles

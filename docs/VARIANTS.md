@@ -9,7 +9,7 @@ documents linked.
 | What it is | a drop-in GIME87 with HDMI, 8 MB and turbo | the basic variant plus virtual sound cartridges |
 | Build | `PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0" gowin/build.sh <out>` | `gowin/build.sh <out>` (defaults) |
 | Timing sign-off | must pass all three option sets (0 failing paths) for every change | built and reported for every change; must pass all three before anything goes to `main` or is tagged (one exception, 2026-12-23: STATUS) |
-| Timing now (`dev`, 2026-12-29) | passes all three; best file 1.521 ns; 23 % of the logic | passes all three; best file 0.826 ns; 35 % of the logic |
+| Timing now (`dev`, 2026-12-29) | passes all three; best file 1.148 ns; 23 % of the logic | passes all three; best file 1.106 ns; 35 % of the logic |
 
 Timing rule and figures: `fpga/README.md`. Requirement 8 (cycle-exact with a GIME87, every addition switched off)
 applies to both: `hardware/REQUIREMENTS.md`.
@@ -23,8 +23,8 @@ applies to both: `hardware/REQUIREMENTS.md`.
 | 2.86 MHz turbo | done in simulation, matched to the GIME-Z measurement (every turbo cycle the same length, ROM, PIA and cartridge included); runs on a bare Tang with the built-in 6809 | `fpga/README.md`, coco-workshop/gime-data `gimez/` |
 | HDMI picture, 60 and 50 Hz | done (912 x 526 at 59.69 Hz, 912 x 628 at 50.00 Hz); steady from a bare Tang at 720 x 480, 60 Hz, on one monitor | `docs/STATUS.md` |
 | HDMI sound: the CoCo's own 6-bit DAC and single-bit sound, rebuilt from bus writes | done in simulation; the DAC heard on a bare Tang | `docs/VIRTUAL-CARTS.md` (step 1) |
-| GIME-TANG ID and setting register ($FFF0) | done in simulation; switches the parts on a bare Tang | `docs/REGISTERS.md` |
-| GIME-X enhanced video modes (256-colour first, then possibly DMA and the missing semigraphics modes) | first part done as a prototype: 256 colours, 12-bit palette, locked until switched on ($FFF0 bit 3); right on a bare Tang, not run in a CoCo | `docs/ENHANCED-MODES.md` (draft spec) |
+| GIME-TANG ID and setting register ($FF8A) | done in simulation; switches the parts on a bare Tang | `docs/REGISTERS.md` |
+| GIME-X enhanced video modes (256-colour first, then possibly DMA and the missing semigraphics modes) | first part done as a prototype: 256 colours, 12-bit palette, locked until switched on ($FF8A bit 3); right on a bare Tang, not run in a CoCo | `docs/ENHANCED-MODES.md` (draft spec) |
 | Debugger | not started; not defined yet | |
 | Real Multi-Pak and Mini-Mega MPI cartridges work as on a GIME87 | nothing in the design should stop them (the cartridge port is the motherboard's); not tested | |
 
@@ -34,7 +34,7 @@ cartridge and cassette sound still come out there, as with a GIME87; they do not
 
 ## Full variant
 
-Everything in the basic variant, plus virtual sound cartridges, each switched at $FFF0 so a real card at the same
+Everything in the basic variant, plus virtual sound cartridges, each switched at $FF8A so a real card at the same
 addresses still works (`docs/VIRTUAL-CARTS.md`, `docs/REGISTERS.md`; from BASIC with `software/carts`):
 
 | Cartridge | At power-up | Status |

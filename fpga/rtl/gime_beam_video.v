@@ -24,7 +24,7 @@ module gime_beam_video (
     input e, q_in, e_fall, io_page, rw_n, input [7:0] io_addr, io_data,          // CPU cycles: io_page = $FFxx; address and data valid at e_fall
     input [3:0] bank, input blink,
     input rdue,                                          // a memory refresh is due: the wide rows' reads wait for it
-    input enh,                                           // enhanced modes unlocked ($FFF0 bit 3; docs/ENHANCED-MODES.md). 0 = a GIME87
+    input enh,                                           // enhanced modes unlocked ($FF8A bit 3; docs/ENHANCED-MODES.md). 0 = a GIME87
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
     output reg out_en, output reg [9:0] out_x, output reg [8:0] out_y, output reg [11:0] out_rgb, output reg out_inside,
     output reg out_mono, out_pmode4, out_css,             // the 2-colour dot itself, for artifact colours

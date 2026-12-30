@@ -5,7 +5,7 @@ import numpy as np
 import programs as P
 from build import OUT, rundir
 FILL = ' ldx #$4000\nq tfr x,d\n eora #$5a\n stb ,x+\n cmpx #$7e00\n bne q\n'
-KNOCK = ''.join(' lda #$%02x\n sta $fff0\n' % v for v in (0x47, 0x54, 0x0a)); MODE = {160: (0x83, 0x1f), 320: (0xc3, 0x07)}    # 8 lines a row: the filled memory lasts for the whole picture
+KNOCK = ''.join(' lda #$%02x\n sta $ff8a\n' % v for v in (0x47, 0x54, 0x0a)); MODE = {160: (0x83, 0x1f), 320: (0xc3, 0x07)}    # 8 lines a row: the filled memory lasts for the whole picture
 def prog(n, m, ws, hoff=0): a, b = MODE[m]; return P.make(n, b, ws, FILL + KNOCK + ' lda #$%02x\n sta $ff98\n lda #$%02x\n sta $ff9f\n' % (a, hoff))
 def frames(J):
     js = []

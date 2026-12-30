@@ -2,7 +2,7 @@
 // The virtual Symphony 12 in the whole core: off, on, the 6821, the detection the Sierra games use, four chips apart, sides, both clocks.
 module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,input E,Q,output BS,BA,input nIRQ,nFIRQ,nNMI,output AVMA,BUSY,LIC,input nHALT,nRESET,nDMABREQ);
 `include "bfm_sound.vh"
- task knock(input [7:0] v); begin wr(16'hfff0,8'h47); wr(16'hfff0,8'h54); wr(16'hfff0,v); end endtask
+ task knock(input [7:0] v); begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); wr(16'hff8a,v); end endtask
  integer ck=0; always @(posedge tb_boot.dut.clk108) ck=ck+1;      // the core clock
  integer n1=0,n2=0,n3=0,n4=0,c0,j; reg on=0; genvar g; `define AY(x) tb_boot.dut.sym12_hardware.sym12.chip[x].ay
  always @(posedge `AY(0).bitA) begin n1=n1+1; if(n1==1) c0=ck; if(n1==5) c0=ck-c0; end always @(posedge `AY(1).bitA) n2=n2+1; always @(posedge `AY(2).bitA) n3=n3+1; always @(posedge `AY(3).bitA) n4=n4+1;

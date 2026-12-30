@@ -20,8 +20,8 @@ module gime_tang_top #(
     parameter integer ENABLE_SSC=0,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E): dropped 2026-12-28, code still here
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
     parameter integer ENABLE_IDE=0,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card: dropped 2026-12-28, code still here
-    parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FFF0 bit 3 is set (docs/ENHANCED-MODES.md); 0 = left out
-    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FFF0 bits): Orchestra-90 on, the others off
+    parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FF8A bit 3 is set (docs/ENHANCED-MODES.md); 0 = left out
+    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FF8A bits): Orchestra-90 on, the others off
 ) (
     input clkin, input s1,
     input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
@@ -136,28 +136,26 @@ module gime_tang_top #(
         .pcm_sample(pia1_pcm_sample),.audio_clk(pia1_audio_clk));
     // Orchestra-90: two DACs written at $FF7A/$FF7B (CoCoTANG module).
     // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
-    // Virtual-device switch, $FFF0 (the 6809's reserved vector: never written, and only the 6309 reads it, as its trap
-    // vector). Write $47 $54 ("GT") to $FFF0, then the setting: bit 1 Orchestra-90, bit 4 CoCo PSG, bit 5 Game
-    // Master, bit 6 Symphony 12, bit 7 its clock (1 = E); bit 0 SSC and bit 2 IDE, both dropped; bit 3 the enhanced modes
-    // (also cleared by the CoCo's reset). Bits of parts not built stay 0. Or after the key, read $FFF0: the first read gives the setting, a second read
-    // the identification byte DEV_ID (S0-S2 = 7, the FPGA answers). On other hardware those reads give ROM bytes.
-    // Only accesses to $FFF0 move the key along, so a BASIC POKE sequence works; anything else at $FFF0 drops it.
-    // Kept through CoCo resets; back to DEVICES_ON at power-up. TO SETTLE LATER: check $FFF0 against GIME-X/GIME-Z,
-    // and add a physical toggle (e.g. holding reset) with some feedback.
+    // Virtual-device switch, $FF8A. $FF80-$FF8F holds no register of the CoCo 3, and /CTS, /SCS and the PIAs are not selected there
+    // (S0-S2 = 7), so nothing on the motherboard drives the bus. Write $47 $54 ("GT") to $FF8A, then the setting: bit 1 Orchestra-90, bit 4 CoCo PSG,
+    // bit 5 Game Master, bit 6 Symphony 12, bit 7 its clock (1 = E); bit 0 SSC and bit 2 IDE, both dropped; bit 3 the enhanced modes
+    // (also cleared by the CoCo's reset). Bits of parts not built stay 0. Or after the key, read $FF8A: the first read gives the setting, a
+    // second read the identification byte DEV_ID. Only accesses to $FF8A move the key along, so a BASIC POKE sequence works; anything else
+    // at $FF8A drops it, and so does the CoCo's reset. One read first clears a key another program left half entered.
+    // The setting is kept through CoCo resets; back to DEVICES_ON at power-up.
+    // Until 2026-12-29 this was $FFF0, moved to keep the vector area as it is on a GIME87 (docs/REGISTERS.md).
     localparam [7:0] DEV_ID=8'hA2;     // GIME-TANG device switch, version 2 (high nibble A = GIME-TANG, low = version)
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ENHANCED!=0,ENABLE_IDE!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0};
     reg [7:0] devices=DEVICES_ON & DEV_BITS; reg [1:0] dev_key=0;
     // Registered (timing): the address is complete the clock before cycle_open starts, so this equals the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
     reg dev_pre=0;
-    always @(posedge clk108) dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'hf0);
+    always @(posedge clk108) dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h8a);
     wire dev_access=cycle_open && dev_pre;
     wire dev_read=dev_access && rw_n && dev_key[1];              // the unlocked read-back (setting, then ID)
-    wire dev_read_s=rw_n && (a_hi_ff && address[7:0]==8'hf0) && dev_key[1];       // the same, for S0-S2: decided when the address
-                                                                  // is captured, before the cycle counts as open
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; dev_key<=0; end
-        else if (!socket_reset_n) devices[3]<=0;                       // a reset gives a plain GIME87
+        else if (!socket_reset_n) begin devices[3]<=0; dev_key<=0; end  // a reset gives a plain GIME87, and a half-entered key is gone
         else if (e_fall && dev_access) begin
             if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: setting, read 2: ID, then locked
             else case (dev_key)
@@ -447,13 +445,12 @@ module gime_tang_top #(
     assign acc_ready=acc_no_wait || ready_count>=TURBO_SETUP;
 
     // Low-address-byte terms of the S0-S2 exceptions, as registers (timing, 2026-12-18): the low byte is captured at
-    // least four clocks before s_load, so at every load these equal the live idle_cycle, dev_read_s and ide_s
+    // least four clocks before s_load, so at every load these equal the live idle_cycle and ide_s
     // (sim/pic.sv checks this).
-    reg s_lo_ff=1, s_lo_f0=0, s_lo_5x=0, s_lo_psg=0, s_lo_41=0;
+    reg s_lo_ff=1, s_lo_5x=0, s_lo_psg=0, s_lo_41=0;
     always @(posedge clk108) begin s_lo_psg<=address[7:2]==6'h17 && address[1:0]!=2'd0; s_lo_41<=address[7:0]==8'h41; end
-    always @(posedge clk108) begin s_lo_ff<=address[7:0]==8'hff; s_lo_f0<=address[7:0]==8'hf0; s_lo_5x<=address[7:4]==4'h5; end
+    always @(posedge clk108) begin s_lo_ff<=address[7:0]==8'hff; s_lo_5x<=address[7:4]==4'h5; end
     wire idle_cycle_s=rw_n && (a_hi_ff && s_lo_ff) && !last_fffe;
-    wire dev_read_s_pad=rw_n && (a_hi_ff && s_lo_f0) && dev_key[1];
     wire ide_s_pad=ide_on && (a_hi_ff && s_lo_5x);
     // The virtual PSG's three addresses, read and write, and the Game Master's writes, while they are on
     wire snd_s_pad=a_hi_ff && ((psg_on && s_lo_psg) || (gmc_on && s_lo_41 && !rw_n));
@@ -465,7 +462,7 @@ module gime_tang_top #(
         else if (e_fall) s_hold<=(sam_s<=3'd1) ? S_HOLD_ROM : S_HOLD_IO;
         else if (s_hold!=0) begin
             s_hold<=s_hold-1'b1; if (s_hold==1) sam_s<=3'd7;
-        end else if (s_load && cpu_release) sam_s<=(idle_cycle_s || dev_read_s_pad || ide_s_pad || snd_s_pad) ? 3'd7 : machine_sam_s;   // read-back: not the ROM
+        end else if (s_load && cpu_release) sam_s<=(idle_cycle_s || ide_s_pad || snd_s_pad) ? 3'd7 : machine_sam_s;
 
     // One read path for registers and RAM: live while E is high, then held.
     reg [7:0] read_pipe=8'hff; reg live_d=0; reg [2:0] hold=0;
@@ -474,7 +471,7 @@ module gime_tang_top #(
     // cycle_open, so a registered value always comes from a fully captured address. Cost: the data reaches the pins one
     // clock (8.7 ns) later. Measured in sim/boot_sync.sv (smallest clocks from data settled to the CPU sampling it, for
     // $FFxx reads; before -> after): 0.89 MHz 63 -> 62, 1.79 MHz 31 -> 30, 2.86 MHz turbo 16 -> 15 (GIME registers and
-    // $FFF0 run at turbo speed; the RAM budget there is TURBO_SETUP = 7). Same cycles and data before and after at all
+    // the device switch run at turbo speed; the RAM budget there is TURBO_SETUP = 7). Same cycles and data before and after at all
     // three speeds. RAM reads are unchanged.
     reg snd_oe_r=0; reg [7:0] snd_rdata_r=8'hff; always @(posedge clk108) begin snd_oe_r<=psg_oe || sym_oe; snd_rdata_r<=sym_oe ? sym_rdata : psg_rdata; end
     reg periph_oe_r=0; reg [7:0] periph_rdata_r=8'hff; reg ide_oe_r=0; reg [7:0] ide_rdata_r=8'hff; reg core_oe_r=0; reg [7:0] core_rdata_r=8'hff;

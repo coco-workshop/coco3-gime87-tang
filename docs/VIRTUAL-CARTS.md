@@ -18,7 +18,7 @@ and not compared with real cartridges.
 
 ## Switching them
 `software/carts` is a small program for Disk BASIC: `LOADM"CARTS":EXEC` lists the cartridges this build has and turns each on or off. For programmers:
-the register is $FFF0, described in [REGISTERS.md](REGISTERS.md). The setting survives the CoCo's reset button and is lost at power-off.
+the register is $FF8A, described in [REGISTERS.md](REGISTERS.md). The setting survives the CoCo's reset button and is lost at power-off.
 
 **A real cartridge at the same addresses:**
 - CoCo PSG and Game Master: while the built-in one is on, its cycles are kept from the cartridge port (S0-S2 = 7), so a card there that relies on the
@@ -48,16 +48,15 @@ limits the sum once. Levels were set by ear on the bare Tang (2026-12-28): large
 20400, Symphony 12 21420 a side. Close enough for now (owner); proper tuning comes with everything running in a CoCo.
 
 ## Tests
-Whole core in simulation, a bus model in place of the CPU: `bfm_orch90.v` 9 checks, `bfm_psg.v` 22, `bfm_gmc.v` 13, `bfm_sym12.v` 21, `bfm_devsw.v` 14, all
+Whole core in simulation, a bus model in place of the CPU: `bfm_orch90.v` 9 checks, `bfm_psg.v` 22, `bfm_gmc.v` 13, `bfm_sym12.v` 21, `bfm_devsw.v` 25, all
 pass (2026-12-28). `tb_sound_mix.v`: the mixer alone. `fpga/test/bringup/snd_sim.py`: a 6809 program plays each cartridge; pitches within 0.6 %.
 
-$FFF0, decided 2026-12-10: it is the 6809's reserved vector, which nothing writes and only the 6309 reads (its trap vector); while the key is entered and before
-the read-back, a 6309 trap would read the setting instead of the vector. $FF96/$FF97 were the first choice, dropped: Tim Lindner's hardware-cursor proposal uses
-them. **To settle later:** $FFF0 against the GIME-X and GIME-Z documentation; a physical toggle (for example holding reset about 2 s) with feedback over HDMI.
+The switch was at $FFF0 from 2026-12-10 and moved to $FF8A on 2026-12-29 (owner: nothing of ours in the vector area); reasons and what else was looked at in
+[REGISTERS.md](REGISTERS.md). **To settle later:** a physical toggle (for example holding reset about 2 s) with feedback over HDMI.
 
 ## Later (owner 2026-12-10): GIME-X enhanced modes
 The enhanced video modes are the GIME-X's; the GIME-Z adds turbo and 2 MB but no video modes that we could find (2026-12-17).
-In `dev` since 2026-12-29, a prototype: [ENHANCED-MODES.md](ENHANCED-MODES.md), bit 3 of $FFF0. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
+In `dev` since 2026-12-29, a prototype: [ENHANCED-MODES.md](ENHANCED-MODES.md), bit 3 of $FF8A. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
 ($FFE1-$FFE9), the missing semigraphics modes and 2.86 MHz. Rough estimate: all of it plus the cartridges fits
 (about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: settle the exact registers. The fullest
 description found is Gary Becker's CoCo3FPGA 5.0 User's Guide (2024, CoCo3FPGA group files), which treats the
@@ -150,7 +149,7 @@ reported for every change but does not block it; it must pass all three sets bef
   is unchanged.
 - Cost, measured (requirement 8): register read data settles one FPGA clock later. Smallest margin from data settled
   to the CPU sampling it, $FFxx reads, before -> after: 0.89 MHz 63 -> 62 clocks, 1.79 MHz 31 -> 30, 2.86 MHz turbo
-  16 -> 15 (GIME registers and $FFF0 run at turbo speed; RAM in turbo works to 7). The cycle signature (every bus
+  16 -> 15 (GIME registers and the device switch run at turbo speed; RAM in turbo works to 7). The cycle signature (every bus
   cycle's address, R/W, data and length) is identical before and after at all three speeds: the CPU runs the same
   cycles, at the same times, and reads the same data.
 - Compiled: core clock **123.17 MHz** (was 119.18; needs 114.6, margin 4 % -> 7.5 %); LUT4 12,141 (58 %), DFF 6,361.

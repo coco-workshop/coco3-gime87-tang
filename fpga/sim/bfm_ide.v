@@ -27,9 +27,9 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
    0: begin a=16'hff57; rw=1; pc=1; end                                            // IDE off: a status read
    1: begin if (swrong||sdrove) fail("IDE off: $FF57 not left to the cartridge port (S=6, FPGA quiet)");
             else ok("IDE off: $FF57 left to the cartridge port (S=6, FPGA quiet)");
-            a=16'hfff0; rw=0; d=8'h47; pc=2; end
-   2: begin a=16'hfff0; rw=0; d=8'h54; pc=3; end
-   3: begin a=16'hfff0; rw=0; d=8'h06; pc=4; ide_expected_on=1; swrong=0; sdrove=0; end   // IDE and Orchestra-90 on
+            a=16'hff8a; rw=0; d=8'h47; pc=2; end
+   2: begin a=16'hff8a; rw=0; d=8'h54; pc=3; end
+   3: begin a=16'hff8a; rw=0; d=8'h06; pc=4; ide_expected_on=1; swrong=0; sdrove=0; end   // IDE and Orchestra-90 on
    4: begin a=16'hff57; rw=1; pc=5; polls=0; end                                   // wait for the card: DRDY, not BSY
    5: begin if ((D&8'hc0)==8'h40) begin ok("card ready: status DRDY"); sector=5; pc=10; a=16'ha000; rw=1; end
             else begin polls=polls+1; a=16'hff57; rw=1; if (polls>60000) begin fail("card never ready"); pc=99; end end end

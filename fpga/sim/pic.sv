@@ -133,7 +133,7 @@ module pic(input clk, output reg [31:0] xerr, output reg [31:0] cont, output reg
  // S0-S2 decode: the registered low-address-byte terms must equal the live compares at every S0-S2 load.
  integer slo_err=0, slo_n=0;
  always @(posedge clk) if(dut.s_load && dut.cpu_release) begin slo_n<=slo_n+1;
-  if(dut.idle_cycle_s!==dut.idle_cycle || dut.dev_read_s_pad!==dut.dev_read_s || dut.ide_s_pad!==dut.ide_s ||
+  if(dut.idle_cycle_s!==dut.idle_cycle || dut.ide_s_pad!==dut.ide_s ||
      dut.machine.registers.rom_selected_s_pad!==dut.machine.registers.rom_selected_s ||
      dut.machine.registers.s_lo_pia!==(dut.machine.registers.lo[7:6]==2'b00) ||
      dut.machine.registers.s_lo_scs!==(dut.machine.registers.lo[7:5]==3'b010)) begin
