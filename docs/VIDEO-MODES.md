@@ -1,0 +1,140 @@
+# Video modes
+
+Every video mode and the registers that select it. **Standard** modes are a CoCo 3's own and work the same on a GIME87; **Enhanced** modes are GIME-TANG's and do nothing until they
+are unlocked ([ENHANCED-MODES.md](ENHANCED-MODES.md)).
+
+**Checked:** in simulation, the CoCo 3 text and graphics modes and the CoCo 1/2 modes give the same picture as the 1987 GIME87 model of gime-die (`fpga/sim/beam/stills.py`); the
+enhanced ones match our own specification (`enhanced.py`), no GIME-X was compared. The BASIC column's values are those in the CoCo 3's ROM. Not yet run in a CoCo.
+
+## Modes
+
+Hex columns are the whole byte to write, with 60 Hz and nothing else switched on.
+
+<table>
+<thead>
+<tr><th rowspan="3">Mode</th><th rowspan="3">Type</th><th rowspan="3">Colors</th><th>INIT0</th><th colspan="4">VMODE</th><th colspan="5">VRES</th><th>VSC</th><th colspan="3">PIA1 port B</th><th>SAM</th><th rowspan="3">Bytes per row</th><th rowspan="3">Bytes, 192 lines</th><th rowspan="3">BASIC</th></tr>
+<tr><th>$FF90</th><th colspan="4">$FF98</th><th colspan="5">$FF99</th><th>$FF9C</th><th colspan="3">$FF22</th><th>$FFC0-5</th></tr>
+<tr><th>Hex</th><th>BP</th><th>WIDE</th><th>LPR</th><th>Hex</th><th>HRES</th><th>CRES</th><th>Hex, 192 lines</th><th>200 lines</th><th>225 lines</th><th>Hex</th><th>A/G</th><th>GM2-0</th><th>Hex</th><th>V2-V0</th></tr>
+</thead>
+<tbody>
+<tr><th colspan="21" align="left">CoCo 3 text</th></tr>
+<tr><td>80 columns</td><td>Standard</td><td>8 + 8</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>101</td><td>01</td><td>15</td><td>35</td><td>75</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>160</td><td>3,840</td><td>WIDTH 80</td></tr>
+<tr><td>80 columns</td><td>Standard</td><td>2</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>101</td><td>00</td><td>14</td><td>34</td><td>74</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>1,920</td><td></td></tr>
+<tr><td>64 columns</td><td>Standard</td><td>8 + 8</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>100</td><td>01</td><td>11</td><td>31</td><td>71</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>128</td><td>3,072</td><td></td></tr>
+<tr><td>64 columns</td><td>Standard</td><td>2</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>100</td><td>00</td><td>10</td><td>30</td><td>70</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>1,536</td><td></td></tr>
+<tr><td>40 columns</td><td>Standard</td><td>8 + 8</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>001</td><td>01</td><td>05</td><td>25</td><td>65</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>1,920</td><td>WIDTH 40</td></tr>
+<tr><td>40 columns</td><td>Standard</td><td>2</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>001</td><td>00</td><td>04</td><td>24</td><td>64</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>40</td><td>960</td><td></td></tr>
+<tr><td>32 columns</td><td>Standard</td><td>8 + 8</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>000</td><td>01</td><td>01</td><td>21</td><td>61</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>1,536</td><td></td></tr>
+<tr><td>32 columns</td><td>Standard</td><td>2</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>000</td><td>00</td><td>00</td><td>20</td><td>60</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>32</td><td>768</td><td></td></tr>
+<tr><th colspan="21" align="left">CoCo 3 graphics</th></tr>
+<tr><td>640 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>111</td><td>01</td><td>1D</td><td>3D</td><td>7D</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>160</td><td>30,720</td><td>HSCREEN 4</td></tr>
+<tr><td>640 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>101</td><td>00</td><td>14</td><td>34</td><td>74</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>15,360</td><td>HSCREEN 3</td></tr>
+<tr><td>512 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>110</td><td>01</td><td>19</td><td>39</td><td>79</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>128</td><td>24,576</td><td></td></tr>
+<tr><td>512 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>100</td><td>00</td><td>10</td><td>30</td><td>70</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>12,288</td><td></td></tr>
+<tr><td>320 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>001</td><td>11</td><td>07</td><td>27</td><td>67</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>320</td><td>61,440</td><td></td></tr>
+<tr><td>320 pixels</td><td>Standard</td><td>16</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>111</td><td>10</td><td>1E</td><td>3E</td><td>7E</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>160</td><td>30,720</td><td>HSCREEN 2</td></tr>
+<tr><td>320 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>101</td><td>01</td><td>15</td><td>35</td><td>75</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>15,360</td><td>HSCREEN 1</td></tr>
+<tr><td>320 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>011</td><td>00</td><td>0C</td><td>2C</td><td>6C</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>40</td><td>7,680</td><td></td></tr>
+<tr><td>256 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>000</td><td>11</td><td>03</td><td>23</td><td>63</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>256</td><td>49,152</td><td></td></tr>
+<tr><td>256 pixels</td><td>Standard</td><td>16</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>110</td><td>10</td><td>1A</td><td>3A</td><td>7A</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>128</td><td>24,576</td><td></td></tr>
+<tr><td>256 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>100</td><td>01</td><td>11</td><td>31</td><td>71</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>12,288</td><td></td></tr>
+<tr><td>256 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>010</td><td>00</td><td>08</td><td>28</td><td>68</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>32</td><td>6,144</td><td></td></tr>
+<tr><td>160 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>111</td><td>11</td><td>1F</td><td>3F</td><td>7F</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>160</td><td>30,720</td><td></td></tr>
+<tr><td>160 pixels</td><td>Standard</td><td>16</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>101</td><td>10</td><td>16</td><td>36</td><td>76</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>15,360</td><td></td></tr>
+<tr><td>160 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>011</td><td>01</td><td>0D</td><td>2D</td><td>6D</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>40</td><td>7,680</td><td></td></tr>
+<tr><td>128 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>110</td><td>11</td><td>1B</td><td>3B</td><td>7B</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>128</td><td>24,576</td><td></td></tr>
+<tr><td>128 pixels</td><td>Standard</td><td>16</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>100</td><td>10</td><td>12</td><td>32</td><td>72</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>12,288</td><td></td></tr>
+<tr><td>128 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>010</td><td>01</td><td>09</td><td>29</td><td>69</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>32</td><td>6,144</td><td></td></tr>
+<tr><td>128 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>000</td><td>00</td><td>00</td><td>20</td><td>60</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>16</td><td>3,072</td><td></td></tr>
+<tr><td>80 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>101</td><td>11</td><td>17</td><td>37</td><td>77</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>15,360</td><td></td></tr>
+<tr><td>80 pixels</td><td>Standard</td><td>16</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>011</td><td>10</td><td>0E</td><td>2E</td><td>6E</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>40</td><td>7,680</td><td></td></tr>
+<tr><td>64 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>100</td><td>11</td><td>13</td><td>33</td><td>73</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>12,288</td><td></td></tr>
+<tr><td>64 pixels</td><td>Standard</td><td>16</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>010</td><td>10</td><td>0A</td><td>2A</td><td>6A</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>32</td><td>6,144</td><td></td></tr>
+<tr><td>64 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>000</td><td>01</td><td>01</td><td>21</td><td>61</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>16</td><td>3,072</td><td></td></tr>
+<tr><th colspan="21" align="left">CoCo 1/2 modes</th></tr>
+<tr><td>32 x 16 text</td><td>Standard</td><td>text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>000</td><td>32</td><td>512</td><td>WIDTH 32</td></tr>
+<tr><td>64 x 64</td><td>Standard</td><td>4</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>000</td><td>80</td><td>001</td><td>16</td><td>1,024</td><td></td></tr>
+<tr><td>128 x 64</td><td>Standard</td><td>2</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>001</td><td>90</td><td>001</td><td>16</td><td>1,024</td><td></td></tr>
+<tr><td>128 x 64</td><td>Standard</td><td>4</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>010</td><td>A0</td><td>010</td><td>32</td><td>2,048</td><td></td></tr>
+<tr><td>128 x 96</td><td>Standard</td><td>2</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>011</td><td>B0</td><td>011</td><td>16</td><td>1,536</td><td>PMODE 0</td></tr>
+<tr><td>128 x 96</td><td>Standard</td><td>4</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>100</td><td>C0</td><td>100</td><td>32</td><td>3,072</td><td>PMODE 1</td></tr>
+<tr><td>128 x 192</td><td>Standard</td><td>2</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>101</td><td>D0</td><td>101</td><td>16</td><td>3,072</td><td>PMODE 2</td></tr>
+<tr><td>128 x 192</td><td>Standard</td><td>4</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>110</td><td>E0</td><td>110</td><td>32</td><td>6,144</td><td>PMODE 3</td></tr>
+<tr><td>256 x 192</td><td>Standard</td><td>2</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>111</td><td>F0</td><td>110</td><td>32</td><td>6,144</td><td>PMODE 4</td></tr>
+</tbody>
+</table>
+
+- **Enhanced modes:** first write $47, $54, then a setting with bit 3 on to $FF8A ([REGISTERS.md](REGISTERS.md)). $0A keeps Orchestra-90 on and the other cartridges off. A palette
+  entry: the color in $FFB0, then the entry's number in $FFE0.
+- **8 + 8:** 8 text and 8 background colors, chosen for each character.
+- **Rows of 20 bytes** (HRES 001 in graphics) are left out: a GIME87 puts them 16 bytes apart in memory, so they overlap, and GIME-TANG does the same.
+- **200 lines** shows 199 at 60 Hz, as measured on a GIME87.
+- **Any value in any mode:** screen start ($FF9D, $FF9E), horizontal offset ($FF9F), border ($FF9A), palette ($FFB0-$FFBF).
+
+## Registers
+
+The GIME registers here are write only: keep a copy to change one bit.
+
+### $FF90 (65424) Initialization Register 0 - INIT0
+
+| Bit | Name | Description |
+|---|---|---|
+| Bit 7 | COCO | 1=CoCo 1/2 compatible mode |
+| Bit 6 | MMUEN | 1=MMU enabled |
+| Bit 5 | IEN | 1=GIME IRQ enabled |
+| Bit 4 | FEN | 1=GIME FIRQ enabled |
+| Bit 3 | MC3 | 1=RAM at $FE00-$FEFF is constant |
+| Bit 2 | MC2 | 1=Standard SCS |
+| Bits 1-0 | MC1-0 | ROM map: 0x=16K internal, 16K external; 10=32K internal; 11=32K external |
+
+$4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 or $10.
+
+### $FF98 (65432) Video Mode Register - VMODE
+
+| Bit | Name | Description |
+|---|---|---|
+| Bit 7 | BP | 1=Graphics, 0=Text |
+| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 11. Unused on a GIME87. The name is ours |
+| Bit 5 | BPI | 1=Composite color phase invert |
+| Bit 4 | MOCH | 1=Monochrome on composite |
+| Bit 3 | H50 | 1=50 Hz, 0=60 Hz |
+| Bits 2-0 | LPR | Lines per row: 00x=1, 010=2, 011=8, 100=9, 101=10, 110=11, 111=infinite |
+
+### $FF99 (65433) Video Resolution Register - VRES
+
+| Bit | Name | Description |
+|---|---|---|
+| Bit 7 | | Unused |
+| Bits 6-5 | LPF | Lines per field: 00=192, 01=200, 10=reserved, 11=225 |
+| Bits 4-2 | HRES | Graphics, bytes per row: 000=16, 001=20, 010=32, 011=40, 100=64, 101=80, 110=128, 111=160. With WIDE: 000=256, 001=320 |
+| | | Text, characters per row: 0x0=32, 0x1=40, 1x0=64, 1x1=80 |
+| Bits 1-0 | CRES | Graphics: 00=2 colors, 01=4, 10=16, 11=256 (**Enhanced**; on a GIME87 the whole picture is palette 0) |
+| | | Text: x0=no attributes, x1=attributes |
+
+### $FF9C-$FF9F Scroll and screen start
+
+| Address | Name | Description |
+|---|---|---|
+| $FF9C (65436) | VSC | Bits 3-0: vertical fine scroll. 1111 in the CoCo 1/2 modes |
+| $FF9D (65437) | Y15-Y8 | Screen start, x 2048. BASIC: $D8 for text, $C0 for graphics, $E0 in the CoCo 1/2 modes |
+| $FF9E (65438) | Y7-Y0 | Screen start, x 8 |
+| $FF9F (65439) | HVEN, X6-X0 | Bit 7: 1=rows 256 bytes apart. Bits 6-0: horizontal offset, x 2 bytes |
+
+### $FF22 (65314) PIA1 port B, CoCo 1/2 modes
+
+| Bit | Name | Description |
+|---|---|---|
+| Bit 7 | A/G | 1=Graphics, 0=Text |
+| Bits 6-4 | GM2-0 | Graphics mode |
+| Bit 3 | CSS | Color set |
+| Bits 2-0 | | Not video: keep them. `POKE &HFF22,(PEEK(&HFF22) AND 7) OR value` |
+
+### $FFC0-$FFC5 (65472-65477) SAM V0-V2, CoCo 1/2 modes
+
+A write of any value to the address sets or clears the bit. The screen start is set the same way with $FFC6-$FFD3.
+
+| Bit | Clear (0) | Set (1) |
+|---|---|---|
+| V0 | $FFC0 | $FFC1 |
+| V1 | $FFC2 | $FFC3 |
+| V2 | $FFC4 | $FFC5 |
