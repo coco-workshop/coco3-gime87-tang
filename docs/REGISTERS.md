@@ -83,11 +83,15 @@ reads $FFF0, can never get our setting. Checked on 2026-12-29:
 | Address | Used by | From |
 |---|---|---|
 | $FF80 | CocoFLASH cartridge (its command register) | the maker's product page |
+| $FF80-$FF84 | Speech Systems Super Voice cartridge | its manual |
+| $FF86-$FF87 | CoCo USB Host cartridge, as delivered; switches move it | CoCopedia's list of add-on hardware |
 | $FF80-$FF88, $FF8E, $FF8F | CoCo3FPGA (clock, SDRAM, GPIO) | its Verilog source |
-| $FF89-$FF8D | nothing found | the two above, the CoCo 3 and Disk BASIC ROMs |
+| $FF89-$FF8D | nothing found | all of the above, the CoCo 3 and Disk BASIC ROMs |
 | $FF96, $FF97 | CocoMEM memory board | the maker's project page |
 
-No register list was found for the GIME-Z. Nothing found is not proof that no cartridge uses $FF8A.
+No register list was found for the GIME-Z. Nothing found is not proof that no cartridge uses $FF8A. Cartridges with address
+switches can be set to $FF88-$FF8B by their owner (the USB serial card takes any multiple of four): don't. Not known: whether the Super Voice looks at every address line, or
+also answers above $FF87.
 
 The one address in $FFE0-$FFFF that a GIME-TANG can still answer to is $FFE0, the 256-colour palette entry number: there because the GIME-X and CoCo3FPGA 5.0
 have it there, write only, and dead until bit 3 is set ([ENHANCED-MODES.md](ENHANCED-MODES.md)).
