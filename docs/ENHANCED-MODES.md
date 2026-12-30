@@ -10,6 +10,8 @@ what is open is under "Decisions".** Written in our own words; no text, tables o
   GIME-X and CoCo3FPGA as one register set (its version byte has a bit that says which of the two a machine is) and
   sets its 2.86 MHz speed to match the GIME-X. It is the designer's documentation, **not verified on any hardware by
   us**, and no GIME-X is available to check against.
+- **The GIME-X itself has less than that guide describes (found 2026-12-30):** see "GIME-X and CoCo3FPGA are not the same" below. Where this page says "the guide", it means
+  CoCo3FPGA 5.0.
 - **Earlier versions differ:** the 4.1 guide (2017) took the 256-colour palette entry number at $FF7E; 5.0 moved it to
   $FFE0. The MiSTer port of CoCo3FPGA still uses $FF7E and adds its own turbo codes. We follow 5.0.
 - **Default colours differ too:** the 4.1 guide and its colour chart (2016) use the 64 GIME colours at four brightness levels (bits 7-6; levels
@@ -20,6 +22,27 @@ what is open is under "Decisions".** Written in our own words; no text, tables o
 - **Software that uses these modes:** only a few demo programs for the CoCo3FPGA board (2015-2017), none public.
   NitrOS-9 never gained a driver for them.
 
+## GIME-X and CoCo3FPGA are not the same (2026-12-30)
+Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zippster", thezippsterzone.com, 2019-2020) and an undated CoCo / GIME / GIME-X register reference
+(macmess.org). CoCo3FPGA: the 5.0 guide and the 4.1 source code. "?" = the sources don't say.
+
+| | GIME-TANG | GIME-X | CoCo3FPGA |
+|---|---|---|---|
+| 256 colours, 64 to 160 dots | built | ? (likely) | yes |
+| 256 colours, 256 dots | built | ? (likely) | yes |
+| 256 colours, 320 dots | built | yes | yes |
+| 256 colours, 512 dots | not built | ? | yes |
+| 256 colours, 640 dots | not built | 112 lines shown; how it is selected is not said | 225 lines |
+| 16 colours, 512 dots | built | ? (likely) | yes |
+| 16 colours, 640 dots | built | yes | yes |
+| 210 lines ($FF99 bits 6-5 = 10) | not built | ? | yes (source code) |
+| 450 lines ($FF99 bit 7) | not built | not mentioned; the reference has bit 7 unused | yes |
+| SG8, SG12, SG24 | built | yes | yes |
+| SG6 | not built | ? | yes, with a switch on the board |
+| Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
+
+So of the modes known to be on a GIME-X, only 640 x 112 in 256 colours is missing here. The others not built are CoCo3FPGA's.
+
 ## Rules for GIME-TANG
 - Requirement 8 stands: with the enhanced modes off, the bus, interrupts and picture are cycle-exact with a GIME87.
 - An enhanced feature may only change timing or the picture while a program has switched it on.
@@ -29,7 +52,8 @@ what is open is under "Decisions".** Written in our own words; no text, tables o
 
 ### 1. 2.86 MHz turbo (done)
 Select 1.78 MHz, then write $5A to $FFD9. Already built (`fpga/README.md`), matched to our GIME-Z measurement. The guide
-describes the same sequence for the GIME-X. Nothing to add.
+describes the same sequence for the GIME-X. Two other sources give $A5 for the GIME-X's 2.86 MHz: the register reference below and the MiSTer port's code. Not settled, and we have
+no GIME-X to try. $5A follows the GIME-Z; if $A5 is right, a GIME-X program does not switch our turbo on. OPEN: whether to accept $A5 too.
 
 ### 2. 256-colour graphics
 - **Selected by** CRES = 11 in $FF99 (bits 1-0), the combination the GIME87 leaves undefined. One byte per pixel.
