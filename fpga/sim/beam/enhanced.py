@@ -10,7 +10,7 @@ rng = np.random.default_rng(5); RAM[BASE:BASE + 80000] = rng.integers(0, 256, 80
 spread3 = [0, 2, 4, 6, 9, 11, 13, 15]
 POWER_UP = [(spread3[i >> 5], spread3[i >> 2 & 7], (i & 3) * 5) for i in range(256)]
 KNOCK = lambda v: [(0xff8a, 0x47), (0xff8a, 0x54), (0xff8a, v)]
-UNLOCK, LOCK = KNOCK(0x0a), KNOCK(0x02)
+UNLOCK, LOCK = KNOCK(1), KNOCK(0)
 bits = lambda v: ((v >> 5 & 1) << 1 | v >> 2 & 1, (v >> 4 & 1) << 1 | v >> 1 & 1, (v >> 3 & 1) << 1 | v & 1)     # RGBRGB to three 2-bit values
 def colour(hi, lo=None): lo = hi if lo is None else lo; return tuple(a << 2 | b for a, b in zip(bits(hi), bits(lo)))
 def split(c):                                                              # the two writes that make a 12-bit colour

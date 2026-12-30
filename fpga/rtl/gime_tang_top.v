@@ -20,8 +20,8 @@ module gime_tang_top #(
     parameter integer ENABLE_SSC=0,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E): dropped 2026-12-28, code still here
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
     parameter integer ENABLE_IDE=0,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card: dropped 2026-12-28, code still here
-    parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FF8A bit 3 is set (docs/ENHANCED-MODES.md); 0 = left out
-    parameter [7:0] DEVICES_ON=8'h02           // virtual devices on at power-up ($FF8A bits): Orchestra-90 on, the others off
+    parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FF8A bit 0 is set (docs/ENHANCED-MODES.md); 0 = left out
+    parameter [7:0] DEVICES_ON=8'h08           // virtual devices on at power-up ($FF89 bits): Orchestra-90 on, the others off
 ) (
     input clkin, input s1,
     input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
@@ -136,39 +136,43 @@ module gime_tang_top #(
         .pcm_sample(pia1_pcm_sample),.audio_clk(pia1_audio_clk));
     // Orchestra-90: two DACs written at $FF7A/$FF7B (CoCoTANG module).
     // Writes only, so it never answers the bus: a real Orchestra-90 in the cartridge slot still works alongside.
-    // Virtual-device switch, $FF8A. $FF80-$FF8F holds no register of the CoCo 3, and /CTS, /SCS and the PIAs are not selected there
-    // (S0-S2 = 7), so nothing on the motherboard drives the bus. Write $47 $54 ("GT") to $FF8A, then the setting: bit 1 Orchestra-90, bit 4 CoCo PSG,
-    // bit 5 Game Master, bit 6 Symphony 12, bit 7 its clock (1 = E); bit 0 SSC and bit 2 IDE, both dropped; bit 3 the enhanced modes
-    // (also cleared by the CoCo's reset). Bits of parts not built stay 0. Or after the key, read $FF8A: the first read gives the setting, a
-    // second read the identification byte DEV_ID. Only accesses to $FF8A move the key along, so a BASIC POKE sequence works; anything else
-    // at $FF8A drops it, and so does the CoCo's reset. One read first clears a key another program left half entered.
-    // The setting is kept through CoCo resets; back to DEVICES_ON at power-up.
-    // Until 2026-12-29 this was $FFF0, moved to keep the vector area as it is on a GIME87 (docs/REGISTERS.md).
-    localparam [7:0] DEV_ID=8'hA2;     // GIME-TANG device switch, version 2 (high nibble A = GIME-TANG, low = version)
-    localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ENHANCED!=0,ENABLE_IDE!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0};
-    reg [7:0] devices=DEVICES_ON & DEV_BITS; reg [1:0] dev_key=0;
-    // Registered (timing): the address is complete the clock before cycle_open starts, so this equals the live decode
+    // GIME-TANG's own two registers (docs/REGISTERS.md): $FF89 virtual devices, $FF8A control. $FF80-$FF8F holds no register of the CoCo 3, and
+    // /CTS, /SCS and the PIAs are not selected there (S0-S2 = 7), so nothing on the motherboard drives the bus.
+    // Locked, both ignore writes and don't answer reads. The key, $47 $54 ("GT") written to $FF8A, opens both:
+    //   $FF89 read or write: the devices; stays open.   $FF8A write: the control byte, then locked.
+    //   $FF8A read: first the control byte, then the identification byte DEV_ID, then locked.
+    // Any other byte at $FF8A drops a key being entered, and so does the CoCo's reset; one read of $FF8A first clears a key left half entered.
+    // Accesses anywhere else don't matter, so a BASIC POKE sequence works, and STD $FF89 sets both.
+    // Devices: bit 7 the sound clock (1 = E) of cards the CPU clocks, 6 Symphony 12, 5 Game Master, 4 CoCo PSG, 3 Orchestra-90; 2 the dropped SSC and
+    // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes; all of it 0 after a CoCo reset.
+    // Bits of parts not built stay 0.
+    localparam [7:0] DEV_ID=8'hA3;     // version 3 (high nibble A = GIME-TANG, low = version)
+    localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0,ENABLE_IDE!=0,1'b0};
+    localparam [7:0] CTL_BITS={7'd0,ENABLE_ENHANCED!=0};
+    reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
+    // Registered (timing): the address is complete the clock before cycle_open starts, so these equal the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
-    reg dev_pre=0;
-    always @(posedge clk108) dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h8a);
-    wire dev_access=cycle_open && dev_pre;
-    wire dev_read=dev_access && rw_n && dev_key[1];              // the unlocked read-back (setting, then ID)
+    reg dev_pre=0, vdev_pre=0;
+    always @(posedge clk108) begin dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h8a); vdev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h89); end
+    wire dev_access=cycle_open && dev_pre, vdev_access=cycle_open && vdev_pre;
+    wire dev_read=(dev_access || vdev_access) && rw_n && dev_key[1];             // an unlocked read
     always @(posedge clk108 or negedge board_reset_n)
-        if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; dev_key<=0; end
-        else if (!socket_reset_n) begin devices[3]<=0; dev_key<=0; end  // a reset gives a plain GIME87, and a half-entered key is gone
+        if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; control<=0; dev_key<=0; end
+        else if (!socket_reset_n) begin control<=0; dev_key<=0; end              // a reset gives a plain GIME87, and a half-entered key is gone
+        else if (e_fall && vdev_access) begin if (!rw_n && dev_key[1]) devices<=cpu_write_data & DEV_BITS; end
         else if (e_fall && dev_access) begin
-            if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: setting, read 2: ID, then locked
+            if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: control, read 2: ID, then locked
             else case (dev_key)
                 2'd0: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;
                 2'd1: dev_key<=(cpu_write_data==8'h54) ? 2'd2 : (cpu_write_data==8'h47) ? 2'd1 : 2'd0;
-                2'd2: begin devices<=cpu_write_data & DEV_BITS; dev_key<=0; end
-                default: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;   // after the setting read: may start a new key
+                2'd2: begin control<=cpu_write_data & CTL_BITS; dev_key<=0; end
+                default: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;   // after the control read: may start a new key
             endcase
         end
-    wire orch_on=devices[1];
+    wire orch_on=devices[3];
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
-    wire enhanced=ENABLE_ENHANCED!=0 && devices[3]; wire refresh_due;
+    wire enhanced=ENABLE_ENHANCED!=0 && control[0]; wire refresh_due;
     coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
         .mono_pcm(16'd0),.left_pcm(orch_left),.right_pcm(orch_right),.mono_mix_pcm());
@@ -182,7 +186,7 @@ module gime_tang_top #(
     // Speech/Sound Cartridge (CoCoTANG modules; the two clock-dependent ones copied into rtl/ with our clock).
     // $FF7D/$FF7E are not decoded by anything on the motherboard (S0-S2 stay at 7 for $FF60-$FF7F), so the FPGA
     // answers its reads itself. With a real SSC in the slot this one must be off, or both would drive a read.
-    wire ssc_on=devices[0];
+    wire ssc_on=devices[2];
     // Registered locally (timing, 2026-12-11: the shared reset to the speech ROM's address registers was one seed's
     // critical path, 8.9 ns). Releases one clock after the machine reset; the SSC is idle then.
     reg ssc_reset_n=0;
@@ -211,7 +215,7 @@ module gime_tang_top #(
     // Glenside IDE on the TF card (CoCoTANG's glenside_ata and sd_spi_block in our wrapper). While it is on, $FF50-$FF5F
     // put out S0-S2 = 7 instead of 6 (/SCS), so no cartridge port is selected and the FPGA answers. A real cartridge
     // using $FF50-$FF5F needs it off. The card keeps its state through CoCo resets, as in CoCoTANG.
-    wire ide_on=ENABLE_IDE!=0 && devices[2];
+    wire ide_on=ENABLE_IDE!=0 && devices[1];
     wire ide_page=a_hi_ff && address[7:4]==4'h5;
     // The IDE's register select uses a registered copy of the address (timing): it acts on its registers at E fall
     // and its read data is registered again before the bus, both many clocks after the low byte arrives.
@@ -484,7 +488,7 @@ module gime_tang_top #(
         // 2.86 MHz (sim/boot_sync.sv).
         core_rdata_r<=core_rdata; core_oe_r<=core_data_oe;
         periph_oe_r<=cycle_open && (core_oe_r || snd_oe_r || ssc_data_oe || ide_oe_r || dev_read);
-        periph_rdata_r<=dev_read?(dev_key==2'd2 ? devices : DEV_ID):ide_oe_r?ide_rdata_r:snd_oe_r?snd_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
+        periph_rdata_r<=dev_read?(vdev_pre ? devices : dev_key==2'd2 ? control : DEV_ID):ide_oe_r?ide_rdata_r:snd_oe_r?snd_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
     end
     wire live=cpu_release && rw_n && cycle_open && e_core && (periph_oe_r || memory_data_oe);
     always @(posedge clk108 or negedge board_reset_n)

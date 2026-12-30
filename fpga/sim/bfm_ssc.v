@@ -28,7 +28,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
    0: begin a=16'ha000+(n&16'h0fff); rw=1;
         if (n==100) begin a=16'hff8a; rw=0; d=8'h47; end                         // SSC is off at power-up: knock, then
         if (n==104) begin a=16'hff8a; rw=0; d=8'h54; end                         // switch on SSC and Orchestra-90
-        if (n==108) begin a=16'hff8a; rw=0; d=8'h03; end
+        if (n==108) begin a=16'hff89; rw=0; d=8'h0c; end
         if (n>3000) begin st=1; end end      // past the speech start-up window
    1: begin a=16'hff7e; rw=1; st=2; polls=polls+1; end
    2: begin

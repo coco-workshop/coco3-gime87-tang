@@ -1,12 +1,12 @@
-* CARTS: turns GIME-TANG's virtual cartridges on and off ($FF8A, docs/REGISTERS.md). LOADM"CARTS":EXEC from Disk BASIC, any CPU, any WIDTH.
+* CARTS: turns GIME-TANG's virtual cartridges on and off ($FF89, opened at $FF8A, docs/REGISTERS.md). LOADM"CARTS":EXEC from Disk BASIC, any CPU, any WIDTH.
 * Copyright (c) 2026 Daniel Spears (coco-workshop). GPL-3.0-or-later. Builds with lwasm (build.sh).
-* -DFAKE: for a test in an emulator, a few bytes of RAM play $FF8A; FAKE is what the build has (setting bits).
+* -DFAKE: for a test in an emulator, a few bytes of RAM play the registers; FAKE is what the build has (setting bits).
 
 CHROUT  equ     $A002           BASIC's vectors: print A; read a key (Z set: none)
 POLCAT  equ     $A000
 CLRSCR  equ     $A928           BASIC's CLS (32 columns)
 HRWIDTH equ     $E7             0 = 32 columns
-BITS    equ     %11110010       the bits this program offers: 1 Orchestra-90, 4 PSG, 5 Game Master, 6 Symphony 12, 7 its clock
+BITS    equ     %11111000       the bits this program offers: 3 Orchestra-90, 4 PSG, 5 Game Master, 6 Symphony 12, 7 the sound clock
 
         org     $3000
 start   lbsr    read
@@ -17,9 +17,9 @@ start   lbsr    read
 no      ldx     #m_no
         lbra    print
 found   lda     id
-        cmpa    #$A2            these carts came with version 2
+        cmpa    #$A3            $FF89 came with version 3
         blo     no
-        lda     set             what does this build have? Absent parts' bits stay 0. The enhanced modes' lock (3) is left alone
+        lda     set             what does this build have? Absent parts' bits stay 0.
         sta     keep
         ora     #BITS
         lbsr    write
@@ -42,8 +42,11 @@ it1     ldx     ,y              a line for each cartridge
         beq     it9
         lbsr    print
         ldb     2,y
+        ldx     #m_unused       the clock without a card that runs from it
+        tstb
+        bmi     it3
         ldx     #m_absent
-        bitb    have
+it3     bitb    have
         beq     it2
         ldx     3,y             its word for off
         bitb    set
@@ -79,7 +82,7 @@ key     jsr     [POLCAT]
 alloff  lda     set
         anda    #^BITS
 put     lbsr    write
-        bra     menu
+        lbra    menu
 done    ldx     #m_done
         bra     print
 none    ldx     #m_none
@@ -93,21 +96,24 @@ print   lda     ,x+
 prt9    rts
 
         ifndef  FAKE
-* the key, then the setting and the identification
+* the key, then the devices; the control byte, which is left alone, and the identification: the second read locks
 read    pshs    cc
         orcc    #$50
         bsr     knock
-        lda     $FF8A
+        lda     $FF89
         sta     set
+        lda     $FF8A
         lda     $FF8A
         sta     id
         puls    cc,pc
-* the key, then A as the new setting
+* the key, then A as the new devices; two reads lock
 write   pshs    cc,a
         orcc    #$50
         bsr     knock
         lda     1,s
-        sta     $FF8A
+        sta     $FF89
+        lda     $FF8A
+        lda     $FF8A
         puls    cc,a,pc
 knock   lda     $FF8A           drops a key left half entered
         lda     #$47
@@ -118,19 +124,19 @@ knock   lda     $FF8A           drops a key left half entered
         else
 read    lda     cell
         sta     set
-        lda     #$A2
+        lda     #$A3
         sta     id
         rts
 write   pshs    a
         anda    #FAKE
         sta     cell
         puls    a,pc
-cell    fcb     $02
+cell    fcb     $08
         endc
 
 CR      equ     13
 items   fdb     i1
-        fcb     %00000010
+        fcb     %00001000
         fdb     m_off,m_on
         fdb     i2
         fcb     %00010000
@@ -149,12 +155,14 @@ i1      fcn     "1 ORCHESTRA-90    "
 i2      fcn     "2 COCO PSG        "
 i3      fcn     "3 GAME MASTER     "
 i4      fcn     "4 SYMPHONY 12     "
-i5      fcn     "5  ITS CLOCK      "
+i5      fcn     "5 SOUND CLOCK     "
 m_on    fcb     'O','N',CR,0
 m_off   fcb     'O','F','F',CR,0
-m_fix   fcc     "0.9 MHZ"
+m_fix   fcc     "FIXED"
         fcb     CR,0
-m_cpu   fcc     "CPU'S"
+m_cpu   fcc     "FOLLOWS CPU"
+        fcb     CR,0
+m_unused fcc    "NOT USED"
         fcb     CR,0
 m_absent fcc    "NOT BUILT IN"
         fcb     CR,0

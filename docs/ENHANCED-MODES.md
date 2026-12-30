@@ -84,7 +84,7 @@ identification (`docs/REGISTERS.md`).
    written for the GIME-X needs that extra step, for example a small loader. Measured on a GIME87 (GUNDEF, GUNDEF2, 2026-12-17): $FF98 bit 6 and
    $FF99 bit 7 do nothing, CRES = 11 shows palette 0 over the whole picture area; the core does the same while locked.
 2. **256 colours and the 12-bit palette first** (sections 2 and 3). Sections 4 to 7 wait until something needs them.
-3. **The lock:** bit 3 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
+3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
    button, so that a reset always gives a plain GIME87.
 
 **Open, with the sections that wait:** double vertical, SG6, the memory window's 16-bit use, the version bytes.
@@ -177,7 +177,7 @@ down the picture. Off: the 16 palette registers as now.
 **Part B, colour cells:** a map in RAM, one byte for each cell 8 dots wide: bits 3-0 the cell's bank, bits 7-4 zero, kept for later. 40 x 25 cells (1,000 bytes) at 320 x 200, 80 x 25
 at 640. A cell is 8, 4, 2 or 1 lines high (1 line at 320 x 200: 8,000 bytes). The map scrolls with the picture.
 
-Proposed registers, locked, write only, cleared by reset. $FF89-$FF8D is the free block next to the device switch ([REGISTERS.md](REGISTERS.md)):
+Proposed registers, locked, write only, cleared by reset. $FF8B-$FF8D is what is left of the free block beside our two registers ([REGISTERS.md](REGISTERS.md)):
 
 | Address | Bits | Use |
 |---|---|---|

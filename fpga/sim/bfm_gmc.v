@@ -2,7 +2,7 @@
 // The virtual Game Master in the whole core: off, on, pitch, volumes, noise, never on the bus.
 module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,input E,Q,output BS,BA,input nIRQ,nFIRQ,nNMI,output AVMA,BUSY,LIC,input nHALT,nRESET,nDMABREQ);
 `include "bfm_sound.vh"
- task knock(input [7:0] v); begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); wr(16'hff8a,v); end endtask
+ task knock(input [7:0] v); begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); wr(16'hff89,v); wr(16'hff8a,8'h00); end endtask
  integer ck=0; always @(posedge tb_boot.dut.clk108) ck=ck+1;      // the core clock
  integer c0,n0,j,v; reg [16:0] seen; integer per; always @(posedge tb_boot.dut.gmc_hardware.gmc.chip.u_tone0.out) begin n0=n0+1; if(n0==1) c0=ck; if(n0==12) c0=ck-c0; end
  // noise: bits shifted out, to find the length of the periodic pattern and check the white one against the register's definition
@@ -28,6 +28,6 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   for(j=0;j<16;j=j+1) begin wr(16'hff41,8'h90+j); st(T,1,0,0,""); st(C,100+j,0,0,""); end
   // noise at the fastest rate, 7812 steps a second: 64 steps take 393 samples
   wr(16'hff41,8'he0); st(C,2,0,0,""); st(T,420,0,0,""); st(C,3,0,0,"periodic noise repeats every 15 steps"); wr(16'hff41,8'he4); st(C,4,0,0,""); st(T,420,0,0,""); st(C,5,0,0,"white noise: 17 bits, feedback from 2 and 3");
-  knock(8'h02); st(T,2,0,0,""); st(NW,16'hff41,8'h90,6,"off again: $FF41 to the slot"); st(C,6,0,0,"off: silent");
+  knock(8'h08); st(T,2,0,0,""); st(NW,16'hff41,8'h90,6,"off again: $FF41 to the slot"); st(C,6,0,0,"off: silent");
  end
 endmodule

@@ -1,8 +1,8 @@
 * Shared by the enhanced-mode test programs (genh.asm, and gturbo.asm as changed by t5_prep.py): unlocking, palettes, drawing.
 * Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later. Builds with lwasm (t5_prep.py, which also makes genhtab.asm).
-unlock  lda     #$0A            enhanced modes and Orchestra-90's bit
+unlock  lda     #$01            enhanced modes
         bra     knock
-lock    lda     #$02
+lock    clra
 knock   pshs    a
         lda     #$47
         sta     $FF8A

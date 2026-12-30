@@ -3,65 +3,86 @@
 Draft (2026-12-10): simulated, not yet run on hardware. Everything a stock GIME87 has
 ($FF90-$FFBF, $FFC0-$FFDF) behaves as on the real chip. This page lists only what GIME-TANG adds.
 
-## Device switch and identification: $FF8A
+## GIME-TANG's own registers: $FF89 and $FF8A
 
-GIME-TANG adds virtual devices (cartridges built into the FPGA). One register switches them and identifies the chip.
-$FF8A is outside the GIME87's registers, the SAM bits and the vectors, and nothing on the motherboard is selected there.
+Two registers switch everything GIME-TANG adds to a GIME87 and identify the chip. Both are locked: until the key is written to $FF8A, reads and writes do nothing.
 
-**Unlock ("knock"):** write `$47` then `$54` ("GT") to $FF8A. Only accesses to $FF8A count, so other code may run in
-between (a BASIC POKE sequence works). Any other byte written to $FF8A starts over, and so does the CoCo's reset button.
-Programs should read $FF8A once before the knock: that clears a key another program left half entered.
+### $FF89 (65417) Virtual Devices - VDEV
 
-After the knock, **one** of:
+| Bit | Name | Options | At power-up | Addresses it opens |
+|---|---|---|---|---|
+| Bit 7 | SCLK | Sound clock, for cards that run from the CPU's clock:<br>0 = fixed, normal pitch at any CPU speed<br>1 = follows the CPU, as the real card | 0 | |
+| Bit 6 | S12 | 0 = off<br>1 = Symphony 12 | 0 | $FF60-$FF67 |
+| Bit 5 | GMC | 0 = off<br>1 = Game Master Cartridge, its sound | 0 | $FF41, write only |
+| Bit 4 | PSG | 0 = off<br>1 = CoCo PSG, its sound | 0 | $FF5D-$FF5F |
+| Bit 3 | O90 | 0 = off<br>1 = Orchestra-90 | **1** | $FF7A-$FF7B, write only |
+| Bits 2-0 | | Free for more devices; read 0 | 0 | |
 
-| Next access to $FF8A | Effect |
-|---|---|
-| Write a setting byte | Switches the devices (table below), then locks again |
-| Read | Returns the current setting; a **second read** returns the identification byte `$A2`, then it locks again |
+The reset button leaves this register as it is; power-off puts it back to $08.
 
-A write after the first read is not a setting (it may start a new knock). Without the knock
-GIME-TANG leaves the read alone. A GIME87 has no register there and gives whatever byte was left on its bus, so test the identification byte, not the setting.
+### $FF8A (65418) Control - CTRL
 
-**Setting byte:**
+| Bit | Name | Options | At power-up | Addresses it opens |
+|---|---|---|---|---|
+| Bits 7-1 | | Free; read 0. Write 0 | 0 | |
+| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes | 0 | $FFE0, and the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
 
-| Bit | Device | Addresses | At power-up |
-|---|---|---|---|
-| 0 | was the Speech/Sound Cartridge, dropped 2026-12-28 | | 0 |
-| 1 | Orchestra-90 | $FF7A-$FF7B, write only | 1 (on) |
-| 2 | was the Glenside IDE, dropped 2026-12-28 | | 0 |
-| 3 | enhanced modes ([ENHANCED-MODES.md](ENHANCED-MODES.md)); prototype, in both variants | $FF99 CRES 11, $FF98 bit 6, $FFB0-$FFBF and $FF9A bits 7-6, $FFE0 | 0 (off) |
-| 4 | CoCo PSG | $FF5D-$FF5F | 0 (off) |
-| 5 | Game Master Cartridge, its sound | $FF41, write only | 0 (off) |
-| 6 | Symphony 12 | $FF60-$FF67 | 0 (off) |
-| 7 | the Symphony 12's clock: 0 = 0.895 MHz always, 1 = the CPU's E | | 0 |
+The reset button clears this register, so a reset always gives a plain GIME87. The key and the identification byte are at this address too.
 
-**The bit of a part that is not built in reads 0, whatever is written:** write the bit, read it back, and you know. The basic variant has only bit 3. To change one device, read the setting, change its bit and write the rest back as it was.
+### Using them
 
-The settings survive the CoCo's reset button and go back to the power-up values when power is removed. Only bit 3 also goes off with the reset button.
+| Step | Access | What it does |
+|---|---|---|
+| 1 | read $FF8A | Clears a key another program left half entered |
+| 2 | write $47, then $54 ("GT") to $FF8A | The key: both registers are open |
+| 3, if wanted | read or write $FF89 | The devices. Stays open |
+| 4 | write $FF8A | The control byte, then locks |
+| or 4 | read $FF8A twice | First the control byte, then the identification byte $A3; then locks. Changes nothing |
 
-**Symphony 12: keep it off while a real one or a CoCoFLASH ($FF64-$FF67) is plugged in**, or both answer the same reads. While the PSG or the Game Master is on,
-its addresses are kept from the cartridge port. Orchestra-90 is only written and can stay on beside a real one. More in [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
+- **Always finish with step 4,** one way or the other: until then the registers stay open.
+- **Each write sets all eight bits.** To change one device, read $FF89, change the bit and write the rest back as it was.
+- **The bit of a part that is not built in reads 0, whatever is written:** write it, read it back, and you know. In the basic variant $FF89 is all 0.
+- Only accesses to these two addresses count, so other code may run in between, and a BASIC POKE sequence works. `STD $FF89` after the key sets both at once.
+- Any other byte in the key starts over; so does the reset button.
+- **Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of these registers, now 3. Test this byte, not a setting: a GIME87 has no register here and
+  gives whatever byte was left on its bus.
 
-**Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of this register: 2 now. Version 1 (before 2026-12-28) had only bits 0-2.
+| Version | Date | Layout |
+|---|---|---|
+| 3 | 2026-12-30 | as above |
+| 2 | 2026-12-28 | one register, at $FFF0 and from 2026-12-29 at $FF8A: bit 1 Orchestra-90, bit 3 enhanced modes, bits 4-7 PSG, Game Master, Symphony 12 and its clock |
+| 1 | 2026-12-10 | one register at $FFF0, bits 0-2 only |
+
+### The sound cards
+- They can be on together: no two share an address.
+- **SCLK** acts on the Symphony 12 only, for now. The PSG has its own clock register, the Game Master runs at a fixed 4 MHz, Orchestra-90 has no clock.
+- **Symphony 12: keep it off while a real one or a CoCoFLASH ($FF64-$FF67) is plugged in**, or both answer the same reads. While the PSG or the Game Master is on, its addresses are
+  kept from the cartridge port. Orchestra-90 is only written and can stay on beside a real one. More in [VIRTUAL-CARTS.md](VIRTUAL-CARTS.md).
 
 ### Examples
 
-`software/carts` does all this from a menu.
+`software/carts` switches the sound cards from a menu.
 
-BASIC, turn on Orchestra-90 (2) and the Symphony 12 (64), the rest off:
-
-```
-POKE &HFF8A,71:POKE &HFF8A,84:POKE &HFF8A,66
-```
-
-BASIC, read the setting and check for GIME-TANG:
+BASIC, enhanced modes on, the devices left alone:
 
 ```
-POKE &HFF8A,71:POKE &HFF8A,84:S=PEEK(&HFF8A):I=PEEK(&HFF8A)
-IF (I AND 240)=160 THEN PRINT "GIME-TANG, SETTING";S
+S=PEEK(&HFF8A):POKE &HFF8A,71:POKE &HFF8A,84:POKE &HFF8A,1
 ```
 
-6809 assembly, test for GIME-TANG (A = setting; Z set if found):
+BASIC, Orchestra-90 (8) and the Symphony 12 (64) on, the other cards off, the control byte left alone:
+
+```
+S=PEEK(&HFF8A):POKE &HFF8A,71:POKE &HFF8A,84:POKE &HFF89,72:S=PEEK(&HFF8A):S=PEEK(&HFF8A)
+```
+
+BASIC, check for GIME-TANG and show both settings:
+
+```
+S=PEEK(&HFF8A):POKE &HFF8A,71:POKE &HFF8A,84:D=PEEK(&HFF89):C=PEEK(&HFF8A):I=PEEK(&HFF8A)
+IF (I AND 240)=160 THEN PRINT "GIME-TANG, DEVICES";D;"CONTROL";C
+```
+
+6809 assembly, test for GIME-TANG (A = control byte; Z set if found):
 
 ```
         LDA   $FF8A        clears a half-entered key
@@ -69,13 +90,13 @@ IF (I AND 240)=160 THEN PRINT "GIME-TANG, SETTING";S
         STA   $FF8A
         LDA   #$54
         STA   $FF8A
-        LDA   $FF8A        setting
-        LDB   $FF8A        identification
+        LDA   $FF8A        control
+        LDB   $FF8A        identification; locked again
         ANDB  #$F0
         CMPB  #$A0
 ```
 
-## Why $FF8A
+## Why these addresses
 
 Until 2026-12-29 the register was at $FFF0, inside the vectors. Moved (owner) so that nothing of GIME-TANG's own is in $FFE0-$FFFF, and a 6309 trap, which
 reads $FFF0, can never get our setting. Checked on 2026-12-29:
@@ -85,16 +106,17 @@ reads $FFF0, can never get our setting. Checked on 2026-12-29:
 | $FF80 | CocoFLASH cartridge (its command register) | the maker's product page |
 | $FF80-$FF84 | Speech Systems Super Voice cartridge | its manual |
 | $FF86-$FF87 | CoCo USB Host cartridge, as delivered; switches move it | CoCopedia's list of add-on hardware |
-| $FF80-$FF88, $FF8E, $FF8F | CoCo3FPGA (clock, SDRAM, GPIO) | its Verilog source |
+| $FF80-$FF88 | CoCo3FPGA 4.1 and 5.0 (clock chip, RAM disk); not in the MiSTer port | the 4.1 source, the 5.0 guide |
+| $FF8E, $FF8F | CoCo3FPGA 4.1 and the MiSTer port (general-purpose pins) | their sources |
 | $FF89-$FF8D | nothing found | all of the above, the CoCo 3 and Disk BASIC ROMs |
 | $FF96, $FF97 | CocoMEM memory board | the maker's project page |
 
-No register list was found for the GIME-Z. Nothing found is not proof that no cartridge uses $FF8A. Cartridges with address
+No register list was found for the GIME-Z. Nothing found is not proof that no cartridge uses $FF89 or $FF8A. Cartridges with address
 switches can be set to $FF88-$FF8B by their owner (the USB serial card takes any multiple of four): don't. Not known: whether the Super Voice looks at every address line, or
 also answers above $FF87.
 
 The one address in $FFE0-$FFFF that a GIME-TANG can still answer to is $FFE0, the 256-colour palette entry number: there because the GIME-X and CoCo3FPGA 5.0
-have it there, write only, and dead until bit 3 is set ([ENHANCED-MODES.md](ENHANCED-MODES.md)).
+have it there, write only, and dead until bit 0 of $FF8A is set ([ENHANCED-MODES.md](ENHANCED-MODES.md)).
 
 ## Still to settle
 

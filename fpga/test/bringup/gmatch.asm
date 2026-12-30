@@ -600,15 +600,17 @@ quiet   lda     #$80
         sta     $FF02
         clra
         bsr     knock
-        lda     #$72            Orchestra-90, PSG, Game Master, Symphony 12 at 0.895 MHz
+        lda     #$78            Orchestra-90, PSG, Game Master, Symphony 12 at 0.895 MHz
 knock   pshs    a
         lda     #$47
         sta     $FF8A
         lda     #$54
         sta     $FF8A
-        puls    a
-        sta     $FF8A
-        rts
+        lda     ,s
+        sta     $FF89           the devices
+        clra
+        sta     $FF8A           control: none; locked
+        puls    a,pc
 
 * Y = text for the NOW line
 say     ldx     #SCR+14*160+4

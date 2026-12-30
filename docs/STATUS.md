@@ -9,6 +9,8 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
+- **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
+  ([REGISTERS.md](REGISTERS.md)). On branch `wide-modes`, with 16 colours in 512 and 640 dots. Simulated, not loaded in a Tang.
 - **Device switch moved from $FFF0 to $FF8A (owner, 2026-12-29),** out of the vector area; the reset button also clears a half-entered key. Simulated: the switch (25 checks at
   two CPU speeds; a copy without the new reset fails 3 of them), all four cartridges, the 86 enhanced screens, BASIC's start at 0.89 MHz and turbo, the bare-Tang sound program.
   Not loaded in a Tang yet. Test files made before this knock at $FFF0 and still work: core and program are in one file. Why $FF8A: [REGISTERS.md](REGISTERS.md).
@@ -22,7 +24,7 @@ merged back once verified.
   Clock crossings listed from the netlist: resets, single signals through two or more registers, the two-line picture memory, and the sound samples, which had no
   protection against being read while they change; they do now (`gime_sound_cross`, `sim/tb_sound_cross.v`). The sound test with these changes runs on the
   second Tang with no issues; the best files above have not been loaded.
-- **Enhanced modes (2026-12-28):** 256 colours in five widths and a 12-bit palette, in both variants, locked until bit 3 of $FF8A is set; locked, the picture is a GIME87's.
+- **Enhanced modes (2026-12-28):** 256 colours in five widths and a 12-bit palette, in both variants, locked until bit 0 of $FF8A is set; locked, the picture is a GIME87's.
   Ten test screens right on the bare Tang. [ENHANCED-MODES.md](ENHANCED-MODES.md).
 - **Virtual sound cartridges (2026-12-28):** Orchestra-90, CoCo PSG, Game Master and Symphony 12, one mixer for all sound, and a program
   to switch them (`software/carts`). The Speech/Sound Cartridge and the IDE are dropped (owner). Whole-core tests pass; heard on the bare Tang, levels set by ear.

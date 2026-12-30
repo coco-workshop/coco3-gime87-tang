@@ -19,7 +19,7 @@ Branches: new work goes to `dev` first; `main` is as of 2026-12-23. Both are new
 | [fpga/test/gtiming/](fpga/test/gtiming/README.md) | GIME87 test programs, their results and our core's |
 | [docs/BUILD.md](docs/BUILD.md) | Building the boards and the first power-up, step by step (not tried yet) |
 | [docs/VIDEO-MODES.md](docs/VIDEO-MODES.md) | Every video mode and the registers that select it, standard and enhanced |
-| [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; the $FF8A device switch |
+| [docs/VIRTUAL-CARTS.md](docs/VIRTUAL-CARTS.md), [docs/REGISTERS.md](docs/REGISTERS.md) | Virtual cartridges and HDMI sound; GIME-TANG's own registers, $FF89 and $FF8A |
 | [software/carts/](software/carts/README.md) | CARTS: turns the virtual cartridges on and off from Disk BASIC |
 | [docs/BOARDS.md](docs/BOARDS.md) | The boards (carrier, socket board, debug socket board): pictures, parts, cables, check results |
 | [hardware/](hardware/REQUIREMENTS.md) | Adapter boards: requirements, KiCad files, the scripts that generate and check them (`build.sh`) |

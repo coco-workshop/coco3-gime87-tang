@@ -66,7 +66,7 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 </tbody>
 </table>
 
-- **Enhanced modes:** first write $47, $54, then a setting with bit 3 on to $FF8A ([REGISTERS.md](REGISTERS.md)). $0A keeps Orchestra-90 on and the other cartridges off. A palette
+- **Enhanced modes:** first write $47, $54, $01 to $FF8A ([REGISTERS.md](REGISTERS.md)). A palette
   entry: the color in $FFB0, then the entry's number in $FFE0.
 - **8 + 8:** 8 text and 8 background colors, chosen for each character.
 - **Rows of 20 bytes** (HRES 001 in graphics) are left out: a GIME87 puts them 16 bytes apart in memory, so they overlap, and GIME-TANG does the same.

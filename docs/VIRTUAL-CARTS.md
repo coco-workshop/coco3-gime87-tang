@@ -11,14 +11,15 @@ cartridges are heard over HDMI only. Only the cartridges' sound (and Orchestra-9
 | Symphony 12 / Philharmonic 12 | $FF60-$FF63 (6821), $FF64-$FF67 read $FF (no piano key held) | four AY-3-8912, two a side, stereo | off |
 
 **Dropped (owner, 2026-12-28):** the Speech/Sound Cartridge and the Glenside IDE. Their code is still here (`ENABLE_SSC=1`, `ENABLE_IDE=1`), but no variant
-builds it and it is no longer tested. What was done on them is under "Progress".
+builds it. Tried again 2026-12-30: the IDE passes; the speech cartridge's sound chip works but its speech stays silent in our test, before and after
+the registers changed; not looked into. What was done on them is under "Progress".
 
 **Tested:** in simulation, and by ear on a bare Tang (2026-12-28, `fpga/test/bringup/README.md`, "T5 with sound"). Not in a CoCo, not with any real program,
 and not compared with real cartridges.
 
 ## Switching them
 `software/carts` is a small program for Disk BASIC: `LOADM"CARTS":EXEC` lists the cartridges this build has and turns each on or off. For programmers:
-the register is $FF8A, described in [REGISTERS.md](REGISTERS.md). The setting survives the CoCo's reset button and is lost at power-off.
+the register is $FF89, opened at $FF8A, described in [REGISTERS.md](REGISTERS.md). The setting survives the CoCo's reset button and is lost at power-off.
 
 **A real cartridge at the same addresses:**
 - CoCo PSG and Game Master: while the built-in one is on, its cycles are kept from the cartridge port (S0-S2 = 7), so a card there that relies on the
@@ -40,7 +41,7 @@ See [LICENSING.md](../LICENSING.md).
 
 **Taken from documents, not checked against a real cartridge:** the Game Master's 4 MHz clock (from MAME's source); which two of the Symphony 12's chips are
 the left side (1 and 2 here). The Symphony 12's chips run at a fixed 0.895 MHz as on the Philharmonic 12, so their pitch does not change with the CPU speed;
-bit 7 of the setting gives them the CPU's E instead, as on the original.
+the sound clock, bit 7 of $FF89, gives them the CPU's E instead, as on the original.
 
 ## Mixer
 `gime_sound_mix.v` averages each source over most of a 48 kHz sample (the chips switch far faster than that), takes out its steady level, adds them all and
@@ -48,15 +49,15 @@ limits the sum once. Levels were set by ear on the bare Tang (2026-12-28): large
 20400, Symphony 12 21420 a side. Close enough for now (owner); proper tuning comes with everything running in a CoCo.
 
 ## Tests
-Whole core in simulation, a bus model in place of the CPU: `bfm_orch90.v` 9 checks, `bfm_psg.v` 22, `bfm_gmc.v` 13, `bfm_sym12.v` 21, `bfm_devsw.v` 25, all
+Whole core in simulation, a bus model in place of the CPU: `bfm_orch90.v` 9 checks, `bfm_psg.v` 22, `bfm_gmc.v` 13, `bfm_sym12.v` 21, `bfm_devsw.v` 30, all
 pass (2026-12-28). `tb_sound_mix.v`: the mixer alone. `fpga/test/bringup/snd_sim.py`: a 6809 program plays each cartridge; pitches within 0.6 %.
 
-The switch was at $FFF0 from 2026-12-10 and moved to $FF8A on 2026-12-29 (owner: nothing of ours in the vector area); reasons and what else was looked at in
+The switch was at $FFF0 from 2026-12-10 moved to $FF8A on 2026-12-29 (owner: nothing of ours in the vector area), and became $FF89 and $FF8A on 2026-12-30; reasons and what else was looked at in
 [REGISTERS.md](REGISTERS.md). **To settle later:** a physical toggle (for example holding reset about 2 s) with feedback over HDMI.
 
 ## Later (owner 2026-12-10): GIME-X enhanced modes
 The enhanced video modes are the GIME-X's; the GIME-Z adds turbo and 2 MB but no video modes that we could find (2026-12-17).
-In `dev` since 2026-12-29, a prototype: [ENHANCED-MODES.md](ENHANCED-MODES.md), bit 3 of $FF8A. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
+In `dev` since 2026-12-29, a prototype: [ENHANCED-MODES.md](ENHANCED-MODES.md), bit 0 of $FF8A. First notes: 256-colour mode first (CRES = 11 in $FF99, palette index at $FFE0), then possibly the memory window
 ($FFE1-$FFE9), the missing semigraphics modes and 2.86 MHz. Rough estimate: all of it plus the cartridges fits
 (about 65-78 % of the logic, 27-30 of 46 block RAMs; ESTIMATE). Before starting: settle the exact registers. The fullest
 description found is Gary Becker's CoCo3FPGA 5.0 User's Guide (2024, CoCo3FPGA group files), which treats the
@@ -126,7 +127,7 @@ the GIME87 replacement itself is done.
   limit of 400 kHz that CoCoTANG's 135 would exceed here at 424 kHz; data 1.005 MHz; 10 s start-up timeout).
 - Card pins IO81 (CS), IO82 (CMD), IO83 (CLK), IO84 (DAT0), added to both constraint files. DAT1/DAT2 (IO85/IO80) stay
   /IL1 and /IL2: in SPI mode the card does not drive them (ASSUMED until the bench test with a card in).
-- While on, $FF50-$FF5F put out S0-S2 = 7 instead of 6 (/SCS). Device switch bit 2; off at power-up.
+- While on, $FF50-$FF5F put out S0-S2 = 7 instead of 6 (/SCS). $FF89 bit 1 (bit 2 of the one register until 2026-12-29); off at power-up.
 - Test (`fpga/sim/bfm_ide.v` with an SPI-mode SDHC card model, `fpga/sim/sd_card_model.v`, whole core): off: $FF57 left
   to the cartridge port (S=6, FPGA quiet); on: card start-up, READ SECTORS of sector 5 (512 bytes match), WRITE SECTORS of
   sector 7 (the card holds all 512 bytes), read back; S0-S2 = 7 and the FPGA driving on every $FF5x cycle; SD clock
