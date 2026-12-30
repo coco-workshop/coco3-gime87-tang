@@ -30,6 +30,7 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 <tr><td>640 pixels</td><td><b>Enhanced</b></td><td>16</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>001</td><td>10</td><td>06</td><td>26</td><td>66</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>320</td><td>61,440</td><td></td></tr>
 <tr><td>640 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>111</td><td>01</td><td>1D</td><td>3D</td><td>7D</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>160</td><td>30,720</td><td>HSCREEN 4</td></tr>
 <tr><td>640 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>101</td><td>00</td><td>14</td><td>34</td><td>74</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>80</td><td>15,360</td><td>HSCREEN 3</td></tr>
+<tr><td>512 pixels</td><td><b>Enhanced</b></td><td>256</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>010</td><td>11</td><td>0B</td><td>2B</td><td>6B</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>512</td><td>98,304</td><td></td></tr>
 <tr><td>512 pixels</td><td><b>Enhanced</b></td><td>16</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>000</td><td>10</td><td>02</td><td>22</td><td>62</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>256</td><td>49,152</td><td></td></tr>
 <tr><td>512 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>110</td><td>01</td><td>19</td><td>39</td><td>79</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>128</td><td>24,576</td><td></td></tr>
 <tr><td>512 pixels</td><td>Standard</td><td>2</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>100</td><td>00</td><td>10</td><td>30</td><td>70</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>12,288</td><td></td></tr>
@@ -102,7 +103,7 @@ $4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 
 | Bit | Name | Description |
 |---|---|---|
 | Bit 7 | BP | 1=Graphics, 0=Text |
-| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 10 or 11. Unused on a GIME87. The name is ours |
+| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 10 or 11, or of 512 with CRES 11. Unused on a GIME87. The name is ours |
 | Bit 5 | BPI | 1=Composite color phase invert |
 | Bit 4 | MOCH | 1=Monochrome on composite |
 | Bit 3 | H50 | 1=50 Hz, 0=60 Hz |
@@ -114,7 +115,7 @@ $4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 
 |---|---|---|
 | Bit 7 | | Unused |
 | Bits 6-5 | LPF | Lines per field: 00=192, 01=200, 10=reserved, 11=225 |
-| Bits 4-2 | HRES | Graphics, bytes per row: 000=16, 001=20, 010=32, 011=40, 100=64, 101=80, 110=128, 111=160. With WIDE: 000=256, 001=320 |
+| Bits 4-2 | HRES | Graphics, bytes per row: 000=16, 001=20, 010=32, 011=40, 100=64, 101=80, 110=128, 111=160. With WIDE: 000=256, 001=320, 010=512 (CRES 11 only) |
 | | | Text, characters per row: 0x0=32, 0x1=40, 1x0=64, 1x1=80 |
 | Bits 1-0 | CRES | Graphics: 00=2 colors, 01=4, 10=16, 11=256 (**Enhanced**; on a GIME87 the whole picture is palette 0) |
 | | | Text: x0=no attributes, x1=attributes |

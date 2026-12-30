@@ -12,6 +12,8 @@ merged back once verified.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
+- **256 colours in 512 dots (2026-12-30),** on `wide-modes`: simulated, not run on a Tang. No more memory blocks: the buffer for the 320-byte rows holds them. Still 0 failing paths in
+  all six sign-off builds; it took 8 builds to find a base file over 1.0 ns.
 - **The slowest path shortened (owner, 2026-12-30),** the CPU's write data into the interrupt flags: the timer's clock select ($FF91 bit 5) and the interrupt enables ($FF92,
   $FF93) are taken from the write data one clock (8.7 ns) earlier and held. Full variant: least margin of the three option sets 0.011 -> 0.653 ns, best file 0.802 -> 1.743 ns;
   base: 0.017 -> 0.309 and 1.155 -> 1.140. Simulated: no difference from the live form at any clock (`sim/boot_sync.sv` checks it), and the same output as the core before
