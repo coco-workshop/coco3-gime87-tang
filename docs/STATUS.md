@@ -10,7 +10,9 @@ merged back once verified.
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
-  ([REGISTERS.md](REGISTERS.md)). On branch `wide-modes`, with 16 colours in 512 and 640 dots. Simulated, not loaded in a Tang.
+  ([REGISTERS.md](REGISTERS.md)). On branch `wide-modes`, with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Simulated, not loaded in a Tang.
+  The full variant needed 14 builds to find one over 0.75 ns; the same path was the slowest in most: the CPU's write data into the interrupt flags ($FF92, $FF93). To be
+  shortened before more modes go in.
 - **Device switch moved from $FFF0 to $FF8A (owner, 2026-12-29),** out of the vector area; the reset button also clears a half-entered key. Simulated: the switch (25 checks at
   two CPU speeds; a copy without the new reset fails 3 of them), all four cartridges, the 86 enhanced screens, BASIC's start at 0.89 MHz and turbo, the bare-Tang sound program.
   Not loaded in a Tang yet. Test files made before this knock at $FFF0 and still work: core and program are in one file. Why $FF8A: [REGISTERS.md](REGISTERS.md).

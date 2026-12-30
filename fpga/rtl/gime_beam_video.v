@@ -109,6 +109,12 @@ module gime_beam_video (
     endcase endfunction
     wire row_end = row_ends(code,row);
     wire step_now = vborder_d ? vsync : row_end;
+    // Unlocked: semigraphics 8, 12 and 24, which a GIME87 lacks. The CoCo 1/2 text screen, but the SAM's V bits (2, 4, 6) give a new row of 32 bytes
+    // every 3, 2 or 1 lines instead of every 12; which line of a letter or block is drawn doesn't change. row is 15 on a character's first line, 0 on
+    // its second (VSC = $0F), so the 4th, 7th and 10th lines are row 2, 5 and 8. V 1, 3, 5 and 7: as on a GIME87.
+    reg sg8=0, sg12=0, sg24=0; always @(posedge clk) begin
+        sg8<=enh && coco && !ag && sam_v==3'd2; sg12<=enh && coco && !ag && sam_v==3'd4; sg24<=enh && coco && !ag && sam_v==3'd6; end
+    wire sg_step = !vborder_d && ((sg8 && (row==4'd2 || row==4'd5 || row==4'd8)) || (sg12 && row[0]) || sg24);
     reg [1:0] w1r=0; reg x5r=0; always @(posedge clk) begin w1r<=width; x5r<=x5; end   // steady by t1, inc by t2, when the sum is taken
     reg [5:0] inc=0; always @(posedge clk) inc <= wide ? (x5r?6'd40:6'd32) : w1r==0 ? 6'd2 : w1r==1 ? (x5r?6'd5:6'd4) : w1r==2 ? (x5r?6'd10:6'd8) : (x5r?6'd20:6'd16);
     // 32-byte rows whose address ends in +24 with A6, A7 set carry into A8 as well (measured, and in the die)
@@ -136,7 +142,7 @@ module gime_beam_video (
                 xlev_d<=xlev; if (xlev && !xlev_d) xc <= start1 ? hoffset[6:0] : xc+7'd1;
                 if (vis_on) begin
                     vis<=1; step<=step_now;
-                    a_go<=step_now; a_load<=vborder_d;
+                    a_go<=step_now || sg_step; a_load<=vborder_d;
                 end
                 if (vis_off) begin
                     vis<=0; line <= rlast ? (fifty?9'd312:9'd261) : ry<=1 ? 9'd0 : ry-9'd1;

@@ -25,7 +25,7 @@ The reset button leaves this register as it is; power-off puts it back to $08.
 | Bit | Name | Options | At power-up | Addresses it opens |
 |---|---|---|---|---|
 | Bits 7-1 | | Free; read 0. Write 0 | 0 | |
-| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes | 0 | $FFE0, and the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
+| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes | 0 | $FFE0, the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF, and semigraphics 8, 12 and 24 ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
 
 The reset button clears this register, so a reset always gives a plain GIME87. The key and the identification byte are at this address too.
 

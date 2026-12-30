@@ -55,6 +55,9 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 <tr><td>64 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>000</td><td>01</td><td>01</td><td>21</td><td>61</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>16</td><td>3,072</td><td></td></tr>
 <tr><th colspan="21" align="left">CoCo 1/2 modes</th></tr>
 <tr><td>32 x 16 text</td><td>Standard</td><td>text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>000</td><td>32</td><td>512</td><td>WIDTH 32</td></tr>
+<tr><td>64 x 64 semigraphics 8</td><td><b>Enhanced</b></td><td>8 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>010</td><td>32</td><td>2,048</td><td></td></tr>
+<tr><td>64 x 96 semigraphics 12</td><td><b>Enhanced</b></td><td>8 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>100</td><td>32</td><td>3,072</td><td></td></tr>
+<tr><td>64 x 192 semigraphics 24</td><td><b>Enhanced</b></td><td>8 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>110</td><td>32</td><td>6,144</td><td></td></tr>
 <tr><td>64 x 64</td><td>Standard</td><td>4</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>000</td><td>80</td><td>001</td><td>16</td><td>1,024</td><td></td></tr>
 <tr><td>128 x 64</td><td>Standard</td><td>2</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>001</td><td>90</td><td>001</td><td>16</td><td>1,024</td><td></td></tr>
 <tr><td>128 x 64</td><td>Standard</td><td>4</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>1</td><td>010</td><td>A0</td><td>010</td><td>32</td><td>2,048</td><td></td></tr>
@@ -68,6 +71,9 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 
 - **Enhanced modes:** first write $47, $54, $01 to $FF8A ([REGISTERS.md](REGISTERS.md)). A palette
   entry: the color in $FFB0, then the entry's number in $FFE0.
+- **Semigraphics 8, 12, 24:** the 32 x 16 text screen with a new row of 32 bytes every 3, 2 or 1 lines, so 4, 6 or 12 rows of memory for each row of characters. A byte with bit 7
+  set is two blocks of one color, side by side, as in the text screen's blocks; one without is that strip of a letter, so a whole letter has to be in all 4, 6 or 12 rows. A GIME87
+  shows the first row in every line.
 - **8 + 8:** 8 text and 8 background colors, chosen for each character.
 - **Rows of 20 bytes** (HRES 001 in graphics) are left out: a GIME87 puts them 16 bytes apart in memory, so they overlap, and GIME-TANG does the same.
 - **200 lines** shows 199 at 60 Hz, as measured on a GIME87.

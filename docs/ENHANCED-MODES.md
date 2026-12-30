@@ -61,7 +61,8 @@ become 450 (640 x 450 x 256 colours = 288,000 bytes). A CoCo RGB monitor cannot 
 per frame, so it could. OPEN: include it or not.
 
 ### 5. The missing semigraphics modes
-SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). SG6 shares its select bit with the CoCo 3's
+SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**, on branch `wide-modes`: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
+110 give a new row of 32 bytes every 3, 2 or 1 lines; everything else is SG4, and letters show in all of them, as the guide says. V 001, 011, 101 and 111 stay as on a GIME87. SG6 shares its select bit with the CoCo 3's
 lower-case text, so it needs a separate switch: OPEN (leave out, or a setting bit).
 
 ### 6. Memory window ($FFE1-$FFE9)
@@ -100,13 +101,14 @@ identification (`docs/REGISTERS.md`).
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Not built: rows of 512 and 640 bytes, and sections 4 to 7.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Since 2026-12-30 semigraphics 8, 12 and 24 too. Not built: rows of 512 and 640 bytes, SG6, and sections 4, 6 and 7.
 $FF98 bit 6 does nothing in those rows, nor in 2 and 4 colours.
 
 | Check | Result |
 |---|---|
 | New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 86 screens, 38 of them with rows of 256 and 320 bytes, at the three speeds | all the same, no late memory read |
 | 16 colours in 512 and 640 dots, the same way (2026-12-29): 41 screens, at three speeds, heights, lines per row, scrolling, 12-bit colours, and switching to and from other modes; and 15 settings where bit 6 must change nothing, locked and unlocked | all right, no late memory read; not run on a Tang |
+| Semigraphics 8, 12 and 24 (`fpga/sim/beam/semi.py`, 2026-12-30): each picture equal, dot for dot, to SG4 screens cut into strips, at three speeds, both colour sets, lower case, 192, 199 and 225 lines, and with a program writing all the time; the other V settings and the locked core unchanged | 54 checks, all right; no CoCo 1 or 2 was compared; not run on a Tang |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |
