@@ -160,6 +160,36 @@ Worst of these six, clock at which the last word is in:
 
 **Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). All ten right on the Tang (2026-12-28), though some builds of the test crash on the first Tang, which is probably faulty (same README).
 
+## Potential later modes: more than 16 colours at 16-colour cost (filed 2026-12-29, owner)
+**An idea on file, not decided and not built.** It is GIME-TANG's own: no GIME-X or CoCo3FPGA has it, so programs using it would run on nothing else. The aim is 64 or more
+colours with less RAM and less for the CPU to move than a byte a dot.
+
+| 320 x 200 | Screen RAM, bytes | A 16 x 16 sprite, bytes | Limit |
+|---|---|---|---|
+| 256 colours, a byte a dot (built; can hold the 64 GIME colours) | 64,000 | 256 | none |
+| 64 colours, 6 bits a dot, packed | 48,000 | 192 | dots cross bytes; slow on a 6809 unless lined up on every 4th dot. Not wanted |
+| **16 colours with a palette for each 8 x 8 cell** | 33,000 | 128 | 16 colours in a cell; a sprite changes colour where cells differ |
+| 16 colours | 32,000 | 128 | 16 on the screen |
+
+**Part A, palette bank:** in a 16-colour mode the colour comes from the 256-entry palette, entry = bank x 16 + dot. One write changes all 16 colours, at once, so also partway
+down the picture. Off: the 16 palette registers as now.
+
+**Part B, colour cells:** a map in RAM, one byte for each cell 8 dots wide: bits 3-0 the cell's bank, bits 7-4 zero, kept for later. 40 x 25 cells (1,000 bytes) at 320 x 200, 80 x 25
+at 640. A cell is 8, 4, 2 or 1 lines high (1 line at 320 x 200: 8,000 bytes). The map scrolls with the picture.
+
+Proposed registers, locked, write only, cleared by reset. $FF89-$FF8D is the free block next to the device switch ([REGISTERS.md](REGISTERS.md)):
+
+| Address | Bits | Use |
+|---|---|---|
+| $FF8B | 7 | 1 = palette bank on |
+| | 6 | 1 = colour cells on |
+| | 5-4 | cell height: 00 = 8 lines, 01 = 4, 10 = 2, 11 = 1 |
+| | 3-0 | cells off: the bank; cells on: the line of the first cell the picture starts on (smooth vertical scrolling) |
+| $FF8C, $FF8D | 7-0 | where the map starts, address / 2048 and address / 8, as $FF9D and $FF9E |
+
+To settle first, if it is taken up: whether the reads fit when they come from two places in memory (640 dots with cells: 400 bytes a line, CALCULATED; 512 a line from one place was
+simulated and fits at every speed), and the first line after switching cells on, which would show the border as in the wide rows.
+
 ## Resource estimate (ESTIMATE)
 Palette RAM: 256 x 12 bits, one block RAM. Row buffer for 640-byte rows: one or two more block RAMs. Logic: a few hundred
 LUTs. The earlier estimate (all enhanced modes plus the cartridges in about 65-78 % of the logic) stands until compiled.
