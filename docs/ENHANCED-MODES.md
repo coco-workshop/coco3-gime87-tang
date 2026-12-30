@@ -187,6 +187,10 @@ Proposed registers, locked, write only, cleared by reset. $FF89-$FF8D is the fre
 | | 3-0 | cells off: the bank; cells on: the line of the first cell the picture starts on (smooth vertical scrolling) |
 | $FF8C, $FF8D | 7-0 | where the map starts, address / 2048 and address / 8, as $FF9D and $FF9E |
 
+**Also on file, a true tilemap:** a map that picks the 8 x 8 picture for each block, not only its colours. It needs about five registers, more than the free addresses hold. Then rather:
+$FF8B control and palette bank, written directly so that it can change partway down the picture; $FF8C a register number and $FF8D its value, for everything set rarely (start
+addresses). If any of this is built, start with that pair, so that programs learn one way only.
+
 To settle first, if it is taken up: whether the reads fit when they come from two places in memory (640 dots with cells: 400 bytes a line, CALCULATED; 512 a line from one place was
 simulated and fits at every speed), and the first line after switching cells on, which would show the border as in the wide rows.
 
