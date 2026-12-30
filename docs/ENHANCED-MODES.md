@@ -51,9 +51,11 @@ So of the modes known to be on a GIME-X, only 640 x 112 in 256 colours is missin
 ## Features
 
 ### 1. 2.86 MHz turbo (done)
-Select 1.78 MHz, then write $5A to $FFD9. Already built (`fpga/README.md`), matched to our GIME-Z measurement. The guide
-describes the same sequence for the GIME-X. Two other sources give $A5 for the GIME-X's 2.86 MHz: the register reference below and the MiSTer port's code. Not settled, and we have
-no GIME-X to try. $5A follows the GIME-Z; if $A5 is right, a GIME-X program does not switch our turbo on. OPEN: whether to accept $A5 too.
+Select 1.79 MHz, then write $5A to $FFD9. Already built (`fpga/README.md`), matched to our GIME-Z measurement. **$5A is confirmed on a GIME-Z and is the only value we use.**
+
+The GIME-X's value is probably $A5, not verified: the register reference below and the MiSTer port's code give $A5 at $FFD9. The CoCo3FPGA 5.0 guide gives $5A for it, but in the
+same passage prints the register as $FF9D (the screen start address) for $FFD9, so it has at least one slip there. If GIME-X software that needs $A5 turns up, accepting it too is
+a small change.
 
 ### 2. 256-colour graphics
 - **Selected by** CRES = 11 in $FF99 (bits 1-0), the combination the GIME87 leaves undefined. One byte per pixel.
