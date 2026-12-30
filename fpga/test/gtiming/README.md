@@ -798,3 +798,12 @@ $FF98 as BASIC's PEEK reads it (next opcode $7E): 7E
 ```
 - So: an address without a readable register gives the byte of the cycle before, and $FF92, $FF93, $FFA0-$FFAF and $FFB0-$FFBF give their six bits with bits
   7-6 of that byte. All 128 values are those XRoar 1.13.1 gives. The test cannot tell whether the chip drives $FF80-$FF8F or the bus just holds the byte.
+
+## Writes to $FFE0: ffe0test.bas
+Do writes to $FFE0 reach the RAM under the ROM? BASIC (all-RAM mode), type it in or copy it to a disk with `decb copy -0 -b -t`. It shows the RAM under $FFE0 at $5FE0 through the MMU
+(block $3F), writes 51 there, then 85 and 170 to $FFE0, and reads both places.
+
+| Machine | $FFE0 reads | The RAM holds | So |
+|---|---|---|---|
+| CoCo3 System-1, GIME87, 2026-12-29 | 0, 0 | 51, 51 | ROM; writes do not reach the RAM |
+| XRoar 1.13.1 | 0, 0 | 51, 51 | the same |

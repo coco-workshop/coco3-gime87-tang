@@ -97,5 +97,3 @@ have it there, write only, and dead until bit 3 is set ([ENHANCED-MODES.md](ENHA
 - A physical toggle (for example, holding the reset button) with feedback is planned, not built.
 - Reads of $FF80-$FF8F without the knock: by the gates (gime-die) a GIME87 drives the bus there with the byte left from the cycle before; GIME-TANG does not
   drive it. Not compared on hardware.
-- Writes to $FFE0-$FFFF: GIME-TANG lets them through to the RAM underneath the ROM; by the gates a GIME87 does not. To be measured on a GIME87 before anything is
-  changed.

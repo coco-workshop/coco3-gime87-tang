@@ -12,7 +12,12 @@ merged back once verified.
 - **Device switch moved from $FFF0 to $FF8A (owner, 2026-12-29),** out of the vector area; the reset button also clears a half-entered key. Simulated: the switch (25 checks at
   two CPU speeds; a copy without the new reset fails 3 of them), all four cartridges, the 86 enhanced screens, BASIC's start at 0.89 MHz and turbo, the bare-Tang sound program.
   Not loaded in a Tang yet. Test files made before this knock at $FFF0 and still work: core and program are in one file. Why $FF8A: [REGISTERS.md](REGISTERS.md).
-- **Timing margin (2026-12-29):** a file for a CoCo now needs 1.0 ns (base) or 0.75 ns (full) at the real clock; best files 1.148 and 1.106 ns with the switch at $FF8A (1.521 and 0.826 before)
+- **Writes to $FFE0-$FFFF no longer reach the RAM under the ROM (2026-12-29).** Our core let them through; a GIME87 does not. Measured on CoCo3 System-1 (GIME87, Boomerang
+  board in 512K mode) with `fpga/test/gtiming/ffe0test.bas`: $FFE0 reads 0 (ROM) in all-RAM mode, and 85 and 170 written there leave the RAM byte at 51. Only $FFE0 was
+  measured; the rest of $FFE0-$FFFF is by the gates (gime-die: no RAM cycle anywhere in $FFxx). New `sim/bfm_ffpage.v`: all 256 addresses of $FFxx written, no RAM write (the old
+  core made 32, all from $FFE0 up, so $FF00-$FFDF was right). Also run: BASIC's start and interrupts at 0.89 MHz and turbo, 60 screen modes against the 1987 chip model, the 86 enhanced screens,
+  the device switch and Orchestra-90. Not run in a Tang yet; no file handed out so far has it.
+- **Timing margin (2026-12-29):** a file for a CoCo now needs 1.0 ns (base) or 0.75 ns (full) at the real clock; best files now 1.184 and 0.819 ns
   (`fpga/README.md`). /FS is decided one clock ahead, the same on every one of 24 million dots compared in simulation (BASIC's start, and GVPOS at 60 and 50 Hz).
   Clock crossings listed from the netlist: resets, single signals through two or more registers, the two-line picture memory, and the sound samples, which had no
   protection against being read while they change; they do now (`gime_sound_cross`, `sim/tb_sound_cross.v`). The sound test with these changes runs on the

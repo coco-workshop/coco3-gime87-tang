@@ -146,8 +146,7 @@ module coco3_memory #(
             pipe_read<=cpu_mem_read;
             pipe_write<=cpu_mem_write;
             pipe_rom<=cpu_mem_is_rom;
-            pipe_io<=cpu_logical_addr>=16'hff00 &&
-                     cpu_logical_addr<16'hffe0;
+            pipe_io<=cpu_logical_addr[15:8]==8'hff;     // no RAM there, reads or writes ($FFE0-$FFFF is ROM, pipe_rom, without a socket)
             if (read_hold != 0) read_hold<=read_hold-1'b1;
 
             if (cpu_ack) begin

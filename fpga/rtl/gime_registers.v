@@ -281,7 +281,8 @@ module gime_registers #(
                           !(COCO3_SOCKET && rom_selected);
     // ROM is a read overlay. Writes still reach the translated RAM beneath
     // it, which is required by MMU memory probes and shadow-RAM software.
-    assign cpu_mem_write = !cpu_rw_n && !io_selected;
+    // Not in $FF00-$FFFF: a GIME87 has no RAM cycle anywhere in that page, $FFE0-$FFFF included (gates: gime-die; $FFE0 measured, 2026-12-29).
+    assign cpu_mem_write = !cpu_rw_n && !cpu_addr_hi_ff;
     assign cpu_mem_is_rom = !COCO3_SOCKET && cpu_rw_n && rom_selected;
     assign cpu_mem_addr = (!COCO3_SOCKET && cpu_rw_n && rom_selected) ?
                           {8'd0,rom_byte_addr} : ram_address;
