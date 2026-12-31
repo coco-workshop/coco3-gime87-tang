@@ -11,7 +11,8 @@ module gime_native_video #(
     input clk, input reset_n, input video_50hz, input bit_plane,
     input [3:0] hres, input [1:0] cres, input [7:0] vmode,
 `ifndef OLD_RENDERER
-    input [1:0] dot_width, input live_x5, live_50hz, input [1:0] live_lpf, input lines210, output tick_out, output [9:0] x_out, output last_line_out,
+    input [1:0] dot_width, input live_x5, live_50hz, input [1:0] live_lpf, input lines210, live_full,   // the last: the full-border modes of gime_beam_video.v
+    output tick_out, output [9:0] x_out, output last_line_out,
 `endif
     input ff99_hr2,   // $FF99 bit 4 as written (HRES bit 2); used for the CoCo-mode /HS phase below
     input hdmi_frame_start, input hdmi_active_50hz,
@@ -208,25 +209,26 @@ module gime_native_video #(
     // The line number is compared with all six places first, one clock ahead (timing): it changes at x = 0, count 112, far from the
     // counts 16-109 where the result is looked at. Only then the mode as it stands now picks one. Order: 60 Hz LPF 0, 1, 3, 50 Hz 0, 1, 3.
     // LPF 10: nothing on a GIME87; 210 lines in the enhanced modes (lines210), as in gime_beam_video.v.
-    reg [5:0] y_first=0, y_last=0; reg [1:0] y_first210=0, y_last210=0;
+    reg [5:0] y_first=0, y_last=0; reg [1:0] y_first210=0, y_last210=0, y_first240=0, y_last240=0; reg full_r=0, p_full=0;
     always @(posedge clk) begin
         y_first210<={2{lines210}} & {compatibility_y==9'd62, compatibility_y==9'd35}; y_last210<={2{lines210}} & {compatibility_y==9'd272, compatibility_y==9'd245};
+        y_first240<={compatibility_y==9'd44, compatibility_y==9'd17}; y_last240<={compatibility_y==9'd284, compatibility_y==9'd257};
         y_first<={compatibility_y==9'd53, compatibility_y==9'd66, compatibility_y==9'd70, compatibility_y==9'd26, compatibility_y==9'd41, compatibility_y==9'd43};
         y_last <={compatibility_y==9'd278,compatibility_y==9'd267,compatibility_y==9'd262,compatibility_y==9'd251,compatibility_y==9'd240,compatibility_y==9'd235};
     end
     wire [2:0] f_sel = live_50hz ? y_first[5:3] : y_first[2:0], l_sel = live_50hz ? y_last[5:3] : y_last[2:0];
-    wire v_first_c = live_lpf==0 ? f_sel[0] : live_lpf==1 ? f_sel[1] : live_lpf==3 ? f_sel[2] : y_first210[live_50hz];
-    wire v_last_c  = live_lpf==0 ? l_sel[0] : live_lpf==1 ? l_sel[1] : live_lpf==3 ? l_sel[2] : y_last210[live_50hz];
+    wire v_first_c = live_lpf==0 ? f_sel[0] : live_lpf==1 ? f_sel[1] : live_lpf==3 ? f_sel[2] : live_full ? y_first240[live_50hz] : y_first210[live_50hz];
+    wire v_last_c  = live_lpf==0 ? l_sel[0] : live_lpf==1 ? l_sel[1] : live_lpf==3 ? l_sel[2] : live_full ? y_last240[live_50hz] : y_last210[live_50hz];
     // One clock later (timing): a write's data is valid several clocks before it is looked at.
-    reg v_first=0, v_last=0, x5_r=0; always @(posedge clk) begin v_first<=v_first_c; v_last<=v_last_c; x5_r<=live_x5; end
+    reg v_first=0, v_last=0, x5_r=0; always @(posedge clk) begin v_first<=v_first_c; v_last<=v_last_c; x5_r<=live_x5; full_r<=live_full; end
     // From the latch to the interrupt level: two flip-flops on the dot clock, as /HS has them, so both move with the dot width.
     wire [3:0] hb_delay = dot_width==0 ? 4'd1 : dot_width==1 ? 4'd3 : dot_width==2 ? 4'd7 : 4'd15;
     always @(posedge clk or negedge reset_n)
-        if (!reset_n) begin p_open<=0; p_s1<=0; p_s2<=0; hb_age<=15; compatibility_hborder_level<=1; compatibility_vborder_level<=1; end
+        if (!reset_n) begin p_open<=0; p_full<=0; p_s1<=0; p_s2<=0; hb_age<=15; compatibility_hborder_level<=1; compatibility_vborder_level<=1; end
         else if (compatibility_raster_tick && compatibility_clock_started) begin
             if (pk==4) begin
-                p_s1<=!p_open && {ph[6],ph[4:0]}==(x5_r?6'd19:6'd27); p_s2<=p_s1;
-                if (ph==(x5_r?7'd101:7'd93)) p_open<=0; else if (p_s2) p_open<=1;
+                p_s1<=!p_open && (full_r ? ph==7'd15 : {ph[6],ph[4:0]}==(x5_r?6'd19:6'd27)); p_s2<=p_s1;
+                if (ph==(p_full?7'd105:x5_r||full_r?7'd101:7'd93)) begin p_open<=0; p_full<=0; end else if (p_s2) begin p_open<=1; p_full<=full_r; end
             end
             if (compatibility_hborder_level==!p_open) hb_age<=1;
             else if (hb_age>=hb_delay) begin compatibility_hborder_level<=!p_open; hb_age<=1; end

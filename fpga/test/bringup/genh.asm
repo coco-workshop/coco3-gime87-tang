@@ -1,9 +1,9 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes, GENH31 with SET=text. SC picks the screen.
+* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
-LINES   equ     SC/31*18+192    210 on screen 31
+LINES   equ     SC/31*18+SC/41*30+192   210 on screen 31, 240 on 41-43
         else
 LINES   equ     450
         endc
@@ -12,7 +12,7 @@ PPAGE   equ     $10             the big pictures from physical $20000 on
         else
 PPAGE   equ     $30
         endc
-CELL    equ     12
+CELL    equ     SC/42*3+12      15 on screen 42
 PSTART  equ     0
         ifeq    SC-1
 W       equ     160
@@ -59,7 +59,22 @@ W       equ     320             210 lines, 256 colours, 320 dots
 V98     equ     $C0
 V99     equ     $47
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)
+        ifeq    SC-41
+W       equ     176             full border: 240 lines, 16 colours, 352 dots
+V98     equ     $C0
+V99     equ     $52
+        endc
+        ifeq    SC-42
+W       equ     176             the same in 256 colours, 176 dots
+V98     equ     $C0
+V99     equ     $53
+        endc
+        ifeq    SC-43
+W       equ     256             352 of 512 dots, scrolling
+V98     equ     $C0
+V99     equ     $52
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -149,10 +164,18 @@ pic     inc     onpic
         ifeq    SC-9
         lda     #$12            green: the flat colour is the usual border's blue
         else
+        ifgt    SC-40
+        lda     #$24            red: what the picture leaves of the border
+        else
         lda     #$09
         endc
+        endc
         sta     $FF9A
-        ifeq    (SC-11)*(SC-12)*(SC-23)
+        ifeq    SC-43
+        lda     #$80
+        sta     $FF9F
+        endc
+        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)
         ldx     #pal16
         lbra    rg0
         endc
@@ -175,6 +198,11 @@ anim    ldd     frame
         ora     #$80
         sta     $FF9F
         endc
+        ifeq    SC-43           scroll: 4 dots a frame, round a picture of 512 dots
+        lda     frame+1
+        ora     #$80
+        sta     $FF9F
+        endc
         ifeq    SC-9            locked and unlocked in turn, about 2 seconds each
         lda     frame+1
         cmpa    #128
@@ -185,7 +213,7 @@ anim    ldd     frame
         rts
 
 * ---- the picture, line by line
-        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)
+        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)
 mkline  equ     chart
         endc
         ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31) eight bands of 24 lines: how sharp are single dots?
@@ -387,8 +415,142 @@ c6      tfr     b,a             slanted lines
 cw      lda     #$FF
         rts
         endc
-        ifeq    (SC-11)*(SC-12)*(SC-23)
+        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)
 pal16   fcb     $00,$09,$12,$1B,$24,$2D,$36,$38,$07,$01,$02,$03,$04,$05,$06,$3F
+        endc
+
+        ifeq    SC-41           352 dots: a grid of 16 x 16 squares, bars, fine patterns, slanted lines, in a white frame
+mkline  ldx     #linebuf
+        lda     yy
+        cmpa    #48
+        blo     f1
+        cmpa    #96
+        blo     f3              48-95: 16 bars
+        cmpa    #112
+        blo     f5              96-111: every other dot
+        cmpa    #128
+        blo     f6              112-127: every other line
+        cmpa    #144
+        blo     f7              128-143: a fine check
+        cmpa    #192
+        blo     f8              144-191: slanted lines
+f1      anda    #15             the grid
+        beq     f2
+        clrb
+g1      clra
+        bitb    #7
+        bne     g2
+        lda     #$80
+g2      sta     ,x+
+        incb
+        cmpb    #W
+        bne     g1
+        bra     f9
+f2      lda     #$88
+f4      sta     ,x+
+        cmpx    #linebuf+W
+        bne     f4
+        bra     f9
+f3      clra
+g3      ldb     #W/16
+g4      sta     ,x+
+        decb
+        bne     g4
+        adda    #$11
+        cmpx    #linebuf+W
+        bne     g3
+        bra     f9
+f5      lda     #$F0
+        bra     f4
+f6      anda    #1
+        beq     f4
+        lda     #$FF
+        bra     f4
+f7      anda    #1
+        beq     f5
+        lda     #$0F
+        bra     f4
+f8      clrb
+g5      tfr     b,a
+        lsla
+        adda    yy
+        anda    #15
+        beq     g6
+        cmpa    #15
+        beq     g7
+        clra
+        bra     g8
+g6      lda     #$F0
+        bra     g8
+g7      lda     #$0F
+g8      sta     ,x+
+        incb
+        cmpb    #W
+        bne     g5
+f9      lda     linebuf         the frame, one dot wide
+        ora     #$F0
+        sta     linebuf
+        lda     linebuf+W-1
+        ora     #$0F
+        sta     linebuf+W-1
+        lda     yy
+        beq     g9
+        cmpa    #LINES-1
+        bne     g0
+g9      ldx     #linebuf
+        lda     #$FF
+ga      sta     ,x+
+        cmpx    #linebuf+W
+        bne     ga
+g0      rts
+        endc
+        ifeq    SC-43           tiles of 16 x 16 dots, each with a light and a dark edge, colours running down to the right
+mkline  ldx     #linebuf
+        clrb
+e1      tfr     b,a             the tile's number across
+        lsra
+        lsra
+        lsra
+        sta     cbase
+        lda     yy
+        lsra
+        lsra
+        lsra
+        lsra
+        adda    cbase
+        anda    #7
+        inca                    colours 1 to 8
+        sta     cbase
+        lsla
+        lsla
+        lsla
+        lsla
+        ora     cbase
+        sta     cbase
+        lda     yy
+        anda    #15
+        beq     e4              its top line
+        cmpa    #15
+        beq     e5              its bottom line
+        lda     cbase
+        bitb    #7
+        bne     e2
+        ora     #$F0            its left edge
+        bra     e3
+e2      pshs    b
+        andb    #7
+        cmpb    #7
+        puls    b
+        bne     e3
+        anda    #$F0            its right edge
+        bra     e3
+e4      lda     #$FF
+        bra     e3
+e5      clra
+e3      sta     ,x+
+        incb
+        bne     e1
+        rts
         endc
 
         ifeq    (SC-23)*(SC-24) 450 lines: bands of 64 lines, a function for each

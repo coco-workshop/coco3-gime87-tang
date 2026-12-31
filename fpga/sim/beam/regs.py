@@ -103,8 +103,8 @@ def heights():
 # ---- 210 lines ($FF99 bits 6-5 = 10, unlocked): not on a GIME87, so ours alone. Where VBORD is off and on again, against 192 lines
 def height210():
     J = {}; got = {}
-    for n, f, v98, k in (('u192', 0x08, 0x80, 1), ('u210', 0x48, 0x80, 1), ('v192', 0x08, 0x88, 1), ('v210', 0x48, 0x88, 1), ('l210', 0x48, 0x80, 0)):
-        N = 261 if v98 == 0x80 else 312
+    for n, f, v98, k in (('u192', 0x08, 0x80, 1), ('u210', 0x48, 0x80, 1), ('v192', 0x08, 0x88, 1), ('v210', 0x48, 0x88, 1), ('l210', 0x48, 0x80, 0), ('u240', 0x52, 0xc0, 1), ('v240', 0x52, 0xc8, 1)):
+        N = 312 if v98 & 8 else 261
         ln = ' lda ,y+\n sta $ff99\n lda ,u+\n sta $ff98\n clr $ff92\n lda $ff92\n lda #8\n sta $ff92\n lda $ff92\n sta ,x+\n'
         body = 'loop sync\n lda $ff02\n' + D(30) + ' ldx #$%04x\n ldy #t99\n ldu #t98\nLL' % R + ln + ' pshs y\n' + D(114 - 52 - 7 - 7 - 4 - 3 - 2) + ' puls y\n nop\n cmpx #$%04x\n bne LL\n dec >cnt\n lbne loop\n lbra halt\n' % (R + N)
         J['r' + n] = prog('r' + n, body, w(0xff8a, 0x47) + w(0xff8a, 0x54) + w(0xff8a, k) + w(0xff98, v98) + w(0xff99, f) + ' lda #9\n sta >cnt\n',
@@ -112,8 +112,8 @@ def height210():
     run(J, 26)
     for n in J:
         o = results(n)[1][:261 if n[1] != 'v' else 312] & 8; c = np.flatnonzero(np.diff(o.astype(int))) + 1; got[n[1:]] = (int(o[0]), [int(x) for x in c]); print('          VBORD in', n[1:], 'at the start', int(o[0]), 'changes at lines', got[n[1:]][1])
-    for a, b, t in (('u210', 'u192', '60 Hz'), ('v210', 'v192', '50 Hz')):
-        p, q = got[a], got[b]; tell(p[0] == q[0] and len(p[1]) == 2 and len(q[1]) == 2 and (p[1][0] - q[1][0], p[1][1] - q[1][1]) == (-8, 10), 'VBORD with 210 lines, %s: 8 lines before and 10 after that of 192' % t)
+    for a, b, t, u, d in (('u210', 'u192', '60 Hz', -8, 10), ('v210', 'v192', '50 Hz', -8, 10), ('u240', 'u192', '60 Hz', -26, 22), ('v240', 'v192', '50 Hz', -26, 22)):
+        p, q = got[a], got[b]; tell(p[0] == q[0] and len(p[1]) == 2 and len(q[1]) == 2 and (p[1][0] - q[1][0], p[1][1] - q[1][1]) == (u, d), 'VBORD with %s lines, %s: %d lines before and %d after that of 192' % (a[1:], t, -u, d))
     tell(got['l210'][1] == [], 'VBORD with $FF99 bits 6-5 = 10, locked: no change, as on a GIME87')
 
 # ---- the HBORD level in every mode, and with the borders held open by a width pulse on every line

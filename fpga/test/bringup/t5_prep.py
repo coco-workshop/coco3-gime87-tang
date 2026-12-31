@@ -18,8 +18,9 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=enhanced: the enhanced modes instead (docs/ENHANCED-MODES.md): genh.asm for screens 1-7, 9, 11 and 12, genh8.asm, genh13.asm, and gturbo.asm as changed below
 # SET=modes: the modes added after those: SCREENS gives each screen its SC in genh.asm (25: gturbo.asm under a 640-dot picture)
 # SET=text: those of 2026-12-31: 210 lines (genh.asm), 450-line text, the enhanced font, semigraphics 6, and the registers read back with the memory window (gtext.asm)
-MODES = os.environ.get('SET') == 'modes'; TEXT = os.environ.get('SET') == 'text'; ENH = MODES or TEXT or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [31, 32, 33, 34, 35] if TEXT else range(1, 14), 1)) if ENH else {}
+# SET=border: the full-border modes (genh.asm)
+MODES = os.environ.get('SET') == 'modes'; TEXT = os.environ.get('SET') == 'text'; BORDER = os.environ.get('SET') == 'border'; ENH = MODES or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [31, 32, 33, 34, 35] if TEXT else [41, 42, 43] if BORDER else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -45,6 +46,10 @@ if TEXT: CARDS = {
  3: ('THE ENHANCED FONT', 'S1: ALL 256 CHARACTERS, BOXES AND BARS. ALL LINES JOIN, WITHOUT GAPS.', 'S1: THE SAME BYTES WITH THE FONT OFF, LETTERS WHERE THE GRAPHICS WERE.', 'S1: THE FONT IN 80 X 50, THE PAGE TWICE.     S1: THIS CARD.'),
  4: ('SEMIGRAPHICS 6', 'S1: BLUE AND RED. S1: MAGENTA AND ORANGE. S1: WITHOUT IT, FOUR BLOCKS', 'IN EIGHT COLOURS FROM THE SAME BYTES. S1: THIS CARD.', 'FROM THE TOP: LETTERS, LOWER CASE TOO; THE 64 PATTERNS IN BOTH COLOURS;', 'A FRAME WITH A ZIGZAG LINE, WITHOUT GAPS.'),
  5: ('REGISTERS READ BACK, AND THE MEMORY WINDOW', 'TESTED WITHOUT END AT ALL THREE SPEEDS IN TURN. GREEN BORDER: ALL RIGHT.', ' ', 'BLOCKS TESTED (HEX)', 'WRONG IN THE WINDOW', 'WRONG REGISTERS', 'S1: WRITES ONE BYTE WRONG ON PURPOSE: RED, 1 WRONG. S1: FROM 0.')}
+if BORDER: CARDS = {
+ 1: ('FULL BORDER: 352 X 240 DOTS, 16 COLOURS', 'NARROW RED STRIPS LEFT AND RIGHT, NO BORDER ABOVE AND BELOW.', 'A WHITE FRAME ONE DOT WIDE: ALL FOUR SIDES SHOULD SHOW. IF YOUR MONITOR', 'HIDES SOME, NOTE WHICH.', 'A GRID OF 16 X 16 SQUARES, 22 ACROSS AND 15 DOWN. BARS IN 16 COLOURS.', 'FINE: DOTS IN TURN, LINES IN TURN, A CHECK, SLANTED LINES.', 'IT MUST STAND PERFECTLY STILL.'),
+ 2: ('FULL BORDER: 176 X 240 DOTS, 256 COLOURS', '16 X 16 CELLS, ONE FOR EACH COLOUR, BLACK TOP LEFT, WHITE BOTTOM RIGHT.', 'THE SAME NARROW RED STRIPS LEFT AND RIGHT.'),
+ 3: ('FULL BORDER, SCROLLING', 'TILES OF 16 X 16 DOTS RUNNING TO THE LEFT, 4 DOTS A FRAME, WITHOUT A GAP', 'OR A JUMP, FROM ONE EDGE TO THE OTHER.')}
 def font_page():
     """25 rows of 80 characters with attributes: the 256 characters on the left, boxes, blocks and bars on the right, in the codes of fpga/font/glyphs.txt"""
     P = [[(32, 0)] * 80 for _ in range(25)]

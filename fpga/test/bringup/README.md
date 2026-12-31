@@ -132,6 +132,16 @@ border stayed green: no wrong block, no picture read too late, no turbo RAM cycl
 Simulation: as described, no late picture read, no bus error. Least margin 0.805 ns at the real clock (0/1, `CLK_NS=7.93`, checksum 0x653E). **On Tang 3 (2026-12-31): all five screens
 pass,** by eye against the simulated pictures; screen 5 tested 46,371 blocks ($B523), 0 wrong in the window, 0 wrong registers.
 
+**T5 with the full border** (`SET=border`, three screens; `SET=border python3 enh_sim.py <folder>`). **Bare Tang only.** Red strips 4 dots wide left and right, no border above and below.
+
+| No. | What it shows |
+|---|---|
+| 1 | 352 x 240, 16 colours: a white frame one dot wide, a grid of 16 x 16 squares, bars, fine patterns, slanted lines |
+| 2 | 176 x 240: all 256 colours in 16 x 16 cells |
+| 3 | tiles scrolling to the left, 4 dots a frame |
+
+Simulation: as described, no late picture read, no bus error. Least margin 0.784 ns at the real clock (0/1, `CLK_NS=7.93`). Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 
