@@ -550,7 +550,7 @@ module coco3 #(
         .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
 `ifndef OLD_RENDERER
         .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.lines210(enhanced&&!compatibility_mode),
-        .live_full(enhanced&&!compatibility_mode&&vmode_live[7:6]==2'b11&&vres_live[4:2]==3'b100&&vres_live[1]),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
+        .live_full(enhanced&&!compatibility_mode&&vmode_live[7:6]==2'b11&&vres_live[4:3]==2'b10&&vres_live[1]),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
 `endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),

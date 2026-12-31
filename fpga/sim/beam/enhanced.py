@@ -25,8 +25,8 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
     """240 raster lines of 720 dots, or 480 with $FF99 bit 7 (450 lines: everything down the picture counts half lines). deep: 1 = a byte a dot, 0 = by CRES;
     pal is indexed by it. vs: $FF9C, the first row's start"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
-    full = v98 & 0xc0 == 0xc0 and v99 & 0x1e == 0x12      # full border (border.py): 176 bytes, 352 dots, and 240 lines
-    if full: n, w = 176, 704; lines, top = (240, 0) if v99 >> 5 & 3 == 2 else (lines, top); v99 &= 0x7f
+    full = {0x12: 176, 0x13: 176, 0x16: 352, 0x17: 352}.get(v99 & 0x1f, 0) if v98 & 0xc0 == 0xc0 else 0      # full border (border.py): bytes a row; 704 half dots, and 240 lines
+    if full: n, w = full, 704; lines, top = (240, 0) if v99 >> 5 & 3 == 2 else (lines, top); v99 &= 0x7f
     rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
     dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     im = np.empty((240 * dv, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
