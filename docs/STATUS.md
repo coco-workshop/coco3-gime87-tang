@@ -13,22 +13,23 @@ merged back once verified.
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
 - **Registers read back (owner, 2026-12-31),** on `wide-modes`: while the enhanced modes are on, as on a GIME-X (ENHANCED-MODES, section 9). Simulated (`bfm_readback.v`, 12 checks at three speeds; off:
-  `regs.py empty`, all reads a GIME87's). Not run on a Tang.
+  `regs.py empty`, all reads a GIME87's). Right on Tang 3 (2026-12-31).
 - **Memory window (owner, 2026-12-31),** on `wide-modes`: $FFE1-$FFE9, any byte of the 8 MB without the MMU, while the enhanced modes are on, as on a GIME-X and CoCo3FPGA (ENHANCED-MODES, section 6).
-  Simulated (`bfm_window.v`, 22 checks at three speeds), not run on a Tang. Compiled for both variants with the read-back, 0 failing paths, 1.038 ns (base) and 1.131 ns (full) at the real clock
+  Simulated (`bfm_window.v`, 22 checks at three speeds), right on Tang 3 (2026-12-31). Compiled for both variants with the read-back, 0 failing paths, 1.038 ns (base) and 1.131 ns (full) at the real clock
   (`PLACE=2 ROUTE=2 CLK_NS=7.6`).
-- **Semigraphics 6 (owner, 2026-12-31),** on `wide-modes`: bit 3 of $FF8A, on the CoCo 1/2 text screen with $FF22 bit 4 (ENHANCED-MODES, section 5). Simulated (`semi6.py`, 30 checks), not run on a Tang.
+- **Semigraphics 6 (owner, 2026-12-31),** on `wide-modes`: bit 3 of $FF8A, on the CoCo 1/2 text screen with $FF22 bit 4 (ENHANCED-MODES, section 5). Simulated (`semi6.py`, 30 checks), right on Tang 3 (2026-12-31).
   Ten builds with it, the memory window and the read-back: 0 failing paths in all of them. The window's address is chosen a clock earlier since (it was the slowest path of the bare-Tang test, 0.5 ns):
   best files then 1.453 ns (base) and 0.778 ns (full), ten builds, 0 failing paths.
-- **Bare-Tang test for all of these (2026-12-31):** `SET=text`, five screens (`fpga/test/bringup/README.md`). Simulated; not yet run on a Tang.
+- **Bare-Tang test for all of these (2026-12-31):** `SET=text`, five screens (`fpga/test/bringup/README.md`). **On Tang 3 (2026-12-31): all five
+  screens pass;** the memory test ran 46,371 blocks (about 12 MB each way through the window) at the three speeds with 0 wrong bytes and 0 wrong registers.
 - **Notices (owner, 2026-12-31):** every file of ours names its copyright and licence; `tools/check_notices.py` looks for ones that don't and runs before each commit.
 - **Enhanced text font (owner, 2026-12-31),** on `wide-modes`: bit 2 of $FF8A, 256 characters with line graphics in all CoCo 3 text ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8). No more memory: it is in the block 450-line text has.
-  Simulated, not run on a Tang. 0 failing paths in the six sign-off builds; best files 1.163 ns (base) and 1.095 (full). Of four more with a faster clock asked for (`CLK_NS=7.6`), two of the
+  Simulated, right on Tang 3 (2026-12-31). 0 failing paths in the six sign-off builds; best files 1.163 ns (base) and 1.095 (full). Of four more with a faster clock asked for (`CLK_NS=7.6`), two of the
   full variant (0/1 and 0/2) miss the real clock by up to 0.99 ns: not to be used.
-- **Text with 450 lines (2026-12-31),** on `wide-modes`: 80 x 50, 80 x 56 and the narrower widths, attributes, blink, underline. One more memory block (10 of 46). Simulated, not run on a Tang. Ten builds, 0
+- **Text with 450 lines (2026-12-31),** on `wide-modes`: 80 x 50, 80 x 56 and the narrower widths, attributes, blink, underline. One more memory block (10 of 46). Simulated, right on Tang 3 (2026-12-31). Ten builds, 0
   failing paths; the best base file had 0.979 ns.
 - **210 lines (2026-12-31),** on `wide-modes`: $FF99 bits 6-5 = 10 while unlocked, CoCo 3 modes, text too; 420 with bit 7. Locked it stays a GIME87's setting that starts and ends no picture. Simulated,
-  not run on a Tang. Ten builds, 0 failing paths in all of them.
+  right on Tang 3 (2026-12-31). Ten builds, 0 failing paths in all of them.
 - **450 lines (2026-12-30),** merged into `dev` 2026-12-30 (way back: `dev` b4125d1): $FF99 bit 7 in CoCo 3 graphics with rows of up to 320 bytes, HDMI only. Two more memory blocks (9 of 46). Right on a bare Tang (Tang 3, 2026-12-30: two screens, 640 dots in 16 colours, 320 in 256); not run in a CoCo. One
   full build has only 0.005 ns to spare, on a path that was there before; the best has 1.095.
 - **256 colours in 640 dots (2026-12-30),** merged into `dev` 2026-12-30 (way back: `dev` b4125d1): right on a bare Tang (Tang 3, 2026-12-30), also under the turbo memory test for about 10 minutes, border green; not run in a CoCo. At 0.89 MHz the picture reads memory in the CPU cycle's idle half too, in this mode only.
