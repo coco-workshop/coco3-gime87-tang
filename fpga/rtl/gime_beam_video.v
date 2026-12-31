@@ -38,14 +38,15 @@ module gime_beam_video (
     // EARLY ticks behind the raster and each cycle is replayed at its own time: tq = Q rise, te = E rise, tf = E fall.
     localparam [9:0] EARLY=10'd16; localparam [6:0] CAL=7'd0;
     reg [6:0] tc=0, tq=0, te=0; reg ed=0, qd=0, ef_d=0;
-    reg [36:0] ev[0:3]; reg [1:0] evw=0, evr=0;
+    reg [36:0] ev[0:3]; reg rwq[0:3]; reg [1:0] evw=0, evr=0;
     wire snoop = io_page && (io_addr[7:4]==4'hB || (!rw_n && (io_addr[7:4]==4'h9 || io_addr[7:1]==7'h11 || io_addr[7:5]==3'b110 || (enh && io_addr==8'hE0))));
-    wire [36:0] ev0=ev[evr]; wire evv=evr!=evw;
+    // The oldest cycle in the queue, and whether its times have come, from registers (timing). They are looked at with tick only, every 8 clocks, and settle two
+    // clocks after the queue moves on; a new cycle is written at least 4 ticks before it acts (EARLY less three quarters of a slow cycle).
+    reg [36:0] ev0=0; reg evv=0, rw0=0; always @(posedge clk) begin ev0<=ev[evr]; evv<=evr!=evw; rw0<=rwq[evr]; end
     wire [6:0] now=tc-EARLY[6:0]+CAL;
-    wire at_te = evv && now==ev0[29:23], at_tf = evv && now==ev0[22:16], at_tq = evv && now==ev0[36:30];
+    reg act=0, at_tf=0, at_tq=0; always @(posedge clk) begin act <= evv && now==ev0[29:23] && !rw0; at_tf <= evv && now==ev0[22:16]; at_tq <= evv && now==ev0[36:30]; end
     wire [7:0] ra=ev0[7:0], rd=ev0[15:8];
     wire lowbits = enh && rd[7];                           // unlocked: this write sets only the two extra low bits of each colour
-    reg rwq[0:3]; wire act = at_te && !rwq[evr];
     reg coco=0, ddr=0; reg [7:0] vmode=0, vres=0, hoffset=0; reg [5:0] border=0, border_lo=0; reg [3:0] vscroll=0; reg [15:0] voffset=0;
     reg [7:3] ff22=0; reg [2:0] sam_v=0; reg [6:0] sam_f=0; reg pw=0; reg [3:0] pwa=0; reg [7:0] pwd=0; reg pe0=0; reg acc=0; reg [3:0] acci=0;
     always @(posedge clk or negedge reset_n)

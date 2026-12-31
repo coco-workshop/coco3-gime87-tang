@@ -10,8 +10,9 @@ merged back once verified.
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
 - **Full border (owner, 2026-12-31),** branch `border-modes`, way back `dev` dc130fe: 352 x 240 in 16 colours and 176 x 240 in 256 (ENHANCED-MODES, section 10). Simulated (`border.py`, `bfm_border.v`); bare-Tang
-  test `SET=border`, not run yet. Unchanged: 124 still screens against the 1987 chip model, five raster programs, semigraphics. Two builds so far (`PLACE=2 ROUTE=2 CLK_NS=7.6`), nothing fails at the real clock:
-  0.632 ns (base) and 0.352 (full), less than a file for a CoCo needs. The full set of checks and builds comes before the merge.
+  test `SET=border`, not run yet. Unchanged: 124 still screens against the 1987 chip model, five raster programs, semigraphics. Two builds so far (`PLACE=2 ROUTE=2 CLK_NS=7.6`), nothing
+  fails at the real clock: 1.145 ns (base) and 0.939 (full), after three slow paths got a register each: the picture's queue of register writes, the memory window's choice of address and the 240-line choice for VBORD.
+  Checked the same after that: 124 still screens, 29 raster programs, the full-border and bus tests. The full set of checks and builds comes before the merge.
 - **`wide-modes` merged into `dev` (owner, 2026-12-31),** way back: `dev` 0fc2f2d. With it: 210 lines, 450-line text, the enhanced text font, semigraphics 6, registers read back, the memory window and the notices.
   Before the merge, on the final core: start-up, turbo and the two timing programs as before; 124 still screens the same as the 1987 chip model, 79 of 80 random ones (r27 as before), 57 program screens as before,
   `regs.py` cases and empty registers 0 different. `main` still waits for the first run in a CoCo.

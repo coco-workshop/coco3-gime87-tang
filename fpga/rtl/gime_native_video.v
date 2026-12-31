@@ -217,8 +217,8 @@ module gime_native_video #(
         y_last <={compatibility_y==9'd278,compatibility_y==9'd267,compatibility_y==9'd262,compatibility_y==9'd251,compatibility_y==9'd240,compatibility_y==9'd235};
     end
     wire [2:0] f_sel = live_50hz ? y_first[5:3] : y_first[2:0], l_sel = live_50hz ? y_last[5:3] : y_last[2:0];
-    wire v_first_c = live_lpf==0 ? f_sel[0] : live_lpf==1 ? f_sel[1] : live_lpf==3 ? f_sel[2] : live_full ? y_first240[live_50hz] : y_first210[live_50hz];
-    wire v_last_c  = live_lpf==0 ? l_sel[0] : live_lpf==1 ? l_sel[1] : live_lpf==3 ? l_sel[2] : live_full ? y_last240[live_50hz] : y_last210[live_50hz];
+    wire v_first_c = live_lpf==0 ? f_sel[0] : live_lpf==1 ? f_sel[1] : live_lpf==3 ? f_sel[2] : full_r ? y_first240[live_50hz] : y_first210[live_50hz];
+    wire v_last_c  = live_lpf==0 ? l_sel[0] : live_lpf==1 ? l_sel[1] : live_lpf==3 ? l_sel[2] : full_r ? y_last240[live_50hz] : y_last210[live_50hz];
     // One clock later (timing): a write's data is valid several clocks before it is looked at.
     reg v_first=0, v_last=0, x5_r=0; always @(posedge clk) begin v_first<=v_first_c; v_last<=v_last_c; x5_r<=live_x5; full_r<=live_full; end
     // From the latch to the interrupt level: two flip-flops on the dot clock, as /HS has them, so both move with the dot width.
