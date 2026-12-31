@@ -121,6 +121,18 @@ also answers above $FF87.
 Two addresses in $FFE0-$FFFF work, only while bit 0 of $FF8A is set, because programs for the GIME-X look for them there ([ENHANCED-MODES.md](ENHANCED-MODES.md)): $FFE0, the 256-colour
 palette entry number, write only, and $FFEF, the version byte, read only (owner, 2026-12-30).
 
+## Reserved: function registers (owner, 2026-12-31; not built)
+
+For when the 9 free bits run out: the same two addresses, with a second key, give 255 more registers of 8 bits. Nothing above changes, and no new address is used. Until it is built the second
+key is a wrong key: everything stays locked.
+
+- **Key:** read $FF8A, then write $47, $46 ("GF") to it. Function 0 is chosen.
+- **Then:** $FF89 is the function number, read or write; it stays open. $FF8A is that function's data: one read or one write, then everything locks. `STD $FF89` writes both.
+- **Numbers:** 0 the identification byte, read only; 1 and 2 kept for the registers of $FF89 and $FF8A above; the rest free. A number not in use reads 0 and ignores writes.
+- **Interrupts:** mask IRQ and FIRQ from the first read to the data access, for reads too: if a handler uses these registers in between, a write is lost, but a read gives a byte that means
+  nothing, and a program that changes a bit of it and writes it back stores that. The same holds for the key in use now.
+- The version becomes 4 (`$A4`) when it is built. For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
+
 ## Still to settle
 
 - A physical toggle (for example, holding the reset button) with feedback is planned, not built.
