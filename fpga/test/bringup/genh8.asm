@@ -4,6 +4,7 @@ SCR     equ     $4000           text, then the picture straight behind it: physi
 W       equ     320
 LINES   equ     97              96 and one more, the same as the last
 CELL    equ     6
+PPAGE   equ     $30
 PSTART  equ     11*160+320      the step from the last row of text is already a wide one
         org     $3000
 start   orcc    #$50

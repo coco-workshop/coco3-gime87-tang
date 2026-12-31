@@ -24,10 +24,11 @@ The reset button leaves this register as it is; power-off puts it back to $08.
 
 | Bit | Name | Options | At power-up | Addresses it opens |
 |---|---|---|---|---|
-| Bits 7-1 | | Free; read 0. Write 0 | 0 | |
-| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes | 0 | $FFE0, the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF, and semigraphics 8, 12 and 24 ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
+| Bits 7-2 | | Free; read 0. Write 0 | 0 | |
+| Bit 1 | KEEP | 0 = the reset button clears this register<br>1 = it stays as it is through the reset button, until power-off | 0 | |
+| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes | 0 | $FFE0, $FFEF (reads $21, as a GIME-X), the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF, and semigraphics 8, 12 and 24 ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
 
-The reset button clears this register, so a reset always gives a plain GIME87. The key and the identification byte are at this address too.
+The reset button clears this register, so a reset gives a plain GIME87, unless KEEP is set: write 3 to stay in the enhanced modes, 0 to leave them for good. The key and the identification byte are at this address too.
 
 ### Using them
 
@@ -68,6 +69,8 @@ BASIC, enhanced modes on, the devices left alone:
 ```
 S=PEEK(&HFF8A):POKE &HFF8A,71:POKE &HFF8A,84:POKE &HFF8A,1
 ```
+
+BASIC, the same, kept through the reset button until power-off or until another value is written: `POKE &HFF8A,3` as the last step.
 
 BASIC, Orchestra-90 (8) and the Symphony 12 (64) on, the other cards off, the control byte left alone:
 
@@ -115,8 +118,8 @@ No register list was found for the GIME-Z. Nothing found is not proof that no ca
 switches can be set to $FF88-$FF8B by their owner (the USB serial card takes any multiple of four): don't. Not known: whether the Super Voice looks at every address line, or
 also answers above $FF87.
 
-The one address in $FFE0-$FFFF that a GIME-TANG can still answer to is $FFE0, the 256-colour palette entry number: there because the GIME-X and CoCo3FPGA 5.0
-have it there, write only, and dead until bit 0 of $FF8A is set ([ENHANCED-MODES.md](ENHANCED-MODES.md)).
+Two addresses in $FFE0-$FFFF work, only while bit 0 of $FF8A is set, because programs for the GIME-X look for them there ([ENHANCED-MODES.md](ENHANCED-MODES.md)): $FFE0, the 256-colour
+palette entry number, write only, and $FFEF, the version byte, read only (owner, 2026-12-30).
 
 ## Still to settle
 

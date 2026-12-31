@@ -31,17 +31,18 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 256 colours, 64 to 160 dots | built | ? (likely) | yes |
 | 256 colours, 256 dots | built | ? (likely) | yes |
 | 256 colours, 320 dots | built | yes | yes |
-| 256 colours, 512 dots | not built | ? | yes |
-| 256 colours, 640 dots | not built | 112 lines shown; how it is selected is not said | 225 lines |
+| 256 colours, 512 dots | built | ? | yes |
+| 256 colours, 640 dots | built, 192 to 225 lines | 112 lines shown; how it is selected is not said | 225 lines |
 | 16 colours, 512 dots | built | ? (likely) | yes |
 | 16 colours, 640 dots | built | yes | yes |
 | 210 lines ($FF99 bits 6-5 = 10) | not built | ? | yes (source code) |
-| 450 lines ($FF99 bit 7) | not built | not mentioned; the reference has bit 7 unused | yes |
+| 450 lines ($FF99 bit 7) | built, for graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
 | SG8, SG12, SG24 | built | yes | yes |
 | SG6 | not built | ? | yes, with a switch on the board |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
 
-So of the modes known to be on a GIME-X, only 640 x 112 in 256 colours is missing here. The others not built are CoCo3FPGA's.
+So of the modes known to be on a GIME-X, 640 x 112 in 256 colours is the only one not here as such; 640 dots in 256 colours at 192 lines and more is.
+The others not built are CoCo3FPGA's.
 
 ## Rules for GIME-TANG
 - Requirement 8 stands: with the enhanced modes off, the bus, interrupts and picture are cycle-exact with a GIME87.
@@ -53,9 +54,8 @@ So of the modes known to be on a GIME-X, only 640 x 112 in 256 colours is missin
 ### 1. 2.86 MHz turbo (done)
 Select 1.79 MHz, then write $5A to $FFD9. Already built (`fpga/README.md`), matched to our GIME-Z measurement. **$5A is confirmed on a GIME-Z and is the only value we use.**
 
-The GIME-X's value is probably $A5, not verified: the register reference above and the MiSTer port's code give $A5 at $FFD9. The CoCo3FPGA 5.0 guide gives $5A for it, but in the
-same passage prints the register as $FF9D (the screen start address) for $FFD9, so it has at least one slip there. If GIME-X software that needs $A5 turns up, accepting it too is
-a small change.
+$5A is right for the GIME-X too: the author of VCC's GIME-X emulation (VCCE/VCC pull request 634) tried both on a real one, and $5A gave turbo while $A5 did not (his
+measurement, read in extracts 2026-12-30). The register reference above and the MiSTer port, which say $A5, are wrong about the GIME-X.
 
 ### 2. 256-colour graphics
 - **Selected by** CRES = 11 in $FF99 (bits 1-0), the combination the GIME87 leaves undefined. One byte per pixel.
@@ -74,20 +74,28 @@ a small change.
 
 ### 3. 12-bit palette registers
 The 16 GIME palette registers ($FFB0-$FFBF) widen to 12 bits, 4 per colour. A normal write sets the usual 2 bits per
-colour and copies the same value into the 2 extra low bits, so GIME software sees no change. A write with bits 7-6 = 10
+colour and copies the same value into the 2 extra low bits, so GIME software sees no change. A write with bit 7 set
 sets only the 2 extra low bits of each colour. Not stated in the guide, taken from the MiSTer port: the low bits come in the same order as a
-normal palette write (R G B R G B), and the border register $FF9A widens the same way. That port tests bit 7 alone; we follow the guide (bits 7-6 = 10).
+normal palette write (R G B R G B), and the border register $FF9A widens the same way. That port tests bit 7 alone, and so does a real GIME-X
+(VCC's author, measured). So do we since 2026-12-30; before, bits 7-6 had to be 10. A GIME-X takes only data bits 5-3 from that write, 9 bits in all; ours takes bits 5-0. A program
+that writes 0 in bits 2-0 gets colours up to 1/15 darker than full. A normal write gives the GIME87's colour here, on a GIME-X a slightly darker one.
 A GIME87 keeps no such bits, so this write, like the modes, works only while the enhanced modes are unlocked.
 
 On HDMI all 12 bits show. On a future RGB output only the GIME's 2 bits per colour would.
 
 ### 4. Double vertical resolution (HDMI only)
-$FF99 bit 7 (unused on a GIME87) makes each CoCo line show once instead of twice on a 31 kHz picture, so 225 lines
-become 450 (640 x 450 x 256 colours = 288,000 bytes). A CoCo RGB monitor cannot show it. Our HDMI picture has 526 lines
-per frame, so it could. OPEN: include it or not.
+$FF99 bit 7 (unused on a GIME87) gives each CoCo line's two passes on HDMI a row of their own, so 225 lines become 450. A CoCo RGB monitor cannot show it. **Built 2026-12-30** for CoCo 3
+graphics. As in CoCo3FPGA everything down the picture then counts twice as fast: 384, 398 or 450 lines, and the lines per row in $FF98 and the first row's start in $FF9C are such half lines.
+- **Included:** every row of up to 320 bytes, in 2, 4, 16 and 256 colours, so up to 640 dots in 16 and 320 dots in 256 colours, at every CPU speed.
+- **Left out (owner, 2026-12-30): 256 colours in 512 and 640 dots.** They need 256 and 320 memory reads a line. The memory gives about 312 at 0.89 MHz (calculated from the simulation), 196 at 1.79 and 164 at
+  2.86 at worst. It would take 8 bytes a read instead of 4, a change to the memory controller every mode depends on. CoCo3FPGA has them.
+- **Also without it:** text, and 160 bytes in 2 colours (1280 dots). There the bit does nothing. A program for CoCo3FPGA with text of half height shows normal text here.
+- **To be added later (owner, 2026-12-30): text with 450 lines,** characters half as high, as in CoCo3FPGA. By the numbers: 50 rows with 9 lines a row and LPF 11, 56 rows with 8; LPF 01 is 398
+  lines, two short of 50 rows of 8. 80 columns with attributes are 160 bytes a row. To build: a character lookup for each of a line's two rows; today there is one.
+- Changing it partway down the picture: one line in the border colour at each change, and the picture goes on with the right row.
 
 ### 5. The missing semigraphics modes
-SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**, on branch `wide-modes`: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
+SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
 110 give a new row of 32 bytes every 3, 2 or 1 lines; everything else is SG4, and letters show in all of them, as the guide says. V 001, 011, 101 and 111 stay as on a GIME87. SG6 shares its select bit with the CoCo 3's
 lower-case text, so it needs a separate switch: OPEN (leave out, or a setting bit).
 
@@ -100,10 +108,11 @@ Reads and writes any byte of the 8 MB without the MMU:
 The guide's 16-bit use of $FFE8/$FFE9 is not fully described: OPEN (how the two bytes and the increment combine).
 The window's accesses must fit our SDRAM timing without slowing any normal CPU cycle.
 
-### 7. Version bytes ($FFEE, $FFEF)
-On the GIME-X / CoCo3FPGA these report the version, which features are present, and whether the machine is a GIME-X or a
-CoCo3FPGA. OPEN: whether GIME-TANG answers them (and as what), or leaves them as on a GIME87 and keeps $FF8A for its own
-identification (`docs/REGISTERS.md`).
+### 7. Version byte ($FFEF)
+Built (owner, 2026-12-30): **while unlocked, $FFEF reads $21, as a GIME-X.** With bit 0 of $FF8A set, programs made for the GIME-X should run unchanged as far as we have its features, so
+GIME-TANG answers as one. $21 is what a real GIME-X reads, measured by the author of VCC's GIME-X emulation (VCC source code, `gimex.cpp`, `tcc1014registers.cpp`, pull request 634).
+Locked, and at $FFEE always, a read gives the ROM's byte as on a GIME87. In the unlocked read the ROM is taken off the bus (S0-S2 = 7), or two chips would drive it.
+A program that insists on a CoCo3FPGA is not served. GIME-TANG's own identification stays at $FF8A.
 
 ## Decisions
 **Decided (owner, 2026-12-28)**
@@ -112,9 +121,10 @@ identification (`docs/REGISTERS.md`).
    $FF99 bit 7 do nothing, CRES = 11 shows palette 0 over the whole picture area; the core does the same while locked.
 2. **256 colours and the 12-bit palette first** (sections 2 and 3). Sections 4 to 7 wait until something needs them.
 3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
-   button, so that a reset always gives a plain GIME87.
+   button, so that a reset gives a plain GIME87, unless bit 1 (KEEP, 2026-12-30) is set too: then the byte stays until power-off.
 
-**Open, with the sections that wait:** double vertical, SG6, the memory window's 16-bit use, the version bytes.
+**Open, with the sections that wait:** 450 lines in text, SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
+here they read as on a GIME87.
 
 ## Steps, each built, simulated and checked before the next
 1. ~~Measure what a GIME87 does with CRES = 11, $FF98 bit 6 and $FF99 bit 7.~~ Done 2026-12-17 (GUNDEF, GUNDEF2 in `fpga/test/gtiming/README.md`);
@@ -127,14 +137,17 @@ identification (`docs/REGISTERS.md`).
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Since 2026-12-30 semigraphics 8, 12 and 24 too. Not built: rows of 512 and 640 bytes, SG6, and sections 4, 6 and 7.
-$FF98 bit 6 does nothing in those rows, nor in 2 and 4 colours.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Not built: SG6, 210 lines and section 6.
+$FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
 |---|---|
 | New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 86 screens, 38 of them with rows of 256 and 320 bytes, at the three speeds | all the same, no late memory read |
 | 16 colours in 512 and 640 dots, the same way (2026-12-29): 41 screens, at three speeds, heights, lines per row, scrolling, 12-bit colours, and switching to and from other modes; and 15 settings where bit 6 must change nothing, locked and unlocked | all right, no late memory read; right on a bare Tang (2026-12-30) |
 | Semigraphics 8, 12 and 24 (`fpga/sim/beam/semi.py`, 2026-12-30): each picture equal, dot for dot, to SG4 screens cut into strips, at three speeds, both colour sets, lower case, 192, 199 and 225 lines, and with a program writing all the time; the other V settings and the locked core unchanged | 54 checks, all right; no CoCo 1 or 2 was compared; right on a bare Tang (2026-12-30) |
+| 256 colours in 512 dots, the same way (2026-12-30): 27 screens of the 156 now in `enhanced.py`, at three speeds, 192 and 225 lines, lines per row, scrolling, switching to and from other rows, locked, and with a program writing all the time | all 156 right, no late memory read; right on a bare Tang (2026-12-30) |
+| 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; right on a bare Tang (2026-12-30) |
+| 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; two of these screens right on a bare Tang (2026-12-30) |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |
@@ -149,7 +162,7 @@ GVPOS and the border and width pulses); `regs.py` and the lock were run before, 
 The first prototype passed by only 0.016 ns. Two changes that move no cycle gave the margin: the picture's dot side takes its mode signals from
 flip-flops one clock after the memory block, and the line number is compared with the six border places before the mode picks one.
 
-The first check shows that the core does what this page says, not that a GIME-X does. Not run: any hardware.
+The first check shows that the core does what this page says, not that a GIME-X does. Not run in a CoCo.
 
 Our choices where the sources say nothing:
 - 20-byte rows stand 16 bytes apart in memory, a fault of the GIME87 that the 256-colour mode inherits.
@@ -177,12 +190,16 @@ Worst of these six, clock at which the last word is in:
 - Refresh: 6.0 or more a line, 94,000 a second; the SDRAM controller's notes ask for 4096 in 64 ms (64,000 a second).
 - Needed for it: a buffer for two rows (one shown, one filled), and the reader has to let refresh go first. Without that, refresh fell to 4.0 a line with 80
   words and to 1.0 or less with 160.
+- **640 bytes at 0.89 MHz, solved (2026-12-30):** at that speed the CPU's read is in when E rises, and the SDRAM then idles for half of the cycle. While rows of 640 bytes are on, video
+  reads there too (`idle_slot` in `rtl/coco3_memory.v`); in no other mode or speed. Measured the same way, 161 words, the most a row can need: last word at 3757 (0.89 MHz),
+  6138 (1.79) and 7085 (2.86) of 7296; CPU data as early, no longer cycle, no byte wrong, 6.0 or more refreshes a line. Turbo is the tightest, with 3 % of the line left.
 - Not simulated: a program that writes to RAM in every single cycle without end. It would give refresh no turn, with today's core as well; no 6809 or 6309
   program can do it, since instructions have to be read.
 
-**Changes partway down the picture, rows of 256 and 320 bytes** (`fpga/sim/beam/wide_split.py`). Each row is read during the line before it, so:
+**Changes partway down the picture, rows of 256, 320, 512 and 640 bytes** (`fpga/sim/beam/wide_split.py`). Each row is read during the line before it, so:
 - Horizontal scroll ($FF9F) written during line n shows from line n+1 on; in the GIME87's modes from line n. A program moves its split one line up.
-- The first line after a switch into these modes shows the border colour. A split screen should have an empty line there.
+- The first line after a switch into these modes from the GIME87's shows the border colour. A split screen should have an empty line there. Between two of these modes no line is lost
+  (320 and 512 bytes tried, both ways).
 - The start address ($FF9D, $FF9E) is taken once a frame, as in the other modes. Palette, border and 256-colour entries act at once.
 - Our choice: with $FF9F bit 7 set, rows are 256 bytes apart and the column wraps within them, as in the GIME87's modes; without it, it doesn't wrap.
 
