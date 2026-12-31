@@ -9,6 +9,9 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
+- **`wide-modes` merged into `dev` (owner, 2026-12-31),** way back: `dev` 0fc2f2d. With it: 210 lines, 450-line text, the enhanced text font, semigraphics 6, registers read back, the memory window and the notices.
+  Before the merge, on the final core: start-up, turbo and the two timing programs as before; 124 still screens the same as the 1987 chip model, 79 of 80 random ones (r27 as before), 57 program screens as before,
+  `regs.py` cases and empty registers 0 different. `main` still waits for the first run in a CoCo.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; four control and three device bits free (the text font took bit 2 and semigraphics 6 bit 3, 2026-12-31)
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
