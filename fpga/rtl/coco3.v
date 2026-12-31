@@ -220,7 +220,7 @@ module coco3 #(
         .master_tick(compatibility_clock_tick),
         .irq_assert(irq_assert), .firq_assert(firq_assert),
         .fast_mode(fast_mode),.turbo(turbo),
-        .core_rdata(core_rdata), .bus_left(bus_left), .core_data_oe(core_data_oe), .flag_read(flag_read), .flag_data(flag_data), .sam_s(sam_s),
+        .enhanced(enhanced), .core_rdata(core_rdata), .bus_left(bus_left), .core_data_oe(core_data_oe), .flag_read(flag_read), .flag_data(flag_data), .sam_s(sam_s),
         .cpu_mem_read(cpu_mem_read), .cpu_mem_write(cpu_mem_write),
         .cpu_mem_is_rom(cpu_mem_is_rom), .cpu_mem_addr(cpu_mem_addr),
         .vmode(vmode), .vres(vres), .border_color(border_color),

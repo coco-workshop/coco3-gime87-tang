@@ -38,6 +38,7 @@ module gime_registers #(
     input line_hs_n, input hborder_level, input vborder_level,
     // GIME-TANG: 14.318 MHz tick from the same 28.636 MHz step as E and Q.
     input master_tick,
+    input enhanced,            // enhanced modes on ($FF8A bit 0): the registers can be read back (docs/ENHANCED-MODES.md, section 9)
     output reg [7:0] core_rdata, input [7:0] bus_left, output core_data_oe,
     output reg flag_read, output [5:0] flag_data,      // a $FF92/$FF93 read: straight to the data pins (gime_tang_top.v)
     output irq_assert, output firq_assert, output wire fast_mode,
@@ -117,6 +118,14 @@ module gime_registers #(
         pal_access <= e_fall && w_ff && w_lo[7:4] == 4'hb;
         pal_access_write <= !w_rw_n; pal_access_idx <= w_lo[3:0];
     end
+    // What was last written to $FF90-$FF9F, for reading back while the enhanced modes are on, as on a GIME-X. 0 after a reset, as the registers. A write that
+    // sets only the extra colour bits (bit 7, border and palette) is not kept: a value read and written again must give the colour back.
+    reg [7:0] kept [0:15]; reg [15:0] kept_ok = 16'd0; reg [7:0] kept_r = 8'd0;
+    wire extra_bits = enhanced && cpu_data[7];
+    always @(posedge clk) kept_r <= !kept_ok[rd_lo[3:0]] ? 8'd0 : rd_lo[3:0] == 4'h4 ? {4'd0,kept[rd_lo[3:0]][3:0]} : kept[rd_lo[3:0]];
+    wire keep_w = e_fall && w_gime && !w_rw_n && w_lo[7:4] == 4'h9 && !(w_lo[3:0] == 4'ha && extra_bits);
+    always @(posedge clk) if (keep_w) kept[w_lo[3:0]] <= cpu_data;
+    always @(posedge clk or negedge reset_n) if (!reset_n) kept_ok <= 16'd0; else if (keep_w) kept_ok[w_lo[3:0]] <= 1'b1;
     wire io_selected = cpu_addr_hi_ff && lo < 8'he0;
     wire vector_selected = cpu_addr_hi_ff && lo >= 8'he0;
     wire [2:0] cpu_block = cpu_addr[15:13];
@@ -379,9 +388,9 @@ module gime_registers #(
                     core_rdata = {DISTO_2MB ? disto_mmu[rd_lo[3:0]][1:0] :
                                   2'b00,mmu[rd_lo[3:0]]};
                 else if (rd_lo[7:4] == 4'hb)
-                    core_rdata = {bus_left[7:6],palette[rd_lo[3:0]]};
+                    core_rdata = {enhanced ? 2'b00 : bus_left[7:6],palette[rd_lo[3:0]]};
                 else if (rd_lo[7:4] == 4'h9)
-                    core_rdata = bus_left;          // no register can be read back: the byte of the cycle before, as on a GIME87
+                    core_rdata = enhanced && rd_lo[3:1] != 3'd3 ? kept_r : bus_left;   // GIME87: no register can be read back, the byte of the cycle before; $FF96, $FF97 never
             end
         endcase
     end
@@ -532,7 +541,7 @@ module gime_registers #(
                                         {nocan3_cpu_bank,cpu_data[7:6]};
                             end
                             else if ((w_ff && w_lo >= 8'hb0 && w_lo <= 8'hbf))
-                                palette[w_lo[3:0]] <= cpu_data[5:0];
+                                if (!extra_bits) palette[w_lo[3:0]] <= cpu_data[5:0];
                         end
                     endcase
                 end

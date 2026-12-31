@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // Text blink from the timer (gime_registers), against what GBLINK measured on a GIME87 (2026-12-23): it changes on every
 // second expiry with the timer's interrupts off, holds still with the timer stopped, a zero write to $FF94 that stops the
@@ -5,7 +7,7 @@
 // iverilog -g2012 -o /tmp/tb sim/tb_blink.v rtl/gime_registers.v rtl/gime_timing.v && vvp /tmp/tb
 module tb_blink; reg clk=0; always #4.3651 clk=~clk; reg rn=0; wire e,ef,vt; reg [15:0] a=0; reg rw=1; reg [7:0] d=0; wire blink;
  gime_timing t(.clk(clk),.reset_n(rn),.fast_mode(1'b0),.e(e),.e_fall(ef),.video_tick(vt));
- gime_registers #(.COCO3_SOCKET(1),.GIME87(1)) r(.clk(clk),.reset_n(rn),.e(e),.e_fall(ef),.cpu_addr(a),.cpu_addr_hi_ff(a[15:8]==8'hff),.cpu_addr_hi_fe(a[15:8]==8'hfe),.cpu_slot_rom(1'b0),.cpu_slot_ext(1'b0),.cpu_page(10'd0),.cpu_rw_n(rw),.cpu_data(d),.serint_n(1'b1),.keyint_n(1'b1),.cart_n(1'b1),.hs_n(1'b1),.fs_n(1'b1),.master_tick(vt),.blink(blink));
+ gime_registers #(.COCO3_SOCKET(1),.GIME87(1)) r(.clk(clk),.reset_n(rn),.e(e),.e_fall(ef),.cpu_addr(a),.cpu_addr_hi_ff(a[15:8]==8'hff),.cpu_addr_hi_fe(a[15:8]==8'hfe),.cpu_slot_rom(1'b0),.cpu_slot_ext(1'b0),.cpu_page(10'd0),.enhanced(1'b0),.cpu_rw_n(rw),.cpu_data(d),.serint_n(1'b1),.keyint_n(1'b1),.cart_n(1'b1),.hs_n(1'b1),.fs_n(1'b1),.master_tick(vt),.blink(blink));
  task w(input [15:0] x,input [7:0] y); begin @(posedge ef); #1 ; @(negedge ef); a=x; d=y; rw=0; @(posedge ef); @(negedge ef); rw=1; a=0; end endtask
  integer ex=0, chg=0, bad=0, i; reg pb=0; reg [1:0] want; reg b0;
  wire expiry = r.timer_expiry;

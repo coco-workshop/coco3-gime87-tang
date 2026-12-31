@@ -35,7 +35,7 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 256 colours, 640 dots | built, 192 to 225 lines | 112 lines shown; how it is selected is not said | 225 lines |
 | 16 colours, 512 dots | built | ? (likely) | yes |
 | 16 colours, 640 dots | built | yes | yes |
-| 210 lines ($FF99 bits 6-5 = 10) | built | ? | yes (source code) |
+| 210 lines ($FF99 bits 6-5 = 10) | built | yes (VCC's author compared it with a real one) | yes (source code) |
 | 450 lines ($FF99 bit 7) | built, text, and graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
 | SG8, SG12, SG24 | built | yes | yes |
 | SG6 | not built | ? | yes, with a switch on the board |
@@ -98,7 +98,7 @@ graphics. As in CoCo3FPGA everything down the picture then counts twice as fast:
 ### 4b. 210 lines
 **Built 2026-12-31.** $FF99 bits 6-5 = 10, in graphics and text, with every row length; 420 lines with bit 7. The guides do not mention it; the place is from the source code of the MiSTer port
 (`rtl/Mister_Video.v`, read, nothing copied): the picture starts 8 lines before and ends 10 after that of 192 lines, raster lines 35 to 244 where 192 is 43 to 234. The vertical border interrupt
-follows its end, as with the other heights. At 50 Hz, which that code does not have, it is 27 lines lower, as 192 lines on a GIME87: **our choice.** Not known whether a GIME-X has it.
+follows its end, as with the other heights. At 50 Hz, which that code does not have, it is 27 lines lower, as 192 lines on a GIME87: **our choice.** A GIME-X has 210 lines too; where it puts them we have not seen.
 
 On a GIME87 the setting starts and ends no picture: set in the border the border stays, set in the picture the picture goes on. A program can use that to open the border. It stays so while locked
 and in the CoCo 1/2 modes. **Unlocked, a program that relies on it gets 210 lines instead;** we know of none.
@@ -149,6 +149,13 @@ both have to be on (write 5). The CoCo 1/2 text screen, semigraphics and graphic
 - **A program that leaves bit 7 set** in character bytes shows other characters with the font on.
 - **In the core:** the second font memory, there for 450-line text, holds the 256 characters; the GIME87's 128 are among them. The GIME87's own letter path is unchanged, and the choice falls after
   it. The shapes are in `fpga/font/glyphs.txt`, drawn for this project; `mkfont.py` beside it makes the core's file.
+
+### 9. Reading the registers back
+**Built 2026-12-31** (owner). While bit 0 of $FF8A is set, $FF90, $FF91, $FF94, $FF95 and $FF98-$FF9F read what was last written, as on a GIME-X, so that a program can save the video settings and put
+them back. $FF94 gives its four bits; $FF92 and $FF93 stay the interrupt flags; $FF96 and $FF97 give the byte left on the bus; a palette register gives its 6 bits with bits 7-6 at 0. After a
+reset all read 0 until written. What was written while the bit was off is there too. From VCC's source code (`GimeRead`), which its author checked on a real GIME-X; not checked by us.
+**Ours:** a write that sets only the extra colour bits (bit 7, palette and border) is not what is read back, so that writing a saved value again gives the colour and not the extra bits.
+Off, a read gives the byte of the cycle before, as on a GIME87.
 
 ## Decisions
 **Decided (owner, 2026-12-28)**

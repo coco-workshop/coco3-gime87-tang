@@ -27,7 +27,7 @@ The reset button leaves this register as it is; power-off puts it back to $08.
 | Bits 7-3 | | Free; read 0. Write 0 | 0 | |
 | Bit 2 | FONT | 0 = the GIME87's letters in CoCo 3 text<br>1 = the enhanced font, 256 characters with line graphics ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8) | 0 | |
 | Bit 1 | KEEP | 0 = the reset button clears this register<br>1 = it stays as it is through the reset button, until power-off | 0 | |
-| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes | 0 | $FFE0, $FFEF (reads $21, as a GIME-X), the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF, and semigraphics 8, 12 and 24 ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
+| Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes; the GIME registers can be read back | 0 | $FFE0, $FFEF (reads $21, as a GIME-X), the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF, and semigraphics 8, 12 and 24 ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
 
 The reset button clears this register, so a reset gives a plain GIME87, unless KEEP is set: write 3 to stay in the enhanced modes, 0 to leave them for good. The key and the identification byte are at this address too.
 
