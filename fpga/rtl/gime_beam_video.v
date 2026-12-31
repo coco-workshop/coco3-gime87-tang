@@ -194,14 +194,14 @@ module gime_beam_video (
     reg [3:0] nrow=0; reg nstep=0; reg [18:3] pa=0; always @(posedge clk) begin nrow<=row+4'd1; nstep<=row_ends(code,nrow) && !vborder_d; pa<=nstep ? a_next : a; end
     reg w_on=0, w_have=0, w_bank=0, w_stale=0, mem_w=0, d_bank=0, d_ok=0, w_late=0, w_hv=0, rd_r=0; reg [2:0] w_st=0; reg [7:0] w_n=0, w_len=0;
     reg [5:0] w_0=0; reg [18:3] w_base=0; reg [18:2] w_addr=0, w_next=0; reg [8:0] w_col=0; reg [1:0] w_odd=0;
-    wire [7:0] w_np = w_n+8'd1; wire [8:0] w_c = {3'd0,w_0}+{1'b0,w_np}; wire w_flip = t1 && h==SW && k==0;
+    wire [7:0] w_np = w_n+8'd1; wire [8:0] w_c = {3'd0,w_0}+{1'b0,w_np}; wire w_flip = t1 && h==SW && k==0, w_show = w_flip;
     // the second of two rows: one more step from the first, whose place in its row is w_r
     reg dv_w=0, d_dv=0, w_sub=0, w_s2=0; reg [3:0] w_r=0, w_rn=0; reg [18:3] w_b2=0, w_b2s=0;
     always @(posedge clk) begin w_rn<=w_r+4'd1; w_s2<=row_ends(code,w_rn); w_b2s <= hoffset[7] ? w_base+16'd32 : w_base+{9'd0,inc}+(row32 && w_base[7:3]==5'b11011 ? 16'd32 : 16'd0); w_b2 <= w_s2 ? w_b2s : w_base; end
     // 450 lines of text: which line of its letters each of the two rows shows, and whether that is the underline. Taken over with the buffer, before the first dot
     reg [3:0] s_r0=0, s_r1=0; reg s_u0=0, s_u1=0;
     function ul_row; input [2:0] c; input [3:0] r; ul_row = c==3 ? r==7 : (c==4||c==5) ? r==8 : c>=6 ? r==9 : 1'b0; endfunction
-    always @(posedge clk) begin if (w_flip) begin s_r0<=w_r; s_r1<=w_s2 ? 4'd0 : w_rn; end s_u0<=ul_row(code,s_r0); s_u1<=ul_row(code,s_r1); end
+    always @(posedge clk) begin if (w_show) begin s_r0<=w_r; s_r1<=w_s2 ? 4'd0 : w_rn; end s_u0<=ul_row(code,s_r0); s_u1<=ul_row(code,s_r1); end
     reg b_we=0; reg [8:0] b_wa=0; reg [31:0] b_wd=0;
     (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [31:0] rowbuf[0:511]; reg [31:0] b_rd=0; wire [8:0] b_ra;
     always @(posedge clk) begin if (b_we) rowbuf[b_wa]<=b_wd; b_rd<=rowbuf[b_ra]; end
@@ -231,8 +231,8 @@ module gime_beam_video (
             end
             if (!ahead) w_on<=0;
             if (w_st!=0) begin w_st<=w_st-3'd1; if (w_st==1 && ahead) begin w_addr<=w_next; w_n<=0; w_on<=1; end end
+            if (w_show) begin d_bank<=w_bank; d_ok<=w_have && dv_w==dv; w_late<=w_have && (w_on || w_st!=0); end      // the row read during the last line is shown now
             if (w_flip) begin
-                d_bank<=w_bank; d_ok<=w_have && dv_w==dv; w_late<=w_have && (w_on || w_st!=0);             // the row read during the last line is shown now
                 w_bank<=!w_bank; w_have<=ahead; dv_w<=dv; w_sub<=0; w_r<=vborder_d ? row : nstep ? 4'd0 : nrow; w_on<=0; w_st<=3'd5; w_n<=8'hff; w_stale<=mem_req && mem_w && !mem_ack;
                 w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7] || !wide; w_odd[!w_bank]<=hoffset[0]; w_len<=(wide ? (x5?(h1?8'd159:8'd79):(h1?8'd127:8'd63)) : width==0 ? (x5?8'd4:8'd3) : width==1 ? (x5?8'd9:8'd7) : width==2 ? (x5?8'd19:8'd15) : (x5?8'd39:8'd31))+{7'd0,hoffset[0]};
             end
