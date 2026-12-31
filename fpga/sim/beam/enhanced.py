@@ -1,9 +1,9 @@
 """The enhanced modes (docs/ENHANCED-MODES.md, sections 2 and 3), on HDMI, every dot of 24 bits against a picture worked out here from RAM and
 palette. There is no real chip or model to compare with: this checks our core against our specification, nothing more. Where the picture
 stands is taken from a 16-colour screen with the same row length (those are checked against gime-die in stills.py)."""
-import os, subprocess, sys
+import os, re, subprocess, sys
 import numpy as np
-from build import OUT, rundir
+from build import FPGA, OUT, rundir
 import stills as S
 RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
 rng = np.random.default_rng(5); RAM[BASE:BASE + 150000] = rng.integers(0, 256, 150000, dtype=np.uint8).tobytes()
@@ -30,6 +30,24 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
     for y in range(lines):
         a = BASE + (y + vs) // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 else i; b = mem[a + i]
         c = v99 & 3; d = b if deep else np.stack([b >> 4, b & 15] if c == 2 else [b >> 6, b >> 4 & 3, b >> 2 & 3, b & 3] if c == 1 else [b >> 7 - j & 1 for j in range(8)], 1).ravel(); im[top + y, 360 - w // 2:360 + w // 2] = P[np.repeat(d, w // len(d))]
+    return im
+FONT = 0
+for _w, _h in re.findall(r"(\d+)'h([0-9a-f]+)", open(FPGA + '/rtl/gime87_font.vh').read()): FONT = FONT << int(_w) | int(_h, 16)
+def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0):
+    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now"""
+    lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
+    cols = (40 if v99 & 4 else 32) * (2 if v99 & 16 else 1); at = v99 & 1; n = cols * (1 + at); wd = 8 if v99 & 16 else 16; w = cols * wd
+    code = v98 & 7; ends = (0, 1, 2, 8, 9, 10, 11, 0)[code]; ul = {3: 7, 4: 8, 5: 8, 6: 9}.get(code)
+    im = np.empty((240 * dv, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; a = BASE; row = vs
+    for y in range(lines):
+        i = np.arange(n) + 2 * (hoff & 127); b = [RAM[a + int(k) % 256] for k in i]
+        for c in range(cols):
+            ch, t = (b[2 * c], b[2 * c + 1]) if at else (b[c], 0); g = FONT >> ((ch & 127) << 3 | row) * 5 & 31 if row < 8 else 0
+            show = not (t & 128 and hide); bits = [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
+            for j in range(8):
+                p = show and (bits[j] or (t & 64 and row == ul)); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[(8 | t >> 3 & 7 if p else t & 7) if at else int(bool(p))]
+        row = (row + 1) % 16                              # the chip looks at some bits of the counter only, so a start past the end still ends
+        if row & ends == ends and code != 7: row = 0; a += 256 if hoff & 128 else n
     return im
 def shots(scenes, bench='still_calm', procs=2, quiet=False):
     out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
@@ -126,10 +144,28 @@ if __name__ == '__main__':
     for n, v98, v in H:
         a, b = (np.concatenate([np.fromfile(OUT + '/enh/' + n + s + e, np.uint8) for e in (('.rgb', '.low') if v98 & 8 else ('.rgb',))]).reshape(-1, 720, 3) for s in ('_a', '_b')); t = np.flatnonzero((a != a[0, 0]).any((1, 2))); u = np.flatnonzero((b != b[0, 0]).any((1, 2)))
         ok = len(t) and 415 <= t[-1] - t[0] + 1 <= 420 and (a[t[0]:t[0] + 412] == b[u[0]:u[0] + 412]).all() and t[0] - u[0] == 18; P4 += not ok; print('%-22s %s, on HDMI lines %d-%d, 225: %d-%d' % (n, 'ok' if ok else 'WRONG', t[0], t[-1], u[0], u[-1]))
+    # text. First as on a GIME87 (those are checked against gime-die in stills.py), so that text() above is right; then with 450 lines
+    A = lambda v98, v99, n='', h=0, vs=0, pre=[(0xffd9, 0)]: ('%s_%02x%02x' % (n or 'text', v98, v99) + ('_x%02x' % h if h else '') + ('_v%d' % vs if vs else ''), pre + PAL16 + UNLOCK + [x if x[0] != 0xff9c else (0xff9c, vs) for x in screen(v98, v99, hoff=h)[1:]], text(v98, v99, G16, bd, h, vs))
+    tx = [A(l, v) for l, v in ((3, 0x15), (3, 0x14), (3, 0x05), (3, 0x04), (3, 0x11), (3, 0x01), (3, 0x00), (4, 0x75), (5, 0x75), (6, 0x75), (2, 0x15))] + [A(3, 0x15, h=6)] + [A(l, 0x75, vs=n) for l, n in ((4, 3), (4, 9), (3, 12), (6, 14))]
+    t4 = [A(4, 0xf5, n, pre=p) for n, p in (('t450', [(0xffd9, 0)]), ('t450_turbo', F), ('t450_slow', [(0xffd8, 0)]))] + [A(3, 0xf5, n, pre=p) for n, p in (('t450', [(0xffd9, 0)]), ('t450_turbo', F), ('t450_slow', [(0xffd8, 0)]))]
+    t4 += [A(4, 0xe0 | v, 't450') for v in (0x14, 0x05, 0x04, 0x11, 0x10, 0x01, 0x00)] + [A(l, 0xf5, 't450') for l in (0, 2, 5, 6)] + [A(3, v, 't450') for v in (0x95, 0xb5, 0xd5, 0xfd)]
+    t4 += [A(4, 0xf5, 't450', h=h) for h in (1, 6, 0x7f, 0x81, 0xd5)] + [A(4, 0xf4, 't450', h=5)] + [A(4, 0xf5, 't450', vs=n) for n in (1, 4, 7, 9)] + [A(l, 0xf5, 't450', vs=n) for l, n in ((3, 3), (3, 12), (6, 14))]
+    def after(n, *s): return (n, PAL16 + UNLOCK + [x for a, b in s for x in screen(a, b)])
+    t4 += [after('t450_from_gfx', (0xc0, 0xe6), (4, 0xf5)) + (text(4, 0xf5, G16, bd),), after('t450_from_text', (3, 0x15), (4, 0xf5)) + (text(4, 0xf5, G16, bd),), after('text_from_t450', (4, 0xf5), (3, 0x15)) + (text(3, 0x15, G16, bd),),
+           after('gfx_from_t450', (4, 0xf5), (0xc0, 0xe6)) + (picture(0xc0, 0xe6, G16, bd, 0),), ('t450_locked', LOCK + PAL16 + screen(4, 0xf5), text(4, 0x75, G16, bd)),
+           ('t450_12bit', UNLOCK + W + screen(4, 0xf5, split(C[16])), text(4, 0xf5, C[:16], C[16]))]
+    P5 = shots(tx) + shots(t4) + shots(t4[:6], 'still_busy')
+    # blink: the timer's end turns it over. Run a few times until both ways have been seen, with 450 lines and without
+    bl = [('blink%d_%02x' % (k, v), PAL16 + UNLOCK + screen(4, v) + [(0xff91, 0x20)] + [(0xff95, 200), (0xff94, 15)] + [(0xffd9, 0)] * (3 + k) + [(0xff95, 0), (0xff94, 0)], None) for k in range(6) for v in (0x75, 0xf5)]
+    shots([(n, w, np.zeros((240, 720, 3), np.uint8)) for n, w, _ in bl], procs=1, quiet=True); seen = {}
+    for n, _, _ in bl:
+        v = int(n[-2:], 16); f = np.fromfile(OUT + '/enh/%s.rgb' % n, np.uint8).reshape(480, 720, 3)
+        m = [h for h in (0, 1) if (f == (lambda e: e if len(e) == 480 else np.repeat(e, 2, 0))(text(4, v, G16, bd, hide=h))).all()]; P5 += not m; seen.setdefault(v, set()).update(m); print('%-22s %s' % (n, ('ok, letters ' + ('shown', 'hidden')[m[0]]) if m else 'WRONG'))
+    if any(len(s) < 2 for s in seen.values()): P5 += 1; print('blink: only one way seen', seen)
     P3 += shots(wide) + shots(wide[:27], 'still_busy') + shots(w16) + shots(w16[:12], 'still_busy')
     # settings where bit 6 must do nothing: the picture is the one without it (no expectation worked out here, the two are compared)
     out = OUT + '/enh/'; N = [('locked_%02x' % v, LOCK, v) for v in (0x02, 0x06)] + [('open_%02x' % v, UNLOCK, v) for v in (0x00, 0x01, 0x04, 0x05, 0x0a, 0x0e, 0x12, 0x1e, 0x1d, 0x14)] + [('text_%02x' % v, UNLOCK, v) for v in (0x02, 0x06, 0x15)]
     shots([(n + s, PAL16 + k + screen((b & 0x7f | 3) if n[0] == 't' else b, v), np.zeros((240, 720, 3), np.uint8)) for n, k, v in N for s, b in (('_a', 0x80), ('_b', 0xc0))], quiet=True)
     for n, _, _ in N:
         a, b = (np.fromfile(out + n + s + '.rgb', np.uint8) for s in ('_a', '_b')); P3 += not (a == b).all() or a.max() == 0; print('%-22s %s' % (n + ' bit 6', 'ok' if (a == b).all() and a.max() else 'WRONG'))
-    sys.exit(int(P1 + P2 + P3 + P4 > 0))
+    sys.exit(int(P1 + P2 + P3 + P4 + P5 > 0))

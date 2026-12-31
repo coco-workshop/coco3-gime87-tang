@@ -36,7 +36,7 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 16 colours, 512 dots | built | ? (likely) | yes |
 | 16 colours, 640 dots | built | yes | yes |
 | 210 lines ($FF99 bits 6-5 = 10) | built | ? | yes (source code) |
-| 450 lines ($FF99 bit 7) | built, for graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
+| 450 lines ($FF99 bit 7) | built, text, and graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
 | SG8, SG12, SG24 | built | yes | yes |
 | SG6 | not built | ? | yes, with a switch on the board |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
@@ -89,9 +89,10 @@ graphics. As in CoCo3FPGA everything down the picture then counts twice as fast:
 - **Included:** every row of up to 320 bytes, in 2, 4, 16 and 256 colours, so up to 640 dots in 16 and 320 dots in 256 colours, at every CPU speed.
 - **Left out (owner, 2026-12-30): 256 colours in 512 and 640 dots.** They need 256 and 320 memory reads a line. The memory gives about 312 at 0.89 MHz (calculated from the simulation), 196 at 1.79 and 164 at
   2.86 at worst. It would take 8 bytes a read instead of 4, a change to the memory controller every mode depends on. CoCo3FPGA has them.
-- **Also without it:** text, and 160 bytes in 2 colours (1280 dots). There the bit does nothing. A program for CoCo3FPGA with text of half height shows normal text here.
-- **To be added later (owner, 2026-12-30): text with 450 lines,** characters half as high, as in CoCo3FPGA. By the numbers: 50 rows with 9 lines a row and LPF 11, 56 rows with 8; LPF 01 is 398
-  lines, two short of 50 rows of 8. 80 columns with attributes are 160 bytes a row. To build: a character lookup for each of a line's two rows; today there is one.
+- **Also without it:** 160 bytes in 2 colours (1280 dots). There the bit does nothing.
+- **Text with 450 lines, built 2026-12-31:** CoCo 3 text in 32, 40, 64 and 80 columns, with and without attributes, letters half as high, as in CoCo3FPGA. $FF98 = 4 (9 lines a row) with
+  $FF99 = $F5 is 80 x 50 with attributes, 8,000 bytes; 8 lines a row ($FF98 = 3) gives 56 rows. The letters are the GIME87's; blink and underline work. Each place on a line needs a
+  letter from two rows, so there is a second copy of the font (one more memory block) that is read for one row, then for the other. The GIME87's own letter path is untouched.
 - Changing it partway down the picture: one line in the border colour at each change, and the picture goes on with the right row.
 
 ### 4b. 210 lines
@@ -131,7 +132,7 @@ A program that insists on a CoCo3FPGA is not served. GIME-TANG's own identificat
 3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
    button, so that a reset gives a plain GIME87, unless bit 1 (KEEP, 2026-12-30) is set too: then the byte stays until power-off.
 
-**Open, with the sections that wait:** 450 lines in text, SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
+**Open, with the sections that wait:** SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
 here they read as on a GIME87.
 
 ## Steps, each built, simulated and checked before the next
@@ -145,7 +146,7 @@ here they read as on a GIME87.
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines. Not built: SG6 and section 6.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, and 450 lines in text. Not built: SG6 and section 6.
 $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
@@ -156,6 +157,7 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | 256 colours in 512 dots, the same way (2026-12-30): 27 screens of the 156 now in `enhanced.py`, at three speeds, 192 and 225 lines, lines per row, scrolling, switching to and from other rows, locked, and with a program writing all the time | all 156 right, no late memory read; right on a bare Tang (2026-12-30) |
 | 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; right on a bare Tang (2026-12-30) |
 | 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; two of these screens right on a bare Tang (2026-12-30) |
+| Text with 450 lines (2026-12-31): 40 screens and 6 more with a program writing all the time, against pictures worked out from RAM and the font: every width, 8 to 11 lines a row, 384 to 450 lines, both scrolls, three speeds, 12-bit colours, to and from other modes, locked; blink in both states. The same rule gives the GIME87's own text screens (16) | all right, no late memory read; not run on a Tang |
 | 210 lines (2026-12-31): 71 more runs in `enhanced.py`: graphics in 2 to 256 colours, rows of 80 to 640 bytes, 420 lines, lines per row, three speeds, to and from other heights, with a program writing all the time; text and 50 Hz against the 225-line screen. The border interrupt against 192 lines at 60 and 50 Hz (`regs.py height210`). Locked: `programs.py`, `regs.py heights` | all right, no late memory read; not run on a Tang |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
