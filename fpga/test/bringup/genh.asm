@@ -1,9 +1,13 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border. SC picks the screen.
+* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
-LINES   equ     SC/31*18+SC/41*30+192   210 on screen 31, 240 on 41-43
+        ifne    (SC-56)*(SC-57)
+LINES   equ     SC/31*18+SC/41*30+192   210 on screen 31, 240 on 41-43 and 51-55
+        else
+LINES   equ     480
+        endc
         else
 LINES   equ     450
         endc
@@ -74,7 +78,42 @@ W       equ     256             352 of 512 dots, scrolling
 V98     equ     $C0
 V99     equ     $52
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)
+        ifeq    SC-51
+W       equ     352             full border: 704 dots, 16 colours
+V98     equ     $C0
+V99     equ     $56
+        endc
+        ifeq    SC-52
+W       equ     352             full border: 352 dots, 256 colours
+V98     equ     $C0
+V99     equ     $57
+        endc
+        ifeq    SC-53
+W       equ     176             full border: 704 dots, 4 colours
+V98     equ     $C0
+V99     equ     $51
+        endc
+        ifeq    SC-54
+W       equ     88              full border: 352 dots, 4 colours
+V98     equ     $C0
+V99     equ     $59
+        endc
+        ifeq    SC-55
+W       equ     88              full border: 704 dots, 2 colours
+V98     equ     $C0
+V99     equ     $58
+        endc
+        ifeq    SC-56
+W       equ     176             full border: 352 x 480, 16 colours
+V98     equ     $C0
+V99     equ     $D2
+        endc
+        ifeq    SC-57
+W       equ     176             full border: 704 x 480, 4 colours
+V98     equ     $C0
+V99     equ     $D1
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)*(SC-51)*(SC-52)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -175,7 +214,7 @@ pic     inc     onpic
         lda     #$80
         sta     $FF9F
         endc
-        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)
+        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)*(SC-51)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)
         ldx     #pal16
         lbra    rg0
         endc
@@ -213,7 +252,7 @@ anim    ldd     frame
         rts
 
 * ---- the picture, line by line
-        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)
+        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)*(SC-52)
 mkline  equ     chart
         endc
         ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31) eight bands of 24 lines: how sharp are single dots?
@@ -415,11 +454,40 @@ c6      tfr     b,a             slanted lines
 cw      lda     #$FF
         rts
         endc
-        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)
+        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)*(SC-51)*(SC-56)
 pal16   fcb     $00,$09,$12,$1B,$24,$2D,$36,$38,$07,$01,$02,$03,$04,$05,$06,$3F
         endc
+        ifeq    (SC-53)*(SC-54)*(SC-57)
+pal16   fcb     $00,$12,$36,$3F,0,0,0,0,0,0,0,0,0,0,0,0
+        endc
+        ifeq    SC-55
+pal16   fcb     $00,$3F,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        endc
 
-        ifeq    SC-41           352 dots: a grid of 16 x 16 squares, bars, fine patterns, slanted lines, in a white frame
+        ifeq    (SC-54)*(SC-55)
+BARW    equ     11              8 bars: 16 don't fit in 88 bytes
+        else
+BARW    equ     W/16
+        endc
+        ifeq    (SC-41)*(SC-51)*(SC-56) one dot in the byte's left end, its right end, every other dot, the ones between
+EL      equ     $F0
+ER      equ     $0F
+EV      equ     $F0
+OD      equ     $0F
+        endc
+        ifeq    (SC-53)*(SC-54)*(SC-57)
+EL      equ     $C0
+ER      equ     $03
+EV      equ     $CC
+OD      equ     $33
+        endc
+        ifeq    SC-55
+EL      equ     $80
+ER      equ     $01
+EV      equ     $AA
+OD      equ     $55
+        endc
+        ifeq    (SC-41)*(SC-51)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)  a grid of 16 x 16 squares, bars, fine patterns, slanted lines, in a white frame
 mkline  ldx     #linebuf
         lda     yy
         cmpa    #48
@@ -443,7 +511,7 @@ g1      clra
         lda     #$80
 g2      sta     ,x+
         incb
-        cmpb    #W
+        cmpx    #linebuf+W
         bne     g1
         bra     f9
 f2      lda     #$88
@@ -452,7 +520,7 @@ f4      sta     ,x+
         bne     f4
         bra     f9
 f3      clra
-g3      ldb     #W/16
+g3      ldb     #BARW
 g4      sta     ,x+
         decb
         bne     g4
@@ -460,7 +528,7 @@ g4      sta     ,x+
         cmpx    #linebuf+W
         bne     g3
         bra     f9
-f5      lda     #$F0
+f5      lda     #EV
         bra     f4
 f6      anda    #1
         beq     f4
@@ -468,7 +536,7 @@ f6      anda    #1
         bra     f4
 f7      anda    #1
         beq     f5
-        lda     #$0F
+        lda     #OD
         bra     f4
 f8      clrb
 g5      tfr     b,a
@@ -485,17 +553,17 @@ g6      lda     #$F0
 g7      lda     #$0F
 g8      sta     ,x+
         incb
-        cmpb    #W
+        cmpx    #linebuf+W
         bne     g5
 f9      lda     linebuf         the frame, one dot wide
-        ora     #$F0
+        ora     #EL
         sta     linebuf
         lda     linebuf+W-1
-        ora     #$0F
+        ora     #ER
         sta     linebuf+W-1
-        lda     yy
+        ldd     yh
         beq     g9
-        cmpa    #LINES-1
+        cmpd    #LINES-1
         bne     g0
 g9      ldx     #linebuf
         lda     #$FF

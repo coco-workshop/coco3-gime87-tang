@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
-"""Runs T5 with SET=enhanced, SET=modes, SET=text or SET=border (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
+"""Runs T5 with SET=enhanced, SET=modes, SET=text, SET=border or SET=border2 (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
 for screens that move a second frame. Usage: SET=enhanced enh_sim.py <folder>. Also prints late picture reads and bus errors."""
 import os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ.setdefault('SET', 'enhanced'); sys.path[:0] = [B]
@@ -43,5 +43,5 @@ if t5_prep.TEXT:                                        # its steps are the prog
     open(O + '/tb.cpp', 'w').write(s2)
 src = [x for x in f if not any(k in x for k in ('startup_test', 'gime_tang_ide', 'glenside', 'sd_spi'))]
 s = s[s.index("p = subprocess.run(['verilator'"):]; exec(s[:s.index("for i in range(N)")])
-ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([('1', '2'), ('3', '5')] if t5_prep.MODES or t5_prep.TEXT else [('1', '3')] if t5_prep.BORDER else [('1', '7'), ('8', '13')]))]
+ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([('1', '2'), ('3', '5')] if t5_prep.MODES or t5_prep.TEXT else [('1', '4'), ('5', '7')] if t5_prep.BORDER2 else [('1', '3')] if t5_prep.BORDER else [('1', '7'), ('8', '13')]))]
 for q in ps: print(q.communicate()[0], end='')
