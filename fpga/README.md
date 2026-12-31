@@ -83,8 +83,8 @@ settings and use the best file. Last compile (memory window and semigraphics 6, 
 
 | Variant | 2 / 1 | 2 / 2 | 0 / 1 | Best file | Logic | Registers |
 |---|---|---|---|---|---|---|
-| base | 0.131 ns | 0.130 ns | 0.519 ns | 1.096 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 27 % | 24 % |
-| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.294 ns | 0.077 ns | 0.306 ns | 1.139 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 40 % | 36 % |
+| base | 0.863 ns | 1.336 ns | 0.524 ns | 1.453 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 27 % | 24 % |
+| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.036 ns | 0.052 ns | 0.065 ns | 0.778 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 40 % | 36 % |
 
 `dev` 064ba24 base, the file for the first carrier test: 1.373 ns (`PLACE=2 ROUTE=2 CLK_NS=7.93`, user code 0x00001BA2).
 

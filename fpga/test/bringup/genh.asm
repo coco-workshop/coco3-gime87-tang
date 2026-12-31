@@ -1,9 +1,9 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes. SC picks the screen.
+* SET=modes, GENH31 with SET=text. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
-LINES   equ     192
+LINES   equ     SC/31*18+192    210 on screen 31
         else
 LINES   equ     450
         endc
@@ -54,7 +54,12 @@ W       equ     320             450 lines, 256 colours, 320 dots
 V98     equ     $C0
 V99     equ     $E7
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)
+        ifeq    SC-31
+W       equ     320             210 lines, 256 colours, 320 dots
+V98     equ     $C0
+V99     equ     $47
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -183,7 +188,7 @@ anim    ldd     frame
         ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)
 mkline  equ     chart
         endc
-        ifeq    (SC-4)*(SC-21)*(SC-22) eight bands of 24 lines: how sharp are single dots?
+        ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31) eight bands of 24 lines: how sharp are single dots?
 mkline  ldx     #linebuf
         lda     yy
         clrb
@@ -211,7 +216,7 @@ m7      sta     ,x+
         cmpx    #linebuf+W
         bne     m7
 m6      rts
-bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7
+bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7,b3      the ninth in 210 lines
 b0      tfr     b,a             every other dot
         anda    #1
         bra     bw

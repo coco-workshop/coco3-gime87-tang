@@ -119,6 +119,18 @@ Core of `wide-modes` 5df2b75 (2026-12-30). Simulation: as described, no late pic
 0x0000AD34); three other builds had 0.02 to 0.34 ns. **On Tang 3 (2026-12-30): all five screens pass,** by eye against the simulated pictures; screen 5 ran for about 10 minutes and its
 border stayed green: no wrong block, no picture read too late, no turbo RAM cycle over 40 clocks.
 
+**T5 with the modes of 2026-12-31** (`SET=text`, five screens; S1 goes to the next step of a screen; `SET=text python3 enh_sim.py <folder>`). **Bare Tang only.**
+
+| No. | What it shows |
+|---|---|
+| 1 | 210 lines, 320 dots in 256 colours: nine bands of fine patterns in a white frame one dot wide |
+| 2 | 80 x 50, then 80 x 56 letters: every row numbered at both ends, in a colour of its own |
+| 3 | the enhanced font: all 256 characters, boxes, shades and bars; the same bytes with the font off; the font in 80 x 50 |
+| 4 | semigraphics 6 in both colour sets: letters, all 64 patterns, a frame with a zigzag line; then the same bytes without it |
+| 5 | registers read back and the memory window, tested without end at the three speeds: 256 bytes each way against the MMU, 32 bytes 4 MB further up, palette, timer and picture registers. Border green: no error. S1: one byte written wrong on purpose (red, 1 wrong); S1: from zero |
+
+Simulation: as described, no late picture read, no bus error. Least margin 0.805 ns at the real clock (0/1, `CLK_NS=7.93`, checksum 0x653E). Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

@@ -20,6 +20,7 @@ module gime_socket_bus #(
     input      [79:0] slot_page_tab,                 // RAM page per 8K block from the registers
     output reg  [9:0] addr_page,                     // the entry for addr[15:13], registered with it (memory timing)
     output reg        rw_n,
+    output            rw_next,          // what rw_n takes when it is loaded, a clock ahead
     output            s_load,           // address decode settled
     output reg        address_valid,    // memory may start a speculative read
     output reg        bus_valid,        // transaction frozen
@@ -28,6 +29,7 @@ module gime_socket_bus #(
     localparam integer T_HI = HIGH_SETTLE + 2;
     reg [7:0] mp_iob = 8'hff; reg rw_iob = 1'b1, rw_s = 1'b1;
     reg [4:0] t = 5'd31;
+    assign rw_next = rw_s;
     always @(posedge clk) begin mp_iob <= mp; rw_iob <= rw_pin; rw_s <= rw_iob; end
     assign s_load = (t == T_HI + 1);
     always @(posedge clk or negedge reset_n)

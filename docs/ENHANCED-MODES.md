@@ -141,7 +141,19 @@ From three sources that agree: the CoCo3FPGA 5.0 guide, the MiSTer port's code a
 
 ### 7. Version byte ($FFEF)
 Built (owner, 2026-12-30): **while unlocked, $FFEF reads $21, as a GIME-X.** With bit 0 of $FF8A set, programs made for the GIME-X should run unchanged as far as we have its features, so
-GIME-TANG answers as one. $21 is what a real GIME-X reads, measured by the author of VCC's GIME-X emulation (VCC source code, `gimex.cpp`, `tcc1014registers.cpp`, pull request 634).
+GIME-TANG answers as one.
+
+**The value is not settled (found 2026-12-31).** Our sources disagree, and we have no GIME-X to ask:
+
+| Source | $FFEF |
+|---|---|
+| Discussion of VCC's pull request 634 (read in extracts 2026-12-30, not seen again since) | $21, measured on a real GIME-X by the author of VCC's GIME-X emulation |
+| VCC's code, in that pull request and in its main branch (`gimex.cpp`, read 2026-12-31) | $43: major version in bits 7-6, minor in bits 5-0, "1.03" |
+| CoCo3FPGA 5.0 guide | its own: major version in bits 7-4, minor in bits 3-0; $FFEE lists its features |
+| MiSTer port's code | build information, another byte at each read; version constant $51 |
+
+It may also differ between versions of the GIME-X. `PRINT PEEK(&HFFEF)` on a real one would tell: 33 is $21, 67 is $43. Until then it stays $21.
+
 Locked, and at $FFEE always, a read gives the ROM's byte as on a GIME87. In the unlocked read the ROM is taken off the bus (S0-S2 = 7), or two chips would drive it.
 A program that insists on a CoCo3FPGA is not served. GIME-TANG's own identification stays at $FF8A.
 

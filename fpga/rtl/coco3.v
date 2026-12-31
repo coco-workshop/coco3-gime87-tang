@@ -24,7 +24,7 @@ module coco3 #(
     input             cpu_slot_rom, cpu_slot_ext,     // the bus's entry for cpu_addr[15:13]
     output     [79:0] slot_page_tab,                  // RAM page per block, for the bus
     input       [9:0] cpu_page,                       // the bus's entry for cpu_addr[15:13]
-    input             cpu_rw_n,
+    input             cpu_rw_n, cpu_rw_next,        // the second: the next cycle's, a clock before cpu_rw_n takes it
     input       [7:0] cpu_data,
     input             serint_n,
     input             keyint_n,
@@ -211,7 +211,7 @@ module coco3 #(
         .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_fe(cpu_addr_hi_fe),
         .slot_rom_tab(slot_rom_tab), .slot_ext_tab(slot_ext_tab), .cpu_slot_rom(cpu_slot_rom), .cpu_slot_ext(cpu_slot_ext),
         .slot_page_tab(slot_page_tab), .cpu_page(cpu_page),
-        .cpu_rw_n(cpu_rw_n), .cpu_data(cpu_data),
+        .cpu_rw_n(cpu_rw_n), .cpu_rw_next(cpu_rw_next), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .blink(text_blink),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),

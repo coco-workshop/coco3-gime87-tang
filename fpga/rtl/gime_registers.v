@@ -17,7 +17,7 @@ module gime_registers #(
     parameter integer GIME87 = 0
 ) (
     input clk, input reset_n, input e, input e_fall,
-    input [15:0] cpu_addr, input cpu_rw_n, input [7:0] cpu_data,
+    input [15:0] cpu_addr, input cpu_rw_n, cpu_rw_next, input [7:0] cpu_data,
     // cpu_addr[15:8]==$FF / $FE, registered by the bus with the high byte (timing): the decodes below test these
     // flags and the low byte instead of all 16 bits. Exactly equivalent while the bus keeps them with the address.
     input cpu_addr_hi_ff, input cpu_addr_hi_fe,
@@ -135,7 +135,8 @@ module gime_registers #(
     always @(posedge clk) begin win_lo <= enhanced && lo[7:1] == 7'h74; win_reg_lo <= enhanced && lo[7:3] == 5'h1c; end
     assign cpu_mem_window = COCO3_SOCKET && win_lo && cpu_addr_hi_ff;
     wire win_reg = COCO3_SOCKET && win_reg_lo && cpu_addr_hi_ff;
-    wire [22:0] win_addr = cpu_rw_n ? win_src : win_dst;
+    // Chosen by R/W as the bus samples it, a clock ahead, so that it is there together with cpu_rw_n (timing): both addresses stand still from the E fall on.
+    reg [22:0] win_addr = 23'd0; always @(posedge clk) win_addr <= cpu_rw_next ? win_src : win_dst;
     always @(posedge clk) case (rd_lo[2:0])
         3'd0: win_r <= win_idx;       3'd1: win_r <= {1'b0,win_dst[22:16]}; 3'd2: win_r <= win_dst[15:8]; 3'd3: win_r <= win_dst[7:0];
         3'd4: win_r <= {1'b0,win_src[22:16]}; 3'd5: win_r <= win_src[15:8]; 3'd6: win_r <= win_src[7:0];  default: win_r <= {6'd0,win_inc};

@@ -17,8 +17,9 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 
 # SET=enhanced: the enhanced modes instead (docs/ENHANCED-MODES.md): genh.asm for screens 1-7, 9, 11 and 12, genh8.asm, genh13.asm, and gturbo.asm as changed below
 # SET=modes: the modes added after those: SCREENS gives each screen its SC in genh.asm (25: gturbo.asm under a 640-dot picture)
-MODES = os.environ.get('SET') == 'modes'; ENH = MODES or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else range(1, 14), 1)) if ENH else {}
+# SET=text: those of 2026-12-31: 210 lines (genh.asm), 450-line text, the enhanced font, semigraphics 6, and the registers read back with the memory window (gtext.asm)
+MODES = os.environ.get('SET') == 'modes'; TEXT = os.environ.get('SET') == 'text'; ENH = MODES or TEXT or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [31, 32, 33, 34, 35] if TEXT else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -38,6 +39,42 @@ if MODES:
     CARDS = {1: ('256 COLOURS, 512 DOTS',) + FINE, 2: ('256 COLOURS, 640 DOTS',) + FINE,
      3: ('450 LINES, 640 DOTS IN 16 COLOURS', 'SEVEN BANDS IN A WHITE FRAME, FROM THE TOP:', '1  BLACK AND WHITE LINES IN TURN         2  A FINE CHECK', '3  SLANTED LINES, SMOOTH, NOT JAGGED     4  SINGLE DOTS, FAR APART', '5  EVERY LINE ANOTHER COLOUR             6  BARS IN 16 COLOURS', '7  A CHECK OF TWO DOTS BY TWO LINES', 'IT MUST STAND PERFECTLY STILL.'),
      4: ('450 LINES, 320 DOTS IN 256 COLOURS', 'SEVEN BANDS IN A WHITE FRAME, FROM THE TOP:', '1  BLACK AND WHITE LINES IN TURN         2  A FINE CHECK', '3  SLANTED LINES, SMOOTH, NOT JAGGED     4  EVERY LINE ANOTHER COLOUR', '5, 6  ALL 256 COLOURS                    7  SINGLE DOTS, FAR APART', 'IT MUST STAND PERFECTLY STILL.')}
+if TEXT: CARDS = {
+ 1: ('210 LINES, 320 DOTS IN 256 COLOURS', 'NINE BANDS IN A WHITE FRAME ONE DOT WIDE, FROM THE TOP:', '1  BLACK AND WHITE DOTS IN TURN          2  TWO AND TWO', '3  BLACK AND WHITE LINES IN TURN         4  A FINE CHECK', '5  ONE WHITE DOT IN EIGHT                6  RED, GREEN, BLUE AND WHITE DOTS', '7  SLANTED LINES                         8  ALL 256 COLOURS', '9  A FINE CHECK, LESS HIGH', 'ALL FOUR SIDES OF THE FRAME MUST SHOW. IT MUST STAND PERFECTLY STILL.'),
+ 2: ('80 X 50 AND 80 X 56 LETTERS, 450 LINES', 'S1: 50 ROWS. S1: 56 ROWS. S1: THIS CARD.', 'EVERY ROW HAS ITS NUMBER AT BOTH ENDS AND A COLOUR OF ITS OWN.', 'THE LETTERS ARE HALF AS HIGH AS HERE, AND WHOLE.', '56 ROWS: TWO LINES OF ROW 57 SHOW AT THE BOTTOM.'),
+ 3: ('THE ENHANCED FONT', 'S1: ALL 256 CHARACTERS, BOXES AND BARS. ALL LINES JOIN, WITHOUT GAPS.', 'S1: THE SAME BYTES WITH THE FONT OFF, LETTERS WHERE THE GRAPHICS WERE.', 'S1: THE FONT IN 80 X 50, THE PAGE TWICE.     S1: THIS CARD.'),
+ 4: ('SEMIGRAPHICS 6', 'S1: BLUE AND RED. S1: MAGENTA AND ORANGE. S1: WITHOUT IT, FOUR BLOCKS', 'IN EIGHT COLOURS FROM THE SAME BYTES. S1: THIS CARD.', 'FROM THE TOP: LETTERS, LOWER CASE TOO; THE 64 PATTERNS IN BOTH COLOURS;', 'A FRAME WITH A ZIGZAG LINE, WITHOUT GAPS.'),
+ 5: ('REGISTERS READ BACK, AND THE MEMORY WINDOW', 'TESTED WITHOUT END AT ALL THREE SPEEDS IN TURN. GREEN BORDER: ALL RIGHT.', ' ', 'BLOCKS TESTED (HEX)', 'WRONG IN THE WINDOW', 'WRONG REGISTERS', 'S1: WRITES ONE BYTE WRONG ON PURPOSE: RED, 1 WRONG. S1: FROM 0.')}
+def font_page():
+    """25 rows of 80 characters with attributes: the 256 characters on the left, boxes, blocks and bars on the right, in the codes of fpga/font/glyphs.txt"""
+    P = [[(32, 0)] * 80 for _ in range(25)]
+    def put(y, x, t, a=0):
+        for i, c in enumerate(t if isinstance(t, (bytes, list)) else t.encode('cp437')): P[y][x + i] = (c, a)
+    put(0, 4, '0 1 2 3 4 5 6 7 8 9 A B C D E F', 0x18)
+    for r in range(16):
+        put(r + 1, 1, '%X' % r, 0x18)
+        for c in range(16): put(r + 1, 4 + 2 * c, [r * 16 + c])
+    L = ['╔════════════╦═══════════╗', '║ Double     ║ line      ║', '╠════════════╬═══════════╣', '║            ║           ║', '╚════════════╩═══════════╝', '┌────────────┬───────────┐', '│ Single     │ line      │', '├────────────┼───────────┤', '│            │           │', '└────────────┴───────────┘']
+    for i, t in enumerate(L): put(i, 41, t, 0x08 if i < 5 else 0x10)
+    put(0, 69, [0x84] + [0xc4] * 8 + [0x85], 0x20); put(1, 69, '│ Round  │', 0x20); put(2, 69, '│        │', 0x20); put(3, 69, '│        │', 0x20); put(4, 69, [0x87] + [0xc4] * 8 + [0x86], 0x20)
+    for i in range(4): put(5 + i, 69, '░░░▒▒▒▓▓▓█', 0x28)
+    for i in range(8): put(11 + i, 41, '█' * (3 * i + 2) + '', 8 * i); put(11 + i, 43 + 3 * i, [[0xa6, 0xa7, 0xa8, 0xdd, 0xa9, 0xaa, 0xab, 0xdb][i]], 8 * i)
+    up = [0xa0, 0xa1, 0xa2, 0xdc, 0xa3, 0xa4, 0xa5, 0xdb]
+    for i in range(10):
+        n = [3, 9, 17, 26, 31, 28, 20, 12, 6, 2][i]
+        for y in range(4): v = min(max(n - 8 * y, 0), 8); put(18 - y, 69 + i, [up[v - 1] if v else 32], 0x08)
+    for i in range(6): put(18 + i, 4, [0x96, 0x97] * 8 if i % 2 == 0 else [0x98, 0x99] * 8, 0x08); put(18 + i, 22, [0x9a, 0x9b] * 7 if i % 2 == 0 else [0x9b, 0x9a] * 7, 0x10)
+    put(20, 41, 'Upright lines and shades must go on', 0); put(21, 41, 'from one row to the next.', 0)
+    put(23, 41, [0x92, 32, 0x93, 32, 0x94, 32, 0x95, 32, 0x80, 0x81, 0x82, 0x83, 32, 0x88, 0x89, 0x8a, 0x8b, 32, 0x8c, 0x8d, 0x8e, 0x8f, 32, 0x90, 0x91, 32, 0xac, 0xad, 0xae], 0x30)
+    return bytes(v for r in P for c, a in r for v in (c, a))
+def sg6_page():
+    vdg = lambda t: [ord(c) - 96 if 'a' <= c <= 'z' else ord(c) & 63 | 64 for c in t.ljust(32)]
+    b = [v for t in ('SEMIGRAPHICS 6: 64 X 48 BLOCKS', 'letters stay, lower case too') for v in vdg(t)]; b += [0x80 | i for i in range(64)] + [0xc0 | i for i in range(64)]
+    b += vdg(''); d = [0x80 | (0x40 if i % 32 >= 16 else 0) for i in range(9 * 32)]
+    def dot(x, y): d[y // 3 * 32 + x // 2] |= 1 << 5 - 2 * (y % 3) - x % 2
+    for x in range(64): dot(x, 0); dot(x, 26); k = x % 44; dot(x, 2 + (k if k < 23 else 44 - k))
+    for y in range(27): dot(0, y); dot(63, y)
+    return b + d
 def split12(c):                              # a 12-bit colour as the two palette writes: high bits, then $80 + low bits
     f = lambda k: sum((c[i] >> k + 1 & 1) << 5 - i | (c[i] >> k & 1) << 2 - i for i in range(3)); return f(2), 0x80 | f(0)
 def tables(out, n, sc):
@@ -49,6 +86,7 @@ def tables(out, n, sc):
     if n in CARDS:
         x = CARDS[n]; at = 1 if sc == 8 else 4; L = [(at, 'SCREEN %d   %s' % (n, x[0]))] + [(at + 2 + i * (1 if sc == 8 else 2), l) for i, l in enumerate(x[1:])] + [(9 if sc == 8 else 21, 'S2: NEXT SCREEN' + ('' if sc == 8 else '     S1: PICTURE / THIS CARD'))]
         if sc == 13: L[-1] = (21, 'S2: NEXT SCREEN     S1: SG8, SG12, SG24, THIS CARD')
+        if TEXT and sc != 31: L[-1] = (21, 'S2: NEXT SCREEN' + ('     S1: NEXT STEP' if sc != 35 else ''))
         assert all(len(l) <= 77 for _, l in L), n; open(out + '/genhtext.asm', 'w').write(''.join(' fdb SCR+%d*160+4\n fcn "%s"\n' % l for l in L))
 
 def sub(s, a, b, n=1):
@@ -100,8 +138,9 @@ def prep(out):
     if ENH:
         vdg = lambda t: ','.join(str(ord(c) | 0x40 if ord(c) < 0x60 else ord(c)) for c in t.ljust(32))   # the CoCo 1/2 screen's codes, dark on light
         open(out + '/genh13t.asm', 'w').write(''.join('%s fcb %s\n' % (l, vdg(t)) for l, t in (('', 'SG8   64 ROWS OF 3 LINES'), ('t12', 'SG12  96 ROWS OF 2 LINES'), ('t24', 'SG24  192 ROWS OF 1 LINE'))))
+        if TEXT: open(out + '/gfont.bin', 'wb').write(font_page()); open(out + '/gsg6.asm', 'w').write(''.join(' fcb %d\n' % v for v in sg6_page()))
         for i, sc in SCREENS.items():
-            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm'}.get(sc, '/genh.asm')
+            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm'}.get(sc, '/genh.asm')
             if sc in (10, 25): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 640))
             subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:

@@ -41,7 +41,7 @@ module gime_tang_top #(
         .clk108p(clk108p),.clk270(clk270),.clk135(clk135),.clk27(clk27),
         .board_reset_n(board_reset_n),.clocks_locked(clocks_locked));
     reg cpu_release=0;
-    wire [15:0] address; wire rw_n, s_load, address_valid, bus_valid, cycle_open;
+    wire [15:0] address; wire rw_n, rw_next, s_load, address_valid, bus_valid, cycle_open;
     wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)
     wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
     wire a_hi_ff, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
@@ -50,7 +50,7 @@ module gime_tang_top #(
         .e_fall(e_fall),.mp(mp),.rw_pin(rw_pin),.lo_oe_n(mp_lo_oe_n),
         .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.addr_slot_rom(a_slot_rom),.addr_slot_ext(a_slot_ext),
-        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),
+        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),.rw_next(rw_next),
         .s_load(s_load),.address_valid(address_valid),.bus_valid(bus_valid),.cycle_open(cycle_open));
 
     // IL0=/CART, IL1=keyboard, IL2=serial; already active low at the socket.
@@ -177,7 +177,7 @@ module gime_tang_top #(
 `ifdef OLD_RENDERER
     assign row640=0; assign cpu_slow=0;
 `endif
-    // $FFEF while unlocked: the version byte a GIME-X has there, read only. A real one reads $21 (measured by the author of VCC's GIME-X emulation).
+    // $FFEF while unlocked: the version byte a GIME-X has there, read only. Which value it has is not settled (docs/ENHANCED-MODES.md, section 7).
     // The motherboard's ROM answers reads there, so S0-S2 must not select it in such a cycle. Locked, it is the ROM's as on a GIME87.
     // ver_lo is the low byte's compare, registered like s_lo_vec in gime_registers.v (the low byte comes first, four clocks before S0-S2 load).
     localparam [7:0] GIMEX_VERSION=8'h21;
@@ -283,7 +283,7 @@ module gime_tang_top #(
         .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.cpu_slot_rom(a_slot_rom),.cpu_slot_ext(a_slot_ext),
         .slot_page_tab(slot_page_tab),.cpu_page(a_page),
-        .cpu_rw_n(rw_n),.cpu_data(cpu_write_data),
+        .cpu_rw_n(rw_n),.cpu_rw_next(rw_next),.cpu_data(cpu_write_data),
         .serint_n(il_s[2]),.keyint_n(il_s[1]),.cart_n(il_s[0]),
         .irq_assert(gime_irq),.firq_assert(gime_firq),.sam_s(machine_sam_s),
         .e(e_core),.q(q_core),.e_pin(e_out),.q_pin(q_out),
