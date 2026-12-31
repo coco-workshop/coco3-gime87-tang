@@ -95,7 +95,7 @@ graphics. As in CoCo3FPGA everything down the picture then counts twice as fast:
 - Changing it partway down the picture: one line in the border colour at each change, and the picture goes on with the right row.
 
 ### 5. The missing semigraphics modes
-SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**, on branch `wide-modes`: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
+SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
 110 give a new row of 32 bytes every 3, 2 or 1 lines; everything else is SG4, and letters show in all of them, as the guide says. V 001, 011, 101 and 111 stay as on a GIME87. SG6 shares its select bit with the CoCo 3's
 lower-case text, so it needs a separate switch: OPEN (leave out, or a setting bit).
 
@@ -137,7 +137,7 @@ here they read as on a GIME87.
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Not built: SG6, 210 lines and section 6.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Not built: SG6, 210 lines and section 6.
 $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
@@ -145,9 +145,9 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 86 screens, 38 of them with rows of 256 and 320 bytes, at the three speeds | all the same, no late memory read |
 | 16 colours in 512 and 640 dots, the same way (2026-12-29): 41 screens, at three speeds, heights, lines per row, scrolling, 12-bit colours, and switching to and from other modes; and 15 settings where bit 6 must change nothing, locked and unlocked | all right, no late memory read; right on a bare Tang (2026-12-30) |
 | Semigraphics 8, 12 and 24 (`fpga/sim/beam/semi.py`, 2026-12-30): each picture equal, dot for dot, to SG4 screens cut into strips, at three speeds, both colour sets, lower case, 192, 199 and 225 lines, and with a program writing all the time; the other V settings and the locked core unchanged | 54 checks, all right; no CoCo 1 or 2 was compared; right on a bare Tang (2026-12-30) |
-| 256 colours in 512 dots, the same way (2026-12-30): 27 screens of the 156 now in `enhanced.py`, at three speeds, 192 and 225 lines, lines per row, scrolling, switching to and from other rows, locked, and with a program writing all the time | all 156 right, no late memory read; not run on a Tang |
-| 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; not run on a Tang |
-| 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; not run on a Tang |
+| 256 colours in 512 dots, the same way (2026-12-30): 27 screens of the 156 now in `enhanced.py`, at three speeds, 192 and 225 lines, lines per row, scrolling, switching to and from other rows, locked, and with a program writing all the time | all 156 right, no late memory read; right on a bare Tang (2026-12-30) |
+| 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; right on a bare Tang (2026-12-30) |
+| 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; two of these screens right on a bare Tang (2026-12-30) |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |
@@ -162,7 +162,7 @@ GVPOS and the border and width pulses); `regs.py` and the lock were run before, 
 The first prototype passed by only 0.016 ns. Two changes that move no cycle gave the margin: the picture's dot side takes its mode signals from
 flip-flops one clock after the memory block, and the line number is compared with the six border places before the mode picks one.
 
-The first check shows that the core does what this page says, not that a GIME-X does. Not run: any hardware.
+The first check shows that the core does what this page says, not that a GIME-X does. Not run in a CoCo.
 
 Our choices where the sources say nothing:
 - 20-byte rows stand 16 bytes apart in memory, a fault of the GIME87 that the 256-colour mode inherits.

@@ -79,7 +79,7 @@ not yet planned.
 
 **Files that go into a CoCo (2026-12-29)** need more: at least 1.0 ns of setup margin for base and 0.75 ns for full, at the real clock. Asking the tool for a
 faster clock than we use (`CLK_NS=7.93` instead of 8.730 ns) often makes it leave that; `gowin/margin.py <out dir>` gives the margin at the real clock. Try the
-settings and use the best file. Last compile (branch `wide-modes`, 450 lines, 2026-12-30), 0 failing paths in all of them, least margin at the real clock:
+settings and use the best file. Last compile (450 lines, 2026-12-30), 0 failing paths in all of them, least margin at the real clock:
 
 | Variant | 2 / 1 | 2 / 2 | 0 / 1 | Best file | Logic | Registers |
 |---|---|---|---|---|---|---|

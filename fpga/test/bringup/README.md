@@ -116,7 +116,8 @@ out of its flags' logic, which had been the slowest path of the sound build.
 | 5 | GTURBO under a 640-dot picture in 256 colours, the most the picture ever reads. Keys and border as screen 10 above |
 
 Core of `wide-modes` 5df2b75 (2026-12-30). Simulation: as described, no late picture read, no bus error, no wrong block. Least margin 0.810 ns at the real clock (0/1, `CLK_NS=7.93`, user code
-0x0000AD34); three other builds had 0.02 to 0.34 ns. Not yet run on a Tang.
+0x0000AD34); three other builds had 0.02 to 0.34 ns. **On Tang 3 (2026-12-30): all five screens pass,** by eye against the simulated pictures; screen 5 ran for about 10 minutes and its
+border stayed green: no wrong block, no picture read too late, no turbo RAM cycle over 40 clocks.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
