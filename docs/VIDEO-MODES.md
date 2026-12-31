@@ -73,6 +73,9 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 
 - **Enhanced modes:** first write $47, $54, $01 to $FF8A ($03 to keep them through the reset button) ([REGISTERS.md](REGISTERS.md)). A palette
   entry: the color in $FFB0, then the entry's number in $FFE0.
+- **450 lines:** set $FF99 bit 7 (add $80 to the $FF99 value in the table) in a CoCo 3 graphics mode. Every line of the screen then shows a row of its own where it showed the same twice: 384, 398 or
+  450 lines for LPF 00, 01 and 11, half as high, and the lines per row in $FF98 count these. The screen takes twice the bytes. It works with every row of up to 320 bytes but 160 bytes in 2 colors: 640 dots
+  in 16 colors, 320 in 256. In text, with rows of 512 and 640 bytes, and while locked, the bit does nothing.
 - **Semigraphics 8, 12, 24:** the 32 x 16 text screen with a new row of 32 bytes every 3, 2 or 1 lines, so 4, 6 or 12 rows of memory for each row of characters. A byte with bit 7
   set is two blocks of one color, side by side, as in the text screen's blocks; one without is that strip of a letter, so a whole letter has to be in all 4, 6 or 12 rows. A GIME87
   shows the first row in every line.
@@ -114,7 +117,7 @@ $4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 
 
 | Bit | Name | Description |
 |---|---|---|
-| Bit 7 | | Unused |
+| Bit 7 | DV | **Enhanced:** 1=450 lines, graphics on HDMI only. Unused on a GIME87. The name is ours |
 | Bits 6-5 | LPF | Lines per field: 00=192, 01=200, 10=reserved, 11=225 |
 | Bits 4-2 | HRES | Graphics, bytes per row: 000=16, 001=20, 010=32, 011=40, 100=64, 101=80, 110=128, 111=160. With WIDE: 000=256, 001=320, 010=512, 011=640 (both CRES 11 only) |
 | | | Text, characters per row: 0x0=32, 0x1=40, 1x0=64, 1x1=80 |

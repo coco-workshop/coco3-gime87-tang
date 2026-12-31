@@ -22,6 +22,7 @@ if __name__ == '__main__':
         J['s%d' % m] = prog('s%d' % m, m, [(L(100), 0xff9d, 0xe9), (L(245), 0xff9d, 0xe8)])
     J['into'] = prog('into', 160, [(L(5), 0xff99, 0x1f), (L(5) + 40, 0xff98, 0x83), (100 * 114 + 3, 0xff99, 7), (100 * 114 + 12, 0xff98, 0xc3)])
     J['up'] = prog('up', 320, [(L(5), 0xff99, 7), (100 * 114 + 3, 0xff99, 0x0b)]); J['down'] = prog('down', 512, [(L(5), 0xff99, 0x0b), (100 * 114 + 3, 0xff99, 7)])
+    J['dv'] = prog('dv', 320, [(L(5), 0xff99, 7), (100 * 114 + 3, 0xff99, 0x87), (140 * 114 + 3, 0xff99, 7)])          # 450 lines for 40 lines of the picture
     # picture dots only, the border is left out
     F = frames(J); pic = lambda f: np.where(f & 64, f, 0); same = lambda x, y: [bool((p == q).all()) for p, q in zip(pic(x), pic(y))]; on = lambda f: (f >> 6 & 1).any(1)
     for m in (160, 320, 512, 640):
@@ -32,3 +33,5 @@ if __name__ == '__main__':
         print('%d: start address written at line 100, back at 245: picture as without: %s' % (m, all(same(F['s%d' % m], a))))
     o = on(F['into']); print('160 to 320 at line 100: lines without picture between the first and the last:', [i for i in range(42, 234) if not o[i]])
     for t, n in (('up', '320 to 512'), ('down', '512 to 320')): o = on(F[t]); print(n + ' at line 100: lines without picture between the first and the last:', [i for i in range(42, 234) if not o[i]])
+    f, a = pic(F['dv']), pic(F['a320']); print('450 lines from line 100 to 140: lines without picture:', [i for i in range(42, 234) if not on(F['dv'])[i]], '- above as without:', bool((f[42:99] == a[42:99]).all()),
+        '- below, the picture is this many lines further on:', [d for d in range(0, 60) if (f[150:180] == a[150 + d:180 + d]).all()])

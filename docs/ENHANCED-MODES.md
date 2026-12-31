@@ -36,7 +36,7 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 16 colours, 512 dots | built | ? (likely) | yes |
 | 16 colours, 640 dots | built | yes | yes |
 | 210 lines ($FF99 bits 6-5 = 10) | not built | ? | yes (source code) |
-| 450 lines ($FF99 bit 7) | not built | not mentioned; the reference has bit 7 unused | yes |
+| 450 lines ($FF99 bit 7) | built, for graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
 | SG8, SG12, SG24 | built | yes | yes |
 | SG6 | not built | ? | yes, with a switch on the board |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
@@ -84,9 +84,13 @@ A GIME87 keeps no such bits, so this write, like the modes, works only while the
 On HDMI all 12 bits show. On a future RGB output only the GIME's 2 bits per colour would.
 
 ### 4. Double vertical resolution (HDMI only)
-$FF99 bit 7 (unused on a GIME87) makes each CoCo line show once instead of twice on a 31 kHz picture, so 225 lines
-become 450 (640 x 450 x 256 colours = 288,000 bytes). A CoCo RGB monitor cannot show it. Our HDMI picture has 526 lines
-per frame, so it could. OPEN: include it or not.
+$FF99 bit 7 (unused on a GIME87) gives each CoCo line's two passes on HDMI a row of their own, so 225 lines become 450. A CoCo RGB monitor cannot show it. **Built 2026-12-30** for CoCo 3
+graphics. As in CoCo3FPGA everything down the picture then counts twice as fast: 384, 398 or 450 lines, and the lines per row in $FF98 and the first row's start in $FF9C are such half lines.
+- **Included:** every row of up to 320 bytes, in 2, 4, 16 and 256 colours, so up to 640 dots in 16 and 320 dots in 256 colours, at every CPU speed.
+- **Left out (owner, 2026-12-30): 256 colours in 512 and 640 dots.** They need 256 and 320 memory reads a line. The memory gives about 312 at 0.89 MHz (calculated from the simulation), 196 at 1.79 and 164 at
+  2.86 at worst. It would take 8 bytes a read instead of 4, a change to the memory controller every mode depends on. CoCo3FPGA has them.
+- **Also without it:** text, and 160 bytes in 2 colours (1280 dots). There the bit does nothing. A program for CoCo3FPGA with text of half height shows normal text here.
+- Changing it partway down the picture: one line in the border colour at each change, and the picture goes on with the right row.
 
 ### 5. The missing semigraphics modes
 SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**, on branch `wide-modes`: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
@@ -117,7 +121,7 @@ A program that insists on a CoCo3FPGA is not served. GIME-TANG's own identificat
 3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
    button, so that a reset gives a plain GIME87, unless bit 1 (KEEP, 2026-12-30) is set too: then the byte stays until power-off.
 
-**Open, with the sections that wait:** double vertical, SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
+**Open, with the sections that wait:** 450 lines in text, SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
 here they read as on a GIME87.
 
 ## Steps, each built, simulated and checked before the next
@@ -131,7 +135,7 @@ here they read as on a GIME87.
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots). Not built: SG6, and sections 4, 6 and 7.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots), on branch `wide-modes`. Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Not built: SG6, 210 lines and section 6.
 $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
@@ -141,6 +145,7 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | Semigraphics 8, 12 and 24 (`fpga/sim/beam/semi.py`, 2026-12-30): each picture equal, dot for dot, to SG4 screens cut into strips, at three speeds, both colour sets, lower case, 192, 199 and 225 lines, and with a program writing all the time; the other V settings and the locked core unchanged | 54 checks, all right; no CoCo 1 or 2 was compared; right on a bare Tang (2026-12-30) |
 | 256 colours in 512 dots, the same way (2026-12-30): 27 screens of the 156 now in `enhanced.py`, at three speeds, 192 and 225 lines, lines per row, scrolling, switching to and from other rows, locked, and with a program writing all the time | all 156 right, no late memory read; not run on a Tang |
 | 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; not run on a Tang |
+| 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; not run on a Tang |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |

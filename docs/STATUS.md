@@ -12,6 +12,8 @@ merged back once verified.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
+- **450 lines (2026-12-30),** on `wide-modes`: $FF99 bit 7 in CoCo 3 graphics with rows of up to 320 bytes, HDMI only. Two more memory blocks (9 of 46). Simulated, not run on a Tang. One
+  full build has only 0.005 ns to spare, on a path that was there before; the best has 1.095.
 - **256 colours in 640 dots (2026-12-30),** on `wide-modes`: simulated, not run on a Tang. At 0.89 MHz the picture reads memory in the CPU cycle's idle half too, in this mode only.
 - **GIME-X programs, first part (owner, 2026-12-30),** on `wide-modes`: while unlocked, $FFEF reads $21 as a GIME-X, with the ROM off the bus in that cycle; bit 7 alone marks a write of the
   extra colour bits; bit 1 of $FF8A keeps the control byte through the reset button. Simulated only (`bfm_devsw.v`, 45 checks at three speeds; `enhanced.py`). Still missing for

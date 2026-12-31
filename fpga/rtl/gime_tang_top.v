@@ -270,7 +270,7 @@ module gime_tang_top #(
         .orch_l(orch_left),.orch_r(orch_right),.psg(psg_sound),.gmc(gmc_sound),.sym_l(sym_left),.sym_r(sym_right),.ssc(ssc_audio_pcm),
         .left(hdmi_pcm_left),.right(hdmi_pcm_right));
 `ifndef OLD_RENDERER
-    wire [10:0] beam_rd_addr; wire [12:0] beam_rd_data;
+    wire [11:0] beam_rd_addr; wire [12:0] beam_rd_data;
 `endif
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
