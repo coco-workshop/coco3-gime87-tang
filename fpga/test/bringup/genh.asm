@@ -1,7 +1,17 @@
-* GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced. SC picks the screen.
+* GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
+* SET=modes. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
+        ifne    (SC-23)*(SC-24)
 LINES   equ     192
+        else
+LINES   equ     450
+        endc
+        ifgt    SC-20
+PPAGE   equ     $10             the big pictures from physical $20000 on
+        else
+PPAGE   equ     $30
+        endc
 CELL    equ     12
 PSTART  equ     0
         ifeq    SC-1
@@ -24,7 +34,27 @@ W       equ     256             512 dots
 V98     equ     $C0
 V99     equ     $02
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)
+        ifeq    SC-21
+W       equ     512             256 colours, 512 dots
+V98     equ     $C0
+V99     equ     $0B
+        endc
+        ifeq    SC-22
+W       equ     640             256 colours, 640 dots
+V98     equ     $C0
+V99     equ     $0F
+        endc
+        ifeq    SC-23
+W       equ     320             450 lines, 16 colours, 640 dots
+V98     equ     $C0
+V99     equ     $E6
+        endc
+        ifeq    SC-24
+W       equ     320             450 lines, 256 colours, 320 dots
+V98     equ     $C0
+V99     equ     $E7
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -54,7 +84,12 @@ start   orcc    #$50
         lbsr    load256
         endc
         lbsr    regs16          loading leaves palette register 0 changed
+        ifgt    SC-20
+        lda     #$5A            drawn in turbo, or it takes too long
+        sta     $FFD9
+        endc
         lbsr    draw
+        clr     $FFD9
         ldd     #240
         std     wait            the card stays 4 seconds more, or until S1
         clr     onpic
@@ -100,7 +135,7 @@ pic     inc     onpic
         sta     $FF98
         lda     #V99
         sta     $FF99
-        lda     #$C0
+        lda     #PPAGE*4
         sta     $FF9D
         clra
         sta     $FF9E
@@ -112,7 +147,7 @@ pic     inc     onpic
         lda     #$09
         endc
         sta     $FF9A
-        ifeq    (SC-11)*(SC-12)
+        ifeq    (SC-11)*(SC-12)*(SC-23)
         ldx     #pal16
         lbra    rg0
         endc
@@ -148,7 +183,7 @@ anim    ldd     frame
         ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)
 mkline  equ     chart
         endc
-        ifeq    SC-4            eight bands of 24 lines: how sharp are single dots?
+        ifeq    (SC-4)*(SC-21)*(SC-22) eight bands of 24 lines: how sharp are single dots?
 mkline  ldx     #linebuf
         lda     yy
         clrb
@@ -346,7 +381,140 @@ c6      tfr     b,a             slanted lines
         rts
 cw      lda     #$FF
         rts
+        endc
+        ifeq    (SC-11)*(SC-12)*(SC-23)
 pal16   fcb     $00,$09,$12,$1B,$24,$2D,$36,$38,$07,$01,$02,$03,$04,$05,$06,$3F
+        endc
+
+        ifeq    (SC-23)*(SC-24) 450 lines: bands of 64 lines, a function for each
+mkline  lda     yh
+        lsla
+        lsla
+        sta     csub
+        lda     yy
+        lsra
+        lsra
+        lsra
+        lsra
+        lsra
+        lsra
+        ora     csub
+        lsla
+        ldy     #tbands
+        ldy     a,y
+        ldx     #linebuf
+        clrb                    B = byte number, low 8 bits
+t1      jsr     ,y
+        sta     ,x+
+        incb
+        cmpx    #linebuf+W
+        bne     t1
+        lda     linebuf         a frame round it, one dot wide and one line high
+        ora     #EDGEL
+        sta     linebuf
+        lda     linebuf+W-1
+        ora     #EDGER
+        sta     linebuf+W-1
+        ldd     yh
+        beq     t2
+        cmpd    #LINES-1
+        bne     t4
+t2      ldx     #linebuf
+        lda     #$FF
+t3      sta     ,x+
+        cmpx    #linebuf+W
+        bne     t3
+t4      rts
+v0      lda     yy              every other line
+        anda    #1
+        beq     von
+voff    clra
+        rts
+von     lda     #$FF
+        rts
+v7      lda     yy              one dot in eight on one line in eight
+        anda    #7
+        bne     voff
+        endc
+        ifeq    SC-23
+EDGEL   equ     $F0
+EDGER   equ     $0F
+        tfr     b,a
+        anda    #3
+        bne     voff
+        lda     #$F0
+        rts
+v1      lda     yy              a fine check
+        anda    #1
+        beq     vl
+        lda     #$0F
+        rts
+vl      lda     #$F0
+        rts
+v2      tfr     b,a             slanted lines, one dot to the side for each line down
+        lsla
+        adda    yy
+        anda    #15
+        beq     vl
+        cmpa    #15
+        bne     voff
+        lda     #$0F
+        rts
+v4      lda     yy              every line another of the 16 colours
+        bra     vc
+v5      tfr     b,a             bars in the 16 colours
+        lsra
+        lsra
+        lsra
+vc      anda    #15
+        sta     cbase
+        lsla
+        lsla
+        lsla
+        lsla
+        ora     cbase
+        rts
+v6      lda     yy              a check of two dots by two lines
+        lsra
+        stb     cbase
+        eora    cbase
+        anda    #1
+        beq     von
+        bra     voff
+tbands  fdb     v0,v1,v2,v7,v4,v5,v6,v6
+        endc
+        ifeq    SC-24
+EDGEL   equ     $FF
+EDGER   equ     $FF
+        tfr     b,a
+        anda    #7
+        beq     von
+        bra     voff
+v1      stb     cbase           a fine check
+        lda     yy
+        eora    cbase
+        anda    #1
+        beq     von
+        bra     voff
+v2      tfr     b,a             slanted lines
+        adda    yy
+        anda    #15
+        beq     von
+        bra     voff
+v3      lda     yy              every line another colour, 192 to 255
+        rts
+v4      tfr     b,a             all 256 colours, in cells of 16 dots by 8 lines
+        lsra
+        lsra
+        lsra
+        lsra
+        sta     cbase
+        lda     yy
+        lsla
+        anda    #$F0
+        ora     cbase
+        rts
+tbands  fdb     v0,v1,v2,v3,v4,v4,v7,v7
         endc
 
 * ---- the card: 80-column text
@@ -390,5 +558,5 @@ wait    fdb     0
 frame   fdb     0
         include "genhlib.asm"
         include "genhtab.asm"
-linebuf rmb     320
+linebuf rmb     W
         end     start

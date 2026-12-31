@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Runs T5 with SET=enhanced (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
+"""Runs T5 with SET=enhanced or SET=modes (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
 for screens that move a second frame. Usage: SET=enhanced enh_sim.py <folder>. Also prints late picture reads and bus errors."""
 import os, re, subprocess, sys
-B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ['SET'] = 'enhanced'; sys.path[:0] = [B]
+B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ.setdefault('SET', 'enhanced'); sys.path[:0] = [B]
 import t5_prep
 O = os.path.abspath(sys.argv[1]); f = t5_prep.prep(O); s = open(B + '/t5_sim.py').read(); i = s.index("open(O + '/tb.sv'"); j = s.index("open(O + '/tb.cpp'"); exec(s[i:j])
 open(O + '/tb.cpp', 'w').write(r'''
@@ -24,7 +24,11 @@ int main(int c,char**v){ auto*t=new Vtb; int pk=0,got=0,prog=1,from=atoi(v[2]),t
   printf("%d leds=%02x late=%d bad=%x read data steady %u clocks, shortest cycle %u\n",prog,63&~t->led,(t->late-late0)&65535,t->bad-bad0,t->setup,t->shortest); fflush(stdout); }
  _exit(0);}
 ''')
+if t5_prep.MODES:                                       # its fifth screen is the memory test; the big pictures take longer to draw
+    s2 = open(O + '/tb.cpp').read()
+    for a, b in (('prog==8', 'prog==88'), ('prog==13', 'prog==88'), ('prog==9', 'prog==88'), ('prog==10', 'prog==5'), ('frames(150)', 'frames(330)'), ('frames(170)', 'frames(330)')): assert a in s2; s2 = s2.replace(a, b)
+    open(O + '/tb.cpp', 'w').write(s2)
 src = [x for x in f if not any(k in x for k in ('startup_test', 'gime_tang_ide', 'glenside', 'sd_spi'))]
 s = s[s.index("p = subprocess.run(['verilator'"):]; exec(s[:s.index("for i in range(N)")])
-ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or [('1', '7'), ('8', '13')])]
+ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([('1', '2'), ('3', '5')] if t5_prep.MODES else [('1', '7'), ('8', '13')]))]
 for q in ps: print(q.communicate()[0], end='')

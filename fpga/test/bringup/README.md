@@ -107,6 +107,17 @@ side, no late picture read, no bus error. Least margin at the real clock: screen
 0x0000B872). Two changes to the test itself: the ROM's loader switches all 32K of it in (the programs now pass 16K), and the built-in 6809's clock enable is kept
 out of its flags' logic, which had been the slowest path of the sound build.
 
+**T5 with the newer modes** (`SET=modes`, five screens, the same keys; `SET=modes python3 enh_sim.py <folder>`). **Bare Tang only.**
+
+| No. | What it shows |
+|---|---|
+| 1, 2 | 256 colours in 512 and 640 dots: eight bands of fine patterns in a white frame one dot wide |
+| 3, 4 | 450 lines, 640 dots in 16 colours and 320 dots in 256: seven bands of single lines, checks, slanted lines and colours, in a white frame one line high |
+| 5 | GTURBO under a 640-dot picture in 256 colours, the most the picture ever reads. Keys and border as screen 10 above |
+
+Core of `wide-modes` 5df2b75 (2026-12-30). Simulation: as described, no late picture read, no bus error, no wrong block. Least margin 0.810 ns at the real clock (0/1, `CLK_NS=7.93`, user code
+0x0000AD34); three other builds had 0.02 to 0.34 ns. Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

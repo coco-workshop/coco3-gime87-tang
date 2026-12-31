@@ -24,18 +24,19 @@ ld1     pulu    a
         bne     ld1
         rts
 
-* The picture at physical $60000 (+ pstart), LINES lines of W bytes made one by one by mkline
-draw    lda     #$30
+* The picture from page PPAGE on (+ PSTART), LINES lines of W bytes (even) made one by one by mkline; the line's number is in yh, yy
+draw    lda     #PPAGE
         sta     dpage
         sta     $FFA2
         ldu     #$4000+PSTART
         clr     yy
+        clr     yh
 draw1   pshs    u
         lbsr    mkline
         puls    u
         ldx     #linebuf
-draw2   lda     ,x+
-        sta     ,u+
+draw2   ldd     ,x++
+        std     ,u++
         cmpu    #$6000
         bne     draw3
         ldu     #$4000
@@ -44,9 +45,10 @@ draw2   lda     ,x+
         sta     $FFA2
 draw3   cmpx    #linebuf+W
         bne     draw2
-        inc     yy
-        lda     yy
-        cmpa    #LINES
+        ldd     yh
+        addd    #1
+        std     yh
+        cmpd    #LINES
         bne     draw1
         rts
 
@@ -74,6 +76,7 @@ ch2     sta     ,x+
         sta     cbase
 ch9     rts
 dpage   fcb     0
+yh      fcb     0               yh, yy: together 16 bits
 yy      fcb     0
 cbase   fcb     0
 csub    fcb     0
