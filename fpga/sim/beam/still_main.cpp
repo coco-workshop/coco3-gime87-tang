@@ -20,5 +20,7 @@ int main(int c,char**v){Verilated::commandArgs(c,v);t=new Vpic; ifstream f(v[1],
  for(unsigned i=0;i<ram.size();i++)poke(i,ram[i]); poke(0x77e00,0);
  while(getline(cin,l)){istringstream s(l);string n;s>>n;unsigned a,d,p=0x77e02; while(s>>hex>>a>>d){poke(p++,a>>8);poke(p++,a&255);poke(p++,d);} poke(p++,0);poke(p++,0);
   while(p<0x78000){poke(p,ram[p]);p++;} poke(0x77e01,ram[0x77e01]); poke(0x77e00,0xa5); int l0=t->blate; frames(2); unsigned r0=t->nref; frames(1); r0=t->nref-r0; int l1=t->blate; int left=peek(0x77e00);
-  FILE*o=fopen((out+"/"+n+".rgb").c_str(),"wb"); for(int y=0;y<480;y++)fwrite(&fb[y*912*3],1,720*3,o); fclose(o); printf("%s mailbox=%02x A=%04x late=%d refresh=%u\n",n.c_str(),left,t->Ao,l1-l0,r0); fflush(stdout);}
+  FILE*o=fopen((out+"/"+n+".rgb").c_str(),"wb"); for(int y=0;y<480;y++)fwrite(&fb[y*912*3],1,720*3,o); fclose(o);
+  o=fopen((out+"/"+n+".low").c_str(),"wb"); for(int y=480;y<576;y++)fwrite(&fb[y*912*3],1,720*3,o); fclose(o);  // the rest of a 50 Hz frame
+   printf("%s mailbox=%02x A=%04x late=%d refresh=%u\n",n.c_str(),left,t->Ao,l1-l0,r0); fflush(stdout);}
 }

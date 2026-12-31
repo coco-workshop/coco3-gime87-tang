@@ -1,5 +1,5 @@
 """Timer, interrupts, border levels: runs the same program on our core and on gime-die's 1987 model and compares every value the CPU read.
-`python3 regs.py [cases | sweeps | heights | borders | empty]`; without a name all of them. Runs need build.py first.
+`python3 regs.py [cases | sweeps | heights | height210 | borders | empty]`; without a name all of them. Runs need build.py first.
 
 A write to $FF60 sets the three interrupt inputs in both benches (build.py)."""
 import subprocess, sys
@@ -98,6 +98,22 @@ def heights():
     run(J, 26)
     for i, v in enumerate(V): m, o = results('rh%d' % i); tell((m[:261] == o[:261]).all(), 'VBORD, height %s (real 1987, picture / border from line: %s)' % (v[0], v[3]), m[:261], o[:261])
 
+# ---- 210 lines ($FF99 bits 6-5 = 10, unlocked): not on a GIME87, so ours alone. Where VBORD is off and on again, against 192 lines
+def height210():
+    J = {}; got = {}
+    for n, f, v98, k in (('u192', 0x08, 0x80, 1), ('u210', 0x48, 0x80, 1), ('v192', 0x08, 0x88, 1), ('v210', 0x48, 0x88, 1), ('l210', 0x48, 0x80, 0)):
+        N = 261 if v98 == 0x80 else 312
+        ln = ' lda ,y+\n sta $ff99\n lda ,u+\n sta $ff98\n clr $ff92\n lda $ff92\n lda #8\n sta $ff92\n lda $ff92\n sta ,x+\n'
+        body = 'loop sync\n lda $ff02\n' + D(30) + ' ldx #$%04x\n ldy #t99\n ldu #t98\nLL' % R + ln + ' pshs y\n' + D(114 - 52 - 7 - 7 - 4 - 3 - 2) + ' puls y\n nop\n cmpx #$%04x\n bne LL\n dec >cnt\n lbne loop\n lbra halt\n' % (R + N)
+        J['r' + n] = prog('r' + n, body, w(0xff8a, 0x47) + w(0xff8a, 0x54) + w(0xff8a, k) + w(0xff98, v98) + w(0xff99, f) + ' lda #9\n sta >cnt\n',
+                          'cnt fcb 0\nt99 fill $%02x,%d\nt98 fill $%02x,%d\n' % (f, N, v98, N))
+    run(J, 26)
+    for n in J:
+        o = results(n)[1][:261 if n[1] != 'v' else 312] & 8; c = np.flatnonzero(np.diff(o.astype(int))) + 1; got[n[1:]] = (int(o[0]), [int(x) for x in c]); print('          VBORD in', n[1:], 'at the start', int(o[0]), 'changes at lines', got[n[1:]][1])
+    for a, b, t in (('u210', 'u192', '60 Hz'), ('v210', 'v192', '50 Hz')):
+        p, q = got[a], got[b]; tell(p[0] == q[0] and len(p[1]) == 2 and len(q[1]) == 2 and (p[1][0] - q[1][0], p[1][1] - q[1][1]) == (-8, 10), 'VBORD with 210 lines, %s: 8 lines before and 10 after that of 192' % t)
+    tell(got['l210'][1] == [], 'VBORD with $FF99 bits 6-5 = 10, locked: no change, as on a GIME87')
+
 # ---- the HBORD level in every mode, and with the borders held open by a width pulse on every line
 def borders():
     M = [(0x80, 0x1e), (0x80, 0x1a), (0x80, 0x14), (0x80, 0x11), (0x80, 0x08), (0x80, 0x00), (0x80, 0x0d), (0x80, 0x15), (0, 0x14), (0, 5), (0, 0), (0, 0x10)]; J = {}
@@ -144,5 +160,5 @@ def empty():
             tell((m == o).all(), '%s MHz, 14 empty registers, %s: %s' % (('0.89', '1.79')[f], t, runs(m)), m, o)
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ('cases', 'sweeps', 'heights', 'borders', 'empty'): globals()[n]()
+    for n in sys.argv[1:] or ('cases', 'sweeps', 'heights', 'height210', 'borders', 'empty'): globals()[n]()
     print(bad, 'different. (*) a flag set in the last 70 ns before E falls: ours shows it in the next read'); sys.exit(bad != 0)

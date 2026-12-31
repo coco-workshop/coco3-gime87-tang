@@ -114,9 +114,9 @@ module coco3_hdmi #(
         // lines 53/66/70 (HDMI line 0 is raster line 18): 2*(start+1-18).
         top=active_50hz_s ?
             (height_s==8'd225 ? 10'd72 :
-             height_s==8'd199 ? 10'd98 : 10'd106) :
+             height_s==8'd199 ? 10'd98 : height_s==8'd210 ? 10'd90 : 10'd106) :
             (height_s==8'd225 ? 10'd18 :
-             height_s==8'd199 ? 10'd48 : 10'd52);
+             height_s==8'd199 ? 10'd48 : height_s==8'd210 ? 10'd36 : 10'd52);
         picture_width=compatibility_s?10'd512:10'd640;
         // Two clocks of scanline-RAM addressing/output latency.
         picture_lead=((10'd720-picture_width)>>1)-2'd2;

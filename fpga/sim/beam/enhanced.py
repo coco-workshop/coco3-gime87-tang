@@ -22,7 +22,7 @@ ROW = {0: 16, 1: 32, 2: 64, 3: 128}; bytes_row = lambda v99, v98=0: 512 if v98 &
 def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
     """240 raster lines of 720 dots, or 480 with $FF99 bit 7 (450 lines: everything down the picture counts half lines). deep: 1 = a byte a dot, 0 = by CRES;
     pal is indexed by it. vs: $FF9C, the first row's start"""
-    lines, top = {0: (192, 26), 1: (199, 24), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
+    lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
     rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
     dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     im = np.empty((240 * dv, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
@@ -112,6 +112,20 @@ if __name__ == '__main__':
            ('wide_from_dv', UNLOCK + screen(0xc0, 0x87) + screen(0xc0, 0x07), picture(0xc0, 0x07, POWER_UP, bd, 1)), ('160_from_dv', PAL16 + UNLOCK + screen(0xc0, 0x87) + screen(0x80, 0x1e), picture(0x80, 0x1e, G16, bd, 0)),
            ('dv_locked', LOCK + PAL16 + screen(0x80, 0x9e), picture(0x80, 0x1e, G16, bd, 0)), ('dv_not_512', UNLOCK + screen(0xc0, 0x8b), picture(0xc0, 0x0b, POWER_UP, bd, 1)), ('dv_not_640', UNLOCK + screen(0xc0, 0x8f), picture(0xc0, 0x0f, POWER_UP, bd, 1))]
     P4 = shots(dv) + shots(dv[:21], 'still_busy')
+    # 210 lines, $FF99 bits 6-5 = 10 (420 with bit 7): kinds of row, speeds, lines per row, to and from other heights. Locked it is a GIME87's: no line opens
+    # or closes the picture (programs.py: h10_*, h192_10_*)
+    l210 = [('%s_%02x%02x' % (t, v98, v99), sp + PAL16 + UNLOCK + screen(v98, v99)[1:], picture(v98, v99, POWER_UP if v99 & 3 == 3 else G16, bd, v99 & 3 == 3))
+            for t, sp in (('l210', [(0xffd9, 0)]), ('l210_turbo', F), ('l210_slow', [(0xffd8, 0)])) for v98, v99 in
+            [(0x80, 0x5e), (0x80, 0x5d), (0x80, 0x54), (0x80, 0x5f), (0xc0, 0x46), (0xc0, 0x47), (0xc0, 0x4b), (0xc0, 0x4f), (0xc0, 0xc7), (0xc0, 0xc6), (0x80, 0xde)]]
+    l210 += [('l210_lpr%d' % l, PAL16 + UNLOCK + screen(0x80 | l, 0x5e), picture(0x80 | l, 0x5e, G16, bd, 0)) for l in range(1, 7)]
+    l210 += [('l210_from_%02x' % v, PAL16 + UNLOCK + screen(0x80, v) + screen(0x80, 0x5e), picture(0x80, 0x5e, G16, bd, 0)) for v in (0x1e, 0x3e, 0x7e)]
+    l210 += [('l210_to_%02x' % v, PAL16 + UNLOCK + screen(0x80, 0x5e) + screen(0x80, v), picture(0x80, v, G16, bd, 0)) for v in (0x1e, 0x3e, 0x7e)]
+    P4 += shots(l210) + shots(l210[:22], 'still_busy')
+    # text, and 50 Hz: the first 210 lines of the 225-line screen, 9 lines lower. Each twice: the bench catches the first one after a change to 50 Hz half way
+    shots([(n + s, PAL16 + UNLOCK + screen(v98, v | h), np.zeros((240, 720, 3), np.uint8)) for n, v98, v in H for s, h in (('_a', 0x40), ('_b', 0x60)) for _ in (0, 1)], procs=1, quiet=True) if (H := [('l210_text80', 3, 0x15), ('l210_text40', 3, 0x05), ('l210_text80_9', 4, 0x14), ('l210_50hz', 0x88, 0x1e)]) else 0
+    for n, v98, v in H:
+        a, b = (np.concatenate([np.fromfile(OUT + '/enh/' + n + s + e, np.uint8) for e in (('.rgb', '.low') if v98 & 8 else ('.rgb',))]).reshape(-1, 720, 3) for s in ('_a', '_b')); t = np.flatnonzero((a != a[0, 0]).any((1, 2))); u = np.flatnonzero((b != b[0, 0]).any((1, 2)))
+        ok = len(t) and 415 <= t[-1] - t[0] + 1 <= 420 and (a[t[0]:t[0] + 412] == b[u[0]:u[0] + 412]).all() and t[0] - u[0] == 18; P4 += not ok; print('%-22s %s, on HDMI lines %d-%d, 225: %d-%d' % (n, 'ok' if ok else 'WRONG', t[0], t[-1], u[0], u[-1]))
     P3 += shots(wide) + shots(wide[:27], 'still_busy') + shots(w16) + shots(w16[:12], 'still_busy')
     # settings where bit 6 must do nothing: the picture is the one without it (no expectation worked out here, the two are compared)
     out = OUT + '/enh/'; N = [('locked_%02x' % v, LOCK, v) for v in (0x02, 0x06)] + [('open_%02x' % v, UNLOCK, v) for v in (0x00, 0x01, 0x04, 0x05, 0x0a, 0x0e, 0x12, 0x1e, 0x1d, 0x14)] + [('text_%02x' % v, UNLOCK, v) for v in (0x02, 0x06, 0x15)]

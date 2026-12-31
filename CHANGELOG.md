@@ -10,6 +10,7 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
 - 256 colours in 128, 160, 256 and 320 dots, a palette of 256 from 4096 colours ([docs/ENHANCED-MODES.md](docs/ENHANCED-MODES.md)).
 - For programs made for the GIME-X (2026-12-30): $FFEF reads $21 while unlocked, a palette write with bit 7 set takes the extra colour bits whatever bit 6 is, and bit 1 of $FF8A (KEEP) holds the
   control byte through the reset button.
+- 210 lines, text and graphics (2026-12-31).
 - 450 lines on HDMI, in CoCo 3 graphics with rows of up to 320 bytes (2026-12-30).
 - 256 colours in 512 and 640 dots (2026-12-30).
 - 16 colours in 512 and 640 dots (2026-12-29).

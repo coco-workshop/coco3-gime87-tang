@@ -529,10 +529,11 @@ module coco3 #(
 
     function [7:0] line_count;
         input [1:0] value;
+        input       unlocked;                          // 10: none on a GIME87, 210 in the enhanced modes
         begin case(value) 2'b00:line_count=192; 2'b01:line_count=199;
-              2'b11:line_count=225; default:line_count=0; endcase end
+              2'b11:line_count=225; default:line_count=unlocked?210:0; endcase end
     endfunction
-    assign active_height=line_count(effective_lpf);
+    assign active_height=line_count(effective_lpf,enhanced);
 `ifndef OLD_RENDERER
     // Width of a dot from the mode as written, for the phase of /HS (same rule as in gime_beam_video.v)
     wire bg=compatibility_mode?compatibility_an_g:vmode[7];
@@ -548,7 +549,7 @@ module coco3 #(
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
         .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
 `ifndef OLD_RENDERER
-        .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
+        .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.lines210(enhanced&&!compatibility_mode),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
 `endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),

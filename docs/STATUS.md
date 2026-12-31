@@ -12,6 +12,8 @@ merged back once verified.
 - **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
+- **210 lines (2026-12-31),** on `wide-modes`: $FF99 bits 6-5 = 10 while unlocked, CoCo 3 modes, text too; 420 with bit 7. Locked it stays a GIME87's setting that starts and ends no picture. Simulated,
+  not run on a Tang. Ten builds, 0 failing paths in all of them.
 - **450 lines (2026-12-30),** merged into `dev` 2026-12-30 (way back: `dev` b4125d1): $FF99 bit 7 in CoCo 3 graphics with rows of up to 320 bytes, HDMI only. Text with 450 lines (80 x 50) is wanted later (owner). Two more memory blocks (9 of 46). Right on a bare Tang (Tang 3, 2026-12-30: two screens, 640 dots in 16 colours, 320 in 256); not run in a CoCo. One
   full build has only 0.005 ns to spare, on a path that was there before; the best has 1.095.
 - **256 colours in 640 dots (2026-12-30),** merged into `dev` 2026-12-30 (way back: `dev` b4125d1): right on a bare Tang (Tang 3, 2026-12-30), also under the turbo memory test for about 10 minutes, border green; not run in a CoCo. At 0.89 MHz the picture reads memory in the CPU cycle's idle half too, in this mode only.

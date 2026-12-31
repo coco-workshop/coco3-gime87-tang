@@ -105,10 +105,13 @@ module gime_beam_video (
     // ---- down the frame. Line 0 comes twice; the last line is where field sync starts
     reg [8:0] line=0; reg vborder=1, vborder_d=1, vsync=0, vblank=1, step=0;
     wire [2:0] lsel={fifty,vres[6:5]};
+    // Bits 6-5 = 10 (2026-12-31): on a GIME87 no line opens or closes the picture. Unlocked, in the CoCo 3 modes, 210 lines, placed as CoCo3FPGA does: 8
+    // more than 192 above and 10 below; at 50 Hz 27 lines lower, as 192 (our choice).
+    reg l210=0; always @(posedge clk) l210 <= enh && !coco;
     wire first = lsel==0 ? line==41 : lsel==1 ? line==39 : lsel==3 ? line==24 : lsel==4 ? line==68 : lsel==5 ? line==64 :
-                 lsel==7 ? line==51 : 1'b0;
+                 lsel==7 ? line==51 : l210 && line==(fifty?9'd60:9'd33);
     wire last  = lsel==0 ? line==233 : lsel==1 ? line==238 : lsel==3 ? line==249 : lsel==4 ? line==260 : lsel==5 ? line==265 :
-                 lsel==7 ? line==276 : 1'b0;
+                 lsel==7 ? line==276 : l210 && line==(fifty?9'd270:9'd243);
     // ---- rows
     reg [3:0] row=0; reg half=0; reg [18:3] a=0, a_next_r=0; reg a_go=0, a_load=0; reg [6:0] xc=0;
     function row_ends; input [2:0] c; input [3:0] r; case (c)
