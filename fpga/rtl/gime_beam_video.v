@@ -200,7 +200,7 @@ module gime_beam_video (
     // here than in the GIME87's modes; the start address is taken once a frame, as there (sim/beam/wide_split.py). With $FF9F bit 7 rows are 256 bytes apart and the column wraps within them, as in those modes.
     localparam [6:0] SW=7'd20;                              // after the address step (17), before the picture's first dot (21). A full-border picture starts at 17, so its row is shown
                                                             // from 16 on and has to be read by then; the next one is read from SW on as always
-    reg [3:0] nrow=0; reg nstep=0; reg [18:3] pa=0; always @(posedge clk) begin nrow<=row+4'd1; nstep<=row_ends(code,nrow) && !vborder_d; pa<=nstep ? a_next : a; end
+    reg [3:0] nrow=0; reg nstep=0; reg [18:3] pa=0, an_r=0; always @(posedge clk) begin nrow<=row+4'd1; nstep<=row_ends(code,nrow) && !vborder_d; an_r<=a_next; pa<=nstep ? an_r : a; end   // an_r: timing
     reg w_on=0, w_have=0, w_bank=0, w_stale=0, mem_w=0, d_bank=0, d_ok=0, w_late=0, w_hv=0, rd_r=0; reg [2:0] w_st=0; reg [7:0] w_n=0, w_len=0;
     reg [5:0] w_0=0; reg [18:3] w_base=0; reg [18:2] w_addr=0, w_next=0; reg [8:0] w_col=0; reg [1:0] w_odd=0;
     wire [7:0] w_np = w_n+8'd1; wire [8:0] w_c = {3'd0,w_0}+{1'b0,w_np}; wire w_flip = t1 && h==SW && k==0, w_show = t1 && h==(full?SW-7'd4:SW) && k==0;

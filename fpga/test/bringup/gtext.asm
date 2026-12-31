@@ -1,9 +1,10 @@
 * SPDX-License-Identifier: GPL-3.0-or-later
 * Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * GTEXT: 80 x 50 and 80 x 56 text (SC=32), the enhanced font (33), semigraphics 6 (34), registers read back and the memory window (35), for bring-up test T5
-* with SET=text. A card first; S1: the next step; after the last the card again. t5_prep.py makes genhtext.asm, gfont.bin and gsg6.asm.
+* with SET=text; the same rows and the font with the full border, 88 and 44 columns (36, 37) with SET=btext. A card first; S1: the next step; after the last the card again. t5_prep.py makes genhtext.asm, gfont.bin, gfont88.bin, gfont44.bin and gsg6.asm.
 SCR     equ     $2000           the card, physical $72000
 PIC     equ     $4000           the pictures, physical $74000
+PIC2    equ     $7000
         org     $3000
 start   orcc    #$50
         lds     #$2FF0
@@ -101,21 +102,63 @@ tshow   pshs    y
         sty     $FF98
         lda     #$E8
         sta     $FF9D
+        ifge    SC-36           the full border: red strips left and right
+        bsr     rest
+        lda     #36
+        sta     $FF9A
+        rts
+        else
         bra     rest
+        endc
+* the page at PIC2
+tshow2  bsr     tshow
+        lda     #$EE
+        sta     $FF9D
+        rts
 * background 0-7, letters 8-15
 tpal    fcb     0,1,8,9,32,33,34,7,63,54,27,18,45,36,56,38
 cpal    fcb     9,0,0,0,0,0,0,0,63,0,0,0,0,0,0,0
 
-        ifeq    SC-32           ---- 57 numbered rows of 80 letters, each row another colour, the numbers at both ends
+ROWS32  set     SC-32
+        ifeq    SC-36           ---- with the full border: 88 x 60 and 88 x 30 from one page, 44 x 30 from another
+ROWS32  set     0
+        endc
+        ifeq    ROWS32          ---- 57 numbered rows of 80 letters, each row another colour, the numbers at both ends
+        ifeq    SC-36
+STEPS   equ     4
+steps   fdb     card,t60,t30,t44
+t60     ldy     #$43D1
+        bra     t5x
+t30     ldy     #$4351
+        bra     t5x
+t44     lda     #$01
+        ldy     #$4341
+        lbra    tshow2
+prepare lda     #60             rows, letters between the numbers
+        ldb     #84
+        std     rows
+        ldx     #PIC
+        bsr     page
+        lda     #30
+        ldb     #40
+        std     rows
+        ldx     #PIC2
+        bra     page
+        else
 STEPS   equ     3
 steps   fdb     card,t50,t56
+prepare lda     #57
+        ldb     #76
+        std     rows
+        ldx     #PIC
+        bra     page
+        endc
 t50     ldy     #$04F5
         bra     t5x
 t56     ldy     #$03F5
 t5x     lda     #$01
         lbra    tshow
-prepare ldx     #PIC
-        clr     row
+page    clr     row
 pr1     lda     row             colour: letters 8-15 in turn; every other row on blue
         anda    #7
         asla
@@ -142,7 +185,7 @@ pr3     incb
         mul
         leay    d,y             the text three letters further in every row
         lbsr    two
-        ldb     #76
+        ldb     lets
 pr4     lda     ,y+
         bne     pr5
         ldy     #line
@@ -153,9 +196,11 @@ pr5     lbsr    put
         lbsr    two
         inc     row
         lda     row
-        cmpa    #57
-        bne     pr1
+        cmpa    rows
+        lbne    pr1
         rts
+rows    fcb     0
+lets    fcb     0
 two     lda     digits
         lbsr    put
         lda     digits+1
@@ -185,6 +230,26 @@ prepare ldx     #PIC            the page twice, for 50 rows
 pr1     ldd     ,x++
         std     ,u++
         cmpx    #PIC+4000
+        bne     pr1
+        rts
+        endc
+
+        ifeq    SC-37           ---- the enhanced font with the full border: 88 x 30, 88 x 60 (the page twice), 44 x 30
+STEPS   equ     4
+steps   fdb     card,f30,f60,f44
+f30     ldy     #$4351
+        bra     fo2
+f60     ldy     #$43D1
+fo2     lda     #$05
+        lbra    tshow
+f44     lda     #$05
+        ldy     #$4341
+        lbra    tshow2
+prepare ldx     #PIC
+        ldu     #PIC+5280
+pr1     ldd     ,x++
+        std     ,u++
+        cmpx    #PIC+5280
         bne     pr1
         rts
         endc
@@ -501,6 +566,12 @@ digits  fdb     0
         ifeq    SC-33
         org     PIC
         includebin "gfont.bin"
+        endc
+        ifeq    SC-37
+        org     PIC
+        includebin "gfont88.bin"
+        org     PIC2
+        includebin "gfont44.bin"
         endc
         ifeq    SC-34
         org     PIC

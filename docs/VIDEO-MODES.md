@@ -89,6 +89,7 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
   of 192 lines. Locked, and in the CoCo 1/2 modes, it is as on a GIME87: no line starts or ends the picture.
 - **Full border (enhanced):** 176, 352 or 704 dots across the border area. For all 240 lines set $FF99 bits 6-5 to 10: the 192-line value in the table plus $40. With rows of 88 and 176 bytes, bit 7 (plus $80) makes that 480 lines
   and twice the bytes ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 10).
+- **Full border, text (enhanced):** 88 and 44 columns: the $FF99 values of 64 and 32 columns with $FF98 = $43. $51 gives 88 x 30, $D1 88 x 60, $41 44 x 30, all with attributes (same section).
 - **Semigraphics 6:** set bit 3 of $FF8A first (write $47, $54, $08; bit 0 is not needed). A byte from $80 up is then two blocks across and three down in one of two colors; the others are letters, lower case too
   ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 5). A GIME87 shows the usual four blocks.
 - **Semigraphics 8, 12, 24:** the 32 x 16 text screen with a new row of 32 bytes every 3, 2 or 1 lines, so 4, 6 or 12 rows of memory for each row of characters. A byte with bit 7
@@ -122,7 +123,7 @@ $4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 
 | Bit | Name | Description |
 |---|---|---|
 | Bit 7 | BP | 1=Graphics, 0=Text |
-| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 10 or 11, or of 512 or 640 with CRES 11. Unused on a GIME87. The name is ours |
+| Bit 6 | WIDE | **Enhanced:** 1=rows of 256 or 320 bytes, with CRES 10 or 11, or of 512 or 640 with CRES 11; full border with other HRES values, and in text with HRES bit 0 = 0 (88 or 44 columns). Unused on a GIME87. The name is ours |
 | Bit 5 | BPI | 1=Composite color phase invert |
 | Bit 4 | MOCH | 1=Monochrome on composite |
 | Bit 3 | H50 | 1=50 Hz, 0=60 Hz |

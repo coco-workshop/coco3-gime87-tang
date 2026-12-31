@@ -1,6 +1,6 @@
 # GIME-TANG: full-border video modes (proposal)
 
-> **Status:** **Graphics built, 2026-12-31** ([ENHANCED-MODES.md](../ENHANCED-MODES.md), section 10); the first three test screens are right on a bare Tang. Text is next.
+> **Status:** **Graphics built, 2026-12-31** ([ENHANCED-MODES.md](../ENHANCED-MODES.md), section 10); all ten test screens are right on a bare Tang. Text in 88 and 44 columns is built and simulated, not run on a Tang.
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31.
@@ -255,6 +255,7 @@ With 8 lines a character row. The rows of 9, 10 and 11 lines would give 26, 24 a
 - **Decided:** 352 dots, not 360; the register codes below; the ID becomes $A4 when the set is done; built before the setup menu.
 - $FF99 bits 6-5 = 10 is 210 lines with all other rows (built the same day) and 240 with these.
 - 480 lines work with every row of 88 and 176 bytes, not only the two modes below.
+- Text (built after this review): $FF98 = $43 with the $FF99 values of 64 and 32 columns. 44 columns without attributes take 48 bytes a row, not 44.
 - 450-line text already reads a line ahead and has the second font memory, which phase 2 below still counted as open.
 - The registers read back since, but that does not tell whether a mode exists; the ID does.
 - 704 bytes a line wait for longer memory reads (ENHANCED-MODES, "Possible experiment").

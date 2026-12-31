@@ -7,7 +7,7 @@ the review's notes at the end. Left out here: comparisons with other machines an
 |---|---|---|
 | [Virtual sound cards](sound-carts.md) | Orchestra-90, CoCo PSG, Game Master and Symphony 12 over HDMI | **built** 2026-12-28 to 30 |
 | [Enhanced text font](text-font.md) | 256 characters with line graphics | **built** 2026-12-31 |
-| [Full-border modes](full-border.md) | 352 and 704 dots, 240 and 480 lines | **graphics built** 2026-12-31; text next |
+| [Full-border modes](full-border.md) | 352 and 704 dots, 240 and 480 lines | **built** 2026-12-31; 704 dots in 256 colours wait for longer memory reads |
 | [Function registers](function-registers.md) | 255 more registers behind $FF89 and $FF8A | **agreed,** reserved, not built |
 | [Setup menu](setup-menu.md) | settings on the screen, from the CoCo's own keyboard | **agreed** in outline, not built |
 | [Hardware sprites](sprites.md) | 32 sprites over any screen; first a pointer | proposed |

@@ -18,9 +18,9 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=enhanced: the enhanced modes instead (docs/ENHANCED-MODES.md): genh.asm for screens 1-7, 9, 11 and 12, genh8.asm, genh13.asm, and gturbo.asm as changed below
 # SET=modes: the modes added after those: SCREENS gives each screen its SC in genh.asm (25: gturbo.asm under a 640-dot picture)
 # SET=text: those of 2026-12-31: 210 lines (genh.asm), 450-line text, the enhanced font, semigraphics 6, and the registers read back with the memory window (gtext.asm)
-# SET=border, SET=border2: the full-border modes (genh.asm)
-MODES = os.environ.get('SET') == 'modes'; TEXT = os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or os.environ.get('SET') == 'border'; ENH = MODES or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [41, 42, 43] if BORDER else range(1, 14), 1)) if ENH else {}
+# SET=border, SET=border2: the full-border modes (genh.asm); SET=btext: its text (gtext.asm)
+MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or os.environ.get('SET') == 'border'; ENH = MODES or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [41, 42, 43] if BORDER else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -46,6 +46,9 @@ if TEXT: CARDS = {
  3: ('THE ENHANCED FONT', 'S1: ALL 256 CHARACTERS, BOXES AND BARS. ALL LINES JOIN, WITHOUT GAPS.', 'S1: THE SAME BYTES WITH THE FONT OFF, LETTERS WHERE THE GRAPHICS WERE.', 'S1: THE FONT IN 80 X 50, THE PAGE TWICE.     S1: THIS CARD.'),
  4: ('SEMIGRAPHICS 6', 'S1: BLUE AND RED. S1: MAGENTA AND ORANGE. S1: WITHOUT IT, FOUR BLOCKS', 'IN EIGHT COLOURS FROM THE SAME BYTES. S1: THIS CARD.', 'FROM THE TOP: LETTERS, LOWER CASE TOO; THE 64 PATTERNS IN BOTH COLOURS;', 'A FRAME WITH A ZIGZAG LINE, WITHOUT GAPS.'),
  5: ('REGISTERS READ BACK, AND THE MEMORY WINDOW', 'TESTED WITHOUT END AT ALL THREE SPEEDS IN TURN. GREEN BORDER: ALL RIGHT.', ' ', 'BLOCKS TESTED (HEX)', 'WRONG IN THE WINDOW', 'WRONG REGISTERS', 'S1: WRITES ONE BYTE WRONG ON PURPOSE: RED, 1 WRONG. S1: FROM 0.')}
+if BTEXT: CARDS = {
+ 1: ('TEXT WITH THE FULL BORDER', 'S1: 88 X 60 LETTERS. S1: 88 X 30, THE FIRST 30 OF THE SAME ROWS.', 'S1: 44 X 30, LETTERS TWICE AS WIDE. S1: THIS CARD.', 'NARROW RED STRIPS LEFT AND RIGHT, NO BORDER ABOVE AND BELOW.', 'EVERY ROW HAS ITS NUMBER AT BOTH ENDS AND A COLOUR OF ITS OWN.', 'LAST ROW: 60, THEN 30, THEN 30, EACH WHOLE. IT MUST STAND PERFECTLY STILL.'),
+ 2: ('THE ENHANCED FONT WITH THE FULL BORDER', 'S1: 88 X 30. S1: 88 X 60, THE SAME PAGE TWICE, HALF AS HIGH. S1: 44 X 30.', 'A DOUBLE LINE RUNS ROUND THE VERY EDGE OF EACH PAGE, WITHOUT GAPS.', 'NOTE ANY SIDE YOUR MONITOR HIDES. S1: THIS CARD.')}
 if BORDER: CARDS = {
  1: ('FULL BORDER: 352 X 240 DOTS, 16 COLOURS', 'NARROW RED STRIPS LEFT AND RIGHT, NO BORDER ABOVE AND BELOW.', 'A WHITE FRAME ONE DOT WIDE: ALL FOUR SIDES SHOULD SHOW. IF YOUR MONITOR', 'HIDES SOME, NOTE WHICH.', 'A GRID OF 16 X 16 SQUARES, 22 ACROSS AND 15 DOWN. BARS IN 16 COLOURS.', 'FINE: DOTS IN TURN, LINES IN TURN, A CHECK, SLANTED LINES.', 'IT MUST STAND PERFECTLY STILL.'),
  2: ('FULL BORDER: 176 X 240 DOTS, 256 COLOURS', '16 X 16 CELLS, ONE FOR EACH COLOUR, BLACK TOP LEFT, WHITE BOTTOM RIGHT.', 'THE SAME NARROW RED STRIPS LEFT AND RIGHT.'),
@@ -76,6 +79,22 @@ def font_page():
     for i in range(6): put(18 + i, 4, [0x96, 0x97] * 8 if i % 2 == 0 else [0x98, 0x99] * 8, 0x08); put(18 + i, 22, [0x9a, 0x9b] * 7 if i % 2 == 0 else [0x9b, 0x9a] * 7, 0x10)
     put(20, 41, 'Upright lines and shades must go on', 0); put(21, 41, 'from one row to the next.', 0)
     put(23, 41, [0x92, 32, 0x93, 32, 0x94, 32, 0x95, 32, 0x80, 0x81, 0x82, 0x83, 32, 0x88, 0x89, 0x8a, 0x8b, 32, 0x8c, 0x8d, 0x8e, 0x8f, 32, 0x90, 0x91, 32, 0xac, 0xad, 0xae], 0x30)
+    return bytes(v for r in P for c, a in r for v in (c, a))
+def font_page_b(w):
+    """30 rows of 88 or 44 characters with attributes: a double line round the edge, the 256 characters, and with 88 the boxes, shades and bars of font_page()"""
+    P = [[(32, 0)] * w for _ in range(30)]
+    def put(y, x, t, a=0):
+        for i, c in enumerate(t if isinstance(t, (bytes, list)) else t.encode('cp437')): P[y][x + i] = (c, a)
+    put(0, 0, '╔' + '═' * (w - 2) + '╗', 0x18); put(29, 0, '╚' + '═' * (w - 2) + '╝', 0x18)
+    for y in range(1, 29): put(y, 0, '║', 0x18); put(y, w - 1, '║', 0x18)
+    f = font_page()
+    if w == 88:
+        for y in range(25):
+            for x in range(79): P[y + 2][x + 4] = (f[(y * 80 + x) * 2], f[(y * 80 + x) * 2 + 1])
+    else:
+        for y in range(17):
+            for x in range(36): P[y + 2][x + 3] = (f[(y * 80 + x) * 2], f[(y * 80 + x) * 2 + 1])
+        put(20, 4, '44 x 30, 16 dots a letter', 0x10); put(22, 4, '░▒▓█' * 9, 0x28); put(23, 4, '░▒▓█' * 9, 0x28); put(25, 4, '┌──┬──┐ ╔══╦══╗', 0x08); put(26, 4, '└──┴──┘ ╚══╩══╝', 0x08)
     return bytes(v for r in P for c, a in r for v in (c, a))
 def sg6_page():
     vdg = lambda t: [ord(c) - 96 if 'a' <= c <= 'z' else ord(c) & 63 | 64 for c in t.ljust(32)]
@@ -148,9 +167,9 @@ def prep(out):
     if ENH:
         vdg = lambda t: ','.join(str(ord(c) | 0x40 if ord(c) < 0x60 else ord(c)) for c in t.ljust(32))   # the CoCo 1/2 screen's codes, dark on light
         open(out + '/genh13t.asm', 'w').write(''.join('%s fcb %s\n' % (l, vdg(t)) for l, t in (('', 'SG8   64 ROWS OF 3 LINES'), ('t12', 'SG12  96 ROWS OF 2 LINES'), ('t24', 'SG24  192 ROWS OF 1 LINE'))))
-        if TEXT: open(out + '/gfont.bin', 'wb').write(font_page()); open(out + '/gsg6.asm', 'w').write(''.join(' fcb %d\n' % v for v in sg6_page()))
+        if TEXT: open(out + '/gfont.bin', 'wb').write(font_page()); open(out + '/gfont88.bin', 'wb').write(font_page_b(88)); open(out + '/gfont44.bin', 'wb').write(font_page_b(44)); open(out + '/gsg6.asm', 'w').write(''.join(' fcb %d\n' % v for v in sg6_page()))
         for i, sc in SCREENS.items():
-            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm'}.get(sc, '/genh.asm')
+            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm'}.get(sc, '/genh.asm')
             if sc in (10, 25): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 640))
             subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:
