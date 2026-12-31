@@ -157,7 +157,7 @@ pictures.
 | 1 | 88 x 60, 88 x 30 and 44 x 30 letters with attributes: every row numbered at both ends, in a colour of its own; the last row, 60 or 30, is whole |
 | 2 | the enhanced font in 88 x 30, 88 x 60 (the page twice) and 44 x 30, in a double line along the very edge |
 
-Simulation: as described, no late picture read, no bus error. Least margin 1.138 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x346F). Not yet run on a Tang.
+Simulation: as described, no late picture read, no bus error. Least margin 1.138 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x346F). **On Tang 3 (2026-12-31): both screens pass, every step.**
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

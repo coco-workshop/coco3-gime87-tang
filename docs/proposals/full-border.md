@@ -1,6 +1,6 @@
 # GIME-TANG: full-border video modes (proposal)
 
-> **Status:** **Graphics built, 2026-12-31** ([ENHANCED-MODES.md](../ENHANCED-MODES.md), section 10); all ten test screens are right on a bare Tang. Text in 88 and 44 columns is built and simulated, not run on a Tang.
+> **Status:** **Graphics built, 2026-12-31** ([ENHANCED-MODES.md](../ENHANCED-MODES.md), section 10); all ten test screens are right on a bare Tang. So are the two of text in 88 and 44 columns.
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31.
