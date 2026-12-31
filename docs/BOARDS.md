@@ -10,6 +10,9 @@ GIME-TANG uses two boards joined by two flat cables:
 A third board, the **debug socket board** (`hardware/plugdbg`), is the socket board plus a header carrying the 21 GIME pins
 the socket board leaves unconnected, for bench work (below).
 
+**For the next revision (owner, 2026-12-31):** print the licence and where the files are on each board: "Licensed under CERN-OHL-S v2" and github.com/coco-workshop/coco3-gime87-tang. Rev A, already
+ordered, has only the project's name.
+
 **Rev A. Not built yet, nothing has run on real hardware.** See [STATUS.md](STATUS.md) for what is still to check
 before ordering. Both boards are all through-hole. `hardware/build.sh` regenerates the KiCad files and runs the checks; `hardware/fab.sh` then writes the Gerber and drill files.
 

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # All three boards and every check, from the generators. KiCad 10.
 # Re-placing: place_opt.py. Re-routing: g++ -O2 -std=c++17 -o build/router router.cpp; gen_pcb.py main; build/router 1 300 .16 .3 <build/main.in >main.routes
 #   (plug: 18 800 .2 .25, best of 30 seeds 2026-12-21). TWO=1 gen_pcb.py main makes the two-layer trial of the main board.

@@ -1,3 +1,5 @@
+* SPDX-License-Identifier: GPL-3.0-or-later
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * Frame of the generated tests (programs.py): page 0 at physical $74000 blank, page 1 at $76000 striped
  org $3000
 start orcc #$50

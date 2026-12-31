@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Give every PCB pad the net KiCad's schematic gives it (what 'Update PCB from Schematic' does for
 nets): label nets ('/NAME', '~{X}' overbars) and the 'unconnected-(...)' nets of no-connect pins.
 Renames whole nets, so tracks, vias and zones follow. Also points the Power net class at the supply

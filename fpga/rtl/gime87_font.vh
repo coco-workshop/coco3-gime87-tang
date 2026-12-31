@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // 128 letters x 8 rows x 5 dots, bit 4 = left dot; entry {letter, row} at FONT[{letter,row}*5+:5]. Read from the screen of
 // CoCo3 System-1's GIME87 (GPARITY, 2026-12-25), see test/gtiming/README.md.
 localparam [5119:0] FONT = {

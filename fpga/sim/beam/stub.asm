@@ -1,3 +1,5 @@
+* SPDX-License-Identifier: GPL-3.0-or-later
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * Start-up ROM for the program tests: a state like BASIC leaves, then the program at $3000
  org $8000
 start orcc #$50

@@ -1,4 +1,6 @@
 #!/bin/bash -e
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Main board through the coco-workshop pipeline (neo-private tools/pcb-review): Freerouting 2.1.0 several times (-mt 0),
 # clean-up and pours (finish_route), canonical tidy/smooth (pcbkit), review; best run kept. Wrappers copied from
 # neo-mem-cpld board/ (cpubuf). usage: fr/run.sh main|plug|plugdbg [runs]; then python3 fr/to_routes.py fr/out/main-fr.kicad_pcb main.routes

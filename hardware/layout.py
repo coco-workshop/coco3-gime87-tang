@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Fixed positions, mm from the GIME socket centre (x right, y toward the front). Used by place_opt.py and gen_pcb.py."""
 # 45-degree steps: the rear one clears RY1 by 0.8 mm, the small right one clears RF1 by 2.4 mm
 MAIN=[(-109,-86),(-60.8,-86),(-55.3,-80.5),(-40.2,-80.5),(-38.2,-78.5),(-38.2,-46.1),(-36.1,-44),(-36.1,-19.72),(-37.3,-18.52),(-109,-18.52),(-110.2,-19.72),(-110.2,-84.8)]   # front edge 2.08 mm further out since 2026-12-27, with J5

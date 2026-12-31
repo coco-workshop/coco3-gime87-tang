@@ -1,5 +1,6 @@
 // Made by fpga/font/mkfont.py from gime87_font.vh and glyphs.txt: do not edit. 256 characters x 8 lines x 9 bits, entry {code, line} at FONT2[{code,line}*9+:9]:
-// bits 7-0 the dots, bit 7 left; bit 8 the character goes on below line 7. GPL-3.0-or-later.
+// bits 7-0 the dots, bit 7 left; bit 8 the character goes on below line 7.
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang). GPL-3.0-or-later.
 localparam [18431:0] FONT2 = {
   576'h00000000000000000000000783c1e0f0000000000007810040903000000000024120907000040605028040201c000000000080000000000000030180000000000000000181209030,
   576'h00000b0240016048000000020003e0002000b8763b1188c46231188c46231188c46e370e001f00008080802008001f00020080202020001f00010081f0201000000f8003e000f800,

@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Freerouting result -> routes file for gen_pcb.py (the repo keeps the routing as hardware/main.routes, so build.sh
 rebuilds the board, its pours and silkscreen from the generators).
 usage (from hardware/): python3 fr/to_routes.py fr/out/main-fr.kicad_pcb main.routes [main]"""

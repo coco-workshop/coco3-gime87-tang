@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // gime_sound_cross: samples whose bits arrive at different moments, at every place relative to the pixel clock. Only whole samples may come out,
 // each of them once, in order. Also counts what two plain registers (as before 2026-12-29) would have let through. Run: iverilog -g2012 -s tb tb_sound_cross.v ../rtl/coco3_dvi.sv
 `timescale 1ps/1ps

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Chooses buffer channels, chip rotation and which slot each resistor takes, for short wiring. Writes perm.json, place.json."""
 import json,math,random,xml.etree.ElementTree as ET,subprocess,os,sys
 random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 1)

@@ -1,3 +1,5 @@
+* SPDX-License-Identifier: GPL-3.0-or-later
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * Turbo RAM check under the heaviest picture (160 bytes a row, 16 colours): blocks written with PSHU, STD and CLR bursts, read back
 * and compared, for ever. $7D00-01 = blocks done, $7D02-03 = bytes wrong. SPEED is replaced by the value for $FFD9.
  org $3000

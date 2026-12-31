@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // Bus pattern of an HD6309 in native mode: writes directly after reads, no idle cycle.
 // Stands in for the 6809 core in tb_boot.

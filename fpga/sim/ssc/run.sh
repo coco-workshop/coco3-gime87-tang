@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Speech/Sound Cartridge: the working copy of rtl/coco_ssc_psg.v against another commit's, on the same bytes.
 # Usage: sim/ssc/run.sh <commit> [runs] [seed]. O: work folder. NEW: another file for the new side.
 G=$(cd "$(dirname "$0")/../.."; pwd); cd $G; O=${O:-/tmp/ssc_cmp}; mkdir -p $O; . sim/files.sh

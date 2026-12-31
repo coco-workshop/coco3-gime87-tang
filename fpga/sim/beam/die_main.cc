@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // The die model's side of the program tests: rom font ram outdir frames keys(or -) keep. GPL-3.0-or-later.
 #define CPU_ONLY
 #include "COCO_CC"

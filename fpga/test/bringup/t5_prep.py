@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Bring-up test T5: makes the files that are built from others, in the folder given. Used by build.sh and by t5_sim.py.
   t5rom.hex      t5rom.asm with the test programs of fpga/test/gtiming behind it (needs lwasm)
   mc6809i.v      Greg Miller's core (MC6809= its folder) clocked by the core's clock with enables, instead of by E and Q themselves

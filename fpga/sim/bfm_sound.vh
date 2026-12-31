@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Shared by the sound cartridges' bus models (bfm_orch90.v, bfm_psg.v, bfm_gmc.v, bfm_sym12.v): a script of bus cycles in place of the 6809 of tb_boot.
 // W write; R read and compare, FPGA driving, S0-S2 = the code given; N read or write, FPGA not driving, S0-S2 = the code given; T wait for
 // that many 48 kHz ticks (ROM reads meanwhile); C a check of its own, task check(k) in the file that includes this.

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Socket-board key block (independent review M1, 2026-12-20; draft 3: pin grooves and screw fixing).
 
 A printed block under the socket board, inside the four pin strips, shaped like the GIME's own body: three corners cut

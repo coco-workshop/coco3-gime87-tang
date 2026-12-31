@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Local footprints. W9327 pads: Winslow PLCC Plug Range Datasheet, 'large outline recommended pad layouts':
 A=C=31.5, B=D=22.4, read as OUTER and INNER pad spans (the pin tips span 30.1). Pad width 0.8: ASSUMED (0.025 in square pins).
 Tang rows 20.32 apart (CoCoTANG footprint); SMD socket pads as KiCad PinSocket_1x20_P2.54mm_Vertical_SMD."""

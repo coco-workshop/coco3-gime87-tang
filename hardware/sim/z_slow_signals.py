@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Slow signals on the motherboard's Z traces (ngspice). Run: python3 z_slow_signals.py
 Trace lengths, loads and pull-ups are from the Athena board file. Per-metre trace values, coupling, input capacitance and driver
 resistance are ASSUMED; 'worst' doubles the coupling and uses a faster, stronger driver. RAM chips fitted (5 pF each; worst 8).

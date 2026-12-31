@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Semigraphics 8, 12 and 24 (docs/ENHANCED-MODES.md, section 5), on HDMI, every dot. The CoCo 1/2 text screen with a new row of 32 bytes every 3, 2 or 1 lines
 instead of every 12, so line l of a character shows what that line shows on a text screen (SG4) that holds the bytes of its strip. The expected picture is cut
 together from such SG4 screens, taken from the same core, locked; those are checked against the 1987 GIME87 model in stills.py (old). No CoCo 1 or 2 was compared."""

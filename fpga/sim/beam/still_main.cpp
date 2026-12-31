@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Our side of the still-screen tests: usage: bench ram.bin outdir < scenes; scene line: name addr value addr value ... (GPL-3.0-or-later)
 #include "Vpic.h"
 #include "verilated.h"

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """SUPERSEDED (first mock-up, 2026-12-08: CN4-CN6 pins at the solder holes, not the openings; see hardware/layout.py).
 Placement mock-up: Tang board on CN4-CN6, plug board in the GIME socket. mm from the GIME socket centre, seen from above."""
 import csv,os,matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt

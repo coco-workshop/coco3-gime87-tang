@@ -1,3 +1,4 @@
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * GREADS: what $FF80-$FFBF read as, two ways. For a 1987 GIME (gime-measurements section 7; gime-die). 6809 instructions only.
 * SPDX-License-Identifier: GPL-3.0-or-later
 * LDA >: a 6809 reads $FFFF ($1B in the CoCo 3 ROM) in the cycle before. LDB ,X: it reads the next opcode, here $E7.

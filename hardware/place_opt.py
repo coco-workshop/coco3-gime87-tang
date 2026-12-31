@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Chooses ribbon wires, memory-trace wires, buffer channels, chip and resistor places for short wiring on both boards.
 Writes alloc.json (read by gen_sch.py) and place.json (read by gen_pcb.py)."""
 import json,math,random,os,subprocess,sys,xml.etree.ElementTree as ET

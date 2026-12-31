@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Stand-in for the socket board, to print: tries the whole plug (68 pins, key block, screw) in a GIME socket before any
 board is ordered (BRINGUP step 3). Same outline, 1.6 mm thickness, plug hole positions and screw hole as the socket board
 (layout.py), no copper. For fit only: never power the computer with it fitted.

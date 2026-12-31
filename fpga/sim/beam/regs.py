@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Timer, interrupts, border levels: runs the same program on our core and on gime-die's 1987 model and compares every value the CPU read.
 `python3 regs.py [cases | sweeps | heights | height210 | borders | empty]`; without a name all of them. Runs need build.py first.
 

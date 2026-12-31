@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Still screens: the same register settings on our core and on gime-die's GIME87, compared dot for dot, border included.
 `python3 stills.py modes|old|random [count]` or `stress` (memory reads that arrive late, at three CPU speeds)."""
 import os, random, re, subprocess, sys

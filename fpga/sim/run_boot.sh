@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # usage: sim/run_boot.sh <milliseconds>   (FAST=1 for 1.79 MHz from reset)
 [ -n "$FAST" ] && VOPT="$VOPT +define+FAST"
 # GTEST=1: run test/gtiming GTIMING instead of BASIC; 2: GRASTER; 3: GPHASE; 4: GRASTER2; 5: GZIO; 6: GWIDE; 7: GRACE; 8: GRACEB; 9: GCOCO; 10: GCOCOS; 11: GWIDES; 12: GRACEX; 13: GKEY; 14: GTIMW; 15: GVPOS. MDIR: build directory.

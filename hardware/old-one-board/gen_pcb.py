@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Builds gime_tang.kicad_pcb (placed, unrouted) from n.xml and place.json. Coordinates: mm from the GIME socket centre, +100."""
 import pcbnew,json,os,sys,xml.etree.ElementTree as ET
 MM=pcbnew.FromMM; V=lambda x,y: pcbnew.VECTOR2I(MM(100-y),MM(100+x+9))   # Tang frame -> board (turned 90 degrees)

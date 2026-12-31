@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # GIME-TANG timing constraints (Gowin EDA). pia1_audio_clk is not a clock here: the HDMI audio path samples the PCM
 # value on its own clock and leaves audio_clk unused, so synthesis removes the net (no audio48k clock).
 create_clock -name clkin -period 34.921 [get_ports {clkin}] -add

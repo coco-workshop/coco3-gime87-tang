@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # DISK=1: with a disk controller, Disk BASIC (/tmp/disk11.hex, bytes as hex) and a disk (vpic <script> +disk=<image as hex bytes>).
 cd "$(dirname "$0")/.."; . sim/files.sh; A=""
 for f in $FILES; do case $f in *startup_test*) ;; *coco3_hdmi.sv) A="$A rtl/coco3_dvi.sv rtl/hdmi_encoder.v rtl/hdmi_packets.v";; *gime_tang_ide*|*glenside*|*sd_spi*) ;; *) A="$A $f";; esac; done; A="$A sim/ide_stub.v"

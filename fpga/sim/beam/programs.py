@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Changes within a frame: runs programs on our core and on gime-die's GIME87 and compares whole frames, dot for dot, in the 720 dots
 HDMI shows. `python3 programs.py [name ...]`: ours (GRASTER ...), or luc, pulses, border, turbo; without a name all of them."""
 import os, re, subprocess, sys

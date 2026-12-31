@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Changes partway down the picture in the 320-, 512- and 640-byte rows (docs/ENHANCED-MODES.md), beside the same changes in a 160-byte mode. Ours only: there is
 no chip with these rows to compare with. A still screen with the old value and one with the new say, line by line, which value was shown."""
 import os, subprocess

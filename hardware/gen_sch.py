@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Generates main/ and plug/ schematics (GIME-TANG Rev A, two boards, through-hole). Edit here, not in KiCad.
 alloc.json (from place_opt.py) says which signal uses which ribbon wire, memory-address trace and buffer channel."""
 import uuid,sys,re

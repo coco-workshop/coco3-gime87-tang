@@ -1,3 +1,5 @@
+* SPDX-License-Identifier: GPL-3.0-or-later
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * ROM for the still-screen tests: takes register writes from RAM at $7E02 when $7E00 is $A5
  org $8000
 start orcc #$50

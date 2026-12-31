@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // Simulation stand-ins for Gowin primitives and the HDMI encoder.
 module CLKDIV #(parameter DIV_MODE="5",GSREN="false")(input HCLKIN,RESETN,CALIB,output CLKOUT); assign CLKOUT=HCLKIN; endmodule

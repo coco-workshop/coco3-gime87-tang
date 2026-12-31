@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """The enhanced modes (docs/ENHANCED-MODES.md, sections 2 and 3), on HDMI, every dot of 24 bits against a picture worked out here from RAM and
 palette. There is no real chip or model to compare with: this checks our core against our specification, nothing more. Where the picture
 stands is taken from a 16-colour screen with the same row length (those are checked against gime-die in stills.py)."""

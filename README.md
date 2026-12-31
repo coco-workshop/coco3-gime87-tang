@@ -30,6 +30,15 @@ Branches: new work goes to `dev` first; `main` is as of 2026-12-23. Both are new
 The boards, to the same scale: the carrier (main board) holds the Tang and the chips; the socket board plugs into the GIME
 socket; the debug socket board is used instead of the socket board on the bench and adds a header for the 21 unused GIME pins.
 
+## Using this work
+
+Copyright (c) 2026 Daniel Spears (coco-workshop). You may use, change and share it, also in things you sell, under its licences: boards CERN-OHL-S-2.0, code GPL-3.0-or-later,
+documentation CC BY-SA 4.0. Keep the notices, share your changes under the same terms, and please credit it as
+
+> Based on GIME-TANG by Daniel Spears (coco-workshop), https://github.com/coco-workshop/coco3-gime87-tang
+
+What each licence asks for: [LICENSING.md](LICENSING.md). For a reference list: [CITATION.cff](CITATION.cff).
+
 ## Credits
 
 GIME-TANG is a [coco-workshop](https://github.com/coco-workshop) project by Daniel Spears. It builds on other people's work;

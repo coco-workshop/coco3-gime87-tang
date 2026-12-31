@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // CPU writes to $FF00-$FFFF never reach the RAM, as on a GIME87 (the gates, gime-die: no RAM cycle anywhere in $FFxx; $FFE0 measured on CoCo3 System-1,
 // 2026-12-29). First, as the BASIC test did it: the RAM under $FFE0-$FFFF seen at $5FE0 through the MMU, all-RAM mode; and the page below, $FExx, whose writes

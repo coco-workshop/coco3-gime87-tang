@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Gerber and drill files for the three boards, one zip each, in build/fab. Run build.sh first. KiCad 10.
 # No --subtract-soldermask: it draws the pads into the silkscreen layer in clear polarity, which some viewers show as solid ink;
 #   the lettering already stays off the pads (DRC). No drill maps: a board house could take them for a layer.

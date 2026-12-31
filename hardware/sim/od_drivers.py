@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """/IRQ, /FIRQ and /RESET drivers on the carrier: Q1-Q3 (2N3904) against a CD74ACT05 open-drain inverter (ngspice).
 Run: python3 od_drivers.py
 

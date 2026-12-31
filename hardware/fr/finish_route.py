@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """After routing: drop router duplicates of pre-routed pieces and dangling ends, then GND pours on
 both outer layers and a fill. python3 finish_route.py routed.kicad_pcb out.kicad_pcb
 Each clean-up pass runs in its own process: pcbnew's Python proxies go stale after removals."""

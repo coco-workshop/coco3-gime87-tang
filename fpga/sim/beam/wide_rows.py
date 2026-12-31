@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """How many bytes a line can the picture read beside the CPU? For the 256-640 byte rows of docs/ENHANCED-MODES.md, in general, whatever rows the core has.
 The real core, memory logic and SDRAM controller, in a scratch copy: there the picture's own reads are replaced by a reader that asks for a
 set number of 4-byte words from the start of every line and waits while a refresh is due. wide_rows_cpu.v stands in for the CPU.

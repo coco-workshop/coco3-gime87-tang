@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Pictures and meter tables for docs/BUILD.md, from the board files and netlists (nothing typed by hand).
 Writes docs/img/build-carrier.png, build-plug-pins.png and prints the tables. Needs KiCad's pcbnew and rsvg-convert."""
 import os,subprocess,sys,xml.etree.ElementTree as ET

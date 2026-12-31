@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // SD card in SPI mode for simulation: an SDHC card (v2, block addressing) that answers CMD0, CMD8, CMD55/ACMD41
 // (busy once, then ready), CMD58 (OCR with CCS), CMD16, CMD17 (read one block) and CMD24 (write one block).

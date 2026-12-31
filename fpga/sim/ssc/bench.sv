@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Two copies of the Speech/Sound Cartridge on the same bus: coco_ssc_psg_old (another commit's) and coco_ssc_psg. See run.sh.
 module bench(input clk,input rst_n,input sel,input e,input e_fall,input a0,input rw,input [7:0] d,input tick,
  output [7:0] st0,st1,output [1:0] pw,output [11:0] p0,p1,output [1:0] al,output [5:0] a_0,a_1,output [1:0] bs,be,bp,output [16:0] b0,b1,

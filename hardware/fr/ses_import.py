@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Import a Freerouting .ses into a .kicad_pcb (KiCad 7's ImportSpecctraSES needs the GUI).
 usage: ses_import.py board.kicad_pcb routes.ses out.kicad_pcb"""
 import os, re, sys

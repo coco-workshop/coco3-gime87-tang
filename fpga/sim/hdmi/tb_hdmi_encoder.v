@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Encoder test: two frames with a test tone and a test picture; dumps every TMDS word of both versions (AUDIO=1 and AUDIO=0).
 `timescale 1ns/1ps
 module tb;

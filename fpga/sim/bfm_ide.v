@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // Bus model for the Glenside IDE test (stands in for the 6809 core in tb_boot; the SD card is sim/sd_card_model.v).
 // Talks to $FF50-$FF58 like a CoCo disk driver: status polls, LBA set-up, READ SECTORS ($20) and WRITE SECTORS ($30),

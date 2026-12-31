@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // GIME-TANG bring-up test T3: header pins. BARE TANG ONLY. hp[0..17] = J6 I/O pins in J6 order,
 // hp[18..33] = J5 I/O pins in J5 order (Sipeed Tang_Nano_20K_3921 schematic, rev 1.31).
 IO_LOC "clkin" 10;

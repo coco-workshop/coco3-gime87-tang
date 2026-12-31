@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Idle stand-in for gime_tang_ide in the Verilator boot simulation (its sector buffer uses a Gowin primitive that only
 // has a model for Icarus). The IDE is off at power-up and has its own test (sim/bfm_ide.v, Icarus).
 module gime_tang_ide #(parameter [15:0] IDE_BASE=16'hff50) (

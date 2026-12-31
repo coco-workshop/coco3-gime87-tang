@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
+// The modules' port lists follow CoCoTANG (https://github.com/lfantoniosi/CoCoTANG, GPL-3.0-or-later).
 module gime_scanline_buffer #(parameter integer CVBS_REGISTERED_READ_ADDRESS=0) (
  input clk,input reset_n,input bit_plane,input [3:0] hres,input [1:0] cres,
  input [7:0] active_height,

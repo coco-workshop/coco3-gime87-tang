@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Gowin EDA build of a bring-up test design (docs/BRINGUP.md). Usage: test/bringup/build.sh <t1|t2|t3|t5> [out dir]
 # T5 also needs lwasm and Greg Miller's mc6809 ($MC6809). Needs $GOWIN (the unpacked IDE folder, default /home/claude/gowin/IDE) and $COCOTANG (CoCoTANG/fpga).
 # Output: <out>/<test>/impl/pnr/<test>.fs; timing report <out>/<test>/impl/pnr/<test>.tr.

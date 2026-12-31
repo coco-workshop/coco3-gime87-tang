@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // Bus model for the Speech/Sound Cartridge test (stands in for the 6809 core in tb_boot): the CPU talks to the virtual
 // SSC at $FF7D/$FF7E the way SSC software does, polling the status before each byte, and checks what comes back over the

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Our side of the program tests: runs a program on the whole core and saves every frame of gime_beam_video.v's output (GPL-3.0-or-later).
 #include "Vpic.h"
 #include "verilated.h"

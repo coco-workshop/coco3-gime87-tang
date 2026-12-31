@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Generates gime_tang.kicad_sch (GIME-TANG Rev A adapter). Edit here, not in KiCad."""
 import uuid,sys,re
 NS=uuid.UUID('6f0f7c1e-1d2b-4e8e-9b3a-0c0c03741014'); seq=[0]

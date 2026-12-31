@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Runs T5 with SET=sound (t5_prep.py) in Verilator and saves what goes to HDMI, picture (s<n>.ppm) and sound (s<n>.wav, 48 kHz stereo).
 Usage: SET=sound snd_sim.py <folder> <first> <last> [seconds, 6]; on screen 6 S1 is pressed every 0.35 s. A second of sound takes a minute or so."""
 import os, subprocess, sys

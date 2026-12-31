@@ -22,7 +22,7 @@ def verilog():
     g = font(); w = [(c in JOIN) << 8 | g[c][r] for c in range(256) for r in range(8)]; n = 64; out = []
     for i in range(len(w), 0, -n): out.append("  %d'h%0*x" % (9 * n, 9 * n // 4, sum(x << 9 * k for k, x in enumerate(w[i - n:i]))))
     return ('// Made by fpga/font/mkfont.py from gime87_font.vh and glyphs.txt: do not edit. 256 characters x 8 lines x 9 bits, entry {code, line} at FONT2[{code,line}*9+:9]:\n'
-            '// bits 7-0 the dots, bit 7 left; bit 8 the character goes on below line 7. GPL-3.0-or-later.\nlocalparam [18431:0] FONT2 = {\n' + ',\n'.join(out) + '};\n')
+            '// bits 7-0 the dots, bit 7 left; bit 8 the character goes on below line 7.\n// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang). GPL-3.0-or-later.\nlocalparam [18431:0] FONT2 = {\n' + ',\n'.join(out) + '};\n')
 def chart(path):
     from PIL import Image, ImageDraw, ImageFont
     g = font(); im = Image.new('RGB', (16 * 44 + 40, 16 * 60 + 40), (190, 190, 196)); d = ImageDraw.Draw(im); f = ImageFont.load_default()

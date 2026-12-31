@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """route.out -> tracks, vias, pours, silkscreen; writes gime_tang.kicad_pcb in place."""
 import pcbnew,json,sys,os
 MM=pcbnew.FromMM; W=lambda x,y: pcbnew.VECTOR2I(MM(100+x),MM(100+y))

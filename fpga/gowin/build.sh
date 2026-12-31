@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Gowin EDA build of GIME-TANG (Education 1.9.11.03, Linux, command line). Usage: gowin/build.sh [out dir]
 # Needs $GOWIN (the unpacked IDE folder) and $COCOTANG (CoCoTANG/fpga). Writes the project to <out>/p (with a src link
 # so the font file's ../../src path resolves from impl/gwsynthesis, as in CoCoTANG), then runs synthesis, place and

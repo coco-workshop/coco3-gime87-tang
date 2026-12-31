@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // PROTOTYPE (branch beam-video). From the beam's dots to HDMI: PMODE 4 artifact colours, and two lines of storage.
 //
 // HDMI shows raster line L while the beam draws L+1, each line twice at double the dot rate, so one line is written while the

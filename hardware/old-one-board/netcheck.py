@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Traces every FPGA pin through the buffers to the GIME socket and compares the signal with
 the Athena netlist (IC6) and the constraint file. Independent of gen_sch.py's tables."""
 import xml.etree.ElementTree as ET,re,sys,subprocess

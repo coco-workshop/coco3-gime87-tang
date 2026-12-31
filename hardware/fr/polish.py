@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Pipeline finish for a routed board (neo-private/tools/pcb-review README, steps 1-2), using the canonical
 pcbkit copied into ../../tools: tidy() and smooth() repeated until a pass changes nothing, then
 match_schematic() against the schematic netlist, then a zone fill. Each step runs in its own process on the

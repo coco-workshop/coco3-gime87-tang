@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Tiny hand assembler for the boot-sim speed/timing stub at $C410. Prints a Verilog byte list.
 import sys
 spd_a, spd_reg = sys.argv[1], sys.argv[2]           # e.g. SPD_A SPD_REG (Verilog names)

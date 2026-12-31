@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // CoCo 3 motherboard model (netlist: qbancoffee 26-3334) around GIME-TANG,
 // running the real Super Extended BASIC ROM on a cycle-accurate 6809E core.

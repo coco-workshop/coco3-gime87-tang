@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // Bus model for the plain sound test (stands in for the 6809 core in tb_boot): the writes BASIC or a game makes to turn on the CoCo's DAC sound
 // and to drive both Orchestra-90 DACs, and what reaches the HDMI encoder (after the clock crossing). The mixer (gime_sound_mix.v) takes steady

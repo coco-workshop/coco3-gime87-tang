@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """gen_pcb.py main|plug|plugdbg [routes]: places the board; with a routes file, also adds tracks, pours and silkscreen. KiCad 10."""
 import pcbnew,json,os,sys,xml.etree.ElementTree as ET
 from layout import *

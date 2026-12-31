@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Eight data lines switching together through the ribbon; E as the victim. ngspice. Every value ASSUMED except R9 47, C10 39 pF.
 len 60 mm: line 33 nH / 2.7 pF, neighbour coupling 0.35; E has a ground wire either side (coupling 0.1). lg = whole ground return."""
 import subprocess

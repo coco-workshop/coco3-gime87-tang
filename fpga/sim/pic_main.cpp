@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // usage: vpic <script>   script lines: run <ms> | type <text> | keys.. | bas <hexfile of addr byte> | shot <file.ppm> (shot576 for 50 Hz) | load <raw> <physhex> | save/restore <file>: the whole machine | exec state
 #include "Vpic.h"
 #include "verilated.h"

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Builds the two sides of the beam tests into a scratch folder: our core (Verilator) and the GIME87 model of gime-die.
 Needs: verilator, lwasm, yosys (YOSYS=), the cxxrtl headers (CXXRTL_INCLUDE=), COCOTANG= and MC6809I= as the other benches
 in sim/, and GIME_DIE= a clone of https://github.com/brazilofmux/gime-die (tested with e186d36). OUT= is the scratch folder."""

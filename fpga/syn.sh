@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 # Open-source fit check, step 1 (yosys). Needs $COCOTANG = CoCoTANG/fpga.
 G=$(cd "$(dirname "$0")"; pwd); C=${COCOTANG:-/home/claude/src/CoCoTANG/fpga}; O=${OUT:-/tmp/syn}; mkdir -p $O/work/a; 
 COCOTANG=$C/src; . $G/sim/files.sh; ln -sfn $C/src $O/src

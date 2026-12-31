@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CERN-OHL-S-2.0
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Negotiated-congestion grid router, 2 signal layers (F,B) + planes for nets flagged "plane". mm, 0.1 grid.
 #include <bits/stdc++.h>
 using namespace std; typedef vector<float> VF; typedef vector<int> VI;

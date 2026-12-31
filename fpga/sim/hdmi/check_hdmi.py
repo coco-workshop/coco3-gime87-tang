@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Decode the TMDS dump from tb_hdmi_encoder.v like an HDMI sink would, and check it:
 symbol classes, guard bands, packet ECC, clock regeneration (N, CTS), audio samples against the test tone,
 InfoFrame checksums, and that the picture and sync symbols match the video-only (AUDIO=0) encoder exactly.

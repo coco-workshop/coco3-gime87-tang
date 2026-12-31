@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 import csv,matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle as Rc
 r=[d for d in csv.DictReader(open(__import__('os').environ.get('NEO_PRIVATE','/home/claude/neo-private')+'/reference/coco3-clearances/athena_parts.csv')) if not d['ref'].startswith('G*')]

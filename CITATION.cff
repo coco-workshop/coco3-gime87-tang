@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "GIME-TANG: a GIME replacement for the Color Computer 3 on a Tang Nano 20K"
+message: "If you use this work, please credit it as below. Licences by part are in LICENSING.md."
+type: software
+authors:
+  - family-names: Spears
+    given-names: Daniel
+    alias: BlueTip
+    affiliation: coco-workshop
+repository-code: "https://github.com/coco-workshop/coco3-gime87-tang"
+license-url: "https://github.com/coco-workshop/coco3-gime87-tang/blob/main/LICENSING.md"
+version: "0.4.1"
+keywords:
+  - Tandy Color Computer 3
+  - GIME
+  - TCC1014
+  - FPGA
+  - Tang Nano 20K

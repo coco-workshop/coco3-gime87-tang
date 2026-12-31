@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Local through-hole footprints.
 PLCC68_Plug_THT: Samtec TMS pins (0.45 x 0.5 mm) in straight rows at 12.25 mm from the centre: outer faces 25.0 mm apart. Fitted on
 the printed stand-in plate this plug measured 25.15 mm and went into both sockets (owner 2026-12-24; at 12.30 it was too firm). Drilled 0.70 (tails 0.45 x 0.5 mm,

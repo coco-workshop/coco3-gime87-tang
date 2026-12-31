@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Least margins of a build at the real core clock (8.730 ns), whatever clock CLK_NS asked for. Usage: margin.py <out dir of build.sh> ...
 Setup: core clock to core clock, over the longest delay (slow chip, hot). Hold: as reported (fast chip, cold). Files for a CoCo: setup 1.0 ns or more
 for the base variant, 0.75 ns for the full one, and no failing path."""

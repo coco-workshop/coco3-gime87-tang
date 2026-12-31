@@ -1,3 +1,5 @@
+* SPDX-License-Identifier: GPL-3.0-or-later
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 * GTIMING: GIME interrupt timing test (requirement 8, hardware/REQUIREMENTS.md)
 * Runs the same on a stock CoCo 3, the Athena and GIME-TANG, and in the simulation
 * (fpga/sim/boot_sync.sv, GTEST=1), so the results can be compared directly.

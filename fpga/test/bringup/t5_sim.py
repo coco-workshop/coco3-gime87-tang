@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Runs the whole of bring-up test T5 in Verilator, buttons included, and compares each program's picture, dot for dot, with
 gime-die's GIME87 as sim/beam/programs.py does (its OUT= folder must hold the runs: `python3 programs.py`, and `... GSCR1 GSCR2` and so on if left out there).
 Usage: t5_sim.py <folder> [GPARITY screens, 16: a minute and a half each] [first program, 1]; GVPOS changes its mode every few frames, so more of its

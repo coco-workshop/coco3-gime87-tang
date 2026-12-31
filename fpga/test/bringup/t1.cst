@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // GIME-TANG bring-up test T1 (docs/BRINGUP.md). Same pins as gime_tang.cst for the clock, S1 and HDMI.
 IO_LOC "clkin" 10;
 IO_PORT "clkin" IO_TYPE=LVCMOS33 PULL_MODE=NONE BANK_VCCIO=3.3;

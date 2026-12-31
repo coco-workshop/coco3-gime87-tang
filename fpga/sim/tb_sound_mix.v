@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // gime_sound_mix.v alone: levels, sides, a parked DAC, averaging, limiting. Prints ok or FAIL for each.
 module tb_sound_mix;

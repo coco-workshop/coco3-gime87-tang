@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 // Random but valid command streams to both cartridges; compares what they do, in order. Usage: bench <runs> <seed>
 #include "Vbench.h"
 #include "verilated.h"

@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Copied from neo-mem-cpld board/route_best.py (cpubuf, 2026-12-02); GIME-TANG: unchanged except this note.
 Route a pre-routed board several times and keep the best run (pipeline step 1: Freerouting results vary run to
 run; optimiser off, -mt 0). Each run: route.py -> ses_import (keeping the locked pre-route) -> finish_route.py ->

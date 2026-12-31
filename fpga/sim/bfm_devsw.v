@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 `timescale 1ns/1ps
 // GIME-TANG's registers $FF89 (devices) and $FF8A (control) in the whole core: locked they answer nothing, the key, settings and identification, wrong keys, bits of
 // parts that do not exist, and its effect on Orchestra-90. The cartridges' own tests are bfm_psg.v, bfm_gmc.v, bfm_sym12.v and bfm_orch90.v.

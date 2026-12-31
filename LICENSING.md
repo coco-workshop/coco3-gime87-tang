@@ -1,5 +1,18 @@
 # Licensing
 
+**Copyright (c) 2026 Daniel Spears (coco-workshop).** Everything here that the table below calls our own, and our changes to the rest: boards, code, tests, measurements, pictures and
+documentation. Source: <https://github.com/coco-workshop/coco3-gime87-tang>. The other parts belong to the people named with them.
+
+**If you use this work, keep these notices and say where it comes from:**
+
+> Based on GIME-TANG by Daniel Spears (coco-workshop), https://github.com/coco-workshop/coco3-gime87-tang
+
+- **Boards (CERN-OHL-S-2.0):** keep the notices in the files, say what you changed and when, and give the people who get a board the changed design files or the address where they are.
+- **Code (GPL-3.0-or-later):** keep the copyright lines, mark your changes with a date, and pass on the source under the same licence.
+- **Documentation and pictures (CC BY-SA 4.0):** credit as above, link the licence, say what you changed, and share changed versions under the same licence.
+
+This is a summary; the licence texts decide. `CITATION.cff` has the same for a reference list.
+
 The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`. The top-level `LICENSE` is the GPL-3.0 text
 (the main licence, so GitHub can show it); the table below says which licence covers which part.
 
@@ -11,7 +24,7 @@ The repository is public (from 2026-12-17). Licence texts are in `LICENSES/`. Th
 | `fpga/rtl/gime_jt49.v` (from [JT49](https://github.com/jotego/jt49)) and `fpga/rtl/jt89/` (from [JT89](https://github.com/jotego/jt89)), Jose Tejada | Changed copies; our changes are named in each changed file. **GPL-3.0-or-later**; full text `fpga/rtl/jt89/LICENSE` and `LICENSES/GPL-3.0.txt` |
 | `fpga/rtl/gime_cart_*.v`, `fpga/rtl/gime_sound_mix.v`, `software/` | Our own work, **GPL-3.0-or-later** |
 | `hardware/` | Our own work (uses only facts from CoCoTANG's files: the Tang Nano 20K pin mapping and header spacing; `hardware/netcheck.py` reads CoCoTANG's schematic at check time, nothing copied); **CERN-OHL-S-2.0**. Full text: `LICENSES/CERN-OHL-S-2.0.txt` |
-| Our own scripts and test benches | **GPL-3.0-or-later**. Full text: `LICENSES/GPL-3.0.txt` |
+| Our own scripts and test benches outside `hardware/` | **GPL-3.0-or-later**. Full text: `LICENSES/GPL-3.0.txt` |
 | Documentation | **CC BY-SA 4.0**. Full text: `LICENSES/CC-BY-SA-4.0.txt` |
 
 ## Third-party code the FPGA build uses from the CoCoTANG checkout (not copied into this repository)

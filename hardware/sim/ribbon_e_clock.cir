@@ -1,4 +1,6 @@
 * E clock: AHCT245 -> main board -> ribbon -> plug board -> R9 + C10 -> motherboard -> CPU. len=0: no ribbon
+* SPDX-License-Identifier: CERN-OHL-S-2.0
+* Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 .param td=0.33n z=105
 Vs s 0 PULSE(0 4.8 10n 2.5n 2.5n 150n 350n)
 Rd s a 25

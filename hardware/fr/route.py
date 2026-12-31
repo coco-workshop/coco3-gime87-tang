@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Unrouted pcb -> DSN (inset boundary) -> Freerouting -> routed pcb with GND pours + DRC.
 usage: route.py in.kicad_pcb out.kicad_pcb [passes]"""
 import os, re, shutil, subprocess, sys

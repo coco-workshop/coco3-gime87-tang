@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
 """Generate glate.asm: can a 1987 GIME start a picture line late (counts 51 and 59)?
 
 gime-die reads it in the gates of both chips; Luc Dion measured it on a 1986. On 16 lines in each of four bands the row width goes
