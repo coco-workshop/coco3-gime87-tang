@@ -37,7 +37,7 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 16 colours, 640 dots | yes | yes | yes |
 | 210 lines ($FF99 bits 6-5 = 10) | yes | yes (VCC's author compared it with a real one) | yes |
 | 450 lines ($FF99 bit 7), text, and graphics rows of up to 320 bytes | yes, HDMI only | not stated; the reference has bit 7 unused | yes |
-| 450 lines, 256 colours, 512 and 640 dots | no, the memory is too slow | not stated | yes |
+| 450 lines, 256 colours, 512 and 640 dots | not built ("Possible experiment", below) | not stated | yes |
 | Semigraphics 8, 12 and 24 | yes | yes | yes |
 | Semigraphics 6 | yes, bit 3 of $FF8A | not stated | yes, a board switch |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
@@ -285,6 +285,16 @@ Worst of these six, clock at which the last word is in:
 - Our choice: with $FF9F bit 7 set, rows are 256 bytes apart and the column wraps within them, as in the GIME87's modes; without it, it doesn't wrap.
 
 **Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). All ten right on the Tang (2026-12-28), though some builds of the test crash on the first Tang, which is probably faulty (same README).
+
+## Possible experiment: 640 x 450 in 256 colours (filed 2026-12-31, owner; not built)
+What stops it today is how the core reads the memory, not the memory chip. Every line needs two rows of 640 bytes, 320 words of 4 bytes. The controller fetches one word at a time and opens the
+memory's row again for each; one row of 160 words then takes until clock 6125 of the 7296 in a line at 1.79 MHz, and 7028 in turbo. A second row does not fit.
+
+- **The idea:** two or four words from one opening (a burst). After the first, each word should cost about one more clock. ESTIMATE, not simulated.
+- **Also needed:** twice the line buffer, 640 words, probably one more memory block (10 of 46 are used).
+- **The risk:** the CPU uses the same controller, and a longer read still has to end before the CPU's turn; turbo leaves the least room. The timing margin of the FPGA may drop.
+- **For a program:** a picture is 288,000 bytes, more than half of 512K. HDMI only, as all of 450 lines.
+- **How:** on a branch of its own, after the modes of `wide-modes` are in `dev`. First a simulation of the reads alone, at the three CPU speeds; if they don't fit, it ends there. 512 dots come with it.
 
 ## Potential later modes: more than 16 colours at 16-colour cost (filed 2026-12-29, owner)
 **An idea on file, not decided and not built.** It is GIME-TANG's own: no GIME-X or CoCo3FPGA has it, so programs using it would run on nothing else. The aim is 64 or more

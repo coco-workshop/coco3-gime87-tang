@@ -95,7 +95,7 @@ module gime_beam_video (
     reg wide=0; always @(posedge clk) begin wide <= enh && !coco && vmode[7:6]==2'b11 && !vres[4] && vres[1] && (!vres[3] || vres[0]); row640 <= wide && vres[2] && (vres[3] || dv); end
     // 450 lines (2026-12-30): $FF99 bit 7 with CoCo 3 graphics. HDMI shows every CoCo line twice, now with a row of its own each time, so everything counts twice as
     // fast down the picture: 384, 398 or 450 lines, and the lines per row in $FF98 are such half lines. Both rows of a line are read a line ahead, as the
-    // wide rows are, whatever their length. Not with rows of 512 and 640 bytes, for which the memory is too slow, nor with half dots (160 bytes in 2 colours),
+    // wide rows are, whatever their length. Not with rows of 512 and 640 bytes, which would need longer reads than one word (docs/ENHANCED-MODES.md, "Possible experiment"), nor with half dots (160 bytes in 2 colours),
     // for these bit 7 does nothing. CoCo 3 text has it too (2026-12-31): two letters looked up for every place, one for each row.
     reg dv=0; always @(posedge clk) dv <= enh && !coco && vres[7] && (!vmode[7] || ((vmode[6] && !vres[4] && vres[1] && (!vres[3] || vres[0])) ? !vres[3] : !(vres[4:3]==2'b11 && vres[1:0]==0)));
     wire ahead = wide || dv;                               // rows come from the buffer
