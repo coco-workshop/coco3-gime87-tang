@@ -17,7 +17,7 @@ module coco3_memory #(
     input e, input q, input e_fall,
     input turbo,   // turbo E/Q timing in force (write-first rule below)
     input slow_row640,   // 0.89 MHz and the picture has rows of 640 bytes (idle_slot below)
-    input cpu_mem_read, input cpu_mem_write, input cpu_mem_is_rom,
+    input cpu_mem_read, input cpu_mem_write, input cpu_mem_is_rom, input cpu_mem_window,   // the last: a RAM cycle although the address is $FFE8 or $FFE9
     input [15:0] cpu_logical_addr,
     input [22:0] cpu_mem_addr, input [7:0] cpu_wdata,
     output [7:0] cpu_rdata, output cpu_data_oe, output cpu_wait,
@@ -147,7 +147,7 @@ module coco3_memory #(
             pipe_read<=cpu_mem_read;
             pipe_write<=cpu_mem_write;
             pipe_rom<=cpu_mem_is_rom;
-            pipe_io<=cpu_logical_addr[15:8]==8'hff;     // no RAM there, reads or writes ($FFE0-$FFFF is ROM, pipe_rom, without a socket)
+            pipe_io<=cpu_logical_addr[15:8]==8'hff && !cpu_mem_window;     // no RAM there, reads or writes ($FFE0-$FFFF is ROM, pipe_rom, without a socket)
             if (read_hold != 0) read_hold<=read_hold-1'b1;
 
             if (cpu_ack) begin

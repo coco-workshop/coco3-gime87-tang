@@ -40,7 +40,7 @@ module coco3 #(
     output            e_fall,
     output            cpu_mem_read,
     output            cpu_mem_write,
-    output            cpu_mem_is_rom,
+    output            cpu_mem_is_rom, cpu_mem_window,
     output     [22:0] cpu_mem_addr,
     output      [7:0] core_rdata,
     input       [7:0] bus_left,          // what a read of $FF90-$FF9F returns (gime_tang_top.v)
@@ -222,7 +222,7 @@ module coco3 #(
         .fast_mode(fast_mode),.turbo(turbo),
         .enhanced(enhanced), .core_rdata(core_rdata), .bus_left(bus_left), .core_data_oe(core_data_oe), .flag_read(flag_read), .flag_data(flag_data), .sam_s(sam_s),
         .cpu_mem_read(cpu_mem_read), .cpu_mem_write(cpu_mem_write),
-        .cpu_mem_is_rom(cpu_mem_is_rom), .cpu_mem_addr(cpu_mem_addr),
+        .cpu_mem_is_rom(cpu_mem_is_rom), .cpu_mem_window(cpu_mem_window), .cpu_mem_addr(cpu_mem_addr),
         .vmode(vmode), .vres(vres), .border_color(border_color),
         .vertical_scroll(vertical_scroll), .video_offset(video_offset),
         .horizontal_offset(horizontal_offset),

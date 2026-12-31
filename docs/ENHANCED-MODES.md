@@ -109,13 +109,22 @@ SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 20
 lower-case text, so it needs a separate switch: OPEN (leave out, or a setting bit).
 
 ### 6. Memory window ($FFE1-$FFE9)
-Reads and writes any byte of the 8 MB without the MMU:
-- $FFE1-$FFE3: write address (high, middle, low byte); $FFE4-$FFE6: read address;
-- $FFE7: bit 0 = add 1 to the write address after each write, bit 1 = add 1 to the read address after each read;
-- $FFE8 (and $FFE9 for a second byte): data.
+**Built 2026-12-31** (owner: this range may be used for what the GIME-X and CoCo3FPGA have there). While bit 0 of $FF8A is set, any byte of the 8 MB can be read and written without the MMU:
 
-The guide's 16-bit use of $FFE8/$FFE9 is not fully described: OPEN (how the two bytes and the increment combine).
-The window's accesses must fit our SDRAM timing without slowing any normal CPU cycle.
+| Address | What it is |
+|---|---|
+| $FFE1, $FFE2, $FFE3 | write address, high, middle and low byte (23 bits; bit 7 of $FFE1 reads 0) |
+| $FFE4, $FFE5, $FFE6 | read address, the same way |
+| $FFE7 | bit 0 = add 1 to the write address after each write, bit 1 = add 1 to the read address after each read |
+| $FFE8, $FFE9 | the data. Either one reads or writes one byte at the address, so LDD and STD move two bytes one after the other when the address counts up |
+
+- The address is the RAM's own: MMU page x 8192 plus the byte. Page $38 starts at $070000.
+- $FFE0-$FFE7 read back what was written, the addresses as they have counted on; $FFE0 is the last palette entry number written. A reset clears them all.
+- Everything here acts at the end of the cycle, and the RAM access is one like any other, at any CPU speed, so no other cycle changes.
+- Off, reads give the ROM's bytes and writes do nothing, as on a GIME87. On, the ROM is taken off the bus for $FFE0-$FFE9; $FFEA-$FFEE stay the ROM's.
+
+From three sources that agree: the CoCo3FPGA 5.0 guide, the MiSTer port's code and VCC's GIME-X code (read, nothing copied); not compared with a real GIME-X. A GIME-X has 21 address bits, CoCo3FPGA 23.
+**Not known:** what 16-bit accesses do there with counting off. Here both bytes then go to, or come from, the one address.
 
 ### 7. Version byte ($FFEF)
 Built (owner, 2026-12-30): **while unlocked, $FFEF reads $21, as a GIME-X.** With bit 0 of $FF8A set, programs made for the GIME-X should run unchanged as far as we have its features, so
@@ -166,8 +175,7 @@ Off, a read gives the byte of the cycle before, as on a GIME87.
 3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
    button, so that a reset gives a plain GIME87, unless bit 1 (KEEP, 2026-12-30) is set too: then the byte stays until power-off.
 
-**Open, with the sections that wait:** SG6, the memory window. **Also found in VCC's code:** on a real GIME-X the video and palette registers read back what was written, and its picture viewer saves and restores them that way;
-here they read as on a GIME87.
+**Open, with the section that waits:** SG6.
 
 ## Steps, each built, simulated and checked before the next
 1. ~~Measure what a GIME87 does with CRES = 11, $FF98 bit 6 and $FF99 bit 7.~~ Done 2026-12-17 (GUNDEF, GUNDEF2 in `fpga/test/gtiming/README.md`);
@@ -180,7 +188,7 @@ here they read as on a GIME87.
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, 450 lines in text, and the enhanced text font. Not built: SG6 and section 6.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, 450 lines in text, the enhanced text font, the registers read back and the memory window. Not built: SG6.
 $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
@@ -194,6 +202,7 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | Text with 450 lines (2026-12-31): 40 screens and 6 more with a program writing all the time, against pictures worked out from RAM and the font: every width, 8 to 11 lines a row, 384 to 450 lines, both scrolls, three speeds, 12-bit colours, to and from other modes, locked; blink in both states. The same rule gives the GIME87's own text screens (16) | all right, no late memory read; not run on a Tang |
 | Enhanced font (2026-12-31): 54 screens against pictures worked out from RAM and the glyphs: every width, with and without attributes, 8 to 11 lines a row, 192 to 450 lines, both scrolls, three speeds, switched on and off, with and without bit 0; graphics and the CoCo 1/2 text screen unchanged by it | all right, no late memory read; not run on a Tang |
 | 210 lines (2026-12-31): 71 more runs in `enhanced.py`: graphics in 2 to 256 colours, rows of 80 to 640 bytes, 420 lines, lines per row, three speeds, to and from other heights, with a program writing all the time; text and 50 Hz against the 225-line screen. The border interrupt against 192 lines at 60 and 50 Hz (`regs.py height210`). Locked: `programs.py`, `regs.py heights` | all right, no late memory read; not run on a Tang |
+| Memory window (`fpga/sim/bfm_window.v`, 2026-12-31), at the three speeds: 16 bytes written and 16 read in consecutive cycles, counting and not; each against the same RAM through the MMU, straight after the other; counting across 64 KB and from the last byte of 8 MB to the first; the registers read back; off, and at $FFEA-$FFEE, the ROM's bytes and no RAM write; after the reset button | 22 checks, all right; not run on a Tang |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |

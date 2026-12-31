@@ -40,7 +40,6 @@
 * Builds with lwasm (lwasm --format=decb -o GTIMING.BIN gtiming.asm) or with
 * build.py here, which also makes the disk image and the simulation copy.
 *
-* Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 
 HBC     equ     $2F00           counts (16 bit)
 TMC     equ     $2F02

@@ -69,7 +69,7 @@ module gime_tang_top #(
     reg machine_reset_n=0;
     always @(posedge clk108) machine_reset_n<=cpu_release && socket_reset_n;
 
-    wire cpu_mem_read,cpu_mem_write,cpu_mem_is_rom;
+    wire cpu_mem_read,cpu_mem_write,cpu_mem_is_rom,cpu_mem_window;
     wire [22:0] cpu_mem_addr;
     wire [7:0] core_rdata; reg [7:0] bus_left=8'h00; wire flag_read; wire [5:0] flag_data;
     wire core_data_oe,gime_irq,gime_firq;
@@ -181,8 +181,10 @@ module gime_tang_top #(
     // The motherboard's ROM answers reads there, so S0-S2 must not select it in such a cycle. Locked, it is the ROM's as on a GIME87.
     // ver_lo is the low byte's compare, registered like s_lo_vec in gime_registers.v (the low byte comes first, four clocks before S0-S2 load).
     localparam [7:0] GIMEX_VERSION=8'h21;
-    reg ver_lo=0, ver_pre=0; wire ver_s_pad=ver_lo && a_hi_ff && rw_n;
-    always @(posedge clk108) begin ver_lo<=enhanced && address[7:0]==8'hef; ver_pre<=cpu_release && ver_s_pad; end
+    // $FFE0-$FFE9, the memory window and its registers, are the FPGA's then too (gime_registers.v).
+    reg ver_lo=0, ver_ef=0, ver_pre=0; wire ver_s_pad=ver_lo && a_hi_ff && rw_n;
+    always @(posedge clk108) begin ver_ef<=address[7:0]==8'hef; ver_pre<=cpu_release && ver_s_pad && ver_ef;
+        ver_lo<=enhanced && address[7:4]==4'he && (!address[3] || address[3:1]==3'd4 || address[3:0]==4'hf); end
     wire ver_read=cycle_open && ver_pre;
     coco_orchestra90 #(.ENABLED(ENABLE_ORCHESTRA90)) orchestra90(.clk(clk108),.reset_n(machine_reset_n && orch_on),
         .e_fall(e_fall),.cpu_rw_n(rw_n),.cpu_addr(address),.cpu_data(cpu_write_data),
@@ -287,7 +289,7 @@ module gime_tang_top #(
         .e(e_core),.q(q_core),.e_pin(e_out),.q_pin(q_out),
         .e_rise(e_rise),.e_fall(e_fall),
         .cpu_mem_read(cpu_mem_read),.cpu_mem_write(cpu_mem_write),
-        .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_addr(cpu_mem_addr),
+        .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_window(cpu_mem_window),.cpu_mem_addr(cpu_mem_addr),
         .core_rdata(core_rdata),.bus_left(bus_left),.core_data_oe(core_data_oe),.flag_read(flag_read),.flag_data(flag_data),
         .video_memory_data(video_memory_data32[7:0]),
         .video_memory_data32(video_memory_data32),
@@ -420,7 +422,7 @@ module gime_tang_top #(
         .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),.slow_row640(cpu_slow && row640),
         .cpu_mem_read(cpu_mem_read),
         .cpu_mem_write(cpu_mem_write && cpu_bus_active),
-        .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_logical_addr(address),
+        .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_window(cpu_mem_window),.cpu_logical_addr(address),
         .cpu_mem_addr(cpu_mem_addr),
         .cpu_wdata(cpu_write_data),.cpu_rdata(memory_rdata),
         .cpu_data_oe(memory_data_oe),.cpu_wait(cpu_memory_wait),

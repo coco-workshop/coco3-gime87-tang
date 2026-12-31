@@ -13,7 +13,10 @@ merged back once verified.
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
 - **Registers read back (owner, 2026-12-31),** on `wide-modes`: while the enhanced modes are on, as on a GIME-X (ENHANCED-MODES, section 9). Simulated (`bfm_readback.v`, 12 checks at three speeds; off:
-  `regs.py empty`, all reads a GIME87's). Not compiled for the FPGA yet, not run on a Tang. Next: the memory window $FFE1-$FFE9 (owner: this range may be used for what the GIME-X and CoCo3FPGA have there).
+  `regs.py empty`, all reads a GIME87's). Not run on a Tang.
+- **Memory window (owner, 2026-12-31),** on `wide-modes`: $FFE1-$FFE9, any byte of the 8 MB without the MMU, while the enhanced modes are on, as on a GIME-X and CoCo3FPGA (ENHANCED-MODES, section 6).
+  Simulated (`bfm_window.v`, 22 checks at three speeds), not run on a Tang. Compiled for both variants with the read-back, 0 failing paths, 1.038 ns (base) and 1.131 ns (full) at the real clock
+  (`PLACE=2 ROUTE=2 CLK_NS=7.6`).
 - **Notices (owner, 2026-12-31):** every file of ours names its copyright and licence; `tools/check_notices.py` looks for ones that don't and runs before each commit.
 - **Enhanced text font (owner, 2026-12-31),** on `wide-modes`: bit 2 of $FF8A, 256 characters with line graphics in all CoCo 3 text ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8). No more memory: it is in the block 450-line text has.
   Simulated, not run on a Tang. 0 failing paths in the six sign-off builds; best files 1.163 ns (base) and 1.095 (full). Of four more with a faster clock asked for (`CLK_NS=7.6`), two of the

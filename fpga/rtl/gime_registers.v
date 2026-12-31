@@ -44,7 +44,7 @@ module gime_registers #(
     output irq_assert, output firq_assert, output wire fast_mode,
     output reg turbo,          // GIME-TANG: $5A written to $FFD9, as on a GIME-Z
     output reg [2:0] sam_s,
-    output cpu_mem_read, output cpu_mem_write, output cpu_mem_is_rom,
+    output cpu_mem_read, output cpu_mem_write, output cpu_mem_is_rom, output cpu_mem_window,   // the last: $FFE8, $FFE9 as the memory window
     output [22:0] cpu_mem_addr,
     output reg [7:0] vmode, output reg [7:0] vres,
     output [7:0] vmode_live, output [7:0] vres_live,   // as the chip's latches show them: open while E is high in a write
@@ -126,6 +126,33 @@ module gime_registers #(
     wire keep_w = e_fall && w_gime && !w_rw_n && w_lo[7:4] == 4'h9 && !(w_lo[3:0] == 4'ha && extra_bits);
     always @(posedge clk) if (keep_w) kept[w_lo[3:0]] <= cpu_data;
     always @(posedge clk or negedge reset_n) if (!reset_n) kept_ok <= 16'd0; else if (keep_w) kept_ok[w_lo[3:0]] <= 1'b1;
+    // The memory window of the GIME-X and CoCo3FPGA, while the enhanced modes are on (docs/ENHANCED-MODES.md, section 6). $FFE1-$FFE3 the address for
+    // writes, $FFE4-$FFE6 for reads, $FFE7 bit 0 adds 1 after each write, bit 1 after each read; a read or write of $FFE8 or $FFE9 is a RAM cycle there. $FFE0 is
+    // the 256-colour palette's entry number (gime_beam_video.v), kept here only to be read back. The low address byte is known four clocks before the
+    // high one, so its part of the decode is a register.
+    reg [22:0] win_dst = 23'd0, win_src = 23'd0; reg [1:0] win_inc = 2'd0; reg [7:0] win_idx = 8'd0, win_r = 8'd0;
+    reg win_lo = 1'b0, win_reg_lo = 1'b0;
+    always @(posedge clk) begin win_lo <= enhanced && lo[7:1] == 7'h74; win_reg_lo <= enhanced && lo[7:3] == 5'h1c; end
+    assign cpu_mem_window = COCO3_SOCKET && win_lo && cpu_addr_hi_ff;
+    wire win_reg = COCO3_SOCKET && win_reg_lo && cpu_addr_hi_ff;
+    wire [22:0] win_addr = cpu_rw_n ? win_src : win_dst;
+    always @(posedge clk) case (rd_lo[2:0])
+        3'd0: win_r <= win_idx;       3'd1: win_r <= {1'b0,win_dst[22:16]}; 3'd2: win_r <= win_dst[15:8]; 3'd3: win_r <= win_dst[7:0];
+        3'd4: win_r <= {1'b0,win_src[22:16]}; 3'd5: win_r <= win_src[15:8]; 3'd6: win_r <= win_src[7:0];  default: win_r <= {6'd0,win_inc};
+    endcase
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) begin win_dst <= 23'd0; win_src <= 23'd0; win_inc <= 2'd0; win_idx <= 8'd0; end
+        else if (e_fall && w_ff && enhanced && w_lo[7:4] == 4'he) begin
+            if (!w_rw_n) case (w_lo[3:0])
+                4'h0: win_idx <= cpu_data;
+                4'h1: win_dst[22:16] <= cpu_data[6:0]; 4'h2: win_dst[15:8] <= cpu_data; 4'h3: win_dst[7:0] <= cpu_data;
+                4'h4: win_src[22:16] <= cpu_data[6:0]; 4'h5: win_src[15:8] <= cpu_data; 4'h6: win_src[7:0] <= cpu_data;
+                4'h7: win_inc <= cpu_data[1:0];
+                4'h8, 4'h9: if (win_inc[0]) win_dst <= win_dst + 23'd1;
+                default: ;
+            endcase
+            else if (w_lo[3:1] == 3'd4 && win_inc[1]) win_src <= win_src + 23'd1;
+        end
     wire io_selected = cpu_addr_hi_ff && lo < 8'he0;
     wire vector_selected = cpu_addr_hi_ff && lo >= 8'he0;
     wire [2:0] cpu_block = cpu_addr[15:13];
@@ -293,22 +320,22 @@ module gime_registers #(
         for (page_k = 0; page_k < 8; page_k = page_k + 1)
             slot_page_tab[10*page_k +: 10] <= {(DISTO_2MB ? disto_mmu[{init1[0],page_k[2:0]}] : 4'b0000),
                                                (mmu_enabled ? mmu[{init1[0],page_k[2:0]}] : {3'b111,page_k[2:0]})};
-    wire [22:0] ram_address = constant_fe_page ?
+    wire [22:0] ram_address = cpu_mem_window ? win_addr : constant_fe_page ?
                               (23'h07fe00 + {15'd0,cpu_addr[7:0]}) :
                               {cpu_page,cpu_addr[12:0]};
 
     assign cpu_mem_read = cpu_rw_n && !gime_selected &&
                           (!io_selected || vector_selected) &&
                           !external_rom_selected &&
-                          !(COCO3_SOCKET && rom_selected);
+                          !(COCO3_SOCKET && rom_selected) || (cpu_rw_n && cpu_mem_window);
     // ROM is a read overlay. Writes still reach the translated RAM beneath
     // it, which is required by MMU memory probes and shadow-RAM software.
-    // Not in $FF00-$FFFF: a GIME87 has no RAM cycle anywhere in that page, $FFE0-$FFFF included (gates: gime-die; $FFE0 measured, 2026-12-29).
-    assign cpu_mem_write = !cpu_rw_n && !cpu_addr_hi_ff;
+    // Not in $FF00-$FFFF: a GIME87 has no RAM cycle anywhere in that page, $FFE0-$FFFF included (gates: gime-die; $FFE0 measured, 2026-12-29), but for the memory window.
+    assign cpu_mem_write = !cpu_rw_n && (!cpu_addr_hi_ff || cpu_mem_window);
     assign cpu_mem_is_rom = !COCO3_SOCKET && cpu_rw_n && rom_selected;
     assign cpu_mem_addr = (!COCO3_SOCKET && cpu_rw_n && rom_selected) ?
                           {8'd0,rom_byte_addr} : ram_address;
-    assign core_data_oe = e && cpu_rw_n && gime_selected;
+    assign core_data_oe = e && cpu_rw_n && (gime_selected || win_reg);
     assign irq_assert = init0[5] && |irq_pending;
     assign firq_assert = init0[4] && |firq_pending;
     assign compatibility_mode = init0[7];
@@ -391,6 +418,7 @@ module gime_registers #(
                     core_rdata = {enhanced ? 2'b00 : bus_left[7:6],palette[rd_lo[3:0]]};
                 else if (rd_lo[7:4] == 4'h9)
                     core_rdata = enhanced && rd_lo[3:1] != 3'd3 ? kept_r : bus_left;   // GIME87: no register can be read back, the byte of the cycle before; $FF96, $FF97 never
+                else if (win_reg_lo) core_rdata = win_r;
             end
         endcase
     end
