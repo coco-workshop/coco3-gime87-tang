@@ -90,6 +90,8 @@ graphics. As in CoCo3FPGA everything down the picture then counts twice as fast:
 - **Left out (owner, 2026-12-30): 256 colours in 512 and 640 dots.** They need 256 and 320 memory reads a line. The memory gives about 312 at 0.89 MHz (calculated from the simulation), 196 at 1.79 and 164 at
   2.86 at worst. It would take 8 bytes a read instead of 4, a change to the memory controller every mode depends on. CoCo3FPGA has them.
 - **Also without it:** text, and 160 bytes in 2 colours (1280 dots). There the bit does nothing. A program for CoCo3FPGA with text of half height shows normal text here.
+- **To be added later (owner, 2026-12-30): text with 450 lines,** characters half as high, as in CoCo3FPGA. By the numbers: 50 rows with 9 lines a row and LPF 11, 56 rows with 8; LPF 01 is 398
+  lines, two short of 50 rows of 8. 80 columns with attributes are 160 bytes a row. To build: a character lookup for each of a line's two rows; today there is one.
 - Changing it partway down the picture: one line in the border colour at each change, and the picture goes on with the right row.
 
 ### 5. The missing semigraphics modes
