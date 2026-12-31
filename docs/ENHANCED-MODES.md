@@ -24,21 +24,22 @@ what is open is under "Decisions".** Written in our own words; no text, tables o
 
 ## GIME-X and CoCo3FPGA are not the same (2026-12-30)
 Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zippster", thezippsterzone.com, 2019-2020) and an undated CoCo / GIME / GIME-X register reference
-(macmess.org). CoCo3FPGA: the 5.0 guide and the 4.1 source code. "?" = the sources don't say.
+(macmess.org). CoCo3FPGA: the 5.0 guide and the 4.1 source code. "Not stated" = the sources don't say; "probably" = our reading of them.
 
 | | GIME-TANG | GIME-X | CoCo3FPGA |
 |---|---|---|---|
-| 256 colours, 64 to 160 dots | built | ? (likely) | yes |
-| 256 colours, 256 dots | built | ? (likely) | yes |
-| 256 colours, 320 dots | built | yes | yes |
-| 256 colours, 512 dots | built | ? | yes |
-| 256 colours, 640 dots | built, 192 to 225 lines | 112 lines shown; how it is selected is not said | 225 lines |
-| 16 colours, 512 dots | built | ? (likely) | yes |
-| 16 colours, 640 dots | built | yes | yes |
-| 210 lines ($FF99 bits 6-5 = 10) | built | yes (VCC's author compared it with a real one) | yes (source code) |
-| 450 lines ($FF99 bit 7) | built, text, and graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
-| SG8, SG12, SG24 | built | yes | yes |
-| SG6 | built, a setting bit | ? | yes, with a switch on the board |
+| 256 colours, 64 to 160 dots | yes | probably | yes |
+| 256 colours, 256 dots | yes | probably | yes |
+| 256 colours, 320 dots | yes | yes | yes |
+| 256 colours, 512 dots | yes | not stated | yes |
+| 256 colours, 640 dots | yes, up to 225 lines | yes, 112 lines; other heights, and how it is selected, not stated | yes, up to 225 lines |
+| 16 colours, 512 dots | yes | probably | yes |
+| 16 colours, 640 dots | yes | yes | yes |
+| 210 lines ($FF99 bits 6-5 = 10) | yes | yes (VCC's author compared it with a real one) | yes |
+| 450 lines ($FF99 bit 7), text, and graphics rows of up to 320 bytes | yes, HDMI only | not stated; the reference has bit 7 unused | yes |
+| 450 lines, 256 colours, 512 and 640 dots | no, the memory is too slow | not stated | yes |
+| Semigraphics 8, 12 and 24 | yes | yes | yes |
+| Semigraphics 6 | yes, bit 3 of $FF8A | not stated | yes, a board switch |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
 
 So of the modes known to be on a GIME-X, 640 x 112 in 256 colours is the only one not here as such; 640 dots in 256 colours at 192 lines and more is.
