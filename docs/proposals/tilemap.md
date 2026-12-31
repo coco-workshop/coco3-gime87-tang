@@ -1,6 +1,6 @@
 # GIME-TANG: tilemap backgrounds (proposal)
 
-> **Status:** **Proposed, not agreed.** Order (owner, 2026-12-31): one layer as a trial, after the sprite pointer. The reads were simulated with `fpga/sim/beam/tile_rows.py`.
+> **Status:** **Proposed, not agreed.** Order (owner, 2026-12-31): one layer as a trial, after the sprite pointer and the longer memory reads. The reads were simulated with `fpga/sim/beam/tile_rows.py`.
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31. Goes with [sprites.md](sprites.md).
@@ -223,6 +223,6 @@ Text or a bitmap in front of a tile layer would be useful, but it is **not in th
 
 - **The simulation was run again here (2026-12-31):** the same figures to the clock, for one word at a time with 0, 1 and 2 clocks' delay.
 - **Two layers at 352 dots,** only calculated below, simulated: 136 words, the last one in at 6317, 5357 and 5972 of 7296 clocks (0.89, 1.79 and 2.86 MHz). A full-border row needs it by about 6,980.
-- **Longer memory reads first:** they change the same reader, and 16 x 16 tiles have two words side by side.
+- **Longer memory reads first (decided):** they change the same reader, and 16 x 16 tiles have two words side by side.
 - The settings sit in the block of [sprites-load-list.md](sprites-load-list.md).
 - Sprites, tiles and menu together could pass half of the full variant's logic (estimate). It fits; the margin gets harder to keep.
