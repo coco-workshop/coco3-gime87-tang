@@ -140,7 +140,9 @@ pass,** by eye against the simulated pictures; screen 5 tested 46,371 blocks ($B
 | 2 | 176 x 240: all 256 colours in 16 x 16 cells |
 | 3 | tiles scrolling to the left, 4 dots a frame |
 
-Simulation: as described, no late picture read, no bus error. Least margin 0.784 ns at the real clock (0/1, `CLK_NS=7.93`). Not yet run on a Tang.
+Simulation: as described, no late picture read, no bus error. Least margin 0.784 ns at the real clock (0/1, `CLK_NS=7.93`, checksum 0xE631). **On Tang 3 (2026-12-31): all three screens
+pass:** all four sides of the frame visible and still, the 256 cells right, the scrolling smooth. The tiles' left and right edges smear a little while they move, the same on every tile and not on the still screens:
+taken for the monitor's motion blur (4 dots a frame is about 21 of its pixels).
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
