@@ -31,8 +31,8 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   wr(16'hff8a,8'h47); wr(16'hff89,8'h54); wr(16'hff89,8'h00); wr(16'hff8a,8'h00); setting(BITS,0,"nor with half of it at $FF89");
   wr(16'hff8a,8'h47); wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); st(R,16'hff8a,0,7,"first key byte twice"); wr(16'hff8a,8'h01); locked("a $FF8A write after the read only locks"); setting(BITS,0,"and changes nothing");
   // the control byte: each write leaves the devices alone, and the other way round
-  st(C,2,0,0,"enhanced modes locked in the picture path"); key; wr(16'hff8a,8'hff); locked("locked after a control byte"); setting(BITS,8'h07,"control: bits 0 to 2 on, others 0; devices kept");
-  key; wr(16'hff89,8'h08); st(R,16'hff8a,8'h07,7,"devices written, control kept"); st(R,16'hff8a,8'ha3,7,""); setting(8'h08,8'h07,"");
+  st(C,2,0,0,"enhanced modes locked in the picture path"); key; wr(16'hff8a,8'hff); locked("locked after a control byte"); setting(BITS,8'h0f,"control: bits 0 to 3 on, others 0; devices kept");
+  key; wr(16'hff89,8'h08); st(R,16'hff8a,8'h0f,7,"devices written, control kept"); st(R,16'hff8a,8'ha3,7,""); setting(8'h08,8'h0f,"");
   key; wr(16'hff89,8'h30); wr(16'hff8a,8'h00); locked("both at once, as STD $FF89"); setting(8'h30,8'h00,"both set"); st(C,2,0,0,"");
   key; wr(16'hff89,8'h08); wr(16'hff8a,8'h01); setting(8'h08,8'h01,""); st(C,3,0,0,"unlocked in the picture path; reset button"); st(T,40,0,0,"");
   setting(8'h08,8'h00,"after the reset: control 0, devices kept"); st(C,2,0,0,"locked in the picture path");

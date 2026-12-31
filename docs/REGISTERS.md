@@ -24,7 +24,8 @@ The reset button leaves this register as it is; power-off puts it back to $08.
 
 | Bit | Name | Options | At power-up | Addresses it opens |
 |---|---|---|---|---|
-| Bits 7-3 | | Free; read 0. Write 0 | 0 | |
+| Bits 7-4 | | Free; read 0. Write 0 | 0 | |
+| Bit 3 | SG6 | 0 = $FF22 bit 4 gives lower case only, as on a GIME87<br>1 = it gives semigraphics 6 as well, on the CoCo 1/2 text screen ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 5) | 0 | |
 | Bit 2 | FONT | 0 = the GIME87's letters in CoCo 3 text<br>1 = the enhanced font, 256 characters with line graphics ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8) | 0 | |
 | Bit 1 | KEEP | 0 = the reset button clears this register<br>1 = it stays as it is through the reset button, until power-off | 0 | |
 | Bit 0 | ENH | 0 = plain GIME87<br>1 = enhanced video modes; the GIME registers can be read back | 0 | $FFE0, $FFE1-$FFE9 (the memory window), $FFEF (reads $21, as a GIME-X), the new bits in $FF98, $FF99, $FF9A and $FFB0-$FFBF, and semigraphics 8, 12 and 24 ([ENHANCED-MODES.md](ENHANCED-MODES.md), [VIDEO-MODES.md](VIDEO-MODES.md)) |
@@ -131,7 +132,7 @@ reserves $FFE0-$FFEF, and no code in the CoCo 3 ROM reads or writes them.
 
 ## Reserved: function registers (owner, 2026-12-31; not built)
 
-For when the 8 free bits run out: the same two addresses, with a second key, give 255 more registers of 8 bits. Nothing above changes, and no new address is used. Until it is built the second
+For when the 7 free bits run out: the same two addresses, with a second key, give 255 more registers of 8 bits. Nothing above changes, and no new address is used. Until it is built the second
 key is a wrong key: everything stays locked.
 
 - **Key:** read $FF8A, then write $47, $46 ("GF") to it. Function 0 is chosen.

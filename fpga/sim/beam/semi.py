@@ -19,6 +19,7 @@ def scene(v, at, ff22=0, ff99=0, speed=((0xffd9, 0),)):
     return w + [(0xffc0 + 2 * i + (v >> i & 1), 0) for i in range(3)] + [(0xffc6 + 2 * i + (at >> 9 + i & 1), 0) for i in range(7)] + [(0xff90, 0x80)]
 def run(S, bench='still_calm'): z = np.zeros((240, 720, 3), np.uint8); E.shots([(n, E.PAL16 + w, z) for n, w in S], bench, quiet=True)
 def load(n): return np.fromfile(OUT + '/enh/%s.rgb' % n, np.uint8).reshape(480, 720, 3)
+bad = 0
 def tell(n, ok): global bad; bad += not ok; print('%-24s %s' % (n, 'ok' if ok else 'WRONG'))
 if __name__ == '__main__':
     bad = 0; TOP = {0: (192, 26), 0x20: (199, 24), 0x60: (225, 9)}

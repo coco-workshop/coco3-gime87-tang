@@ -57,6 +57,7 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 <tr><td>64 pixels</td><td>Standard</td><td>4</td><td>4C</td><td>1</td><td>0</td><td>000</td><td>80</td><td>000</td><td>01</td><td>01</td><td>21</td><td>61</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>16</td><td>3,072</td><td></td></tr>
 <tr><th colspan="21" align="left">CoCo 1/2 modes</th></tr>
 <tr><td>32 x 16 text</td><td>Standard</td><td>text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>000</td><td>32</td><td>512</td><td>WIDTH 32</td></tr>
+<tr><td>64 x 48 semigraphics 6</td><td><b>Enhanced</b></td><td>4 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>001</td><td>10</td><td>000</td><td>32</td><td>512</td><td></td></tr>
 <tr><td>64 x 64 semigraphics 8</td><td><b>Enhanced</b></td><td>8 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>010</td><td>32</td><td>2,048</td><td></td></tr>
 <tr><td>64 x 96 semigraphics 12</td><td><b>Enhanced</b></td><td>8 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>100</td><td>32</td><td>3,072</td><td></td></tr>
 <tr><td>64 x 192 semigraphics 24</td><td><b>Enhanced</b></td><td>8 + black, text</td><td>CC</td><td>0</td><td>0</td><td>000</td><td>00</td><td>000</td><td>00</td><td>00</td><td>–</td><td>–</td><td>0F</td><td>0</td><td>000</td><td>00</td><td>110</td><td>32</td><td>6,144</td><td></td></tr>
@@ -79,6 +80,8 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
   in 16 colors, 320 in 256. In CoCo 3 text it gives twice the rows of letters half as high: $FF98 = 04 and $FF99 = F5 is 80 x 50, $FF98 = 03 is 80 x 56. In the CoCo 1/2 modes, with rows of 512 and 640 bytes, and while locked, the bit does nothing.
 - **210 lines (enhanced):** in the CoCo 3 modes, text too, set $FF99 bits 6-5 to 10: the 192-line value in the table plus $40. The picture starts 8 lines above and ends 10 below that
   of 192 lines. Locked, and in the CoCo 1/2 modes, it is as on a GIME87: no line starts or ends the picture.
+- **Semigraphics 6:** set bit 3 of $FF8A first (write $47, $54, $08; bit 0 is not needed). A byte from $80 up is then two blocks across and three down in one of two colors; the others are letters, lower case too
+  ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 5). A GIME87 shows the usual four blocks.
 - **Semigraphics 8, 12, 24:** the 32 x 16 text screen with a new row of 32 bytes every 3, 2 or 1 lines, so 4, 6 or 12 rows of memory for each row of characters. A byte with bit 7
   set is two blocks of one color, side by side, as in the text screen's blocks; one without is that strip of a letter, so a whole letter has to be in all 4, 6 or 12 rows. A GIME87
   shows the first row in every line.

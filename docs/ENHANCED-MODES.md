@@ -38,7 +38,7 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 210 lines ($FF99 bits 6-5 = 10) | built | yes (VCC's author compared it with a real one) | yes (source code) |
 | 450 lines ($FF99 bit 7) | built, text, and graphics rows of up to 320 bytes | not mentioned; the reference has bit 7 unused | yes |
 | SG8, SG12, SG24 | built | yes | yes |
-| SG6 | not built | ? | yes, with a switch on the board |
+| SG6 | built, a setting bit | ? | yes, with a switch on the board |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
 
 So of the modes known to be on a GIME-X, 640 x 112 in 256 colours is the only one not here as such; 640 dots in 256 colours at 192 lines and more is.
@@ -104,9 +104,22 @@ On a GIME87 the setting starts and ends no picture: set in the border the border
 and in the CoCo 1/2 modes. **Unlocked, a program that relies on it gets 210 lines instead;** we know of none.
 
 ### 5. The missing semigraphics modes
-SG8, SG12 and SG24, as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
-110 give a new row of 32 bytes every 3, 2 or 1 lines; everything else is SG4, and letters show in all of them, as the guide says. V 001, 011, 101 and 111 stay as on a GIME87. SG6 shares its select bit with the CoCo 3's
-lower-case text, so it needs a separate switch: OPEN (leave out, or a setting bit).
+**SG8, SG12 and SG24,** as on the CoCo 1 and 2 (the GIME87 has only SG4). **Built 2026-12-30**: with the CoCo 1/2 text screen, the SAM's V bits 010, 100 and
+110 give a new row of 32 bytes every 3, 2 or 1 lines; everything else is SG4, and letters show in all of them, as the guide says. V 001, 011, 101 and 111 stay as on a GIME87. 
+
+**SG6. Built 2026-12-31** (owner). 64 x 48 blocks on the CoCo 1/2 text screen, for programs made for a CoCo 1 or 2 that use it. A CoCo 1 or 2 selects it with $FF22 bit 4; the GIME87 took that bit
+for its lower-case letters and has no SG6. So it needs a switch of its own: **bit 3 of $FF8A.** While that is set and $FF22 bit 4 is on, a byte from $80 up is six blocks, two across and three
+down:
+
+| Bits | Meaning |
+|---|---|
+| 7 | 1 |
+| 6 | the colour: palette 2 or 3, or 6 or 7 with $FF22 bit 3 (blue and red, or magenta and orange, in BASIC's colours) |
+| 5-4, 3-2, 1-0 | the top, middle and bottom pair of blocks, left and right; 0 = palette 8, black, as in SG4 |
+
+A byte below $80 stays a letter, lower case too: CoCo3FPGA does the same, with a switch on its board. On a CoCo 1 or 2 no letters show in SG6. Bit 3 does not need bit 0. Off, at power-up and after a
+reset without KEEP, all is a GIME87's. The colours and the order of the blocks are from the MiSTer port's code (read, nothing copied); no CoCo 1 or 2 was compared.
+Only one bit in $FF22 is looked at, so **with bit 3 of $FF8A left on, a program that uses lower case and blocks on one screen shows SG6 blocks where it means SG4's:** set it for the program that needs it.
 
 ### 6. Memory window ($FFE1-$FFE9)
 **Built 2026-12-31** (owner: this range may be used for what the GIME-X and CoCo3FPGA have there). While bit 0 of $FF8A is set, any byte of the 8 MB can be read and written without the MMU:
@@ -175,7 +188,6 @@ Off, a read gives the byte of the cycle before, as on a GIME87.
 3. **The lock:** bit 0 of the $FF8A setting byte (`REGISTERS.md`), off at power-up. Unlike the device bits it also goes off with the CoCo's reset
    button, so that a reset gives a plain GIME87, unless bit 1 (KEEP, 2026-12-30) is set too: then the byte stays until power-off.
 
-**Open, with the section that waits:** SG6.
 
 ## Steps, each built, simulated and checked before the next
 1. ~~Measure what a GIME87 does with CRES = 11, $FF98 bit 6 and $FF99 bit 7.~~ Done 2026-12-17 (GUNDEF, GUNDEF2 in `fpga/test/gtiming/README.md`);
@@ -188,7 +200,7 @@ Off, a read gives the byte of the cycle before, as on a GIME87.
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, 450 lines in text, the enhanced text font, the registers read back and the memory window. Not built: SG6.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, 450 lines in text, the enhanced text font, the registers read back, the memory window and SG6.
 $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
@@ -196,6 +208,7 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | New modes on HDMI, every dot in 24-bit colour against this specification (`fpga/sim/beam/enhanced.py`): 86 screens, 38 of them with rows of 256 and 320 bytes, at the three speeds | all the same, no late memory read |
 | 16 colours in 512 and 640 dots, the same way (2026-12-29): 41 screens, at three speeds, heights, lines per row, scrolling, 12-bit colours, and switching to and from other modes; and 15 settings where bit 6 must change nothing, locked and unlocked | all right, no late memory read; right on a bare Tang (2026-12-30) |
 | Semigraphics 8, 12 and 24 (`fpga/sim/beam/semi.py`, 2026-12-30): each picture equal, dot for dot, to SG4 screens cut into strips, at three speeds, both colour sets, lower case, 192, 199 and 225 lines, and with a program writing all the time; the other V settings and the locked core unchanged | 54 checks, all right; no CoCo 1 or 2 was compared; right on a bare Tang (2026-12-30) |
+| Semigraphics 6 (`fpga/sim/beam/semi6.py`, 2026-12-31): each picture equal, dot for dot, to three SG4 screens with SG6's blocks and colours cut into strips, at three speeds, both colour sets, 192, 199 and 225 lines, alone and with the other bits of $FF8A on, and with a program writing all the time; off, without $FF22 bit 4, and in graphics unchanged | 30 checks, all right; no CoCo 1 or 2 was compared; not run on a Tang |
 | 256 colours in 512 dots, the same way (2026-12-30): 27 screens of the 156 now in `enhanced.py`, at three speeds, 192 and 225 lines, lines per row, scrolling, switching to and from other rows, locked, and with a program writing all the time | all 156 right, no late memory read; right on a bare Tang (2026-12-30) |
 | 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; right on a bare Tang (2026-12-30) |
 | 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; two of these screens right on a bare Tang (2026-12-30) |

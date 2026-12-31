@@ -9,7 +9,7 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
-- **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; five control and three device bits free (the text font took bit 2, 2026-12-31)
+- **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; four control and three device bits free (the text font took bit 2 and semigraphics 6 bit 3, 2026-12-31)
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
 - **Registers read back (owner, 2026-12-31),** on `wide-modes`: while the enhanced modes are on, as on a GIME-X (ENHANCED-MODES, section 9). Simulated (`bfm_readback.v`, 12 checks at three speeds; off:
@@ -17,6 +17,8 @@ merged back once verified.
 - **Memory window (owner, 2026-12-31),** on `wide-modes`: $FFE1-$FFE9, any byte of the 8 MB without the MMU, while the enhanced modes are on, as on a GIME-X and CoCo3FPGA (ENHANCED-MODES, section 6).
   Simulated (`bfm_window.v`, 22 checks at three speeds), not run on a Tang. Compiled for both variants with the read-back, 0 failing paths, 1.038 ns (base) and 1.131 ns (full) at the real clock
   (`PLACE=2 ROUTE=2 CLK_NS=7.6`).
+- **Semigraphics 6 (owner, 2026-12-31),** on `wide-modes`: bit 3 of $FF8A, on the CoCo 1/2 text screen with $FF22 bit 4 (ENHANCED-MODES, section 5). Simulated (`semi6.py`, 30 checks), not run on a Tang.
+  Ten builds with it, the memory window and the read-back: 0 failing paths in all of them, best files 1.096 ns (base) and 1.139 ns (full).
 - **Notices (owner, 2026-12-31):** every file of ours names its copyright and licence; `tools/check_notices.py` looks for ones that don't and runs before each commit.
 - **Enhanced text font (owner, 2026-12-31),** on `wide-modes`: bit 2 of $FF8A, 256 characters with line graphics in all CoCo 3 text ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8). No more memory: it is in the block 450-line text has.
   Simulated, not run on a Tang. 0 failing paths in the six sign-off builds; best files 1.163 ns (base) and 1.095 (full). Of four more with a faster clock asked for (`CLK_NS=7.6`), two of the
