@@ -144,12 +144,12 @@ module gime_tang_top #(
     // Any other byte at $FF8A drops a key being entered, and so does the CoCo's reset; one read of $FF8A first clears a key left half entered.
     // Accesses anywhere else don't matter, so a BASIC POKE sequence works, and STD $FF89 sets both.
     // Devices: bit 7 the sound clock (1 = E) of cards the CPU clocks, 6 Symphony 12, 5 Game Master, 4 CoCo PSG, 3 Orchestra-90; 2 the dropped SSC and
-    // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes, bit 1 keep this register through
+    // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes, bit 2 the enhanced text font, bit 1 keep this register through
     // a CoCo reset; without bit 1 a reset makes all of it 0, and power-up always does.
     // Bits of parts not built stay 0.
     localparam [7:0] DEV_ID=8'hA3;     // version 3 (high nibble A = GIME-TANG, low = version)
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0,ENABLE_IDE!=0,1'b0};
-    localparam [7:0] CTL_BITS={6'd0,{2{ENABLE_ENHANCED!=0}}};
+    localparam [7:0] CTL_BITS={5'd0,{3{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
     // Registered (timing): the address is complete the clock before cycle_open starts, so these equal the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
@@ -350,7 +350,7 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
 `endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;

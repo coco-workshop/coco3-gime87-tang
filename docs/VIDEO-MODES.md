@@ -73,6 +73,7 @@ Hex columns are the whole byte to write, with 60 Hz and nothing else switched on
 
 - **Enhanced modes:** first write $47, $54, $01 to $FF8A ($03 to keep them through the reset button) ([REGISTERS.md](REGISTERS.md)). A palette
   entry: the color in $FFB0, then the entry's number in $FFE0.
+- **Enhanced text font:** bit 2 of $FF8A gives all CoCo 3 text modes 256 characters, line graphics among them; the character byte's bit 7 then counts ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8).
 - **450 lines:** set $FF99 bit 7 (add $80 to the $FF99 value in the table) in a CoCo 3 mode. Every line of the screen then shows a row of its own where it showed the same twice: 384, 398, 420 or
   450 lines for LPF 00, 01, 10 and 11, half as high, and the lines per row in $FF98 count these. The screen takes twice the bytes. It works with every row of up to 320 bytes but 160 bytes in 2 colors: 640 dots
   in 16 colors, 320 in 256. In CoCo 3 text it gives twice the rows of letters half as high: $FF98 = 04 and $FF99 = F5 is 80 x 50, $FF98 = 03 is 80 x 56. In the CoCo 1/2 modes, with rows of 512 and 640 bytes, and while locked, the bit does nothing.

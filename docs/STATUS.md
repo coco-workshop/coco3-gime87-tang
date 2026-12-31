@@ -9,11 +9,14 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
-- **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; seven control and three device bits free
+- **Two registers, version 3 (owner, 2026-12-30):** $FF89 for virtual devices, $FF8A for the key, identification and control; five control and three device bits free (the text font took bit 2, 2026-12-31)
   ([REGISTERS.md](REGISTERS.md)). Merged into `dev` 2026-12-30 (way back: `dev` fe0774f), with 16 colours in 512 and 640 dots and semigraphics 8, 12 and 24. Right on a bare Tang (Tang 3, 2026-12-30: all 13 test screens, and the seven sounds, switched on
   through $FF89, by ear); not run in a CoCo.
+- **Enhanced text font (owner, 2026-12-31),** on `wide-modes`: bit 2 of $FF8A, 256 characters with line graphics in all CoCo 3 text ([ENHANCED-MODES.md](ENHANCED-MODES.md), section 8). No more memory: it is in the block 450-line text has.
+  Simulated, not run on a Tang. 0 failing paths in the six sign-off builds; best files 1.163 ns (base) and 1.095 (full). Of four more with a faster clock asked for (`CLK_NS=7.6`), two of the
+  full variant (0/1 and 0/2) miss the real clock by up to 0.99 ns: not to be used.
 - **Text with 450 lines (2026-12-31),** on `wide-modes`: 80 x 50, 80 x 56 and the narrower widths, attributes, blink, underline. One more memory block (10 of 46). Simulated, not run on a Tang. Ten builds, 0
-  failing paths; the best base file has 0.979 ns, just under the 1.0 for a file that goes into a CoCo, so more settings are to be tried before one is made.
+  failing paths; the best base file had 0.979 ns.
 - **210 lines (2026-12-31),** on `wide-modes`: $FF99 bits 6-5 = 10 while unlocked, CoCo 3 modes, text too; 420 with bit 7. Locked it stays a GIME87's setting that starts and ends no picture. Simulated,
   not run on a Tang. Ten builds, 0 failing paths in all of them.
 - **450 lines (2026-12-30),** merged into `dev` 2026-12-30 (way back: `dev` b4125d1): $FF99 bit 7 in CoCo 3 graphics with rows of up to 320 bytes, HDMI only. Two more memory blocks (9 of 46). Right on a bare Tang (Tang 3, 2026-12-30: two screens, 640 dots in 16 colours, 320 in 256); not run in a CoCo. One

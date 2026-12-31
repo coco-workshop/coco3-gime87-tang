@@ -1,0 +1,131 @@
+# The characters of GIME-TANG's enhanced text font that are not the GIME87's own. Code, eight lines from the top (bit 7 = left dot), name.
+# Drawn for this project; not copied from a PC font. $B0-$FE stand at their IBM PC (code page 437) codes. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
+60  20 10 08 00 00 00 00 00  backtick
+80  10 38 54 10 10 10 10 00  up arrow (GIME87 $5E)
+81  00 10 20 7C 20 10 00 00  left arrow (GIME87 $5F)
+82  00 10 08 7C 08 10 00 00  right arrow
+83  10 10 10 10 54 38 10 00  down arrow
+84  00 00 00 07 0C 18 18 18  round corner, right and down
+85  00 00 00 E0 30 18 18 18  round corner, left and down
+86  18 18 30 E0 00 00 00 00  round corner, left and up
+87  18 18 0C 07 00 00 00 00  round corner, right and up
+88  18 18 3C 3C 7E 7E FF FF  triangle up
+89  FF FF 7E 7E 3C 3C 18 18  triangle down
+8A  03 0F 3F FF FF 3F 0F 03  triangle left
+8B  C0 F0 FC FF FF FC F0 C0  triangle right
+8C  00 00 18 3C 3C 18 00 00  bullet
+8D  00 00 18 24 24 18 00 00  ring
+8E  00 03 06 CC 78 30 00 00  tick
+8F  00 66 3C 18 3C 66 00 00  cross
+90  00 7E 42 42 42 42 7E 00  box, empty
+91  00 7E 42 5A 5A 42 7E 00  box, chosen
+92  18 3C 7E FF FF 18 3C 00  spade
+93  00 66 FF FF 7E 3C 18 00  heart
+94  00 18 3C 7E 7E 3C 18 00  diamond
+95  18 3C 3C DB FF DB 18 3C  club
+96  F0 F0 F0 F0 00 00 00 00  quarter: upper left
+97  0F 0F 0F 0F 00 00 00 00  quarter: upper right
+98  00 00 00 00 F0 F0 F0 F0  quarter: lower left
+99  00 00 00 00 0F 0F 0F 0F  quarter: lower right
+9A  F0 F0 F0 F0 0F 0F 0F 0F  quarters: upper left, lower right
+9B  0F 0F 0F 0F F0 F0 F0 F0  quarters: upper right, lower left
+9C  FF FF FF FF F0 F0 F0 F0  all but lower right
+9D  FF FF FF FF 0F 0F 0F 0F  all but lower left
+9E  F0 F0 F0 F0 FF FF FF FF  all but upper right
+9F  0F 0F 0F 0F FF FF FF FF  all but upper left
+A0  00 00 00 00 00 00 00 FF  bar up, 1/8
+A1  00 00 00 00 00 00 FF FF  bar up, 2/8
+A2  00 00 00 00 00 FF FF FF  bar up, 3/8
+A3  00 00 00 FF FF FF FF FF  bar up, 5/8
+A4  00 00 FF FF FF FF FF FF  bar up, 6/8
+A5  00 FF FF FF FF FF FF FF  bar up, 7/8
+A6  80 80 80 80 80 80 80 80  bar right, 1/8
+A7  C0 C0 C0 C0 C0 C0 C0 C0  bar right, 2/8
+A8  E0 E0 E0 E0 E0 E0 E0 E0  bar right, 3/8
+A9  F8 F8 F8 F8 F8 F8 F8 F8  bar right, 5/8
+AA  FC FC FC FC FC FC FC FC  bar right, 6/8
+AB  FE FE FE FE FE FE FE FE  bar right, 7/8
+AC  3C 42 99 A1 A1 99 42 3C  copyright
+AD  00 06 06 26 66 FE 60 20  Enter key
+AE  18 1C 1E 1A 18 78 F8 70  music note
+AF  00 00 00 00 00 DB DB 00  ellipsis
+B0  88 22 88 22 88 22 88 22  ░
+B1  AA 55 AA 55 AA 55 AA 55  ▒
+B2  77 DD 77 DD 77 DD 77 DD  ▓
+B3  18 18 18 18 18 18 18 18  │
+B4  18 18 18 F8 18 18 18 18  ┤
+B5  18 18 F8 18 F8 18 18 18  ╡
+B6  66 66 66 E6 66 66 66 66  ╢
+B7  00 00 00 FE 66 66 66 66  ╖
+B8  00 00 F8 18 F8 18 18 18  ╕
+B9  66 66 E6 06 E6 66 66 66  ╣
+BA  66 66 66 66 66 66 66 66  ║
+BB  00 00 FE 06 E6 66 66 66  ╗
+BC  66 66 E6 06 FE 00 00 00  ╝
+BD  66 66 66 FE 00 00 00 00  ╜
+BE  18 18 F8 18 F8 00 00 00  ╛
+BF  00 00 00 F8 18 18 18 18  ┐
+C0  18 18 18 1F 00 00 00 00  └
+C1  18 18 18 FF 00 00 00 00  ┴
+C2  00 00 00 FF 18 18 18 18  ┬
+C3  18 18 18 1F 18 18 18 18  ├
+C4  00 00 00 FF 00 00 00 00  ─
+C5  18 18 18 FF 18 18 18 18  ┼
+C6  18 18 1F 18 1F 18 18 18  ╞
+C7  66 66 66 67 66 66 66 66  ╟
+C8  66 66 67 60 7F 00 00 00  ╚
+C9  00 00 7F 60 67 66 66 66  ╔
+CA  66 66 E7 00 FF 00 00 00  ╩
+CB  00 00 FF 00 E7 66 66 66  ╦
+CC  66 66 67 60 67 66 66 66  ╠
+CD  00 00 FF 00 FF 00 00 00  ═
+CE  66 66 E7 00 E7 66 66 66  ╬
+CF  18 18 FF 00 FF 00 00 00  ╧
+D0  66 66 66 FF 00 00 00 00  ╨
+D1  00 00 FF 00 FF 18 18 18  ╤
+D2  00 00 00 FF 66 66 66 66  ╥
+D3  66 66 66 7F 00 00 00 00  ╙
+D4  18 18 1F 18 1F 00 00 00  ╘
+D5  00 00 1F 18 1F 18 18 18  ╒
+D6  00 00 00 7F 66 66 66 66  ╓
+D7  66 66 66 FF 66 66 66 66  ╫
+D8  18 18 FF 18 FF 18 18 18  ╪
+D9  18 18 18 F8 00 00 00 00  ┘
+DA  00 00 00 1F 18 18 18 18  ┌
+DB  FF FF FF FF FF FF FF FF  █
+DC  00 00 00 00 FF FF FF FF  ▄
+DD  F0 F0 F0 F0 F0 F0 F0 F0  ▌
+DE  0F 0F 0F 0F 0F 0F 0F 0F  ▐
+DF  FF FF FF FF 00 00 00 00  ▀
+E0  00 00 34 48 48 48 34 00  α
+E1  30 48 48 58 44 44 58 00  ß
+E2  7C 44 40 40 40 40 40 00  Γ
+E3  00 00 7C 28 28 28 28 00  π
+E4  7C 40 20 10 20 40 7C 00  Σ
+E5  00 00 3C 48 48 48 30 00  σ
+E6  00 00 48 48 48 74 40 00  µ
+E7  00 00 7C 10 10 10 08 00  τ
+E8  10 38 54 54 54 38 10 00  Φ
+E9  38 44 44 7C 44 44 38 00  Θ
+EA  38 44 44 44 28 28 6C 00  Ω
+EB  18 20 10 38 44 44 38 00  δ
+EC  00 00 28 54 54 28 00 00  ∞
+ED  04 38 4C 54 64 38 40 00  φ
+EE  18 20 40 78 40 20 18 00  ε
+EF  38 44 44 44 44 44 44 00  ∩
+F0  00 7C 00 7C 00 7C 00 00  ≡
+F1  10 10 7C 10 10 00 7C 00  ±
+F2  20 10 08 10 20 00 7C 00  ≥
+F3  08 10 20 10 08 00 7C 00  ≤
+F4  0E 1B 1B 18 18 18 18 18  ⌠
+F5  18 18 18 18 18 D8 D8 70  ⌡
+F6  00 10 00 7C 00 10 00 00  ÷
+F7  00 24 58 00 24 58 00 00  ≈
+F8  30 48 48 30 00 00 00 00  °
+F9  00 00 00 30 30 00 00 00  ∙
+FA  00 00 00 10 00 00 00 00  ·
+FB  1C 10 10 50 50 30 10 00  √
+FC  70 48 48 48 00 00 00 00  ⁿ
+FD  30 48 10 20 78 00 00 00  ²
+FE  00 00 3C 3C 3C 3C 00 00  ■
+FF  00 00 00 00 00 00 00 00  blank

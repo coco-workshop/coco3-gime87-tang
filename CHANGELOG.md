@@ -10,6 +10,7 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
 - 256 colours in 128, 160, 256 and 320 dots, a palette of 256 from 4096 colours ([docs/ENHANCED-MODES.md](docs/ENHANCED-MODES.md)).
 - For programs made for the GIME-X (2026-12-30): $FFEF reads $21 while unlocked, a palette write with bit 7 set takes the extra colour bits whatever bit 6 is, and bit 1 of $FF8A (KEEP) holds the
   control byte through the reset button.
+- Enhanced text font: 256 characters with line graphics, blocks and symbols in all CoCo 3 text, bit 2 of $FF8A (2026-12-31).
 - Text with 450 lines on HDMI: 80 x 50 or 80 x 56, in all CoCo 3 text widths (2026-12-31).
 - 210 lines, text and graphics (2026-12-31).
 - 450 lines on HDMI, in CoCo 3 graphics with rows of up to 320 bytes (2026-12-30).
@@ -24,7 +25,7 @@ Sound cartridges (2026-12-28):
 - **New virtual cartridges:** CoCo PSG, Game Master (sound only) and Symphony 12, beside Orchestra-90, over HDMI; all but Orchestra-90 off at power-up.
   **Dropped:** the Speech/Sound Cartridge and the Glenside IDE (owner); their code stays, not built.
 - **Two registers, version 3 (`$A3`, 2026-12-30):** $FF89 virtual devices, all sound in bits 7-3 and three bits free; $FF8A key, identification and control, bit 0 the enhanced
-  modes and seven bits free. Setting one leaves the other alone. Bit 7 of $FF89 is a sound clock for every card that runs from the CPU's clock
+  modes, bit 1 KEEP, bit 2 the text font. Setting one leaves the other alone. Bit 7 of $FF89 is a sound clock for every card that runs from the CPU's clock
   ([docs/REGISTERS.md](docs/REGISTERS.md)).
 - **The device switch is at $FF8A (2026-12-29), was $FFF0:** out of the vector area; the reset button also clears a half-entered key ([docs/REGISTERS.md](docs/REGISTERS.md)).
 - Device switch version 2 (`$A2`): bits 4-7 for the new cartridges; the bit of a part that is not built in reads 0.

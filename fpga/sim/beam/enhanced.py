@@ -31,10 +31,11 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
         a = BASE + (y + vs) // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 else i; b = mem[a + i]
         c = v99 & 3; d = b if deep else np.stack([b >> 4, b & 15] if c == 2 else [b >> 6, b >> 4 & 3, b >> 2 & 3, b & 3] if c == 1 else [b >> 7 - j & 1 for j in range(8)], 1).ravel(); im[top + y, 360 - w // 2:360 + w // 2] = P[np.repeat(d, w // len(d))]
     return im
-FONT = 0
+sys.path.insert(0, FPGA + '/font'); import mkfont
+NEW = mkfont.font(); FONT = 0
 for _w, _h in re.findall(r"(\d+)'h([0-9a-f]+)", open(FPGA + '/rtl/gime87_font.vh').read()): FONT = FONT << int(_w) | int(_h, 16)
-def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0):
-    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now"""
+def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
+    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now. new: the enhanced font"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     cols = (40 if v99 & 4 else 32) * (2 if v99 & 16 else 1); at = v99 & 1; n = cols * (1 + at); wd = 8 if v99 & 16 else 16; w = cols * wd
     code = v98 & 7; ends = (0, 1, 2, 8, 9, 10, 11, 0)[code]; ul = {3: 7, 4: 8, 5: 8, 6: 9}.get(code)
@@ -43,7 +44,7 @@ def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0):
         i = np.arange(n) + 2 * (hoff & 127); b = [RAM[a + int(k) % 256] for k in i]
         for c in range(cols):
             ch, t = (b[2 * c], b[2 * c + 1]) if at else (b[c], 0); g = FONT >> ((ch & 127) << 3 | row) * 5 & 31 if row < 8 else 0
-            show = not (t & 128 and hide); bits = [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
+            show = not (t & 128 and hide); bits = [mkfont.dots(NEW, ch, row) >> 7 - j & 1 for j in range(8)] if new else [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
             for j in range(8):
                 p = show and (bits[j] or (t & 64 and row == ul)); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[(8 | t >> 3 & 7 if p else t & 7) if at else int(bool(p))]
         row = (row + 1) % 16                              # the chip looks at some bits of the counter only, so a start past the end still ends
@@ -155,6 +156,17 @@ if __name__ == '__main__':
            after('gfx_from_t450', (4, 0xf5), (0xc0, 0xe6)) + (picture(0xc0, 0xe6, G16, bd, 0),), ('t450_locked', LOCK + PAL16 + screen(4, 0xf5), text(4, 0x75, G16, bd)),
            ('t450_12bit', UNLOCK + W + screen(4, 0xf5, split(C[16])), text(4, 0xf5, C[:16], C[16]))]
     P5 = shots(tx) + shots(t4) + shots(t4[:6], 'still_busy')
+    # the enhanced font: bit 2 of $FF8A, with bit 0 (5) and alone (4). RAM holds every code many times over
+    N_ = lambda k, v98, v99, n='', h=0, vs=0, pre=[(0xffd9, 0)]: ('font%d%s_%02x%02x' % (k, n, v98, v99) + ('_x%02x' % h if h else '') + ('_v%d' % vs if vs else ''), pre + PAL16 + KNOCK(k) + [x if x[0] != 0xff9c else (0xff9c, vs) for x in screen(v98, v99, hoff=h)[1:]], text(v98, v99 if k & 1 else v99 & 0x7f, G16, bd, h, vs, new=1))
+    fo = [N_(4, 3, v) for v in (0x15, 0x14, 0x11, 0x10, 0x05, 0x04, 0x01, 0x00)] + [N_(4, l, v) for l in (4, 5, 6) for v in (0x75, 0x64)] + [N_(4, l, 0x75, vs=n) for l, n in ((3, 3), (4, 3), (6, 7), (3, 12), (6, 14))]
+    fo += [N_(4, 3, 0x15, n, pre=p) for n, p in (('turbo', F), ('slow', [(0xffd8, 0)]))] + [N_(4, 3, 0x15, h=h) for h in (6, 0x81)] + [N_(4, 4, 0xf5)]
+    fo += [N_(5, 4, 0xf5, n, pre=p) for n, p in (('', [(0xffd9, 0)]), ('turbo', F), ('slow', [(0xffd8, 0)]))] + [N_(5, l, v) for l in (3, 4, 5, 6) for v in (0xf4, 0xe5, 0xf1, 0xe0)] + [N_(5, 4, 0xf5, vs=4), N_(5, 6, 0xf5, vs=9), N_(5, 4, 0xf5, h=0xd5), N_(5, 3, 0x75)]
+    fo += [('font_off_again', PAL16 + KNOCK(5) + screen(4, 0xf5) + KNOCK(1), text(4, 0xf5, G16, bd)), ('font_on_late', PAL16 + KNOCK(1) + screen(4, 0xf5) + KNOCK(5), text(4, 0xf5, G16, bd, new=1)),
+           ('font_not_gfx', PAL16 + KNOCK(5) + screen(0x80, 0x1e), picture(0x80, 0x1e, G16, bd, 0)), ('font_not_450gfx', PAL16 + KNOCK(5) + screen(0xc0, 0xe6), picture(0xc0, 0xe6, G16, bd, 0))]
+    P5 += shots(fo) + shots(fo[:2] + [x for x in fo if x[0].startswith('font5_04f5')][:1], 'still_busy')
+    # the CoCo 1/2 text screen, semigraphics among it: the font must change nothing there. The two are compared
+    cc = [('font_coco%d' % k, PAL16 + KNOCK(k) + screen(0, 0)[1:] + [(0xff90, 0x80), (0xff9c, 15), (0xff9a, 9)], np.zeros((240, 720, 3), np.uint8)) for k in (1, 5)]; shots(cc, procs=1, quiet=True)
+    a, b = (np.fromfile(OUT + '/enh/font_coco%d.rgb' % k, np.uint8) for k in (1, 5)); P5 += not (a == b).all() or len(np.unique(a)) < 3; print('font: CoCo 1/2 text the same', bool((a == b).all()), 'values', len(np.unique(a)))
     # blink: the timer's end turns it over. Run a few times until both ways have been seen, with 450 lines and without
     bl = [('blink%d_%02x' % (k, v), PAL16 + UNLOCK + screen(4, v) + [(0xff91, 0x20)] + [(0xff95, 200), (0xff94, 15)] + [(0xffd9, 0)] * (3 + k) + [(0xff95, 0), (0xff94, 0)], None) for k in range(6) for v in (0x75, 0xf5)]
     shots([(n, w, np.zeros((240, 720, 3), np.uint8)) for n, w, _ in bl], procs=1, quiet=True); seen = {}

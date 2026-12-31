@@ -25,6 +25,7 @@ module gime_beam_video (
     input [3:0] bank, input blink,
     output reg row640=0,                                 // 640 bytes a line, one row or two of 320: at 0.89 MHz the memory then gives them a second slot
     input rdue,                                          // a memory refresh is due: the wide rows' reads wait for it
+    input fnt,                                           // CoCo 3 text in the enhanced font ($FF8A bit 2; section 8 of that page). 0 = the GIME87's
     input enh,                                           // enhanced modes unlocked ($FF8A bit 0; docs/ENHANCED-MODES.md). 0 = a GIME87
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
     output reg out_en, output reg [9:0] out_x, output reg [8:0] out_y, output reg [11:0] out_rgb, out_rgb2, output reg out_inside,
@@ -237,16 +238,16 @@ module gime_beam_video (
         end
 
     // ---- everything the dot side needs, LATE ticks behind
-    localparam W=76;
+    localparam W=77;
     reg [W-1:0] dl[0:31]; reg [4:0] dp=0; reg [W-1:0] d=0, din_r=0; reg dt0=0, dt=0;
     wire [W-1:0] din={ry,rlast,h[2:0],k,sync,pic,hblank|vblank,vborder,row,half,underline,blink,
-                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide,start2,d_bank,d_ok,dv};
+                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide,start2,d_bank,d_ok,dv,fnt};
     reg need_c=0; always @(posedge clk) if (t && k==3) need_c<=!vborder_d && vis && !ahead;
     always @(posedge clk) begin dt0<=t2; dt<=dt0; if (t2) begin d<=dl[dp]; din_r<=din; end
         if (dt0) begin dl[dp]<=din_r; dp<=dp+5'd1; end end        // write one clock after the read: no read-before-write needed
     wire [8:0] D_y; wire D_l; wire [2:0] D_h, D_k; wire D_sync,D_pic,D_blank,D_vb; wire [3:0] D_row;
-    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok,D_dv;
-    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok,D_dv}=d;
+    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok,D_dv,D_fnt;
+    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok,D_dv,D_fnt}=d;
     // the palette, written the same number of ticks behind
     // Colours are 12 bits, {high 6, low 6}, each half in the GIME's order RGBRGB. A normal write sets both halves alike, which is the GIME's
     // colour; the low half is looked at only while unlocked.
@@ -277,9 +278,9 @@ module gime_beam_video (
     // ---- the same signals one clock later, from flip-flops instead of straight from the memory block (timing). d changes one clock before dt,
     // so while dt is high both are equal: everything below that acts on dt uses P_, what runs a clock earlier uses D_.
     reg [W-1:0] d2=0; always @(posedge clk) d2<=d;
-    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok, P_dv;
+    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok, P_dv, P_fnt;
     wire [8:0] P_y; wire [2:0] P_h, P_k, P_gm; wire [3:0] P_row, P_acci, P_pwa; wire [5:0] P_bd, P_bl; wire [7:0] P_pwd;
-    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv}=d2;
+    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv,P_fnt}=d2;
     // ---- dot rate and loading
     wire r14 = P_gfx ? P_h2 && !P_c1 && (P_h1 ? P_attr : !P_attr) : P_h2;
     wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
@@ -332,19 +333,29 @@ module gime_beam_video (
         if (v_ld) begin vs0<=vbyte(vw0,w_i[1:0]); vs1<=vbyte(vw1,w_i[1:0]); v_t<=v_tm; end
         else begin v_t<=v_t-5'd1; if ((v_t & v_m)==0) begin vs0<=vnext(vs0,{P_c1,P_attr}); vs1<=vnext(vs1,{P_c1,P_attr}); end end
     end
-    // ---- 450 lines of text: the letters of both rows from a second copy of the font, one after the other, over and over; a letter lasts 8 ticks or more, a
-    // round takes less than two. The attribute is the byte after the letter, in the same word.
-    (* syn_romstyle = "block_rom", rom_style = "block" *) reg [4:0] font2[0:1023]; integer ti; initial for (ti=0;ti<1024;ti=ti+1) font2[ti]=FONT[ti*5+:5];
-    reg [9:0] tf_a=0; reg [4:0] tf_q=0, tg0=0, tg1=0; reg tf_s=0, tf_s2=0; reg [6:0] ts0=0, ts1=0; reg [7:0] ta0=0, ta1=0;
+    // ---- the second font memory (fpga/font/mkfont.py), for 450 lines of text and for the enhanced font. It holds the enhanced font's 256 characters; the
+    // GIME87's 128 are among them, three under another code. It is read for one row of letters, then for the other, over and over: a letter lasts 8 ticks or
+    // more, a round takes less than two. In 450 lines the letters come from the buffer, else both turns look at the letter of the GIME87's own path, latched
+    // three ticks before it is used. The attribute is the byte after the letter, in the same word.
+`include "gime_tang_font.vh"
+    (* syn_romstyle = "block_rom", rom_style = "block" *) reg [8:0] font2[0:2047]; integer ti;
+    initial for (ti=0;ti<1024;ti=ti+1) begin font2[ti]=FONT2[ti*9+:9]; font2[ti+1024]=FONT2[(ti+1024)*9+:9]; end   // Gowin stops at 2000 rounds
+    reg [7:0] tf_c=0; reg [3:0] tf_r=0; reg [10:0] tf_a=0; reg [8:0] tf_q=0; reg [2:0] tf_s=0; reg [1:0] tf_b=0; reg [7:0] tg0=0, tg1=0, ts0=0, ts1=0, ta0=0, ta1=0;
     wire [7:0] tc0=vbyte(vw0,w_i[1:0]), tc1=vbyte(vw1,w_i[1:0]);
     always @(posedge clk) begin
-        tf_a<=tk[2] ? {tc1[6:0],s_r1[2:0]} : {tc0[6:0],s_r0[2:0]}; tf_s<=tk[2]; tf_q<=font2[tf_a]; tf_s2<=tf_s;
-        if (tf_s2) tg1<=tf_q; else tg0<=tf_q;
+        tf_c<=!P_dv ? bw : tk[2] ? tc1 : tc0; tf_r<=!P_dv ? P_row : tk[2] ? s_r1 : s_r0; tf_s<={tf_s[1:0],tk[2]};
+        // below line 7 the shades go on with lines 6 and 7 in turn, the others with 7; bit 8 of the memory tells which characters go on there at all
+        tf_a<={P_fnt ? tf_c : tf_c[6:0]==7'h5e ? 8'h80 : tf_c[6:0]==7'h5f ? 8'h81 : tf_c[6:0]==7'h60 ? 8'h5e : {1'b0,tf_c[6:0]},
+               !tf_r[3] ? tf_r[2:0] : {2'b11, tf_r[0] || !(tf_c[7:2]==6'h2c && tf_c[1:0]!=2'd3)}};
+        tf_q<=font2[tf_a]; tf_b<={tf_b[0],tf_r[3]};
+        if (tf_s[2]) tg1<=tf_b[1] && !tf_q[8] ? 8'd0 : tf_q[7:0]; else tg0<=tf_b[1] && !tf_q[8] ? 8'd0 : tf_q[7:0];
         if (dt) begin
-            if (v_ld) begin ts0<=s_r0[3] ? 7'd0 : {1'b0,tg0,1'b0}; ts1<=s_r1[3] ? 7'd0 : {1'b0,tg1,1'b0}; ta0<=vbyte(vw0,{w_i[1],1'b1}); ta1<=vbyte(vw1,{w_i[1],1'b1}); end
-            else if ((v_t & v_m)==0) begin ts0<={ts0[5:0],1'b0}; ts1<={ts1[5:0],1'b0}; end
+            if (P_dv ? v_ld : dot && load) begin ts0<=tg0; ts1<=tg1; end
+            else if (P_dv ? (v_t & v_m)==0 : dot) begin ts0<={ts0[6:0],1'b0}; ts1<={ts1[6:0],1'b0}; end
+            if (v_ld) begin ta0<=vbyte(vw0,{w_i[1],1'b1}); ta1<=vbyte(vw1,{w_i[1],1'b1}); end
         end
     end
+    wire pixs = P_fnt && txtp && !P_coco ? (ts0[7] || (P_ul && at[6] && P_attr)) && show : pix;
     function [3:0] tdot; input d, u; input [7:0] a; input at_on, hide; reg p; begin
         p = (d || (u && a[6] && at_on)) && !(at_on && a[7] && hide); tdot = at_on ? {p, p?a[5:3]:a[2:0]} : {3'd0,p}; end endfunction
     // ---- colour number: each group adds its own bits
@@ -354,10 +365,10 @@ module gime_beam_video (
     wire four = P_coco && P_gfx && !P_gm[0], two = P_coco && P_gfx && P_gm[0];
     wire g1 = P_gfx && !P_coco && P_c1, g0 = P_gfx && !P_coco && P_attr;
     wire [3:0] col;
-    assign col[0] = (P_gfx && q[0]) || (txtp && P_attr && (pix?at[3]:at[0])) || (semi && txtp && lit && rb[4]) || (txtp && !P_attr && !semi && pix);
-    assign col[1] = ((g0||g1) && q[1]) || (en && (pix?at[4]:at[1])) || (semi && lit && rb[5]) || (four && q[1]) || (two && P_css) || (letter && P_css);
-    assign col[2] = letter || (semi && lit && rb[6]) || (four && P_css) || (en && (pix?at[5]:at[2])) || (g1 && q[2]);
-    assign col[3] = (g1 && q[3]) || (en && pix) || (semi && !lit) || two || letter;
+    assign col[0] = (P_gfx && q[0]) || (txtp && P_attr && (pixs?at[3]:at[0])) || (semi && txtp && lit && rb[4]) || (txtp && !P_attr && !semi && pixs);
+    assign col[1] = ((g0||g1) && q[1]) || (en && (pixs?at[4]:at[1])) || (semi && lit && rb[5]) || (four && q[1]) || (two && P_css) || (letter && P_css);
+    assign col[2] = letter || (semi && lit && rb[6]) || (four && P_css) || (en && (pixs?at[5]:at[2])) || (g1 && q[2]);
+    assign col[3] = (g1 && q[3]) || (en && pixs) || (semi && !lit) || two || letter;
     // ---- to the output. Sync goes through the same two dot stages, so the picture stays put against it in every mode
     reg [3:0] cn=0; reg [11:0] pr=0; reg [3:0] cnb=0; reg [11:0] prb=0; wire [3:0] pi4 = P_acc?P_acci:cn, pi4b = P_acc?P_acci:cnb; reg pm=0; reg [1:0] hb=3, hs=0; reg hs_d=0;
     wire oh = !P_gm[2] || P_gm[1];
@@ -375,8 +386,8 @@ module gime_beam_video (
             if (dot) begin
                 q<=qn; sr <= P_row[3] ? 7'd0 : load ? {1'b0,glyph,1'b0} : {sr[5:0],1'b0};
                 if (load) begin at<=bx; rb<=bw; end
-                cn<=P_dv?(P_gfx?vdot(vs0,{P_c1,P_attr}):tdot(ts0[6],s_u0,ta0,P_attr,P_blink)):w16?(P_k[0]?wq[3:0]:wq[7:4]):col; cn8<=P_dv?vs0:P_wide?wq:q; cm8<=P_enh && g1 && g0;
-                cnb<=P_gfx?vdot(vs1,{P_c1,P_attr}):tdot(ts1[6],s_u1,ta1,P_attr,P_blink); cn8b<=vs1; prb<=cm8 ? c8 : rgb12(pal[pi4b],pal_lo[pi4b]); pr<=cm8 ? (P_dv?c8a:c8) : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
+                cn<=P_dv?(P_gfx?vdot(vs0,{P_c1,P_attr}):tdot(ts0[7],s_u0,ta0,P_attr,P_blink)):w16?(P_k[0]?wq[3:0]:wq[7:4]):col; cn8<=P_dv?vs0:P_wide?wq:q; cm8<=P_enh && g1 && g0;
+                cnb<=P_gfx?vdot(vs1,{P_c1,P_attr}):tdot(ts1[7],s_u1,ta1,P_attr,P_blink); cn8b<=vs1; prb<=cm8 ? c8 : rgb12(pal[pi4b],pal_lo[pi4b]); pr<=cm8 ? (P_dv?c8a:c8) : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
             end
             if (P_k[1:0]==3) side<=!P_h[0];
             hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=P_y;

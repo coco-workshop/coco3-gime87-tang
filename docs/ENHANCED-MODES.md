@@ -123,6 +123,33 @@ GIME-TANG answers as one. $21 is what a real GIME-X reads, measured by the autho
 Locked, and at $FFEE always, a read gives the ROM's byte as on a GIME87. In the unlocked read the ROM is taken off the bus (S0-S2 = 7), or two chips would drive it.
 A program that insists on a CoCo3FPGA is not served. GIME-TANG's own identification stays at $FF8A.
 
+### 8. Enhanced text font ($FF8A bit 2)
+**Built 2026-12-31** (owner; ours, neither the GIME-X nor CoCo3FPGA has it as far as we know). While bit 2 of $FF8A is set, CoCo 3 text uses all eight bits of the character byte and shows
+256 characters of 8 x 8 dots, line graphics among them. Off, at power-up and after a reset without KEEP, text is a GIME87's, which ignores bit 7. It does not need bit 0; for 450 lines
+both have to be on (write 5). The CoCo 1/2 text screen, semigraphics and graphics are not touched. Colours, blink, underline, both scrolls and all widths work as before.
+
+![The 256 characters](img/enhanced-font.png)
+
+| Codes | Characters |
+|---|---|
+| $00-$1F | as the GIME87: accented letters |
+| $20-$7F | ASCII. As the GIME87, but $5E is `^` (was an up arrow), $5F `_` (was a left arrow) and $60 a backtick (was `^`). $7F stays a second `_` |
+| $80-$83 | arrows: up, left (the GIME87's two), right, down |
+| $84-$87 | round corners for the single lines: `╭` `╮` `╯` `╰` |
+| $88-$95 | triangles up, down, left, right; bullet, ring; tick, cross; box empty, chosen; spade, heart, diamond, club |
+| $96-$9F | quarter blocks. With $DB-$DF and the blank every character is a grid of 2 x 2 |
+| $A0-$A5, $A6-$AB | bars of 1, 2, 3, 5, 6, 7 eighths: up from the bottom; right from the left. $DC and $DD are the halves |
+| $AC-$AF | copyright, Enter key, music note, ellipsis |
+| $B0-$DF | shades, line graphics and blocks at their IBM PC (code page 437) codes |
+| $E0-$FF | Greek and maths at their PC codes; $FF blank |
+
+- **Rows of 9 to 11 lines:** what has to join the row below ($84-$87, $96-$AB, $B0-$DF, $F4, $F5) goes on there: the shades with their lines 6 and 7 in turn, the others with line 7. The
+  other characters are blank there, as on a GIME87. So the lower half block is then taller than the upper.
+- **BASIC:** `PRINT CHR$(196)` in WIDTH 80 stores 196 unchanged (tried in XRoar with the CoCo 3's ROM). `^` shows as `^` and is still "to the power of".
+- **A program that leaves bit 7 set** in character bytes shows other characters with the font on.
+- **In the core:** the second font memory, there for 450-line text, holds the 256 characters; the GIME87's 128 are among them. The GIME87's own letter path is unchanged, and the choice falls after
+  it. The shapes are in `fpga/font/glyphs.txt`, drawn for this project; `mkfont.py` beside it makes the core's file.
+
 ## Decisions
 **Decided (owner, 2026-12-28)**
 1. **Locked until switched on.** All of this is off at power-up, and GIME-TANG is then a GIME87 (requirement 8). A program unlocks it first. A program
@@ -146,7 +173,7 @@ here they read as on a GIME87.
 
 ## Prototype (2026-12-28; simulation and a bare Tang)
 Built: the lock, 256 colours with rows of 16 to 320 bytes, the 256-entry palette with $FFE0, 12-bit palette registers and border.
-`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, and 450 lines in text. Not built: SG6 and section 6.
+`ENABLE_ENHANCED=0` leaves all of it out. Since 2026-12-29 also 16 colours in rows of 256 and 320 bytes (512 and 640 dots). Since 2026-12-30 semigraphics 8, 12 and 24, and 256 colours in rows of 512 and 640 bytes (512 and 640 dots), and 450 lines. Since 2026-12-31 210 lines, 450 lines in text, and the enhanced text font. Not built: SG6 and section 6.
 $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 colours.
 
 | Check | Result |
@@ -158,6 +185,7 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | 256 colours in 640 dots, the same way (2026-12-30): 33 of the 190 runs now in `enhanced.py`, as for 512 | all 190 right, no late memory read; right on a bare Tang (2026-12-30) |
 | 450 lines, both rows of every line (2026-12-30): 120 of the 310 runs now in `enhanced.py`: every row length and number of colours, heights, lines per row, scrolling, $FF9C, three speeds, to and from other modes, locked | all 310 right, no late memory read; two of these screens right on a bare Tang (2026-12-30) |
 | Text with 450 lines (2026-12-31): 40 screens and 6 more with a program writing all the time, against pictures worked out from RAM and the font: every width, 8 to 11 lines a row, 384 to 450 lines, both scrolls, three speeds, 12-bit colours, to and from other modes, locked; blink in both states. The same rule gives the GIME87's own text screens (16) | all right, no late memory read; not run on a Tang |
+| Enhanced font (2026-12-31): 54 screens against pictures worked out from RAM and the glyphs: every width, with and without attributes, 8 to 11 lines a row, 192 to 450 lines, both scrolls, three speeds, switched on and off, with and without bit 0; graphics and the CoCo 1/2 text screen unchanged by it | all right, no late memory read; not run on a Tang |
 | 210 lines (2026-12-31): 71 more runs in `enhanced.py`: graphics in 2 to 256 colours, rows of 80 to 640 bytes, 420 lines, lines per row, three speeds, to and from other heights, with a program writing all the time; text and 50 Hz against the 225-line screen. The border interrupt against 192 lines at 60 and 50 Hz (`regs.py height210`). Locked: `programs.py`, `regs.py heights` | all right, no late memory read; not run on a Tang |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
