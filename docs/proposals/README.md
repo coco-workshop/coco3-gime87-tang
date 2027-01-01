@@ -14,6 +14,7 @@ the review's notes at the end. Left out here: comparisons with other machines an
 | [Sprites: load list](sprites-load-list.md) | animation; one layout in RAM for sprites and tiles | proposed |
 | [Tilemap backgrounds](tilemap.md) | one or two scrolling layers | proposed |
 | [Sample player](sample-player.md) | 8 voices of sampled sound from RAM, over HDMI | proposed; rate limit and place in the order agreed 2027-01-01 |
+| [16 colours in text](text-colors.md) | letter and background each any of 16 colours | proposed, **low priority** |
 
 Also on file, in [ENHANCED-MODES.md](../ENHANCED-MODES.md): 640 x 450 in 256 colours (longer memory reads), palette bank and colour cells.
 
