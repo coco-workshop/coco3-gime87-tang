@@ -374,12 +374,12 @@ module gime_tang_top #(
     wire [22:0] sd_addr; wire [15:0] sd_din,sd_dout;
     wire [31:0] sd_dout32; wire [1:0] sd_wdm;
     // clk108 now runs at 114.545 MHz; SDRAM waits rounded up to suit.
-    sdram #(.FREQ(114_545_000),.T_RCD(5'd3),.T_RP(5'd3),.T_RC(5'd8)) sdram_controller(.SDRAM_DQ(IO_sdram_dq),.SDRAM_A(O_sdram_addr),
+    gime_sdram #(.FREQ(114_545_000),.T_RCD(5'd3),.T_RP(5'd3),.T_RC(5'd8)) sdram_controller(.SDRAM_DQ(IO_sdram_dq),.SDRAM_A(O_sdram_addr),
         .SDRAM_BA(O_sdram_ba),.SDRAM_nCS(O_sdram_cs_n),
         .SDRAM_nWE(O_sdram_wen_n),.SDRAM_nRAS(O_sdram_ras_n),
         .SDRAM_nCAS(O_sdram_cas_n),.SDRAM_CLK(O_sdram_clk),
         .SDRAM_CKE(O_sdram_cke),.SDRAM_DQM(O_sdram_dqm),
-        .clk(clk108),.clk_sdram(clk108p),.resetn(sdram_reset_n),
+        .clk(clk108),.clk_sdram(clk108p),.resetn(sdram_reset_n),.long_rd(1'b0),.long_data(),   // long reads: not used yet
         .rd(sd_rd),.wr(sd_wr),.refresh(sd_refresh),.addr(sd_addr),
         .din(sd_din),.wdm(sd_wdm),.dout(sd_dout),.dout32(sd_dout32),
         .data_ready(sd_data_ready),.busy(sd_busy),.enabled(sdram_enabled));

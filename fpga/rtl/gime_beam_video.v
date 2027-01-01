@@ -292,12 +292,13 @@ module gime_beam_video (
     wire [8:0] P_y; wire [2:0] P_h, P_k, P_gm; wire [3:0] P_row, P_acci, P_pwa; wire [5:0] P_bd, P_bl; wire [7:0] P_pwd;
     assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv,P_fnt,P_sg6,P_full,P_f2}=d2;
     // ---- dot rate and loading
-    wire r14 = P_gfx ? P_h2 && !P_c1 && (P_h1 ? P_attr : !P_attr) : P_h2;
-    wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
-    wire r3  = P_gfx && ((!P_h2 && P_h1 && !P_c1 && P_attr) || (!P_h2 && !P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && P_c1));
-    wire w16 = P_wide && !P_attr && (!P_full || P_f2);                           // wide rows in 16 colours: a dot every tick, the high half of the byte first
-    wire P_v = P_dv || (P_full && (!P_c1 || !P_gfx));                   // the dots come from the decoder of the 450-line modes, below: it knows every number of colours
-    wire w1t = P_wide && P_h1 && !P_full;                   // rows of 512 and 640 bytes: a byte every tick. Full border: 176 bytes, a byte every four; 352 (P_f2), every two
+    // Worked out a clock ahead from D_ and registered beside d2 (timing, 2027-01-01): at every clock the same as from P_.
+    wire r14_d = D_gfx ? D_h2 && !D_c1 && (D_h1 ? D_attr : !D_attr) : D_h2; reg r14=0; always @(posedge clk) r14<=r14_d;
+    wire r7_d = D_gfx ? (!D_h2 && D_h1 && !D_c1 && !D_attr) || (D_h2 && !D_h1 && !D_c1 && D_attr) || (D_h2 && D_h1 && D_c1) : !D_h2; reg r7=0; always @(posedge clk) r7<=r7_d;
+    wire r3_d = D_gfx && ((!D_h2 && D_h1 && !D_c1 && D_attr) || (!D_h2 && !D_h1 && !D_c1 && !D_attr) || (D_h2 && !D_h1 && D_c1)); reg r3=0; always @(posedge clk) r3<=r3_d;
+    wire w16_d = D_wide && !D_attr && (!D_full || D_f2); reg w16=0; always @(posedge clk) w16<=w16_d;                           // wide rows in 16 colours: a dot every tick, the high half of the byte first
+    wire P_v_d = D_dv || (D_full && (!D_c1 || !D_gfx)); reg P_v=0; always @(posedge clk) P_v<=P_v_d;                   // the dots come from the decoder of the 450-line modes, below: it knows every number of colours
+    wire w1t_d = D_wide && D_h1 && !D_full; reg w1t=0; always @(posedge clk) w1t<=w1t_d;                   // rows of 512 and 640 bytes: a byte every tick. Full border: 176 bytes, a byte every four; 352 (P_f2), every two
     wire dot = r14 || w16 || w1t || P_v || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
     wire ld3 = P_gfx ? (P_h2 || (P_h1 ? P_h[0] : P_h[1:0]==1)) : (P_h2 || P_h[0]);
     wire load = (P_k==3 && ld3) || (P_k==7 && P_gfx && P_h2 && P_h1);
