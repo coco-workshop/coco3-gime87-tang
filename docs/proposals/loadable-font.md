@@ -1,6 +1,6 @@
 # GIME-TANG: a font loaded by the program (proposal)
 
-> **Status:** **Draft, for the owner to decide.** The idea is the owner's (2027-01-01). Nothing is built or simulated. [All proposals](README.md)
+> **Status:** **Proposed; the owner's idea and decisions (2027-01-01).** Comes after the 117 columns of the [text modes](text-modes.md). Nothing is built or simulated. [All proposals](README.md)
 
 2027-01-01.
 
@@ -33,7 +33,7 @@ Through the [function registers](function-registers.md), which the sprites need 
 | Function | Write | Read |
 |---|---|---|
 | font address, 2 bytes | where the font is | the same |
-| font control | bit 0 = copy it now; bit 1 = show the loaded font instead of the enhanced one | bit 0 = still copying |
+| font control | bit 0 = copy it now; bit 1 = show the loaded font instead of the enhanced one; bit 4 = copy into font 2, bit 5 = show font 2: **set aside** | bit 0 = still copying; the others as written, 4 and 5 read 0 for now |
 
 - **The copy is made below and above the picture,** so no half-changed letters are seen. 512 words of four bytes: about 4 lines' worth of memory reads of the 22 lines or more outside the picture (calculated). So a new font every frame is possible, for moving characters.
 - $FF8A bit 2 has to be on as well, so bit 2 off always gives the GIME87's letters.
@@ -49,11 +49,11 @@ Through the [function registers](function-registers.md), which the sprites need 
 | CPU time | writing the address and one bit | calculated |
 | Timing | one more choice in the letters' path, which has a clock to spare | to be seen |
 
-## To decide
+## Decided (owner, 2027-01-01)
 
-1. One loaded font, or two to switch between (one memory block more)?
-2. Eight lines a character, or all 11 drawn (one memory block more, 4,096 bytes of RAM)?
-3. Where in the order: after the function registers. Before or after 117 columns?
+1. **One loaded font first, room for two.** The bits that choose and load the second are set aside from the start and read 0 until it is built, so programs can test for it. It takes one memory block more.
+2. **Eight lines a character.**
+3. **After 117 columns.**
 
 ## Suggested checks
 
