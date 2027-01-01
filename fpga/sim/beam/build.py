@@ -13,7 +13,7 @@ def rom(name):
     b = open('%s/%s.bin' % (OUT, name), 'rb').read(); assert len(b) == 32768
     open('%s/%s.hex' % (OUT, name), 'w').write('\n'.join('%02x' % x for x in b) + '\n')
 
-def ours(tag, romname, main, artifact=0):
+def ours(tag, romname, main, artifact=0, scan=0):
     """The picture bench sim/pic.sv, quiet, with another ROM and the beam module's output on its ports."""
     s = open(FPGA + '/sim/pic.sv').read()
     i = s.index(' // turbo statistics'); s = re.sub(r'\$(display|write)\(', r'if(0) $\1(', s[:i]) + 'endmodule\n'   # the checks after it look into the old renderer
@@ -22,10 +22,10 @@ def ours(tag, romname, main, artifact=0):
         assert a in s, a
         s = s.replace(a, b, 1)
     r('output gk);', 'output gk, output ben, output [9:0] bx, output [8:0] by, output [5:0] brgb, output bin, output [15:0] blate, output reg [31:0] nref, output reg [31:0] tcn, output reg [31:0] tcmax, output reg [31:0] tcover);')
-    r('"/tmp/coco3.hex"', '"%s/%s.hex"' % (OUT, romname)); r('.RESET_HOLD_CYCLES(2000)', '.RESET_HOLD_CYCLES(2000),.ARTIFACT_MODE(ART)')
+    r('"/tmp/coco3.hex"', '"%s/%s.hex"' % (OUT, romname)); r('.RESET_HOLD_CYCLES(2000)', '.RESET_HOLD_CYCLES(2000),.ARTIFACT_MODE(ART),.SCANLINES(SCAN)')
     # a write to $FF60 sets the GIME's three interrupt inputs, for regs.py (the same in die())
     r(".il_n(3'b111)", '.il_n(ilp)'); r(' wire nhalt,nnmi;', " reg [2:0] ilp=7; always @(posedge clk) if(fall&&!RW&&A==16'hff60) ilp<=WD[2:0];\n wire nhalt,nnmi;")
-    r('module pic(', 'module pic #(parameter [1:0] ART=0) (')
+    r('module pic(', 'module pic #(parameter [1:0] ART=0, parameter [1:0] SCAN=0) (')
     r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb={dut.machine.beam.out_rgb[11],dut.machine.beam.out_rgb[7],dut.machine.beam.out_rgb[3],dut.machine.beam.out_rgb[10],dut.machine.beam.out_rgb[6],dut.machine.beam.out_rgb[2]},bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
       ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer tcl=0; initial begin tcn=0; tcmax=0; tcover=0; end always @(posedge clk) begin tcl<=tcl+1; if(Ed&!E) begin tcl<=1; if(nres&&dut.turbo_active&&sd==7&&A<16\'hff00) begin tcn<=tcn+1; if(tcl>tcmax) tcmax<=tcl; if(tcl>40) tcover<=tcover+1; end end end\n integer ce=0,lastn=0;')
     open('%s/%s.sv' % (OUT, tag), 'w').write(s)
@@ -34,7 +34,7 @@ def ours(tag, romname, main, artifact=0):
         if 'startup_test' in x or 'gime_tang_ide' in x or 'glenside' in x or 'sd_spi' in x: continue
         f += ['rtl/coco3_dvi.sv', 'rtl/hdmi_encoder.v', 'rtl/hdmi_packets.v'] if x.endswith('coco3_hdmi.sv') else [x]
     p = subprocess.run(['verilator', '--cc', '--exe', '--build', '-O3', '-CFLAGS', '-O3 -march=native', '--no-timing', '--top-module', 'pic', '-Wno-fatal', '-Wno-lint', '-Wno-style', '--x-initial', '0',
-        '-GART=%d' % artifact, '--Mdir', '%s/%s' % (OUT, tag), '-o', 'bench', '%s/%s.sv' % (OUT, tag), 'sim/pic_prims.v', 'sim/prims_nopll.sv', 'sim/fast_startup.v', CPU] + f + ['-Irtl', 'sim/ide_stub.v', HERE + '/' + main], cwd=FPGA, capture_output=True, text=True)
+        '-GART=%d' % artifact, '-GSCAN=%d' % scan, '--Mdir', '%s/%s' % (OUT, tag), '-o', 'bench', '%s/%s.sv' % (OUT, tag), 'sim/pic_prims.v', 'sim/prims_nopll.sv', 'sim/fast_startup.v', CPU] + f + ['-Irtl', 'sim/ide_stub.v', HERE + '/' + main], cwd=FPGA, capture_output=True, text=True)
     if p.returncode: sys.exit(p.stdout[-2000:] + p.stderr[-3000:])
 
 def die():

@@ -9,6 +9,7 @@ module gime_tang_top #(
     parameter integer RESET_HOLD_CYCLES=10800000,
     parameter integer GIME87=1,
     parameter [1:0] ARTIFACT_MODE=2'd1,      // 0 off, 1 blue/orange, 2 reversed
+    parameter [1:0] SCANLINES=2'd0,          // every second HDMI row darker: 0 off, 1 by 25 %, 2 by 50 %, 3 by 75 %
     parameter integer DISTO_2MB=1, NOCAN3_8MB=1,
     parameter integer READ_HOLD=3,           // clocks D0-D7 stay driven after E falls
     parameter integer TURBO_SETUP=7,         // clocks from data ready to E fall in turbo
@@ -273,7 +274,7 @@ module gime_tang_top #(
         .orch_l(orch_left),.orch_r(orch_right),.psg(psg_sound),.gmc(gmc_sound),.sym_l(sym_left),.sym_r(sym_right),.ssc(ssc_audio_pcm),
         .left(hdmi_pcm_left),.right(hdmi_pcm_right));
 `ifndef OLD_RENDERER
-    wire [11:0] beam_rd_addr; wire [12:0] beam_rd_data;
+    wire [11:0] beam_rd_addr; wire [13:0] beam_rd_data;
 `endif
     coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
@@ -551,9 +552,10 @@ module gime_tang_top #(
         else if(compatibility_video) startup_video_blank<=1'b0;
     wire [23:0] visible_hdmi_pixel=startup_video_blank ? 24'h00ff00 : hdmi_pixel_data;
     wire [5:0] visible_border_rgb=startup_video_blank ? 6'b001100 : border_rgb;
+    wire [1:0] scanlines=SCANLINES;
     wire menu_on=1'b0; wire [1:0] menu_page=2'd0;   // nothing in the core opens it yet
     coco3_hdmi #(.ALIGN_SCANLINE_READ(1),.ENABLE_MENU(ENABLE_MENU)) hdmi_output(
-        .menu_on(menu_on),.menu_page(menu_page),
+        .scanlines(scanlines),.menu_on(menu_on),.menu_page(menu_page),
         .frame_mark(frame_mark),
         .pixel_clk(clk27),.serial_clk(clk135),.reset(!board_reset_n),
         .audio_clk(pia1_audio_clk),.audio_pcm_left(hdmi_pcm_left),

@@ -31,6 +31,7 @@ module gime_beam_video (
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
     output reg out_en, output reg [9:0] out_x, output reg [8:0] out_y, output reg [11:0] out_rgb, out_rgb2, output reg out_inside,
     output reg out_mono, out_pmode4, out_css,             // the 2-colour dot itself, for artifact colours
+    output reg out_two,                                   // 450 or 480 lines: the second HDMI row is a row of its own (out_rgb2), not the first one again
     output reg out_bpi, out_moch,                         // $FF98 bits 5 and 4: colour burst turned round, no colour (artifact colours only)
     output reg [15:0] late
 );
@@ -411,7 +412,7 @@ module gime_beam_video (
             end
             if (P_k[1:0]==3) side<=!P_h[0];
             hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=P_y;
-            out_en<=1; out_inside<=!outside; out_mono<=pm; out_pmode4<=P_coco && P_gfx && P_gm==3'd7; out_css<=P_css; out_bpi<=P_bpi; out_moch<=P_moch;
+            out_en<=1; out_inside<=!outside; out_mono<=pm; out_pmode4<=P_coco && P_gfx && P_gm==3'd7; out_css<=P_css; out_bpi<=P_bpi; out_moch<=P_moch; out_two<=P_dv;
             // border colour and blanking do not pass the dot clock: they change half a tick after a dot edge, seen one tick on
             bc <= P_coco ? rgb12({re,gh,bl,re,gl,bl},{re,gh,bl,re,gl,bl}) : rgb12(P_bd, P_enh?P_bl:P_bd); bk <= P_blank;
             out_rgb <= bk ? 12'd0 : !outside ? pr : bc; out_rgb2 <= bk ? 12'd0 : !outside ? (P_dv ? prb : pr) : bc;

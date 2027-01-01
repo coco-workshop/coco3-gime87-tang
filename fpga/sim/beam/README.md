@@ -28,6 +28,7 @@ reads a clone and makes its changes in a scratch folder. What it needs is at the
 | HDMI, 60 and 50 Hz: the 720 dots of every line, border included, both copies | as the die model in all the tests above, but for that junk |
 | PMODE 4 artifact colours, 6 screens, both colour sets | as the core on `dev`, no dot different |
 | `artifacts.py`: PMODE 4 with every byte, both colour sets, `ARTIFACT_MODE` 0-2, $FF98 bits 5 and 4 | every dot as worked out from the bytes in memory; seven other modes unchanged by the two bits; changed within a line, they count from the next burst |
+| `scanlines.py`: 15 screens with every second HDMI row 25, 50 and 75 % darker, border included | every dot right; screens of 450 and 480 lines unchanged |
 | Late memory reads, 0.89 and 1.79 MHz, 160-byte rows | none, also with a program that writes to RAM all the time |
 | Late memory reads, turbo, with both programs | none (from 2026-12-26: video reads in the CPU's write cycles) |
 | Turbo RAM check (`programs.py turbo`): bursts written and read back under a 160-byte picture | 582 blocks, no byte wrong; 1.5 million turbo RAM cycles, all 40 clocks |
