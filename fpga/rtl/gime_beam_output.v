@@ -9,20 +9,24 @@
 // Artifact colours: the same lookup as the old renderer (ntsc_artifact_decode.v, MAME's table): a pair of PMODE 4 dots takes its
 // colours from the six dots around it; outside the picture the dots count as set. That needs the next pair, so every dot is held
 // back HOLD dots.
+// $FF98 bits 5 and 4 act on the artifact colours as on a GIME87's composite output (gime-die's NOTES.md, Luc Dion's measurements on a 1986 and a 1987): bit 5 turns
+// the colour burst round, so the two colours change places; bit 4 takes the burst away, so PMODE 4 is as without artifact colours. Both are taken once a line,
+// in the middle of the burst (80 to 120 dots after /HS falls, from the gates): a write later in the line counts from the next. That last point is not measured.
 module gime_beam_output (
     input clk, input [1:0] artifact_mode,
-    input in_en, input [9:0] in_x, input [8:0] in_y, input [11:0] in_rgb, in_rgb2, input in_inside, in_mono, in_pmode4, in_css,
+    input in_en, input [9:0] in_x, input [8:0] in_y, input [11:0] in_rgb, in_rgb2, input in_inside, in_mono, in_pmode4, in_css, in_bpi, in_moch,
     input rd_clk, input [11:0] rd_addr, output [12:0] rd_data
 );
     localparam [9:0] HOLD=10'd8, FIRST=10'd136;                 // dot after /HS shown at HDMI pixel 0
     reg [26:0] dl[0:HOLD-1]; integer i;                          // {rgb2, pmode4, css, inside, rgb}
     reg [15:0] m=16'hffff;                                      // the dots themselves, m[0] = newest
     reg bank=0, en1=0; reg [9:0] ox=0;
+    reg rev=0, moch=0; always @(posedge clk) if (in_en && in_x==10'd100) begin rev<=(artifact_mode==2'd2)^in_bpi; moch<=in_moch; end
     always @(posedge clk) begin
         en1<=in_en;
         if (in_en) begin
             m<={m[14:0], in_mono || !in_inside};
-            dl[0]<={in_rgb2, in_pmode4 && artifact_mode!=0, in_css, in_inside, in_rgb}; for (i=1;i<HOLD;i=i+1) dl[i]<=dl[i-1];
+            dl[0]<={in_rgb2, in_pmode4 && artifact_mode!=0 && !moch, in_css, in_inside, in_rgb}; for (i=1;i<HOLD;i=i+1) dl[i]<=dl[i-1];
             if (in_x==0) bank<=in_y[0];
             ox<=in_x-(HOLD-1);                                  // the dot now in dl[HOLD-1]
         end
@@ -34,7 +38,7 @@ module gime_beam_output (
     reg [5:0] near_r=0; reg g_r=0; reg [26:0] d_r=0; reg [9:0] wx_r=0; reg en2=0;
     always @(posedge clk) begin en2<=en1; near_r<=near6; g_r<=g[1]; d_r<=dl[HOLD-1]; wx_r<=ox-FIRST; end
     wire [3:0] index; wire [5:0] unused;
-    ntsc_artifact_decode decode(.neighborhood(near_r),.odd_pixel(g_r),.reverse_phase(artifact_mode==2'd2),.css(1'b0),.color_index(index),.rgb(unused));
+    ntsc_artifact_decode decode(.neighborhood(near_r),.odd_pixel(g_r),.reverse_phase(rev),.css(1'b0),.color_index(index),.rgb(unused));
     wire [26:0] d=d_r; wire [9:0] wx=wx_r;
     (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [12:0] line[0:2047];
     (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [12:0] line2[0:2047];

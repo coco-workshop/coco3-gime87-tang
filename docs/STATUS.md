@@ -9,6 +9,9 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
+- **Artifact colours follow $FF98 (owner, 2027-01-01),** branch `tv-effects`, way back `dev` 1fe078f: bit 5 makes PMODE 4's two colours change places, bit 4 takes them away, as on a GIME87's composite output (Luc Dion's measurements on a
+  1986 and a 1987, in gime-die's NOTES.md). XRoar and VCC do the same. The CoCo 3 ROM sets bit 5 when F1 is held at reset (from its code; not tried). `ARTIFACT_MODE` (0 none, 1 blue/orange, 2 the other way round) still gives the order with bit 5
+  clear. Only PMODE 4: HDMI is an RGB picture and the palette stays. ASSUMED: a write counts from the next line's colour burst. Simulated (`sim/beam/artifacts.py`, 0 wrong); not run on a Tang.
 - **The core on the new memory controller (owner, 2026-12-31),** branch `sdram-long`, merged into `dev` 2027-01-01, way back `dev` eb6279c: `rtl/gime_sdram.v` in place of CoCoTANG's `sdram.v`, its reads of four words not used yet, and no new mode. The SDRAM now runs in
   bursts of two words; the commands and their clocks are as before. **Checks on the final core (2027-01-01):** start-up, turbo, gtiming and gwides the same line for line as `dev`; 124 still screens the same as the 1987 chip model, 79 of 80
   random ones (r27 differs, as before); 57 raster programs as before; register timing 0 different; `border.py`, `enhanced.py` (493 screens), semigraphics 0 wrong, no late memory read; the `bfm_` tests 0 failed. The memory model now follows
