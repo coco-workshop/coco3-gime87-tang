@@ -121,6 +121,6 @@ In the proposal's **step 4** (images and palettes from RAM), in place of the loa
 - The three suggestions under "Decisions wanted" look right.
 - **First frame:** when sprites are switched on, or after a reset, the core takes the list number it finds as already done and loads nothing until it changes.
 - **A busy flag** beside the finished number in $26, for a program that waits.
-- **Longer memory reads** would help here most of all, as loads are long runs: two words a read could about double the figures (estimate).
+- **Longer memory reads** would help here most of all, as loads are long runs: simulated 2026-12-31, four words a read at least double the words a line at every speed ([ENHANCED-MODES.md](../ENHANCED-MODES.md), "Possible experiment").
 - **50 Hz** has 27 more free lines before the picture, so 240 lines are no longer tight there.
 - The free lines (31, 14, 5) agree with where the core opens the picture; the block is read number first, entries after, so a half-written list cannot run.

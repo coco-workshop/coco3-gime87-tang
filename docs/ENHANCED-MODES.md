@@ -224,7 +224,7 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 - **Why 352 and not 360:** the start address counts in steps of 8 bytes; a row of 360 dots has 180.
 - **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
 - **Interrupts:** HBORD comes at the picture's new right edge, 32 fine dots (2.2 us) after that of 320 dots; VBORD after line 240. At 60 Hz only 23 lines are left outside the picture, 38 with 225 lines.
-- **Planned** (owner, 2026-12-31): 704 dots in 256 colours if longer memory reads work.
+- **Planned** (owner, 2026-12-31): 704 dots in 256 colours, 704 x 480 in 16 and 352 x 480 in 256, with longer memory reads: they fit in simulation ("Possible experiment", below).
 - **How a program tests for them:** the identification byte of $FF8A is $A4 or more ([REGISTERS.md](REGISTERS.md)).
 
 ## Decisions
@@ -323,15 +323,39 @@ Worst of these six, clock at which the last word is in:
 
 **Test on a bare Tang:** ten screens with a 6809 inside the FPGA, `SET=enhanced` in `fpga/test/bringup` (its README lists them). All ten right on the Tang (2026-12-28), though some builds of the test crash on the first Tang, which is probably faulty (same README).
 
-## Possible experiment: 640 x 450 in 256 colours (filed 2026-12-31, owner; not built)
-What stops it today is how the core reads the memory, not the memory chip. Every line needs two rows of 640 bytes, 320 words of 4 bytes. The controller fetches one word at a time and opens the
-memory's row again for each; one row of 160 words then takes until clock 6125 of the 7296 in a line at 1.79 MHz, and 7028 in turbo. A second row does not fit.
+## Possible experiment: longer memory reads, for 640 x 450 in 256 colours (simulated 2026-12-31, it fits; not built)
+What stops these modes is how the core reads the memory, not the memory chip. The controller fetches one word of 4 bytes at a time and opens the memory's row again for each. 640 x 450 in 256 colours needs two rows of
+640 bytes a line, 320 words; 704 dots in 256 colours, 704 x 480 in 16 and 352 x 480 in 256 need 176.
 
-- **The idea:** two or four words from one opening (a burst). After the first, each word should cost about one more clock. ESTIMATE, not simulated.
-- **Also needed:** twice the line buffer, 640 words, probably one more memory block (10 of 46 are used).
-- **The risk:** the CPU uses the same controller, and a longer read still has to end before the CPU's turn; turbo leaves the least room. The timing margin of the FPGA may drop.
-- **For a program:** a picture is 288,000 bytes, more than half of 512K. HDMI only, as all of 450 lines.
-- **How:** on a branch of its own, after the modes of `wide-modes` are in `dev`. First a simulation of the reads alone, at the three CPU speeds; if they don't fit, it ends there. 512 dots come with it.
+**The experiment** (`fpga/sim/beam/long_reads.py`, changes only its own scratch copy): the SDRAM is set to bursts of two words, and the picture's reads give one, two or four commands in the row they opened. The CPU's reads and writes
+keep their commands and clocks. A scripted CPU reads and writes without pause in six patterns; the seventh, a write in every cycle for ever, is left out, as in `wide_rows.py`.
+
+| Words a read | 0.89 MHz | 1.79 MHz | 2.86 MHz |
+|---|---|---|---|
+| 1, as built | 315 | 196 | 164 |
+| 2 | 584 | 204 | 328 |
+| **4** | **856** | **408** | **656** |
+| 8 | 688 | 816 | 272 |
+
+Words a line, the least in any line. Two words bring little at 1.79 MHz: today two reads fit in the picture's turn, and of the longer ones only one. Scattered reads (sprites, tiles) give the same with 4.
+
+With 4 words a read, the clock of the 7,296 in a line at which the last word is in:
+
+| Asked for | 0.89 MHz | 1.79 MHz | 2.86 MHz |
+|---|---|---|---|
+| 180 words (176 and a start that is not on a multiple of 16 bytes) | 1535 | 3376 | 2167 |
+| 324 words (320, the same) | 2799 | 6064 | 3624 |
+
+- **The CPU:** no byte wrong, no cycle longer. In turbo the picture's turn has to close two clocks sooner, or a cycle now and then lasts 42 clocks instead of 40; the figures for four words are with three, those for two and eight with none. The CPU's data is ready 7 clocks before E falls
+  in turbo, as now, and 20 at 1.79 MHz (now 10). Refresh as now.
+- **The memory's rules:** the model counts a row opened too early, a read from a closed row, and both sides driving the data at once: none. Every word read was compared.
+- **Room for more:** 408 words at 1.79 MHz are 102 reads a line. 640 x 450 in 256 colours takes 81; two tile layers and 32 sprites about 90 (CALCULATED).
+- **The SDRAM inside the FPGA takes this mode:** measured on one board, a bare Tang (Tang 3, 2026-12-31), at room temperature: test T6 (`fpga/test/bringup/t6_top.v`, with the controller the core would use, `fpga/rtl/gime_sdram.v`), 1,524 passes over
+  all 8 MB without an error, short reads and writes in between. Other Tangs are still to be tried.
+- **Not known yet:** the FPGA's timing margin, and the picture's reader, which has to be
+  written for groups of four words.
+- **Also needed for 512 and 640 dots in 450 lines:** twice the row buffer, probably one more memory block (10 of 46 are used). The modes with 176 words fit in the present one.
+- **For a program:** 640 x 450 in 256 colours is 288,000 bytes, more than half of 512K. HDMI only, as all of 450 lines.
 
 ## Potential later modes: more than 16 colours at 16-colour cost (filed 2026-12-29, owner)
 **An idea on file, not decided and not built.** It is GIME-TANG's own: no GIME-X or CoCo3FPGA has it, so programs using it would run on nothing else. The aim is 64 or more

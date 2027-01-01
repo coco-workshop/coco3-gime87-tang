@@ -16,5 +16,5 @@ the review's notes at the end. Left out here: comparisons with other machines an
 
 Also on file, in [ENHANCED-MODES.md](../ENHANCED-MODES.md): 640 x 450 in 256 colours (longer memory reads), palette bank and colour cells.
 
-**Order (owner, 2026-12-31):** full-border modes, setup menu, sprite pointer trial, longer memory reads (first as an experiment in simulation), one-layer tile trial. The function registers come before the
+**Order (owner, 2026-12-31):** full-border modes, setup menu, sprite pointer trial, longer memory reads (the simulation says they fit, 2026-12-31), one-layer tile trial. The function registers come before the
 pointer trial.
