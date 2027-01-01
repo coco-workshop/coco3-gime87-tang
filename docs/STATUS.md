@@ -9,10 +9,11 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
-- **Full border (owner, 2026-12-31),** branch `border-modes`, way back `dev` dc130fe: 352 and 704 dots by 240 lines, 480 with rows of up to 176 bytes (ENHANCED-MODES, section 10). Simulated (`border.py`, `bfm_border.v`); bare-Tang
-  test `SET=border`: all three screens right on Tang 3 (2026-12-31); `SET=border2`, the seven modes after those: all right there too (2026-12-31). Then text in 88 and 44 columns, simulated (`border.py text`), and test `SET=btext` right on Tang 3 (2026-12-31); with it 1.021 ns (base) and 0.929 (full), one build each. Unchanged: 124 still screens against the 1987 chip model, five raster programs, semigraphics. Two builds before the text (`PLACE=2 ROUTE=2 CLK_NS=7.6`), nothing
-  fails at the real clock: 1.145 ns (base) and 0.939 (full; 1.143 with all the modes), after three slow paths got a register each: the picture's queue of register writes, the memory window's choice of address and the 240-line choice for VBORD.
-  Checked the same after that: 124 still screens, 29 raster programs, the full-border and bus tests. The full set of checks and builds comes before the merge.
+- **Full border (owner, 2026-12-31),** branch `border-modes`, way back `dev` dc130fe: 352 and 704 dots by 240 and 480 lines, text in 88 and 44 columns (ENHANCED-MODES, section 10). The identification byte is $A4.
+  On Tang 3 (2026-12-31) the tests `SET=border`, `border2` and `btext` are right, all twelve screens. Not run in a CoCo.
+  **Checks on the final core (2026-12-31):** `border.py` and `enhanced.py` 0 wrong, no late memory read; `bfm_` window, readback, border, ffpage, psg and devsw 0 failed; 124 still screens the same as the 1987 chip
+  model, 79 of 80 random ones (r27 differs, as before); 57 raster programs the same as on dc130fe; register timing 0 different; semigraphics 0 wrong; start-up, turbo, gtiming and gwides the same line for line as dc130fe.
+  Ten builds, and four more of the full variant: 0 failing paths at the real clock; best files 1.131 ns (base) and 0.945 (full).
 - **`wide-modes` merged into `dev` (owner, 2026-12-31),** way back: `dev` 0fc2f2d. With it: 210 lines, 450-line text, the enhanced text font, semigraphics 6, registers read back, the memory window and the notices.
   Before the merge, on the final core: start-up, turbo and the two timing programs as before; 124 still screens the same as the 1987 chip model, 79 of 80 random ones (r27 as before), 57 program screens as before,
   `regs.py` cases and empty registers 0 different. `main` still waits for the first run in a CoCo.
