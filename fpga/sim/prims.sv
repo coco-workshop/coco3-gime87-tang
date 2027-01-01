@@ -18,17 +18,24 @@ module hdmi #(parameter VIDEO_ID_CODE=2,DYNAMIC_480_576=1,DVI_OUTPUT=0,VIDEO_REF
  assign active_video_50hz=0;
  always @(posedge clk_pixel) if(cx==857) begin cx<=0; cy<=cy==524?0:cy+1; end else cx<=cx+1;
 endmodule
-// Behavioural 8 MB SDRAM (CL3) on the inverted clock.
+// Behavioural 8 MB SDRAM (CL3) on the inverted clock. It takes the burst length (1 or 2) from the mode register, and counts and reports broken rules (since 2026-12-31): a bank opened while open or
+// before tRC or the precharge is over, a read or write in a closed row, a write while read data is still on its way, a refresh with a bank open.
 module sdram_model(input clk,ras_n,cas_n,we_n,input [10:0] a,input [1:0] ba,input [3:0] dqm,inout [31:0] dq);
  reg [31:0] mem[0:2097151]; reg [10:0] row[0:3]; reg [31:0] p1,p2; reg v1=0,v2=0,v3=0,v4=0; reg [31:0] p3,p4;
  // One extra stage: CoCoTANG captures DQ a clock later than ideal CL3 because of
  // on-chip clock/DQ delay (confirmed on its hardware; see sdram.v).
- wire [20:0] ad={ba,row[ba],a[7:0]}; integer k;
+ reg [10:0] mode=0; reg more=0; reg [20:0] na=0; integer broken=0,now=0,ready[0:3]; reg [3:0] open=0;
+ wire [20:0] ad={ba,row[ba],a[7:0]}; wire b2=mode[2:0]==1; integer k; initial for(k=0;k<4;k=k+1) ready[k]=0;
+ task rule; begin broken<=broken+1; if(broken<5) $display("SDRAM: rule broken, command %b bank %0d at clock %0d",{ras_n,cas_n,we_n},ba,now); end endtask
  assign dq=v4?p4:32'bz;
- always @(posedge clk) begin
-  v1<=0; v2<=v1; v3<=v2; v4<=v3; p2<=p1; p3<=p2; p4<=p3;
-  case({ras_n,cas_n,we_n}) 3'b011: row[ba]<=a;
-   3'b101: begin p1<=mem[ad]; v1<=1; end
-   3'b100: for(k=0;k<4;k=k+1) if(!dqm[k]) mem[ad][8*k +: 8]<=dq[8*k +: 8];
+ always @(posedge clk) begin now<=now+1;
+  v1<=0; v2<=v1; v3<=v2; v4<=v3; p2<=p1; p3<=p2; p4<=p3; more<=0; if(more) begin p1<=mem[na]; v1<=1; end
+  case({ras_n,cas_n,we_n}) 3'b000: mode<=a;
+   3'b011: begin row[ba]<=a; if(open[ba]||now<ready[ba]) rule; open[ba]<=1; ready[ba]<=now+8; end
+   3'b101: begin p1<=mem[ad]; v1<=1; if(b2) begin more<=1; na<={ad[20:1],!ad[0]}; end if(!open[ba]) rule;
+      if(a[10]) begin open[ba]<=0; if(now+(b2?5:4)>ready[ba]) ready[ba]<=now+(b2?5:4); end end
+   3'b100: begin for(k=0;k<4;k=k+1) if(!dqm[k]) mem[ad][8*k +: 8]<=dq[8*k +: 8]; if(v1||v2||v3||v4||more||!open[ba]||(b2&&!mode[9])) rule;
+      if(a[10]) begin open[ba]<=0; if(now+5>ready[ba]) ready[ba]<=now+5; end end
+   3'b001: if(open!=0||now<ready[0]||now<ready[1]||now<ready[2]||now<ready[3]) rule;
   endcase end
 endmodule
