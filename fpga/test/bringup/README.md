@@ -184,7 +184,7 @@ Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture rou
 | 4 | the picture of screen 1 with scanlines |
 | 5 | 450 lines, 640 dots in 16 colours: the picture must not change with S1 (its card does) |
 
-Simulation: as described, screen 5's picture the same at all strengths, no late picture read, no bus error. Least margin 0.588 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xCDD4); three other settings gave 0.14 to 0.52 ns. Not yet run on a Tang.
+Simulation: as described, screen 5's picture the same at all strengths, no late picture read, no bus error. Least margin 0.588 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xCDD4); three other settings gave 0.14 to 0.52 ns. **On Tang 3 (2027-01-01): the owner finds all of it very good, by eye.**
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

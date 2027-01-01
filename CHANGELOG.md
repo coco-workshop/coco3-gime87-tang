@@ -12,7 +12,7 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
   control byte through the reset button.
 - The GIME registers and the palette read back what was written while the enhanced modes are on, as on a GIME-X (2026-12-31).
 - Full border: 352 dots in 4, 16 and 256 colours and 704 in 2, 4 and 16, 240 lines, or 480 with rows of up to 176 bytes (2026-12-31).
-- Scanlines on HDMI, off: every second row 25, 50 or 75 % darker, chosen when the file is built (`SCANLINES`) until the setup menu can (2027-01-01). Not run on a Tang yet.
+- Scanlines on HDMI, off: every second row 25, 50 or 75 % darker, chosen when the file is built (`SCANLINES`) until the setup menu can (2027-01-01). Right on a bare Tang; not run in a CoCo.
 - Setup menu, step 1: its box on HDMI with fixed pages. In the bare-Tang test only; normal builds leave it out (2026-12-31).
 - Identification byte $A4: a core with the full-border modes (2026-12-31).
 - Text with the full border: 88 x 60, 88 x 30 and 44 x 30 (2026-12-31).
@@ -27,7 +27,7 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
 - Semigraphics 8, 12 and 24, as on a CoCo 1 or 2 (2026-12-30).
 
 GIME87 parity:
-- PMODE 4's artifact colours follow $FF98: bit 5 makes the two colours change places, bit 4 takes them away (2027-01-01). HDMI imitates a composite screen here; no other mode or colour changes. Not run on a Tang yet.
+- PMODE 4's artifact colours follow $FF98: bit 5 makes the two colours change places, bit 4 takes them away (2027-01-01). HDMI imitates a composite screen here; no other mode or colour changes. Right on a bare Tang; not run in a CoCo.
 - CPU writes to $FFE0-$FFFF no longer reach the RAM under the ROM (2026-12-29), as measured at $FFE0 on a GIME87.
 
 Sound cartridges (2026-12-28):
