@@ -9,6 +9,8 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
+- **Longer memory reads (owner, 2026-12-31),** branch `memory-reads`, way back `dev` 8ed0237: simulation only, the core unchanged. Four words a read fit at all three speeds without touching the CPU's cycles (ENHANCED-MODES, "Possible
+  experiment"). Next, if wanted: a bare-Tang test of the SDRAM in that mode.
 - **Full border (owner, 2026-12-31),** branch `border-modes`, way back `dev` dc130fe: 352 and 704 dots by 240 and 480 lines, text in 88 and 44 columns (ENHANCED-MODES, section 10). The identification byte is $A4.
   On Tang 3 (2026-12-31) the tests `SET=border`, `border2` and `btext` are right, all twelve screens. Not run in a CoCo.
   **Checks on the final core (2026-12-31):** `border.py` and `enhanced.py` 0 wrong, no late memory read; `bfm_` window, readback, border, ffpage, psg and devsw 0 failed; 124 still screens the same as the 1987 chip

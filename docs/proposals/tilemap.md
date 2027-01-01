@@ -223,6 +223,6 @@ Text or a bitmap in front of a tile layer would be useful, but it is **not in th
 
 - **The simulation was run again here (2026-12-31):** the same figures to the clock, for one word at a time with 0, 1 and 2 clocks' delay.
 - **Two layers at 352 dots,** only calculated below, simulated: 136 words, the last one in at 6317, 5357 and 5972 of 7296 clocks (0.89, 1.79 and 2.86 MHz). A full-border row needs it by about 6,980.
-- **Longer memory reads first (decided):** they change the same reader, and 16 x 16 tiles have two words side by side.
+- **Longer memory reads first (decided):** they change the same reader, and a row of a 16 x 16 tile in 256 colours is then one read of four words. Simulated 2026-12-31: at least 102 such reads a line, scattered or not ([ENHANCED-MODES.md](../ENHANCED-MODES.md), "Possible experiment").
 - The settings sit in the block of [sprites-load-list.md](sprites-load-list.md).
 - Sprites, tiles and menu together could pass half of the full variant's logic (estimate). It fits; the margin gets harder to keep.
