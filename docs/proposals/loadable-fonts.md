@@ -1,4 +1,4 @@
-# GIME-TANG: a font loaded by the program (proposal)
+# GIME-TANG: fonts loaded by the program (proposal)
 
 > **Status:** **Proposed; the owner's idea and decisions (2027-01-01).** Comes after the 117 columns of the [text modes](text-modes.md). Nothing is built or simulated. [All proposals](README.md)
 
@@ -33,7 +33,7 @@ Through the [function registers](function-registers.md), which the sprites need 
 | Function | Write | Read |
 |---|---|---|
 | font address, 2 bytes | where the font is | the same |
-| font control | bit 0 = copy now, into font 1; bit 1 = copy now, into font 2; bits 3-2 = what text shows: 00 the enhanced font, 01 font 1, 10 font 2, 11 both, chosen for each character | bits 0 and 1 = still copying; the others as written |
+| font control | bit 0 = copy now, into font 1; bit 1 = copy now, into font 2 (with both bits, font 2 is the 2,048 bytes after font 1); bits 3-2 = what text shows: 00 the enhanced font, 01 font 1, 10 font 2, 11 both, chosen for each character | bits 0 and 1 = still copying; the others as written |
 
 - **The copy is made below and above the picture,** so no half-changed letters are seen. 512 words of four bytes: about 4 lines' worth of memory reads of the 22 lines or more outside the picture (calculated). Both fonts take twice that. So new fonts every frame are possible, for moving characters.
 - **Both on one screen:** with attributes, bit 6 of a character's attribute byte chooses font 2 in place of the underline: 512 characters at once. Not together with 16 colours, which uses that bit (phase 2 of the text modes).
