@@ -350,7 +350,9 @@ With 4 words a read, the clock of the 7,296 in a line at which the last word is 
   in turbo, as now, and 20 at 1.79 MHz (now 10). Refresh as now.
 - **The memory's rules:** the model counts a row opened too early, a read from a closed row, and both sides driving the data at once: none. Every word read was compared.
 - **Room for more:** 408 words at 1.79 MHz are 102 reads a line. 640 x 450 in 256 colours takes 81; two tile layers and 32 sprites about 90 (CALCULATED).
-- **Not known yet:** whether the SDRAM inside the FPGA takes this mode. Common 64-Mbit ones do, but we have no data sheet of this one: a bare-Tang test has to show it (T6, `fpga/test/bringup/t6_top.v`, with the controller the core would use, `fpga/rtl/gime_sdram.v`; not run yet). Also the FPGA's timing margin, and the picture's reader, which has to be
+- **The SDRAM inside the FPGA takes this mode:** measured on one board, a bare Tang (Tang 3, 2026-12-31), at room temperature: test T6 (`fpga/test/bringup/t6_top.v`, with the controller the core would use, `fpga/rtl/gime_sdram.v`), 1,524 passes over
+  all 8 MB without an error, short reads and writes in between. Other Tangs are still to be tried.
+- **Not known yet:** the FPGA's timing margin, and the picture's reader, which has to be
   written for groups of four words.
 - **Also needed for 512 and 640 dots in 450 lines:** twice the row buffer, probably one more memory block (10 of 46 are used). The modes with 176 words fit in the present one.
 - **For a program:** 640 x 450 in 256 colours is 288,000 bytes, more than half of 512K. HDMI only, as all of 450 lines.
