@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
-# Gowin EDA build of a bring-up test design (docs/BRINGUP.md). Usage: test/bringup/build.sh <t1|t2|t3|t5> [out dir]
+# Gowin EDA build of a bring-up test design (docs/BRINGUP.md). Usage: test/bringup/build.sh <t1|t2|t3|t5|t6> [out dir]
 # T5 also needs lwasm and Greg Miller's mc6809 ($MC6809). Needs $GOWIN (the unpacked IDE folder, default /home/claude/gowin/IDE) and $COCOTANG (CoCoTANG/fpga).
 # Output: <out>/<test>/impl/pnr/<test>.fs; timing report <out>/<test>/impl/pnr/<test>.tr.
 T=${1:?test name}; B=$(cd "$(dirname "$0")"; pwd); G=$(cd "$B/../.."; pwd)
@@ -12,6 +12,8 @@ case $T in
   t1) FILES="$B/t1_top.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v $C/src/gowin_rpll/clk270.v
              $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
   t2) FILES="$B/t2_top.v $B/bu_hex.v $C/src/memory/sdram.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v
+             $C/src/gowin_rpll/clk270.v $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
+  t6) FILES="$B/t6_top.v $B/bu_hex.v $G/rtl/gime_sdram.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v
              $C/src/gowin_rpll/clk270.v $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
   t3) FILES="$B/t3_top.v $B/bu_hex.v $C/src/coco_clocks.v $C/src/gowin_rpll/clk108.v $C/src/gowin_rpll/clk270.v
              $G/rtl/hdmi_encoder.v $G/rtl/hdmi_packets.v $C/src/video/hdmi/tmds_channel.sv";;
