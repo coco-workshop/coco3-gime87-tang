@@ -1,4 +1,4 @@
-# GIME-TANG: 16 colours for letters and backgrounds (proposal)
+# GIME-TANG: more colours in text (proposal)
 
 > **Status:** **Proposed, low priority (owner, 2027-01-01).** Nothing is built or simulated. [All proposals](README.md)
 
@@ -7,11 +7,11 @@
 ## Summary
 
 - **Now:** CoCo 3 text with attributes has 8 colours for letters and 8 for backgrounds, 16 palette entries in all, as on a GIME87. With the enhanced modes on, each can be any of 4,096 colours.
-- **Proposed:** letter and background can each be any of the 16.
-- **How:** the attribute byte's blink and underline bits become colour bits, as on a PC text screen. No extra memory, no extra memory reads.
-- **Given up, in this mode only:** blinking and underlined letters.
+- **Proposed, A: 16 colours.** Letter and background can each be any of the 16. The attribute byte's blink and underline bits become colour bits, as on a PC text screen. No extra memory, no extra memory reads; no blink or underline in this mode.
+- **Proposed, B: 256 colours.** Letter and background can each be any of the 256 of the enhanced palette, from a third byte for each character. Half as much screen memory again.
+- Each can be built alone. A is the smaller step.
 
-## The attribute byte
+## A: the attribute byte
 
 | Bits | Now | Proposed |
 |---|---|---|
@@ -22,7 +22,20 @@
 
 **With bits 7 and 6 at 0 a byte looks the same as now,** so a screen without blink and underline needs no change.
 
-## Switching it on
+## B: three bytes for each character
+
+| Byte | Use |
+|---|---|
+| 0 | the character, as now |
+| 1 | letter colour, 0-255 |
+| 2 | background colour, 0-255 |
+
+- Draft only: blink and underline are left out here too; a fourth byte could carry them and would make a character four bytes, which is simpler to address, at twice the memory of now.
+- **Screen memory,** rows starting on a multiple of 8 bytes: 80 x 24, 5,760 bytes (now 3,840); 88 x 60, 15,840 (now 10,560).
+- **Memory reads** (calculated): 88 x 60 takes two rows of 264 bytes a line, 132 words. Today's reads of one word reach 157 at worst, so it fits, with little left; reads of four words would leave more.
+- Needs a way in of its own: a bit still to be found.
+
+## Switching A on
 
 Draft: $FF99 bit 1 in text with attributes, CRES = 11, while the enhanced modes are on. A GIME87 looks only at bit 0 there, so no bit of $FF8A is needed. Before building: check that no GIME-X or CoCo3FPGA program sets that
 bit in text. If one does, a bit of $FF8A instead.
@@ -31,23 +44,17 @@ Off at power-up and after a reset, like every enhanced mode. It would work in ev
 
 ## What it costs
 
-| | Figure | Basis |
-|---|---|---|
-| Logic | a few tens of LUTs | estimate |
-| Memory blocks, memory reads | none | the attribute byte is read already |
-| Timing | small risk: it sits in the dot colour path, one of the slowest | to be seen |
-
-## Alternatives
-
-| Option | For | Against |
-|---|---|---|
-| **A. Blink and underline bits for colour (proposed)** | small, no extra memory | no blink or underline in this mode |
-| **B. A third byte for each character** | any of 256 colours for both, blink and underline stay | half as much screen memory again (88 x 60: 15,840 bytes in place of 10,560), another row layout to read and to program |
+| | A | B | Basis |
+|---|---|---|---|
+| Logic | a few tens of LUTs | roughly 100 to 200 | estimate |
+| Memory blocks | none | none expected: the row buffer holds these rows | calculated |
+| Memory reads | none | half again | calculated |
+| Timing | small risk: it sits in the dot colour path, one of the slowest | the same | to be seen |
 
 ## Suggested checks
 
 - Off: every text screen the same as before, every dot.
-- On: all 256 attribute bytes in every width and height, both fonts, 60 and 50 Hz.
+- On: A, all 256 attribute bytes; B, every letter and background colour; in every width and height, both fonts, 60 and 50 Hz, three CPU speeds.
 - Base variant passes all three timing option sets; full variant built and reported. Then a bare Tang.
 
 ## What this rests on
