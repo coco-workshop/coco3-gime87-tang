@@ -224,7 +224,8 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 - **Why 352 and not 360:** the start address counts in steps of 8 bytes; a row of 360 dots has 180.
 - **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
 - **Interrupts:** HBORD comes at the picture's new right edge, 32 fine dots (2.2 us) after that of 320 dots; VBORD after line 240. At 60 Hz only 23 lines are left outside the picture, 38 with 225 lines.
-- **Planned** (owner, 2026-12-31): 704 dots in 256 colours if longer memory reads work. The identification byte becomes $A4 when the set is done.
+- **Planned** (owner, 2026-12-31): 704 dots in 256 colours if longer memory reads work.
+- **How a program tests for them:** the identification byte of $FF8A is $A4 or more ([REGISTERS.md](REGISTERS.md)).
 
 ## Decisions
 **Decided (owner, 2026-12-28)**

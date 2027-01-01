@@ -147,7 +147,7 @@ module gime_tang_top #(
     // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes, bit 2 the enhanced text font, bit 3 semigraphics 6, bit 1 keep this register through
     // a CoCo reset; without bit 1 a reset makes all of it 0, and power-up always does.
     // Bits of parts not built stay 0.
-    localparam [7:0] DEV_ID=8'hA3;     // version 3 (high nibble A = GIME-TANG, low = version)
+    localparam [7:0] DEV_ID=8'hA4;     // version 4: full border (high nibble A = GIME-TANG, low = version)
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0,ENABLE_IDE!=0,1'b0};
     localparam [7:0] CTL_BITS={4'd0,{4{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
