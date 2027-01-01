@@ -168,7 +168,7 @@ Sound, Video and System, no box again. Nothing in the menu works yet. Each card 
 | 2 | tiles scrolling to the left, full border |
 | 3 | 704 x 480 dots in 4 colours |
 
-Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture round it unchanged; no late picture read, no bus error. Least margin 0.877 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x7171). Not yet run on a Tang.
+Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture round it unchanged; no late picture read, no bus error. Least margin 0.877 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x7171). **On Tang 3 (2026-12-31): all three screens pass,** by eye; the line `Card clock` was called `S-12 clock` then.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

@@ -28,7 +28,7 @@ def page(n, items):
     P += [inside('', TEXT)] * (12 - len(P)) + [RULE, inside(' ↑↓ choose ←→ change 1-3 page', LINE), inside(' ENTER done      BREAK cancel', LINE), BOTTOM]; assert len(P) == 16; return P
 def pages():
     v = open(os.path.join(HERE, '..', '..', 'VERSION')).read().strip()
-    return [page(0, [('Orchestra-90', 'On'), ('CoCo PSG', 'Off'), ('Game Master', 'Off'), ('Symphony 12', 'Off'), ('  S-12 clock', 'Fixed')]),
+    return [page(0, [('Orchestra-90', 'On'), ('CoCo PSG', 'Off'), ('Game Master', 'Off'), ('Symphony 12', 'Off'), None, ('Card clock', 'Fixed')]),
             page(1, [('Artifact colors', 'Blue first'), ('Enhanced modes', 'By program'), ('Enhanced font', 'Off'), ('Semigraphics 6', 'Off')]),
             page(2, [('Memory', '8 MB'), ('Turbo 2.86 MHz', 'By program'), None, ('Plain GIME87', 'Set →'), ('Power-up settings', 'Set →'), None, ('v' + v).ljust(17) + 'RAM test --', 'ID $A4'.ljust(22) + 'ROM --']),
             [TOP, inside('', TEXT), inside('RELEASE RESET FOR SETUP'.center(30), TITLE), inside('', TEXT), BOTTOM] + [row(' ' * 32, TEXT)] * 11]

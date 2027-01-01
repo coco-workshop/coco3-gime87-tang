@@ -1,6 +1,6 @@
 # GIME-TANG: on-screen setup menu (proposal)
 
-> **Status:** **Agreed (owner, 2026-12-31). Step 1, the box on HDMI with fixed pages, is built and simulated;** nothing in the menu works yet. The rest after the first run in a CoCo.
+> **Status:** **Agreed (owner, 2026-12-31). Step 1, the box on HDMI with fixed pages, is built and right on a bare Tang (Tang 3);** nothing in the menu works yet. The rest after the first run in a CoCo.
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31.
@@ -242,7 +242,7 @@ Live setup comes after reset setup because it uses the same menu and window and 
   | Page | Setting | Choices, the power-up one first |
   |---|---|---|
   | Sound | Orchestra-90; CoCo PSG, Game Master, Symphony 12 | on; off |
-  | Sound | Symphony 12 clock | fixed, follows the CPU |
+  | Sound | Card clock: for cards that run from the CPU's clock (bit 7 of $FF89), so far the Symphony 12 only | fixed, follows the CPU |
   | Video | Artifact colors | blue first, red first, off |
   | Video | Enhanced modes | by program (locked until the key, as now); always on; locked, the key does nothing |
   | Video | Enhanced font, semigraphics 6 | off, on |
