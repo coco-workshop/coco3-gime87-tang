@@ -174,6 +174,18 @@ Sound, Video and System, no box again. Nothing in the menu works yet. Each card 
 
 Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture round it unchanged; no late picture read, no bus error. Least margin 0.877 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x7171). **On Tang 3 (2026-12-31): all three screens pass,** by eye; the line `Card clock` was called `S-12 clock` then.
 
+**T5 with the TV effects** (`SET=tv`, five screens; `SET=tv python3 enh_sim.py <folder>`). **Bare Tang only.** On screens 2-5 S1 goes through the scanlines' strengths, 25, 50, 75 % and off; LEDs 5 and 6 count along.
+
+| No. | What it shows |
+|---|---|
+| 1 | PMODE 4 with artifact colours. S1: $FF98 = 0; bit 5, blue and orange change places; bit 4, black and white; the card |
+| 2 | scanlines over 80-column text, on the card itself |
+| 3 | scanlines over 320 dots in 256 colours |
+| 4 | the picture of screen 1 with scanlines |
+| 5 | 450 lines, 640 dots in 16 colours: the picture must not change with S1 (its card does) |
+
+Simulation: as described, screen 5's picture the same at all strengths, no late picture read, no bus error. Least margin 0.588 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xCDD4); three other settings gave 0.14 to 0.52 ns. **On Tang 3 (2027-01-01): the owner finds all of it very good, by eye.**
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

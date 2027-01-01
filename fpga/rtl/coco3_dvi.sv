@@ -52,8 +52,9 @@ module coco3_hdmi #(
     output logic [7:0] prefetch_y,
     output logic prefetch_valid,
 `ifndef OLD_RENDERER
-    output logic [11:0] beam_addr, input logic [12:0] beam_data, input logic beam_blank,
+    output logic [11:0] beam_addr, input logic [13:0] beam_data, input logic beam_blank,
 `endif
+    input logic [1:0] scanlines,             // 0 off; the second copy of each line darker by 25, 50, 75 %
     input logic menu_on,input logic [1:0] menu_page,
     output logic active_video_50hz,
     output logic tmds_clk_p,output logic tmds_clk_n,
@@ -310,10 +311,16 @@ module coco3_hdmi #(
     assign beam_addr = x==10'd911 ? {y_next[0],!y_next[1],10'd0} : {y[0],!y[1],x+10'd1};
     wire [23:0] beam_rgb = blank_s ? 24'h00ff00 : beam_data[12] ? artifact_rgb888(beam_data[11],beam_data[3:0]) :
                  {{2{beam_data[11:8]}},{2{beam_data[7:4]}},{2{beam_data[3:0]}}};
+    // Scanlines: the row that repeats the one above, picture and border, darker. Not where that row is one of its own (450 and 480 lines), and not the menu.
+    function automatic [7:0] darker(input [1:0] s,input [7:0] c);
+        darker = s==2'd1 ? {1'b0,c[7:1]}+{2'b0,c[7:2]} : s==2'd2 ? {1'b0,c[7:1]} : {2'b0,c[7:2]};
+    endfunction
+    wire dim = beam_data[13] && scanlines!=2'd0 && !blank_s;
+    wire [23:0] tv_rgb = dim ? {darker(scanlines,beam_rgb[23:16]),darker(scanlines,beam_rgb[15:8]),darker(scanlines,beam_rgb[7:0])} : beam_rgb;
     generate if (ENABLE_MENU!=0) begin:menu
-        gime_menu_overlay box(.clk(pixel_clk),.x(x),.y(y),.hz50(active_video_50hz),.on(menu_on),.page(menu_page),.rgb_in(beam_rgb),.rgb_out(rgb));
+        gime_menu_overlay box(.clk(pixel_clk),.x(x),.y(y),.hz50(active_video_50hz),.on(menu_on),.page(menu_page),.rgb_in(tv_rgb),.rgb_out(rgb));
     end else begin:no_menu
-        assign rgb=beam_rgb;
+        assign rgb=tv_rgb;
     end endgenerate
 `else
     assign rgb=debug_rgb;   // GIME-TANG: no status banner

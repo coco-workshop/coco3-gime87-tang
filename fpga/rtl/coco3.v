@@ -123,7 +123,7 @@ module coco3 #(
     output     [3:0]   gime_trace_dma_line,
     output     [95:0] mmu_register_debug,
 `ifndef OLD_RENDERER
-    input [11:0] beam_rd_addr, output [12:0] beam_rd_data, input enhanced, text_font, sg6, refresh_due, output row640, cpu_slow,
+    input [11:0] beam_rd_addr, output [13:0] beam_rd_data, input enhanced, text_font, sg6, refresh_due, output row640, cpu_slow,
 `endif
     output reg [31:0] raster_debug
 );
@@ -508,15 +508,15 @@ module coco3 #(
     );
 `else
     // The picture path of the GIME87, drawn in step with the raster: gime_beam_video.v. No line cache, no second path for CoCo modes.
-    wire b_en,b_in,b_mono,b_p4,b_css; wire [9:0] b_x; wire [8:0] b_y; wire [11:0] b_rgb,b_rgb2; wire beam_tick,beam_last; wire [9:0] beam_x;
+    wire b_en,b_in,b_mono,b_p4,b_css,b_bpi,b_moch,b_two; wire [9:0] b_x; wire [8:0] b_y; wire [11:0] b_rgb,b_rgb2; wire beam_tick,beam_last; wire [9:0] beam_x;
     gime_beam_video beam(
         .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
         .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
         .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.sg6(sg6),
         .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),
-        .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late());
+        .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late(),.out_bpi(b_bpi),.out_moch(b_moch),.out_two(b_two));
     gime_beam_output beam_output(.clk(clk),.artifact_mode(artifact_mode),
-        .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_rgb2(b_rgb2),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),
+        .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_rgb2(b_rgb2),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),.in_bpi(b_bpi),.in_moch(b_moch),.in_two(b_two),
         .rd_clk(hdmi_read_clk),.rd_addr(beam_rd_addr),.rd_data(beam_rd_data));
     // Outputs of the old renderer that nothing uses in this build
     assign {hdmi_pixel_data,hdmi_left_border_data,hdmi_right_border_data,hdmi_border_valid,hdmi_vertical_left_border_data,

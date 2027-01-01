@@ -19,9 +19,10 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=modes: the modes added after those: SCREENS gives each screen its SC in genh.asm (25: gturbo.asm under a 640-dot picture)
 # SET=text: those of 2026-12-31: 210 lines (genh.asm), 450-line text, the enhanced font, semigraphics 6, and the registers read back with the memory window (gtext.asm)
 # SET=border, SET=border2: the full-border modes (genh.asm); SET=btext: its text (gtext.asm)
+# SET=tv: artifact colours in PMODE 4 and $FF98 bits 5 and 4, and scanlines (gtv.asm, two screens of genh.asm). On screens 2-5 S1 is no key: it goes through the four strengths
 # SET=menu: three of the border screens with the setup menu's box over them. S1 is no key here: it goes from no box to the message, the three pages and back
-MENU = os.environ.get('SET') == 'menu'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = MODES or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else range(1, 14), 1)) if ENH else {}
+MENU = os.environ.get('SET') == 'menu'; TV = os.environ.get('SET') == 'tv'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = MODES or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -61,6 +62,33 @@ if BORDER2:
     CARDS.update({i: ('FULL BORDER: ' + t,) + SAME[:2] + ('FINE CHECK, SLANTED LINES; THEN MOST OF IT ONCE MORE.', 'EVERY LINE IS HALF AS HIGH.') + SAME[3:] for i, t in ((6, '352 X 480 DOTS, 16 COLOURS'), (7, '704 X 480 DOTS, 4 COLOURS'))})
 if MENU: CARDS = {i: ('THE SETUP MENU OVER ' + t, 'THIS CARD GOES AWAY BY ITSELF. S1, AT ANY TIME, GOES THROUGH:', 'THE MESSAGE, THE PAGES SOUND, VIDEO AND SYSTEM, AND NO BOX AGAIN.', 'THE PICTURE ROUND THE BOX MUST NOT MOVE, FLICKER OR CHANGE.', 'NOTHING IN THE MENU WORKS YET.')
     for i, t in ((1, '256 COLOURS'), (2, 'A SCROLLING PICTURE'), (3, '480 LINES'))}
+if TV:
+    SCAN = 'S1: 25, 50, 75 % AND OFF AGAIN. LEDS 5 AND 6 COUNT ALONG.'
+    CARDS = {1: ('ARTIFACT COLOURS: PMODE 4, AS ON A TV', 'S1: NORMAL. TOP BAND ORANGE ON THE LEFT, BLUE ON THE RIGHT.', 'S1: $FF98 BIT 5. BLUE AND ORANGE CHANGE PLACES, EVERYWHERE.', 'S1: $FF98 BIT 4. BLACK AND WHITE, FINE DOTS AND LINES.', 'S1: THIS CARD.', 'BLACK AND WHITE AREAS STAY AS THEY ARE IN ALL THREE.'),
+     2: ('SCANLINES OVER 80-COLUMN TEXT', SCAN, 'THIS PAGE STAYS. CAN YOU STILL READ IT WELL?', 'LOOK AT THE BORDER: ARE THE DARK LINES ALL THE SAME, OR DO SOME LOOK', 'THICKER, IN WIDE BANDS? ALSO TRY 4:3, 16:9 AND FULL ON THE MONITOR.', 'THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG. 0123456789'),
+     3: ('SCANLINES OVER 320 DOTS IN 256 COLOURS', 'THIS CARD GOES AWAY BY ITSELF.', SCAN, 'THE COLOURS GET DARKER, NOT DIFFERENT.'),
+     4: ('ARTIFACT COLOURS AND SCANLINES TOGETHER', 'THIS CARD GOES AWAY BY ITSELF.', SCAN, 'THE PICTURE OF SCREEN 1, AS AN OLD TV WOULD SHOW IT.'),
+     5: ('SCANLINES STAY OUT OF THE 450-LINE MODES', 'THIS CARD GOES AWAY BY ITSELF.', SCAN, 'ON THIS CARD S1 WORKS. ON THE PICTURE S1 MUST CHANGE NOTHING:', 'EVERY LINE THERE IS A LINE OF ITS OWN.')}
+def tv_picture():
+    """PMODE 4, 256 x 192, one bit a dot: 16 rows for a label, then bands. Returns the rows and three labels"""
+    t = open(G + '/rtl/gime87_font.vh').read(); v = 0
+    for x in re.findall(r"320'h([0-9a-f]{80})", t): v = v << 320 | int(x, 16)
+    def text(s, wide):                                                 # letters of 5 x 8 dots, 6 apart; wide: every dot 2 x 2, so a letter is all black and white pairs
+        R = [[0] * 256 for _ in range(8 * wide)]; x0 = (256 - len(s) * 6 * wide) // 2 & ~1
+        for i, c in enumerate(s):
+            for y in range(8):
+                for x in range(5):
+                    if v >> ((ord(c) * 8 + y) * 5 + 4 - x) & 1:
+                        for a in range(wide):
+                            for b in range(wide): R[y * wide + a][x0 + (i * 6 + x) * wide + b] = 1
+        return R
+    lab = [[[0] * 256] * 2 + text(s, 2)[:14] for s in ('NORMAL', 'BIT 5: SWAPPED', 'BIT 4: NO COLOUR')]; P = [r[:] for r in lab[0]] + [[0] * 256 for _ in range(4)]
+    P += [[(x + 1 & 1) if x < 128 else x & 1 for x in range(256)] for _ in range(28)] + [[0] * 256 for _ in range(4)]
+    P += [[(0x00, 0xff, 0xaa, 0x55, 0xcc, 0x33, 0x88, 0x22)[x // 32] >> 7 - x % 8 & 1 for x in range(256)] for _ in range(28)] + [[0] * 256 for _ in range(4)]
+    P += text('SMALL LETTERS GET COLOURED EDGES, AS ON A', 1) + [[0] * 256] * 2 + text('TV. 0123456789 THE QUICK BROWN FOX JUMPS', 1) + [[0] * 256 for _ in range(4)]
+    for y in range(40): P.append([int((x + y) % 16 == 0) if x < 88 else int((x - 2 * y) % 12 < 2) if x < 168 else (x & 1 if (x - 212) ** 2 / 4 + (y - 20) ** 2 < 130 else x + 1 & 1) if (x - 212) ** 2 / 4 + (y - 20) ** 2 < 390 else 0 for x in range(256)])
+    P += [[0] * 256 for _ in range(4)]; P += [[int(x // (1 << y // 7) % 2) for x in range(256)] for y in range(192 - len(P))]; assert len(P) == 192
+    return [[bytes(int(''.join(map(str, r[i:i + 8])), 2) for i in range(0, 256, 8)) for r in p] for p in [P] + lab]
 def font_page():
     """25 rows of 80 characters with attributes: the 256 characters on the left, boxes, blocks and bars on the right, in the codes of fpga/font/glyphs.txt"""
     P = [[(32, 0)] * 80 for _ in range(25)]
@@ -119,6 +147,7 @@ def tables(out, n, sc):
         x = CARDS[n]; at = 1 if sc == 8 else 4; L = [(at, 'SCREEN %d   %s' % (n, x[0]))] + [(at + 2 + i * (1 if sc == 8 else 2), l) for i, l in enumerate(x[1:])] + [(9 if sc == 8 else 21, 'S2: NEXT SCREEN' + ('' if sc == 8 else '     S1: PICTURE / THIS CARD'))]
         if sc == 13: L[-1] = (21, 'S2: NEXT SCREEN     S1: SG8, SG12, SG24, THIS CARD')
         if MENU: L[-1] = (21, 'S2: NEXT SCREEN     S1: THE MENU')
+        if TV: L[-1] = (21, 'S2: NEXT SCREEN     S1: ' + ('NEXT STEP' if sc == 61 else 'SCANLINES'))
         if TEXT and sc != 31: L[-1] = (21, 'S2: NEXT SCREEN' + ('     S1: NEXT STEP' if sc != 35 else ''))
         assert all(len(l) <= 77 for _, l in L), n; open(out + '/genhtext.asm', 'w').write(''.join(' fdb SCR+%d*160+4\n fcn "%s"\n' % l for l in L))
 
@@ -172,8 +201,15 @@ def prep(out):
         vdg = lambda t: ','.join(str(ord(c) | 0x40 if ord(c) < 0x60 else ord(c)) for c in t.ljust(32))   # the CoCo 1/2 screen's codes, dark on light
         open(out + '/genh13t.asm', 'w').write(''.join('%s fcb %s\n' % (l, vdg(t)) for l, t in (('', 'SG8   64 ROWS OF 3 LINES'), ('t12', 'SG12  96 ROWS OF 2 LINES'), ('t24', 'SG24  192 ROWS OF 1 LINE'))))
         if TEXT: open(out + '/gfont.bin', 'wb').write(font_page()); open(out + '/gfont88.bin', 'wb').write(font_page_b(88)); open(out + '/gfont44.bin', 'wb').write(font_page_b(44)); open(out + '/gsg6.asm', 'w').write(''.join(' fcb %d\n' % v for v in sg6_page()))
+        if TV:
+            P = tv_picture(); R = []
+            for r in P[0]:
+                if R and R[-1][1] == r: R[-1][0] += 1
+                else: R.append([1, r])
+            f = lambda b: ' fcb ' + ','.join(map(str, b)) + '\n'
+            open(out + '/gtvpic.asm', 'w').write('runs equ *\n' + ''.join(' fcb %d\n' % n + f(r) for n, r in R) + ' fcb 0\n ifeq SC-61\nlabels equ *\n' + ''.join(f(r) for p in P[1:] for r in p) + ' endc\n')
         for i, sc in SCREENS.items():
-            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm'}.get(sc, '/genh.asm')
+            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm', 61: '/gtv.asm', 62: '/gtv.asm', 64: '/gtv.asm'}.get(sc, '/genh.asm')
             if sc in (10, 25): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 640))
             subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:
@@ -202,6 +238,7 @@ def prep(out):
                 s = sub(s, 'inout [7:0] cpu_data,', 'input [7:0] cpu_data, output [7:0] cpu_data_o, output clk_o, output [15:0] late_o, output turbo_o,'); s = sub(s, '.beam_rd_addr(beam_rd_addr)', '.late_o(late_o),.beam_rd_addr(beam_rd_addr)')
                 s, k = re.subn(r'    genvar cpu_data_bit;.*?end endgenerate\n', '    assign cpu_data_in=cpu_data; assign cpu_data_o=cpu_pin_data; assign clk_o=clk108; assign turbo_o=turbo_active;\n', s, flags=re.S); assert k == 1
             if n == 'gime_tang_top.v' and MENU: s = sub(s, 'output turbo_o,', "output turbo_o, input menu_on, input [1:0] menu_page,"); s = sub(s, "    wire menu_on=1'b0; wire [1:0] menu_page=2'd0;", '   ')
+            if n == 'gime_tang_top.v' and TV: s = sub(s, 'output turbo_o,', 'output turbo_o, input [1:0] scanlines,'); s = sub(s, '    wire [1:0] scanlines=SCANLINES;\n', '')
             if n == 'coco3.v': s = sub(s, '.out_css(b_css),.late()', '.out_css(b_css),.late(late_o)'); s, k = re.subn(r'(input \[11:0\] beam_rd_addr)', r'output [15:0] late_o, \1', s); assert k == 1, k
             open(out + '/' + n, 'w').write(s); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
@@ -212,6 +249,10 @@ def prep(out):
         s = sub(s, 'wire krow0 = key &&', "wire krow0 = 1'b0 &&")
         s = sub(s, '    assign led_n =', "    reg [2:0] menu = 0; wire [2:0] menu_p = menu - 3'd2; reg keyd = 0; always @(posedge clk) begin keyd <= key; if (key && !keyd) menu <= menu == 4 ? 3'd0 : menu + 3'd1; end   // 0 no box, 1 the message, 2-4 the pages\n    assign led_n =")
         s = sub(s, NOCARTS, NOCARTS + ', .ENABLE_MENU(1)'); s = sub(s, '.turbo_o(turbo),', '.turbo_o(turbo), .menu_on(menu != 0), .menu_page(menu_p[1:0]),')
+    if TV:                     # S1: a key on screen 1, the scanlines' strength on the others; back to none with each new screen
+        s = sub(s, 'wire krow0 = key &&', 'wire krow0 = key && prog == 0 &&')
+        s = sub(s, "    assign led_n = ~({2'd0, prog} + 6'd1);", "    reg [1:0] scan = 0; reg keyd = 0; always @(posedge clk) begin keyd <= key; if (!rst[RST_BITS]) scan <= 0; else if (key && !keyd && prog != 0) scan <= scan + 2'd1; end\n    wire [3:0] shown = prog + 4'd1; assign led_n = ~{scan, shown};")
+        s = sub(s, '.turbo_o(turbo),', '.turbo_o(turbo), .scanlines(scan),')
     if SOUND: s = sub(s, NOCARTS, NOCARTS.replace('(0)', '(1)'))
     open(out + '/t5_top.v', 'w').write(s); f += [out + '/mc6809i.v', out + '/t5_top.v']
     open(out + '/files.txt', 'w').write('\n'.join(f) + '\n'); return f

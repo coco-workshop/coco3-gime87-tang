@@ -31,6 +31,8 @@ module gime_beam_video (
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
     output reg out_en, output reg [9:0] out_x, output reg [8:0] out_y, output reg [11:0] out_rgb, out_rgb2, output reg out_inside,
     output reg out_mono, out_pmode4, out_css,             // the 2-colour dot itself, for artifact colours
+    output reg out_two,                                   // 450 or 480 lines: the second HDMI row is a row of its own (out_rgb2), not the first one again
+    output reg out_bpi, out_moch,                         // $FF98 bits 5 and 4: colour burst turned round, no colour (artifact colours only)
     output reg [15:0] late
 );
     // ---- register writes. The chip's latches are open while E is high, so a write acts when E RISES, and a palette access
@@ -248,16 +250,16 @@ module gime_beam_video (
         end
 
     // ---- everything the dot side needs, LATE ticks behind
-    localparam W=80;
+    localparam W=82;
     reg [W-1:0] dl[0:31]; reg [4:0] dp=0; reg [W-1:0] d=0, din_r=0; reg dt0=0, dt=0;
     wire [W-1:0] din={ry,rlast,h[2:0],k,sync,pic,hblank|vblank,vborder,row,half,underline,blink,
-                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide||full,start2,d_bank,d_ok,dv,fnt,sg6,full,full&&x5};
+                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide||full,start2,d_bank,d_ok,dv,fnt,sg6,full,full&&x5,vmode[5:4]};
     reg need_c=0; always @(posedge clk) if (t && k==3) need_c<=!vborder_d && vis && !ahead;
     always @(posedge clk) begin dt0<=t2; dt<=dt0; if (t2) begin d<=dl[dp]; din_r<=din; end
         if (dt0) begin dl[dp]<=din_r; dp<=dp+5'd1; end end        // write one clock after the read: no read-before-write needed
     wire [8:0] D_y; wire D_l; wire [2:0] D_h, D_k; wire D_sync,D_pic,D_blank,D_vb; wire [3:0] D_row;
-    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6,D_full,D_f2;
-    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6,D_full,D_f2}=d;
+    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6,D_full,D_f2,D_bpi,D_moch;
+    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6,D_full,D_f2,D_bpi,D_moch}=d;
     // the palette, written the same number of ticks behind
     // Colours are 12 bits, {high 6, low 6}, each half in the GIME's order RGBRGB. A normal write sets both halves alike, which is the GIME's
     // colour; the low half is looked at only while unlocked.
@@ -288,9 +290,9 @@ module gime_beam_video (
     // ---- the same signals one clock later, from flip-flops instead of straight from the memory block (timing). d changes one clock before dt,
     // so while dt is high both are equal: everything below that acts on dt uses P_, what runs a clock earlier uses D_.
     reg [W-1:0] d2=0; always @(posedge clk) d2<=d;
-    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok, P_dv, P_fnt, P_sg6, P_full, P_f2;
+    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok, P_dv, P_fnt, P_sg6, P_full, P_f2, P_bpi, P_moch;
     wire [8:0] P_y; wire [2:0] P_h, P_k, P_gm; wire [3:0] P_row, P_acci, P_pwa; wire [5:0] P_bd, P_bl; wire [7:0] P_pwd;
-    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv,P_fnt,P_sg6,P_full,P_f2}=d2;
+    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv,P_fnt,P_sg6,P_full,P_f2,P_bpi,P_moch}=d2;
     // ---- dot rate and loading
     // Worked out a clock ahead from D_ and registered beside d2 (timing, 2027-01-01): at every clock the same as from P_.
     wire r14_d = D_gfx ? D_h2 && !D_c1 && (D_h1 ? D_attr : !D_attr) : D_h2; reg r14=0; always @(posedge clk) r14<=r14_d;
@@ -410,7 +412,7 @@ module gime_beam_video (
             end
             if (P_k[1:0]==3) side<=!P_h[0];
             hs_d<=hs[1]; out_x <= (hs[1] && !hs_d) ? 10'd0 : out_x+10'd1; out_y<=P_y;
-            out_en<=1; out_inside<=!outside; out_mono<=pm; out_pmode4<=P_coco && P_gfx && P_gm==3'd7; out_css<=P_css;
+            out_en<=1; out_inside<=!outside; out_mono<=pm; out_pmode4<=P_coco && P_gfx && P_gm==3'd7; out_css<=P_css; out_bpi<=P_bpi; out_moch<=P_moch; out_two<=P_dv;
             // border colour and blanking do not pass the dot clock: they change half a tick after a dot edge, seen one tick on
             bc <= P_coco ? rgb12({re,gh,bl,re,gl,bl},{re,gh,bl,re,gl,bl}) : rgb12(P_bd, P_enh?P_bl:P_bd); bk <= P_blank;
             out_rgb <= bk ? 12'd0 : !outside ? pr : bc; out_rgb2 <= bk ? 12'd0 : !outside ? (P_dv ? prb : pr) : bc;

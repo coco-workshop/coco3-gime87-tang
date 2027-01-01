@@ -143,7 +143,7 @@ Live setup should open at the `OK` prompt, during `INPUT` and while a BASIC prog
 | Four sound cards | $FF89 | At once. The same flip-flops as the register, not copies |
 | DAC and card volume | Fixed | At once. New |
 | Artifact colours: off, blue/orange, reversed | Fixed when the core is built | At once. New |
-| Scanlines | None | At once. New, and can be left for later |
+| Scanlines | None | At once. In the core since 2027-01-01 (`SCANLINES`: off, 25, 50, 75 %), not yet joined to the menu |
 | Enhanced modes | $FF8A bit 0 | After a reset. Changing it under a running program could spoil its picture |
 | Live setup keys | None | At once. New: turns way 2 off completely |
 
