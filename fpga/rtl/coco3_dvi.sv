@@ -10,7 +10,8 @@ module coco3_hdmi #(
     parameter integer LOG_DEPTH=4096,
     parameter integer ENABLE_DEBUG_OVERLAY=0,
     parameter integer GIME_TRACE_MODE=0,
-    parameter integer ALIGN_SCANLINE_READ=0
+    parameter integer ALIGN_SCANLINE_READ=0,
+    parameter integer ENABLE_MENU=0          // the setup menu's box (gime_menu_overlay.v)
 ) (
     input logic pixel_clk,input logic serial_clk,input logic frame_mark,
     input logic audio_clk,input logic [15:0] audio_pcm_left,
@@ -53,6 +54,7 @@ module coco3_hdmi #(
 `ifndef OLD_RENDERER
     output logic [11:0] beam_addr, input logic [12:0] beam_data, input logic beam_blank,
 `endif
+    input logic menu_on,input logic [1:0] menu_page,
     output logic active_video_50hz,
     output logic tmds_clk_p,output logic tmds_clk_n,
     output logic [2:0] tmds_data_p,output logic [2:0] tmds_data_n
@@ -306,8 +308,13 @@ module coco3_hdmi #(
     logic blank_m=1,blank_s=1; always_ff @(posedge pixel_clk) begin blank_m<=beam_blank; blank_s<=blank_m; end
     wire [9:0] y_next=(y==(active_video_50hz?10'd627:10'd525))?10'd0:y+10'd1;
     assign beam_addr = x==10'd911 ? {y_next[0],!y_next[1],10'd0} : {y[0],!y[1],x+10'd1};
-    assign rgb = blank_s ? 24'h00ff00 : beam_data[12] ? artifact_rgb888(beam_data[11],beam_data[3:0]) :
+    wire [23:0] beam_rgb = blank_s ? 24'h00ff00 : beam_data[12] ? artifact_rgb888(beam_data[11],beam_data[3:0]) :
                  {{2{beam_data[11:8]}},{2{beam_data[7:4]}},{2{beam_data[3:0]}}};
+    generate if (ENABLE_MENU!=0) begin:menu
+        gime_menu_overlay box(.clk(pixel_clk),.x(x),.y(y),.hz50(active_video_50hz),.on(menu_on),.page(menu_page),.rgb_in(beam_rgb),.rgb_out(rgb));
+    end else begin:no_menu
+        assign rgb=beam_rgb;
+    end endgenerate
 `else
     assign rgb=debug_rgb;   // GIME-TANG: no status banner
 `endif

@@ -19,8 +19,9 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=modes: the modes added after those: SCREENS gives each screen its SC in genh.asm (25: gturbo.asm under a 640-dot picture)
 # SET=text: those of 2026-12-31: 210 lines (genh.asm), 450-line text, the enhanced font, semigraphics 6, and the registers read back with the memory window (gtext.asm)
 # SET=border, SET=border2: the full-border modes (genh.asm); SET=btext: its text (gtext.asm)
-MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or os.environ.get('SET') == 'border'; ENH = MODES or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [41, 42, 43] if BORDER else range(1, 14), 1)) if ENH else {}
+# SET=menu: three of the border screens with the setup menu's box over them. S1 is no key here: it goes from no box to the message, the three pages and back
+MENU = os.environ.get('SET') == 'menu'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = MODES or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -58,6 +59,8 @@ if BORDER2:
     CARDS = {i: ('FULL BORDER: ' + t,) + SAME for i, t in ((1, '704 X 240 DOTS, 16 COLOURS'), (3, '704 X 240 DOTS, 4 COLOURS'), (4, '352 X 240 DOTS, 4 COLOURS'), (5, '704 X 240 DOTS, 2 COLOURS'))}
     CARDS[2] = ('FULL BORDER: 352 X 240 DOTS, 256 COLOURS', 'THE SAME RED STRIPS LEFT AND RIGHT.', '16 X 16 CELLS, ONE FOR EACH COLOUR, BLACK TOP LEFT, WHITE BOTTOM RIGHT.')
     CARDS.update({i: ('FULL BORDER: ' + t,) + SAME[:2] + ('FINE CHECK, SLANTED LINES; THEN MOST OF IT ONCE MORE.', 'EVERY LINE IS HALF AS HIGH.') + SAME[3:] for i, t in ((6, '352 X 480 DOTS, 16 COLOURS'), (7, '704 X 480 DOTS, 4 COLOURS'))})
+if MENU: CARDS = {i: ('THE SETUP MENU OVER ' + t, 'THIS CARD GOES AWAY BY ITSELF. S1, AT ANY TIME, GOES THROUGH:', 'THE MESSAGE, THE PAGES SOUND, VIDEO AND SYSTEM, AND NO BOX AGAIN.', 'THE PICTURE ROUND THE BOX MUST NOT MOVE, FLICKER OR CHANGE.', 'NOTHING IN THE MENU WORKS YET.')
+    for i, t in ((1, '256 COLOURS'), (2, 'A SCROLLING PICTURE'), (3, '480 LINES'))}
 def font_page():
     """25 rows of 80 characters with attributes: the 256 characters on the left, boxes, blocks and bars on the right, in the codes of fpga/font/glyphs.txt"""
     P = [[(32, 0)] * 80 for _ in range(25)]
@@ -115,6 +118,7 @@ def tables(out, n, sc):
     if n in CARDS:
         x = CARDS[n]; at = 1 if sc == 8 else 4; L = [(at, 'SCREEN %d   %s' % (n, x[0]))] + [(at + 2 + i * (1 if sc == 8 else 2), l) for i, l in enumerate(x[1:])] + [(9 if sc == 8 else 21, 'S2: NEXT SCREEN' + ('' if sc == 8 else '     S1: PICTURE / THIS CARD'))]
         if sc == 13: L[-1] = (21, 'S2: NEXT SCREEN     S1: SG8, SG12, SG24, THIS CARD')
+        if MENU: L[-1] = (21, 'S2: NEXT SCREEN     S1: THE MENU')
         if TEXT and sc != 31: L[-1] = (21, 'S2: NEXT SCREEN' + ('     S1: NEXT STEP' if sc != 35 else ''))
         assert all(len(l) <= 77 for _, l in L), n; open(out + '/genhtext.asm', 'w').write(''.join(' fdb SCR+%d*160+4\n fcn "%s"\n' % l for l in L))
 
@@ -197,10 +201,15 @@ def prep(out):
             if n == 'gime_tang_top.v':
                 s = sub(s, 'inout [7:0] cpu_data,', 'input [7:0] cpu_data, output [7:0] cpu_data_o, output clk_o, output [15:0] late_o, output turbo_o,'); s = sub(s, '.beam_rd_addr(beam_rd_addr)', '.late_o(late_o),.beam_rd_addr(beam_rd_addr)')
                 s, k = re.subn(r'    genvar cpu_data_bit;.*?end endgenerate\n', '    assign cpu_data_in=cpu_data; assign cpu_data_o=cpu_pin_data; assign clk_o=clk108; assign turbo_o=turbo_active;\n', s, flags=re.S); assert k == 1
+            if n == 'gime_tang_top.v' and MENU: s = sub(s, 'output turbo_o,', "output turbo_o, input menu_on, input [1:0] menu_page,"); s = sub(s, "    wire menu_on=1'b0; wire [1:0] menu_page=2'd0;", '   ')
             if n == 'coco3.v': s = sub(s, '.out_css(b_css),.late()', '.out_css(b_css),.late(late_o)'); s, k = re.subn(r'(input \[11:0\] beam_rd_addr)', r'output [15:0] late_o, \1', s); assert k == 1, k
             open(out + '/' + n, 'w').write(s); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
     s = sub(open(B + '/t5_top.v').read(), 'PROGRAMS = 11', 'PROGRAMS = %d' % len(PROGRAMS))
+    if MENU:
+        s = sub(s, 'wire krow0 = key &&', "wire krow0 = 1'b0 &&")
+        s = sub(s, '    assign led_n =', "    reg [2:0] menu = 0; wire [2:0] menu_p = menu - 3'd2; reg keyd = 0; always @(posedge clk) begin keyd <= key; if (key && !keyd) menu <= menu == 4 ? 3'd0 : menu + 3'd1; end   // 0 no box, 1 the message, 2-4 the pages\n    assign led_n =")
+        s = sub(s, NOCARTS, NOCARTS + ', .ENABLE_MENU(1)'); s = sub(s, '.turbo_o(turbo),', '.turbo_o(turbo), .menu_on(menu != 0), .menu_page(menu_p[1:0]),')
     if SOUND: s = sub(s, NOCARTS, NOCARTS.replace('(0)', '(1)'))
     open(out + '/t5_top.v', 'w').write(s); f += [out + '/mc6809i.v', out + '/t5_top.v']
     open(out + '/files.txt', 'w').write('\n'.join(f) + '\n'); return f

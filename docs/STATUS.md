@@ -9,7 +9,9 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
-- **Full border (owner, 2026-12-31),** branch `border-modes`, way back `dev` dc130fe: 352 and 704 dots by 240 and 480 lines, text in 88 and 44 columns (ENHANCED-MODES, section 10). The identification byte is $A4.
+- **Setup menu, step 1 (owner, 2026-12-31),** branch `setup-menu`, way back `dev` 8ed0237: the box over the finished HDMI picture, fixed pages (`rtl/gime_menu_overlay.v`, `menu/mkmenu.py`). `ENABLE_MENU=0` in normal builds: left out,
+  the core as in `dev`. Simulated (`sim/menu_overlay.py`): every dot of every page at 60 and 50 Hz, off, and switched in mid-picture. Three memory blocks. Bare-Tang test `SET=menu`: all three screens right on Tang 3 (2026-12-31), by eye; the line `Card clock` was called `S-12 clock` then.
+- **Full border (owner, 2026-12-31),** merged into `dev` 2026-12-31, way back: `dev` dc130fe: 352 and 704 dots by 240 and 480 lines, text in 88 and 44 columns (ENHANCED-MODES, section 10). The identification byte is $A4.
   On Tang 3 (2026-12-31) the tests `SET=border`, `border2` and `btext` are right, all twelve screens. Not run in a CoCo.
   **Checks on the final core (2026-12-31):** `border.py` and `enhanced.py` 0 wrong, no late memory read; `bfm_` window, readback, border, ffpage, psg and devsw 0 failed; 124 still screens the same as the 1987 chip
   model, 79 of 80 random ones (r27 differs, as before); 57 raster programs the same as on dc130fe; register timing 0 different; semigraphics 0 wrong; start-up, turbo, gtiming and gwides the same line for line as dc130fe.

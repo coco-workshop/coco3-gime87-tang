@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
-"""Runs T5 with SET=enhanced, SET=modes, SET=text, SET=border, SET=border2 or SET=btext (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
+"""Runs T5 with SET=enhanced, SET=modes, SET=text, SET=border, SET=border2, SET=btext or SET=menu (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
 for screens that move a second frame. Usage: SET=enhanced enh_sim.py <folder>. Also prints late picture reads and bus errors."""
 import os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ.setdefault('SET', 'enhanced'); sys.path[:0] = [B]
@@ -41,7 +41,12 @@ if t5_prep.TEXT:                                        # its steps are the prog
   else { frames(120); shot("running"); press(1); frames(20); shot("wrong"); press(1); frames(20); shot("again"); }
 ''' + s2[b:]
     open(O + '/tb.cpp', 'w').write(s2.replace('BTEXT', str(int(t5_prep.BTEXT))))
+if t5_prep.MENU:                                        # the picture comes by itself; then S1 through the box's five states
+    s2 = open(O + '/tb.cpp').read(); a, b = s2.index('  if(prog==88)'), s2.index('  printf(')
+    s2 = s2[:a] + '''  frames(20); shot("card"); frames(prog==3?330:420); shot("pic"); for(int k=1;k<6;k++){ press(1); frames(3); char n[9]; snprintf(n,9,"step%d",k); shot(n); }
+''' + s2[b:]
+    open(O + '/tb.cpp', 'w').write(s2)
 src = [x for x in f if not any(k in x for k in ('startup_test', 'gime_tang_ide', 'glenside', 'sd_spi'))]
 s = s[s.index("p = subprocess.run(['verilator'"):]; exec(s[:s.index("for i in range(N)")])
-ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([('1', '1'), ('2', '2')] if t5_prep.BTEXT else [('1', '2'), ('3', '5')] if t5_prep.MODES or t5_prep.TEXT else [('1', '4'), ('5', '7')] if t5_prep.BORDER2 else [('1', '3')] if t5_prep.BORDER else [('1', '7'), ('8', '13')]))]
+ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([('1', '1'), ('2', '2')] if t5_prep.BTEXT else [('1', '2'), ('3', '5')] if t5_prep.MODES or t5_prep.TEXT else [('1', '1'), ('2', '3')] if t5_prep.MENU else [('1', '4'), ('5', '7')] if t5_prep.BORDER2 else [('1', '3')] if t5_prep.BORDER else [('1', '7'), ('8', '13')]))]
 for q in ps: print(q.communicate()[0], end='')

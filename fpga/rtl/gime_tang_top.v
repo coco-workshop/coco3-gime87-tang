@@ -21,6 +21,7 @@ module gime_tang_top #(
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
     parameter integer ENABLE_IDE=0,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card: dropped 2026-12-28, code still here
     parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FF8A bit 0 is set (docs/ENHANCED-MODES.md); 0 = left out
+    parameter integer ENABLE_MENU=0,            // the setup menu's box on HDMI (docs/proposals/setup-menu.md, step 1): only the bare-Tang test switches it on so far
     parameter [7:0] DEVICES_ON=8'h08           // virtual devices on at power-up ($FF89 bits): Orchestra-90 on, the others off
 ) (
     input clkin, input s1,
@@ -550,7 +551,9 @@ module gime_tang_top #(
         else if(compatibility_video) startup_video_blank<=1'b0;
     wire [23:0] visible_hdmi_pixel=startup_video_blank ? 24'h00ff00 : hdmi_pixel_data;
     wire [5:0] visible_border_rgb=startup_video_blank ? 6'b001100 : border_rgb;
-    coco3_hdmi #(.ALIGN_SCANLINE_READ(1)) hdmi_output(
+    wire menu_on=1'b0; wire [1:0] menu_page=2'd0;   // nothing in the core opens it yet
+    coco3_hdmi #(.ALIGN_SCANLINE_READ(1),.ENABLE_MENU(ENABLE_MENU)) hdmi_output(
+        .menu_on(menu_on),.menu_page(menu_page),
         .frame_mark(frame_mark),
         .pixel_clk(clk27),.serial_clk(clk135),.reset(!board_reset_n),
         .audio_clk(pia1_audio_clk),.audio_pcm_left(hdmi_pcm_left),
