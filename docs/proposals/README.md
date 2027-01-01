@@ -15,7 +15,7 @@ the review's notes at the end. Left out here: comparisons with other machines an
 | [Tilemap backgrounds](tilemap.md) | one or two scrolling layers | proposed |
 | [Sample player](sample-player.md) | 8 voices of sampled sound from RAM, over HDMI | proposed; rate limit and place in the order agreed 2027-01-01 |
 | [More columns and colours in text](text-modes.md) | 117 x 60, then 16 colours, then 256 colours | proposed, **low priority** |
-| [A font loaded by the program](loadable-font.md) | 256 characters of the program's own, copied from RAM; one font, room for a second | proposed, after 117 columns |
+| [A font loaded by the program](loadable-font.md) | two fonts of 256 characters of the program's own, copied from RAM | proposed, after 117 columns |
 
 Also on file, in [ENHANCED-MODES.md](../ENHANCED-MODES.md): 640 x 450 in 256 colours (longer memory reads), palette bank and colour cells.
 
