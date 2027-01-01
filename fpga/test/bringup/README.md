@@ -194,7 +194,8 @@ Simulation: as described, screen 5's picture the same at all strengths, no late 
 | 2 | the same mode: all 256 colours in 16 x 16 cells |
 | 3 | GTURBO under such a picture. Keys and border as screen 10 of `SET=enhanced` |
 
-Simulation: as described, the black and white bands and the cells right in every dot; 3,744 blocks, 1 wrong, the one on purpose; no late picture read, no turbo RAM cycle over 40 clocks. Least margin 0.934 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xA2E4); 0/1 gave 0.458. Not yet run on a Tang.
+Simulation: as described, the black and white bands and the cells right in every dot; 3,744 blocks, 1 wrong, the one on purpose; no late picture read, no turbo RAM cycle over 40 clocks. Least margin 0.934 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xA2E4); 0/1 gave 0.458. **On Tang 3 (2027-01-01): all three screens
+pass** (owner, by eye). Screen 3: border green with about 253,000 blocks of 250 bytes written and read back, 0 wrong, about 1,012,000 times out of turbo and back, no picture read too late, no turbo RAM cycle over 40 clocks; then the one written wrong on purpose found.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
