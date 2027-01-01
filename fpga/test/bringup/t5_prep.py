@@ -206,6 +206,8 @@ def prep(out):
             open(out + '/' + n, 'w').write(s); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
     s = sub(open(B + '/t5_top.v').read(), 'PROGRAMS = 11', 'PROGRAMS = %d' % len(PROGRAMS))
+    if ENH and not TEXT:       # the memory window answers at $FFE1-$FFE7 too while the enhanced modes are on (since 2026-12-31): here the test's own counters go first. SET=text tests the window itself
+        s = sub(s, "nsel <= A[14:3] == 12'hffc;", "nsel <= A[15:3] == 13'h1ffc;"); s = sub(s, 'nsel && sd == 0 && RW', 'nsel && RW', 2); s = sub(s, '!RW ? WD : !doe_n ? fd :', '!RW ? WD : nsel ? stat : !doe_n ? fd :')
     if MENU:
         s = sub(s, 'wire krow0 = key &&', "wire krow0 = 1'b0 &&")
         s = sub(s, '    assign led_n =', "    reg [2:0] menu = 0; wire [2:0] menu_p = menu - 3'd2; reg keyd = 0; always @(posedge clk) begin keyd <= key; if (key && !keyd) menu <= menu == 4 ? 3'd0 : menu + 3'd1; end   // 0 no box, 1 the message, 2-4 the pages\n    assign led_n =")

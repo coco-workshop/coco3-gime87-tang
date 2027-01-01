@@ -119,6 +119,8 @@ out of its flags' logic, which had been the slowest path of the sound build.
 Core of `wide-modes` 5df2b75 (2026-12-30). Simulation: as described, no late picture read, no bus error, no wrong block. Least margin 0.810 ns at the real clock (0/1, `CLK_NS=7.93`, user code
 0x0000AD34); three other builds had 0.02 to 0.34 ns. **On Tang 3 (2026-12-30): all five screens pass,** by eye against the simulated pictures; screen 5 ran for about 10 minutes and its
 border stayed green: no wrong block, no picture read too late, no turbo RAM cycle over 40 clocks.
+Built again on 2027-01-01 with the new memory controller (branch `sdram-long`): least margin 0.819 ns (2/2, `CLK_NS=7.8`, checksum 0x7EBF). In simulation screen 5 gives the same counts as before, number for number. The counters at $FFE0-$FFE7 now go before the memory window, which
+had hidden them since 2026-12-31. Not yet run on a Tang.
 
 **T5 with the modes of 2026-12-31** (`SET=text`, five screens; S1 goes to the next step of a screen; `SET=text python3 enh_sim.py <folder>`). **Bare Tang only.**
 

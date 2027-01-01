@@ -5,7 +5,7 @@
 // GIME-TANG change (2026-12-31): with long_rd up beside rd, a read brings four 32-bit words instead of one (long_data, the first in bits 31-0). addr must then be that of a group of four words, a
 // multiple of 8 half-words. The SDRAM is set to bursts of two words with single writes, and a long read is two read commands in the one open row, two clocks apart: the column for the second is out
 // a whole clock before its command, as for the first. data_ready then comes three clocks later than for a short read. Short reads and writes have the same commands at the same clocks as before; the
-// second word a short read now brings is not taken. Experiment and figures: sim/beam/long_reads.py, docs/ENHANCED-MODES.md. Only the bare-Tang test T6 uses this file so far, not the core.
+// second word a short read now brings is not taken. Experiment and figures: sim/beam/long_reads.py, docs/ENHANCED-MODES.md. The core uses this file since 2027-01-01, its long reads not yet; the bare-Tang test T6 uses both.
 //
 // Simple SDRAM controller for Tang 20k
 // nand2mario
