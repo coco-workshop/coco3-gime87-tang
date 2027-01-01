@@ -14,6 +14,9 @@ Three phases, each useful alone and each a change of its own:
 | **2. 117 columns** | 117 x 60 and 117 x 30 with the full border: a letter takes 6 dots instead of 8 | a second set of letters, 6 dots wide |
 | **3. 256 colours** | letter and background each any of 256, with a third byte for each character | half as much screen memory again; longer memory reads in the largest sizes |
 
+**Order:** 16 colours is the smallest change and helps every text mode. 117 columns is the most work and does not depend on it, so the two can change places. 256 colours comes last: it needs the most memory, and at 117 columns
+it builds on phase 2. **The register bits for all three are chosen before phase 1 is built,** so that no phase takes a bit a later one needs.
+
 Today: 88 x 60 at most, 8 letter and 8 background colours, each any of 4,096 with the enhanced modes on.
 
 ![88 columns as built above, 117 columns below](images/text-88-and-117-columns.png)
