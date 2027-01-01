@@ -14,6 +14,8 @@ SRC = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga/src'); S2 = os.
 shutil.rmtree(S2, ignore_errors=True); shutil.copytree(SRC, S2); os.environ['COCOTANG'] = S2
 import wide_rows as W
 c = W.copy(); put = W.put
+# the core has rtl/gime_sdram.v since 2027-01-01, with reads of four words; this script puts the older controller back and makes its own changes to that, for every size alike
+put(c + '/sim/files.sh', [('rtl/gime_sdram.v', '$U/memory/sdram.v')]); put(c + '/rtl/gime_tang_top.v', [('    gime_sdram #(', '    sdram #('), (".long_rd(1'b0),.long_data(),", '')])
 # the reader: groups of N words
 b = c + '/rtl/gime_beam_video.v'
 put(b, [("reg [16:0] xa=0;", "reg [31:0] lf=32'h1; reg [16:0] xa=0;"), ("xn<=xn+1'b1;", "xn<=xn+10'd%d;" % N),
