@@ -40,14 +40,14 @@ The reset button clears this register, so a reset gives a plain GIME87, unless K
 | 2 | write $47, then $54 ("GT") to $FF8A | The key: both registers are open |
 | 3, if wanted | read or write $FF89 | The devices. Stays open |
 | 4 | write $FF8A | The control byte, then locks |
-| or 4 | read $FF8A twice | First the control byte, then the identification byte $A3; then locks. Changes nothing |
+| or 4 | read $FF8A twice | First the control byte, then the identification byte $A4; then locks. Changes nothing |
 
 - **Always finish with step 4,** one way or the other: until then the registers stay open.
 - **Each write sets all eight bits.** To change one device, read $FF89, change the bit and write the rest back as it was.
 - **The bit of a part that is not built in reads 0, whatever is written:** write it, read it back, and you know. In the basic variant $FF89 is all 0.
 - Only accesses to these two addresses count, so other code may run in between, and a BASIC POKE sequence works. `STD $FF89` after the key sets both at once.
 - Any other byte in the key starts over; so does the reset button.
-- **Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of these registers, now 3. Test this byte, not a setting: a GIME87 has no register here and
+- **Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of these registers, now 4 (3: before the full-border modes; CARTS takes 3 and up). Test this byte, not a setting: a GIME87 has no register here and
   gives whatever byte was left on its bus.
 
 | Version | Date | Layout |
@@ -140,7 +140,7 @@ key is a wrong key: everything stays locked.
 - **Numbers:** 0 the identification byte, read only; 1 and 2 kept for the registers of $FF89 and $FF8A above; the rest free. A number not in use reads 0 and ignores writes.
 - **Interrupts:** mask IRQ and FIRQ from the first read to the data access, for reads too: if a handler uses these registers in between, a write is lost, but a read gives a byte that means
   nothing, and a program that changes a bit of it and writes it back stores that. The same holds for the key in use now.
-- The version becomes 4 (`$A4`) when it is built. For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
+- The version becomes 5 (`$A5`) when it is built. For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
 
 ## Still to settle
 

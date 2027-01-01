@@ -79,12 +79,12 @@ not yet planned.
 
 **Files that go into a CoCo (2026-12-29)** need more: at least 1.0 ns of setup margin for base and 0.75 ns for full, at the real clock. Asking the tool for a
 faster clock than we use (`CLK_NS=7.93` instead of 8.730 ns) often makes it leave that; `gowin/margin.py <out dir>` gives the margin at the real clock. Try the
-settings and use the best file. Last compile (memory window and semigraphics 6, 2026-12-31), 0 failing paths in all of them, least margin at the real clock:
+settings and use the best file. Last compile (the full-border modes, 2026-12-31), 0 failing paths in all of them, least margin at the real clock:
 
 | Variant | 2 / 1 | 2 / 2 | 0 / 1 | Best file | Logic | Registers |
 |---|---|---|---|---|---|---|
-| base | 0.863 ns | 1.336 ns | 0.524 ns | 1.453 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 27 % | 24 % |
-| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.036 ns | 0.052 ns | 0.065 ns | 0.778 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 40 % | 36 % |
+| base | 0.327 ns | 0.277 ns | 0.404 ns | 1.131 ns (`PLACE=2 ROUTE=2 CLK_NS=7.6`) | 27 % | 24 % |
+| full (Orchestra-90, CoCo PSG, Game Master, Symphony 12) | 0.019 ns | 0.066 ns | 0.309 ns | 0.945 ns (`PLACE=2 ROUTE=2 CLK_NS=7.8`; 0.429 with 7.6) | 40 % | 37 % |
 
 `dev` 064ba24 base, the file for the first carrier test: 1.373 ns (`PLACE=2 ROUTE=2 CLK_NS=7.93`, user code 0x00001BA2).
 

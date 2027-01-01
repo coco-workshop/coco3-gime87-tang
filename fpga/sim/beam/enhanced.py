@@ -25,12 +25,14 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
     """240 raster lines of 720 dots, or 480 with $FF99 bit 7 (450 lines: everything down the picture counts half lines). deep: 1 = a byte a dot, 0 = by CRES;
     pal is indexed by it. vs: $FF9C, the first row's start"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
+    full = {0x11: 176, 0x12: 176, 0x13: 176, 0x16: 352, 0x17: 352, 0x18: 88, 0x19: 88}.get(v99 & 0x1f, 0) if v98 & 0xc0 == 0xc0 else 0      # full border (border.py): bytes a row; 704 half dots, and 240 lines
+    if full: n, w = full, 704; lines, top = (240, 0) if v99 >> 5 & 3 == 2 else (lines, top); v99 &= 0xff if full < 352 else 0x7f      # no 480 lines with rows of 352 bytes
     rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
     dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     im = np.empty((240 * dv, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
     step = 256 if hoff & 128 else 16 if n == 20 else n         # 20-byte rows are 16 apart, a GIME87 fault kept here
     for y in range(lines):
-        a = BASE + (y + vs) // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 else i; b = mem[a + i]
+        a = BASE + (y + vs) // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 and not full else i; b = mem[a + i]
         c = v99 & 3; d = b if deep else np.stack([b >> 4, b & 15] if c == 2 else [b >> 6, b >> 4 & 3, b >> 2 & 3, b & 3] if c == 1 else [b >> 7 - j & 1 for j in range(8)], 1).ravel(); im[top + y, 360 - w // 2:360 + w // 2] = P[np.repeat(d, w // len(d))]
     return im
 sys.path.insert(0, FPGA + '/font'); import mkfont
@@ -39,27 +41,29 @@ for _w, _h in re.findall(r"(\d+)'h([0-9a-f]+)", open(FPGA + '/rtl/gime87_font.vh
 def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
     """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now. new: the enhanced font"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
-    cols = (40 if v99 & 4 else 32) * (2 if v99 & 16 else 1); at = v99 & 1; n = cols * (1 + at); wd = 8 if v99 & 16 else 16; w = cols * wd
+    full = v98 & 0xc0 == 0x40 and not v99 & 4                 # full border (border.py): 44 or 88 columns, and 240 lines
+    if full and v99 >> 5 & 3 == 2: lines, top = 240 * dv, 0
+    cols = (40 if v99 & 4 else 44 if full else 32) * (2 if v99 & 16 else 1); at = v99 & 1; n = cols * (1 + at); wd = 8 if v99 & 16 else 16; w = cols * wd
     code = v98 & 7; ends = (0, 1, 2, 8, 9, 10, 11, 0)[code]; ul = {3: 7, 4: 8, 5: 8, 6: 9}.get(code)
     im = np.empty((240 * dv, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; a = BASE; row = vs
     for y in range(lines):
-        i = np.arange(n) + 2 * (hoff & 127); b = [RAM[a + int(k) % 256] for k in i]
+        i = np.arange(n) + 2 * (hoff & 127); b = [RAM[a + (int(k) if full and not hoff & 128 else int(k) % 256)] for k in i]
         for c in range(cols):
             ch, t = (b[2 * c], b[2 * c + 1]) if at else (b[c], 0); g = FONT >> ((ch & 127) << 3 | row) * 5 & 31 if row < 8 else 0
             show = not (t & 128 and hide); bits = [mkfont.dots(NEW, ch, row) >> 7 - j & 1 for j in range(8)] if new else [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
             for j in range(8):
                 p = show and (bits[j] or (t & 64 and row == ul)); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[(8 | t >> 3 & 7 if p else t & 7) if at else int(bool(p))]
         row = (row + 1) % 16                              # the chip looks at some bits of the counter only, so a start past the end still ends
-        if row & ends == ends and code != 7: row = 0; a += 256 if hoff & 128 else n
+        if row & ends == ends and code != 7: row = 0; a += 256 if hoff & 128 else 48 if n == 44 else n                # rows start on 8 bytes
     return im
 def shots(scenes, bench='still_calm', procs=2, quiet=False):
-    out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
+    global LATE; out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
     for k in range(procs):
         q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in w) + '\n' for n, w, _ in scenes[k::procs])); q.stdin.close(); ps.append(q)
     for q in ps:
         t = q.stdout.read(); assert q.wait() == 0; late += sum(int(l.split('late=')[1].split()[0]) for l in t.splitlines())
-    bad = 0
+    bad = 0; LATE = late
     for n, w, want in scenes:
         f = np.fromfile(out + '/%s.rgb' % n, np.uint8).reshape(480, 720, 3); d = (f != (want if len(want) == 480 else np.repeat(want, 2, 0))).any(2); k = int(d.sum()); bad += k > 0
         if not quiet: print('%-22s %s' % (n, 'ok' if not k else 'WRONG dots %d, first (line, dot) %s' % (k, tuple(int(x) for x in np.argwhere(d)[0]))))
@@ -178,7 +182,7 @@ if __name__ == '__main__':
     if any(len(s) < 2 for s in seen.values()): P5 += 1; print('blink: only one way seen', seen)
     P3 += shots(wide) + shots(wide[:27], 'still_busy') + shots(w16) + shots(w16[:12], 'still_busy')
     # settings where bit 6 must do nothing: the picture is the one without it (no expectation worked out here, the two are compared)
-    out = OUT + '/enh/'; N = [('locked_%02x' % v, LOCK, v) for v in (0x02, 0x06)] + [('open_%02x' % v, UNLOCK, v) for v in (0x00, 0x01, 0x04, 0x05, 0x0a, 0x0e, 0x12, 0x1e, 0x1d, 0x14)] + [('text_%02x' % v, UNLOCK, v) for v in (0x02, 0x06, 0x15)]
+    out = OUT + '/enh/'; N = [('locked_%02x' % v, LOCK, v) for v in (0x02, 0x06)] + [('open_%02x' % v, UNLOCK, v) for v in (0x00, 0x01, 0x04, 0x05, 0x0a, 0x0e, 0x10, 0x1e, 0x1d, 0x14)] + [('text_%02x' % v, UNLOCK, v) for v in (0x04, 0x06, 0x15)]
     shots([(n + s, PAL16 + k + screen((b & 0x7f | 3) if n[0] == 't' else b, v), np.zeros((240, 720, 3), np.uint8)) for n, k, v in N for s, b in (('_a', 0x80), ('_b', 0xc0))], quiet=True)
     for n, _, _ in N:
         a, b = (np.fromfile(out + n + s + '.rgb', np.uint8) for s in ('_a', '_b')); P3 += not (a == b).all() or a.max() == 0; print('%-22s %s' % (n + ' bit 6', 'ok' if (a == b).all() and a.max() else 'WRONG'))

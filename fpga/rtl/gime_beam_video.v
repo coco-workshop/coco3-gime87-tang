@@ -38,14 +38,15 @@ module gime_beam_video (
     // EARLY ticks behind the raster and each cycle is replayed at its own time: tq = Q rise, te = E rise, tf = E fall.
     localparam [9:0] EARLY=10'd16; localparam [6:0] CAL=7'd0;
     reg [6:0] tc=0, tq=0, te=0; reg ed=0, qd=0, ef_d=0;
-    reg [36:0] ev[0:3]; reg [1:0] evw=0, evr=0;
+    reg [36:0] ev[0:3]; reg rwq[0:3]; reg [1:0] evw=0, evr=0;
     wire snoop = io_page && (io_addr[7:4]==4'hB || (!rw_n && (io_addr[7:4]==4'h9 || io_addr[7:1]==7'h11 || io_addr[7:5]==3'b110 || (enh && io_addr==8'hE0))));
-    wire [36:0] ev0=ev[evr]; wire evv=evr!=evw;
+    // The oldest cycle in the queue, and whether its times have come, from registers (timing). They are looked at with tick only, every 8 clocks, and settle two
+    // clocks after the queue moves on; a new cycle is written at least 4 ticks before it acts (EARLY less three quarters of a slow cycle).
+    reg [36:0] ev0=0; reg evv=0, rw0=0; always @(posedge clk) begin ev0<=ev[evr]; evv<=evr!=evw; rw0<=rwq[evr]; end
     wire [6:0] now=tc-EARLY[6:0]+CAL;
-    wire at_te = evv && now==ev0[29:23], at_tf = evv && now==ev0[22:16], at_tq = evv && now==ev0[36:30];
+    reg act=0, at_tf=0, at_tq=0; always @(posedge clk) begin act <= evv && now==ev0[29:23] && !rw0; at_tf <= evv && now==ev0[22:16]; at_tq <= evv && now==ev0[36:30]; end
     wire [7:0] ra=ev0[7:0], rd=ev0[15:8];
     wire lowbits = enh && rd[7];                           // unlocked: this write sets only the two extra low bits of each colour
-    reg rwq[0:3]; wire act = at_te && !rwq[evr];
     reg coco=0, ddr=0; reg [7:0] vmode=0, vres=0, hoffset=0; reg [5:0] border=0, border_lo=0; reg [3:0] vscroll=0; reg [15:0] voffset=0;
     reg [7:3] ff22=0; reg [2:0] sam_v=0; reg [6:0] sam_f=0; reg pw=0; reg [3:0] pwa=0; reg [7:0] pwd=0; reg pe0=0; reg acc=0; reg [3:0] acci=0;
     always @(posedge clk or negedge reset_n)
@@ -96,13 +97,19 @@ module gime_beam_video (
     // 450 lines (2026-12-30): $FF99 bit 7 with CoCo 3 graphics. HDMI shows every CoCo line twice, now with a row of its own each time, so everything counts twice as
     // fast down the picture: 384, 398 or 450 lines, and the lines per row in $FF98 are such half lines. Both rows of a line are read a line ahead, as the
     // wide rows are, whatever their length. Not with rows of 512 and 640 bytes, which would need longer reads than one word (docs/ENHANCED-MODES.md, "Possible experiment"), nor with half dots (160 bytes in 2 colours),
-    // for these bit 7 does nothing. CoCo 3 text has it too (2026-12-31): two letters looked up for every place, one for each row.
-    reg dv=0; always @(posedge clk) dv <= enh && !coco && vres[7] && (!vmode[7] || ((vmode[6] && !vres[4] && vres[1] && (!vres[3] || vres[0])) ? !vres[3] : !(vres[4:3]==2'b11 && vres[1:0]==0)));
-    wire ahead = wide || dv;                               // rows come from the buffer
+    // for these bit 7 does nothing, nor with full-border rows of 352 bytes; those of 88 and 176 have it, up to 480 lines. CoCo 3 text has it too (2026-12-31): two letters looked up for every place, one for each row.
+    // Full border (2026-12-31): 352 or 704 dots, four counts more on each side. $FF98 bit 6 with $FF99 bits 4-2 = 100, rows of 176 bytes: CRES 01 (4 colours, 704 dots), 10 (16, 352 dots) or 11 (256, 176 dots);
+    // 110, rows of 88 bytes: CRES 00 (2 colours, 704 dots) or 01 (4, 352 dots);
+    // 101, rows of 352 bytes: CRES 10 (16 colours, 704 dots) or 11 (256, 352 dots). And 240 lines with bits 6-5 = 10, all that HDMI shows. Read a line ahead like the other wide rows. The start address steps by 8 bytes, so a full 360 dots would not fit.
+    // Text too (2026-12-31): $FF98 bit 6 without bit 7, and $FF99 bit 2 = 0: 88 columns with bit 4, 44 without, where a GIME87 has 64 and 32. Bit 3 does nothing, as in all text. The letters
+    // come from the buffer, by the way of the 450-line text. 44 columns without attributes take 48 bytes a row, 4 of them not shown: again the 8-byte steps.
+    wire full_c = enh && !coco && vmode[6] && (!vmode[7] ? !vres[2] : (vres[4:2]==3'b100 && vres[1:0]!=0 || vres[4:2]==3'b101 && vres[1] || vres[4:2]==3'b110 && !vres[1])); reg full=0; always @(posedge clk) full<=full_c;
+    reg dv=0; always @(posedge clk) dv <= enh && !coco && vres[7] && (full_c ? !vres[2] : !vmode[7] || ((vmode[6] && !vres[4] && vres[1] && (!vres[3] || vres[0])) ? !vres[3] : !(vres[4:3]==2'b11 && vres[1:0]==0)));
+    wire ahead = wide || dv || full;                               // rows come from the buffer
 
     // ---- along the line
     wire vis_on = h==17 && k==0, vis_off = h==110 && k==0;
-    reg vis=0, start1=0, start2=0, pic=0, hblank=1, sync=0;
+    reg vis=0, start1=0, start2=0, pic=0, pic_f=0, hblank=1, sync=0;
     wire k4 = k==4;
     // ---- down the frame. Line 0 comes twice; the last line is where field sync starts
     reg [8:0] line=0; reg vborder=1, vborder_d=1, vsync=0, vblank=1, step=0;
@@ -111,9 +118,9 @@ module gime_beam_video (
     // more than 192 above and 10 below; at 50 Hz 27 lines lower, as 192 (our choice).
     reg l210=0; always @(posedge clk) l210 <= enh && !coco;
     wire first = lsel==0 ? line==41 : lsel==1 ? line==39 : lsel==3 ? line==24 : lsel==4 ? line==68 : lsel==5 ? line==64 :
-                 lsel==7 ? line==51 : l210 && line==(fifty?9'd60:9'd33);
+                 lsel==7 ? line==51 : l210 && line==(full ? (fifty?9'd42:9'd15) : fifty?9'd60:9'd33);
     wire last  = lsel==0 ? line==233 : lsel==1 ? line==238 : lsel==3 ? line==249 : lsel==4 ? line==260 : lsel==5 ? line==265 :
-                 lsel==7 ? line==276 : l210 && line==(fifty?9'd270:9'd243);
+                 lsel==7 ? line==276 : l210 && line==(full ? (fifty?9'd282:9'd255) : fifty?9'd270:9'd243);
     // ---- rows
     reg [3:0] row=0; reg half=0; reg [18:3] a=0, a_next_r=0; reg a_go=0, a_load=0; reg [6:0] xc=0;
     function row_ends; input [2:0] c; input [3:0] r; case (c)
@@ -129,9 +136,9 @@ module gime_beam_video (
         sg8<=enh && coco && !ag && sam_v==3'd2; sg12<=enh && coco && !ag && sam_v==3'd4; sg24<=enh && coco && !ag && sam_v==3'd6; end
     wire sg_step = !vborder_d && ((sg8 && (row==4'd2 || row==4'd5 || row==4'd8)) || (sg12 && row[0]) || sg24);
     reg [1:0] w1r=0; reg x5r=0; always @(posedge clk) begin w1r<=width; x5r<=x5; end   // steady by t1, inc by t2, when the sum is taken
-    reg [6:0] inc=0; always @(posedge clk) inc <= wide ? (w1r[0] ? (x5r?7'd80:7'd64) : (x5r?7'd40:7'd32)) : w1r==0 ? 7'd2 : w1r==1 ? (x5r?7'd5:7'd4) : w1r==2 ? (x5r?7'd10:7'd8) : (x5r?7'd20:7'd16);
+    reg [6:0] inc=0; always @(posedge clk) inc <= full ? (x5r ? 7'd44 : !graphics ? (w1r==3 ? 7'd22 : w1r==2 ? 7'd11 : 7'd6) : w1r[0] ? 7'd11 : 7'd22) : wide ? (w1r[0] ? (x5r?7'd80:7'd64) : (x5r?7'd40:7'd32)) : w1r==0 ? 7'd2 : w1r==1 ? (x5r?7'd5:7'd4) : w1r==2 ? (x5r?7'd10:7'd8) : (x5r?7'd20:7'd16);
     // 32-byte rows whose address ends in +24 with A6, A7 set carry into A8 as well (measured, and in the die)
-    reg row32=0; always @(posedge clk) row32 <= w1r==1 && !x5r && !wide;   // as steady as inc
+    reg row32=0; always @(posedge clk) row32 <= w1r==1 && !x5r && !wide && !full;   // as steady as inc
     wire carry_fault = row32 && a[7:3]==5'b11011;
     wire [18:3] a_next = hoffset[7] ? a+16'd32 : a+{9'd0,inc}+(carry_fault?16'd32:16'd0);
     wire [18:3] a_start = {voffset[15:13], coco ? sam_f : voffset[12:6], voffset[5:0]};
@@ -139,14 +146,15 @@ module gime_beam_video (
     wire xlev = (!vis || width==3) ? !k[2] : width==2 ? !h[0] : width==1 ? !h[1] : h[2]; reg xlev_d=0;
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin
-            vis<=0; start1<=0; start2<=0; pic<=0; hblank<=1; sync<=0; line<=0; vborder<=1; vborder_d<=1; vsync<=0; vblank<=1;
+            vis<=0; start1<=0; start2<=0; pic<=0; pic_f<=0; hblank<=1; sync<=0; line<=0; vborder<=1; vborder_d<=1; vsync<=0; vblank<=1;
             step<=0; row<=0; half<=0; a<=0; xc<=0; a_go<=0;
         end else begin
             if (t) begin
                 if (k4) begin
                     // the start gate has no input for h[5] (gime-die): counts 51 and 59 start a picture too, if none is open
-                    start1 <= !pic && {h[6],h[4:0]}==(x5?6'd19:6'd27); start2 <= start1;
-                    if (h==(x5?7'd101:7'd93)) pic<=0; else if (start2) pic<=1;
+                    // A full-border picture is counts 17 to 105. How it was opened is kept in pic_f, so that it also ends there if the mode changes before
+                    start1 <= !pic && (full ? h==7'd15 : {h[6],h[4:0]}==(x5?6'd19:6'd27)); start2 <= start1;
+                    if (h==(pic_f?7'd105:x5||full?7'd101:7'd93)) begin pic<=0; pic_f<=0; end else if (start2) begin pic<=1; pic_f<=full; end
                     if (h==16) hblank<=0; if (h==109) hblank<=1;
                     if (h==113) sync<=1; if (h==8) sync<=0;
                 end
@@ -190,18 +198,19 @@ module gime_beam_video (
     // ---- wide rows: read a line ahead into a buffer of two rows, one shown while the other fills. The next line's address is this line's, or
     // the next row's if this is the row's last line; both are settled well before count SW. So a write to $FF9F acts a line later
     // here than in the GIME87's modes; the start address is taken once a frame, as there (sim/beam/wide_split.py). With $FF9F bit 7 rows are 256 bytes apart and the column wraps within them, as in those modes.
-    localparam [6:0] SW=7'd20;                              // after the address step (17), before the picture's first dot (21)
-    reg [3:0] nrow=0; reg nstep=0; reg [18:3] pa=0; always @(posedge clk) begin nrow<=row+4'd1; nstep<=row_ends(code,nrow) && !vborder_d; pa<=nstep ? a_next : a; end
+    localparam [6:0] SW=7'd20;                              // after the address step (17), before the picture's first dot (21). A full-border picture starts at 17, so its row is shown
+                                                            // from 16 on and has to be read by then; the next one is read from SW on as always
+    reg [3:0] nrow=0; reg nstep=0; reg [18:3] pa=0, an_r=0; always @(posedge clk) begin nrow<=row+4'd1; nstep<=row_ends(code,nrow) && !vborder_d; an_r<=a_next; pa<=nstep ? an_r : a; end   // an_r: timing
     reg w_on=0, w_have=0, w_bank=0, w_stale=0, mem_w=0, d_bank=0, d_ok=0, w_late=0, w_hv=0, rd_r=0; reg [2:0] w_st=0; reg [7:0] w_n=0, w_len=0;
     reg [5:0] w_0=0; reg [18:3] w_base=0; reg [18:2] w_addr=0, w_next=0; reg [8:0] w_col=0; reg [1:0] w_odd=0;
-    wire [7:0] w_np = w_n+8'd1; wire [8:0] w_c = {3'd0,w_0}+{1'b0,w_np}; wire w_flip = t1 && h==SW && k==0;
+    wire [7:0] w_np = w_n+8'd1; wire [8:0] w_c = {3'd0,w_0}+{1'b0,w_np}; wire w_flip = t1 && h==SW && k==0, w_show = t1 && h==(full?SW-7'd4:SW) && k==0;
     // the second of two rows: one more step from the first, whose place in its row is w_r
     reg dv_w=0, d_dv=0, w_sub=0, w_s2=0; reg [3:0] w_r=0, w_rn=0; reg [18:3] w_b2=0, w_b2s=0;
     always @(posedge clk) begin w_rn<=w_r+4'd1; w_s2<=row_ends(code,w_rn); w_b2s <= hoffset[7] ? w_base+16'd32 : w_base+{9'd0,inc}+(row32 && w_base[7:3]==5'b11011 ? 16'd32 : 16'd0); w_b2 <= w_s2 ? w_b2s : w_base; end
     // 450 lines of text: which line of its letters each of the two rows shows, and whether that is the underline. Taken over with the buffer, before the first dot
     reg [3:0] s_r0=0, s_r1=0; reg s_u0=0, s_u1=0;
     function ul_row; input [2:0] c; input [3:0] r; ul_row = c==3 ? r==7 : (c==4||c==5) ? r==8 : c>=6 ? r==9 : 1'b0; endfunction
-    always @(posedge clk) begin if (w_flip) begin s_r0<=w_r; s_r1<=w_s2 ? 4'd0 : w_rn; end s_u0<=ul_row(code,s_r0); s_u1<=ul_row(code,s_r1); end
+    always @(posedge clk) begin if (w_show) begin s_r0<=w_r; s_r1<=w_s2 ? 4'd0 : w_rn; end s_u0<=ul_row(code,s_r0); s_u1<=ul_row(code,s_r1); end
     reg b_we=0; reg [8:0] b_wa=0; reg [31:0] b_wd=0;
     (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [31:0] rowbuf[0:511]; reg [31:0] b_rd=0; wire [8:0] b_ra;
     always @(posedge clk) begin if (b_we) rowbuf[b_wa]<=b_wd; b_rd<=rowbuf[b_ra]; end
@@ -231,24 +240,24 @@ module gime_beam_video (
             end
             if (!ahead) w_on<=0;
             if (w_st!=0) begin w_st<=w_st-3'd1; if (w_st==1 && ahead) begin w_addr<=w_next; w_n<=0; w_on<=1; end end
+            if (w_show) begin d_bank<=w_bank; d_ok<=w_have && dv_w==dv; w_late<=w_have && (w_on || w_st!=0); end      // the row read during the last line is shown now
             if (w_flip) begin
-                d_bank<=w_bank; d_ok<=w_have && dv_w==dv; w_late<=w_have && (w_on || w_st!=0);             // the row read during the last line is shown now
                 w_bank<=!w_bank; w_have<=ahead; dv_w<=dv; w_sub<=0; w_r<=vborder_d ? row : nstep ? 4'd0 : nrow; w_on<=0; w_st<=3'd5; w_n<=8'hff; w_stale<=mem_req && mem_w && !mem_ack;
-                w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7] || !wide; w_odd[!w_bank]<=hoffset[0]; w_len<=(wide ? (x5?(h1?8'd159:8'd79):(h1?8'd127:8'd63)) : width==0 ? (x5?8'd4:8'd3) : width==1 ? (x5?8'd9:8'd7) : width==2 ? (x5?8'd19:8'd15) : (x5?8'd39:8'd31))+{7'd0,hoffset[0]};
+                w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7] || !(wide || full); w_odd[!w_bank]<=hoffset[0]; w_len<=(full ? (x5?8'd87:!graphics?(width==3?8'd43:width==2?8'd21:8'd10):h1?8'd21:8'd43) : wide ? (x5?(h1?8'd159:8'd79):(h1?8'd127:8'd63)) : width==0 ? (x5?8'd4:8'd3) : width==1 ? (x5?8'd9:8'd7) : width==2 ? (x5?8'd19:8'd15) : (x5?8'd39:8'd31))+{7'd0,hoffset[0]};
             end
         end
 
     // ---- everything the dot side needs, LATE ticks behind
-    localparam W=78;
+    localparam W=80;
     reg [W-1:0] dl[0:31]; reg [4:0] dp=0; reg [W-1:0] d=0, din_r=0; reg dt0=0, dt=0;
     wire [W-1:0] din={ry,rlast,h[2:0],k,sync,pic,hblank|vblank,vborder,row,half,underline,blink,
-                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide,start2,d_bank,d_ok,dv,fnt,sg6};
+                      coco,graphics,attr,h2,h1,cres1,ag,gm,css,border,need_c,acc,acci,pw,pwa,pwd,enh,pe0,border_lo,wide||full,start2,d_bank,d_ok,dv,fnt,sg6,full,full&&x5};
     reg need_c=0; always @(posedge clk) if (t && k==3) need_c<=!vborder_d && vis && !ahead;
     always @(posedge clk) begin dt0<=t2; dt<=dt0; if (t2) begin d<=dl[dp]; din_r<=din; end
         if (dt0) begin dl[dp]<=din_r; dp<=dp+5'd1; end end        // write one clock after the read: no read-before-write needed
     wire [8:0] D_y; wire D_l; wire [2:0] D_h, D_k; wire D_sync,D_pic,D_blank,D_vb; wire [3:0] D_row;
-    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6;
-    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6}=d;
+    wire D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag; wire [2:0] D_gm; wire D_css; wire [5:0] D_bd; wire D_need,D_acc; wire [3:0] D_acci; wire D_pw; wire [3:0] D_pwa; wire [7:0] D_pwd; wire D_enh,D_pe0; wire [5:0] D_bl; wire D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6,D_full,D_f2;
+    assign {D_y,D_l,D_h,D_k,D_sync,D_pic,D_blank,D_vb,D_row,D_half,D_ul,D_blink,D_coco,D_gfx,D_attr,D_h2,D_h1,D_c1,D_ag,D_gm,D_css,D_bd,D_need,D_acc,D_acci,D_pw,D_pwa,D_pwd,D_enh,D_pe0,D_bl,D_wide,D_st,D_db,D_ok,D_dv,D_fnt,D_sg6,D_full,D_f2}=d;
     // the palette, written the same number of ticks behind
     // Colours are 12 bits, {high 6, low 6}, each half in the GIME's order RGBRGB. A normal write sets both halves alike, which is the GIME's
     // colour; the low half is looked at only while unlocked.
@@ -279,16 +288,17 @@ module gime_beam_video (
     // ---- the same signals one clock later, from flip-flops instead of straight from the memory block (timing). d changes one clock before dt,
     // so while dt is high both are equal: everything below that acts on dt uses P_, what runs a clock earlier uses D_.
     reg [W-1:0] d2=0; always @(posedge clk) d2<=d;
-    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok, P_dv, P_fnt, P_sg6;
+    wire P_l, P_sync, P_pic, P_blank, P_vb, P_half, P_ul, P_blink, P_coco, P_gfx, P_attr, P_h2, P_h1, P_c1, P_ag, P_css, P_need, P_acc, P_pw, P_enh, P_pe0, P_wide, P_st, P_db, P_ok, P_dv, P_fnt, P_sg6, P_full, P_f2;
     wire [8:0] P_y; wire [2:0] P_h, P_k, P_gm; wire [3:0] P_row, P_acci, P_pwa; wire [5:0] P_bd, P_bl; wire [7:0] P_pwd;
-    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv,P_fnt,P_sg6}=d2;
+    assign {P_y,P_l,P_h,P_k,P_sync,P_pic,P_blank,P_vb,P_row,P_half,P_ul,P_blink,P_coco,P_gfx,P_attr,P_h2,P_h1,P_c1,P_ag,P_gm,P_css,P_bd,P_need,P_acc,P_acci,P_pw,P_pwa,P_pwd,P_enh,P_pe0,P_bl,P_wide,P_st,P_db,P_ok,P_dv,P_fnt,P_sg6,P_full,P_f2}=d2;
     // ---- dot rate and loading
     wire r14 = P_gfx ? P_h2 && !P_c1 && (P_h1 ? P_attr : !P_attr) : P_h2;
     wire r7  = P_gfx ? (!P_h2 && P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && !P_c1 && P_attr) || (P_h2 && P_h1 && P_c1) : !P_h2;
     wire r3  = P_gfx && ((!P_h2 && P_h1 && !P_c1 && P_attr) || (!P_h2 && !P_h1 && !P_c1 && !P_attr) || (P_h2 && !P_h1 && P_c1));
-    wire w16 = P_wide && !P_attr;                           // wide rows in 16 colours: a dot every tick, the high half of the byte first
-    wire w1t = P_wide && P_h1;                              // rows of 512 and 640 bytes: a byte every tick
-    wire dot = r14 || w16 || w1t || P_dv || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
+    wire w16 = P_wide && !P_attr && (!P_full || P_f2);                           // wide rows in 16 colours: a dot every tick, the high half of the byte first
+    wire P_v = P_dv || (P_full && (!P_c1 || !P_gfx));                   // the dots come from the decoder of the 450-line modes, below: it knows every number of colours
+    wire w1t = P_wide && P_h1 && !P_full;                   // rows of 512 and 640 bytes: a byte every tick. Full border: 176 bytes, a byte every four; 352 (P_f2), every two
+    wire dot = r14 || w16 || w1t || P_v || ((r7 || P_wide) && P_k[0]) || (r3 && P_k[1:0]==3) || P_k==3;
     wire ld3 = P_gfx ? (P_h2 || (P_h1 ? P_h[0] : P_h[1:0]==1)) : (P_h2 || P_h[0]);
     wire load = (P_k==3 && ld3) || (P_k==7 && P_gfx && P_h2 && P_h1);
     wire [7:0] gb = (P_gfx && P_h2 && P_h1 && !P_k[2]) ? bw : bx;
@@ -316,14 +326,15 @@ module gime_beam_video (
     reg [9:0] w_i=0; reg [7:0] wq=0; assign b_ra={P_db,P_dv ? tk[2] : w_i[9],w_i[8:2]};
     always @(posedge clk) if (dt) begin
         if (!P_pic && !P_st) w_i<={8'd0,w_odd[P_db],1'b0};
-        else if (P_dv ? v_ld : P_k==3 || (P_pic && (P_k[0] || w1t))) begin w_i<=w_i+(P_dv && !P_gfx && P_attr ? 10'd2 : 10'd1); wq<=w_i[1] ? (w_i[0]?b_rd[31:24]:b_rd[23:16]) : (w_i[0]?b_rd[15:8]:b_rd[7:0]); end
+        else if (P_v ? v_ld : P_k==3 || (P_pic && (P_full && !P_f2 ? P_k==7 : P_k[0] || w1t))) begin w_i<=w_i+(P_v && !P_gfx && P_attr ? 10'd2 : 10'd1); wq<=w_i[1] ? (w_i[0]?b_rd[31:24]:b_rd[23:16]) : (w_i[0]?b_rd[15:8]:b_rd[7:0]); end
     end
-    // ---- 450 lines: a dot decoder of its own for each of the line's two rows, for every row length and number of colours. Both words come from the
+    // ---- 450 lines: a dot decoder of its own for each of the line's two rows, for every row length and number of colours. At normal height the full-border
+    // rows in 2 and 4 colours use it too, both halves then showing the same row. Both words come from the
     // buffer between two ticks. v_t: ticks left in the byte, v_m: ticks a dot, less one.
     reg [31:0] vw0=0, vw1=0; reg [7:0] vs0=0, vs1=0; reg [4:0] v_t=0, v_tm=0, v_m=0;
     always @(posedge clk) begin
         if (tk==3) vw0<=b_rd; if (tk==6) vw1<=b_rd;
-        v_tm <= !P_gfx ? (P_h2 ? 5'd7 : 5'd15) : P_wide ? 5'd1 : {P_h2,P_h1}==0 ? 5'd31 : {P_h2,P_h1}==1 ? 5'd15 : {P_h2,P_h1}==2 ? 5'd7 : 5'd3;
+        v_tm <= !P_gfx ? (P_h2 ? 5'd7 : 5'd15)  : P_full ? (P_h1 ? 5'd7 : 5'd3) : P_wide ? 5'd1 : {P_h2,P_h1}==0 ? 5'd31 : {P_h2,P_h1}==1 ? 5'd15 : {P_h2,P_h1}==2 ? 5'd7 : 5'd3;
         v_m  <= !P_gfx ? (P_h2 ? 5'd0 : 5'd1) : {P_c1,P_attr}==3 ? v_tm : {P_c1,P_attr}==2 ? v_tm>>1 : {P_c1,P_attr}==1 ? v_tm>>2 : v_tm>>3;
     end
     wire v_ld = P_pic ? v_t==0 : P_k==3;
@@ -336,23 +347,24 @@ module gime_beam_video (
     end
     // ---- the second font memory (fpga/font/mkfont.py), for 450 lines of text and for the enhanced font. It holds the enhanced font's 256 characters; the
     // GIME87's 128 are among them, three under another code. It is read for one row of letters, then for the other, over and over: a letter lasts 8 ticks or
-    // more, a round takes less than two. In 450 lines the letters come from the buffer, else both turns look at the letter of the GIME87's own path, latched
+    // more, a round takes less than two. In 450 lines and with the full border the letters come from the buffer, else both turns look at the letter of the GIME87's own path, latched
     // three ticks before it is used. The attribute is the byte after the letter, in the same word.
 `include "gime_tang_font.vh"
     (* syn_romstyle = "block_rom", rom_style = "block" *) reg [8:0] font2[0:2047]; integer ti;
     initial for (ti=0;ti<1024;ti=ti+1) begin font2[ti]=FONT2[ti*9+:9]; font2[ti+1024]=FONT2[(ti+1024)*9+:9]; end   // Gowin stops at 2000 rounds
     reg [7:0] tf_c=0; reg [3:0] tf_r=0; reg [10:0] tf_a=0; reg [8:0] tf_q=0; reg [2:0] tf_s=0; reg [1:0] tf_b=0; reg [7:0] tg0=0, tg1=0, ts0=0, ts1=0, ta0=0, ta1=0;
+    wire P_b = P_dv || P_full;
     wire [7:0] tc0=vbyte(vw0,w_i[1:0]), tc1=vbyte(vw1,w_i[1:0]);
     always @(posedge clk) begin
-        tf_c<=!P_dv ? bw : tk[2] ? tc1 : tc0; tf_r<=!P_dv ? P_row : tk[2] ? s_r1 : s_r0; tf_s<={tf_s[1:0],tk[2]};
+        tf_c<=!P_b ? bw : tk[2] ? tc1 : tc0; tf_r<=!P_b ? P_row : tk[2] ? s_r1 : s_r0; tf_s<={tf_s[1:0],tk[2]};
         // below line 7 the shades go on with lines 6 and 7 in turn, the others with 7; bit 8 of the memory tells which characters go on there at all
         tf_a<={P_fnt ? tf_c : tf_c[6:0]==7'h5e ? 8'h80 : tf_c[6:0]==7'h5f ? 8'h81 : tf_c[6:0]==7'h60 ? 8'h5e : {1'b0,tf_c[6:0]},
                !tf_r[3] ? tf_r[2:0] : {2'b11, tf_r[0] || !(tf_c[7:2]==6'h2c && tf_c[1:0]!=2'd3)}};
         tf_q<=font2[tf_a]; tf_b<={tf_b[0],tf_r[3]};
         if (tf_s[2]) tg1<=tf_b[1] && !tf_q[8] ? 8'd0 : tf_q[7:0]; else tg0<=tf_b[1] && !tf_q[8] ? 8'd0 : tf_q[7:0];
         if (dt) begin
-            if (P_dv ? v_ld : dot && load) begin ts0<=tg0; ts1<=tg1; end
-            else if (P_dv ? (v_t & v_m)==0 : dot) begin ts0<={ts0[6:0],1'b0}; ts1<={ts1[6:0],1'b0}; end
+            if (P_b ? v_ld : dot && load) begin ts0<=tg0; ts1<=tg1; end
+            else if (P_b ? (v_t & v_m)==0 : dot) begin ts0<={ts0[6:0],1'b0}; ts1<={ts1[6:0],1'b0}; end
             if (v_ld) begin ta0<=vbyte(vw0,{w_i[1],1'b1}); ta1<=vbyte(vw1,{w_i[1],1'b1}); end
         end
     end
@@ -392,7 +404,7 @@ module gime_beam_video (
             if (dot) begin
                 q<=qn; sr <= P_row[3] ? 7'd0 : load ? {1'b0,glyph,1'b0} : {sr[5:0],1'b0};
                 if (load) begin at<=bx; rb<=bw; end
-                cn<=P_dv?(P_gfx?vdot(vs0,{P_c1,P_attr}):tdot(ts0[7],s_u0,ta0,P_attr,P_blink)):w16?(P_k[0]?wq[3:0]:wq[7:4]):col; cn8<=P_dv?vs0:P_wide?wq:q; cm8<=P_enh && g1 && g0;
+                cn<=P_v?(P_gfx?vdot(vs0,{P_c1,P_attr}):tdot(ts0[7],s_u0,ta0,P_attr,P_blink)):w16?(P_k[0]?wq[3:0]:wq[7:4]):P_full?(P_k[1]?wq[3:0]:wq[7:4]):col; cn8<=P_dv?vs0:P_wide?wq:q; cm8<=P_enh && g1 && g0;
                 cnb<=P_gfx?vdot(vs1,{P_c1,P_attr}):tdot(ts1[7],s_u1,ta1,P_attr,P_blink); cn8b<=vs1; prb<=cm8 ? c8 : rgb12(pal[pi4b],pal_lo[pi4b]); pr<=cm8 ? (P_dv?c8a:c8) : rgb12(pal[pi4], P_enh?pal_lo[pi4]:pal[pi4]); pm<=cn[0]; hb<={hb[0],!P_pic}; hs<={hs[0],P_sync};
             end
             if (P_k[1:0]==3) side<=!P_h[0];

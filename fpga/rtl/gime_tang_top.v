@@ -41,7 +41,7 @@ module gime_tang_top #(
         .clk108p(clk108p),.clk270(clk270),.clk135(clk135),.clk27(clk27),
         .board_reset_n(board_reset_n),.clocks_locked(clocks_locked));
     reg cpu_release=0;
-    wire [15:0] address; wire rw_n, rw_next, s_load, address_valid, bus_valid, cycle_open;
+    wire [15:0] address; wire rw_n, rw_next, hi_ff_next, s_load, address_valid, bus_valid, cycle_open;
     wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)
     wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
     wire a_hi_ff, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
@@ -50,7 +50,7 @@ module gime_tang_top #(
         .e_fall(e_fall),.mp(mp),.rw_pin(rw_pin),.lo_oe_n(mp_lo_oe_n),
         .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.addr_slot_rom(a_slot_rom),.addr_slot_ext(a_slot_ext),
-        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),.rw_next(rw_next),
+        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),.rw_next(rw_next),.hi_ff_next(hi_ff_next),
         .s_load(s_load),.address_valid(address_valid),.bus_valid(bus_valid),.cycle_open(cycle_open));
 
     // IL0=/CART, IL1=keyboard, IL2=serial; already active low at the socket.
@@ -147,7 +147,7 @@ module gime_tang_top #(
     // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes, bit 2 the enhanced text font, bit 3 semigraphics 6, bit 1 keep this register through
     // a CoCo reset; without bit 1 a reset makes all of it 0, and power-up always does.
     // Bits of parts not built stay 0.
-    localparam [7:0] DEV_ID=8'hA3;     // version 3 (high nibble A = GIME-TANG, low = version)
+    localparam [7:0] DEV_ID=8'hA4;     // version 4: full border (high nibble A = GIME-TANG, low = version)
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0,ENABLE_IDE!=0,1'b0};
     localparam [7:0] CTL_BITS={4'd0,{4{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
@@ -283,7 +283,7 @@ module gime_tang_top #(
         .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.cpu_slot_rom(a_slot_rom),.cpu_slot_ext(a_slot_ext),
         .slot_page_tab(slot_page_tab),.cpu_page(a_page),
-        .cpu_rw_n(rw_n),.cpu_rw_next(rw_next),.cpu_data(cpu_write_data),
+        .cpu_rw_n(rw_n),.cpu_rw_next(rw_next),.cpu_hi_ff_next(hi_ff_next),.cpu_data(cpu_write_data),
         .serint_n(il_s[2]),.keyint_n(il_s[1]),.cart_n(il_s[0]),
         .irq_assert(gime_irq),.firq_assert(gime_firq),.sam_s(machine_sam_s),
         .e(e_core),.q(q_core),.e_pin(e_out),.q_pin(q_out),

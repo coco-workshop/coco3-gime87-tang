@@ -132,6 +132,33 @@ border stayed green: no wrong block, no picture read too late, no turbo RAM cycl
 Simulation: as described, no late picture read, no bus error. Least margin 0.805 ns at the real clock (0/1, `CLK_NS=7.93`, checksum 0x653E). **On Tang 3 (2026-12-31): all five screens
 pass,** by eye against the simulated pictures; screen 5 tested 46,371 blocks ($B523), 0 wrong in the window, 0 wrong registers.
 
+**T5 with the full border** (`SET=border`, three screens; `SET=border python3 enh_sim.py <folder>`). **Bare Tang only.** Red strips 4 dots wide left and right, no border above and below.
+
+| No. | What it shows |
+|---|---|
+| 1 | 352 x 240, 16 colours: a white frame one dot wide, a grid of 16 x 16 squares, bars, fine patterns, slanted lines |
+| 2 | 176 x 240: all 256 colours in 16 x 16 cells |
+| 3 | tiles scrolling to the left, 4 dots a frame |
+
+Simulation: as described, no late picture read, no bus error. Least margin 0.784 ns at the real clock (0/1, `CLK_NS=7.93`, checksum 0xE631). **On Tang 3 (2026-12-31): all three screens
+pass:** all four sides of the frame visible and still, the 256 cells right, the scrolling smooth. The tiles' left and right edges smear a little while they move, the same on every tile and not on the still screens:
+taken for the monitor's motion blur (4 dots a frame is about 21 of its pixels).
+
+**T5 with the other full-border modes** (`SET=border2`, seven screens; `SET=border2 python3 enh_sim.py <folder>`). **Bare Tang only.** Screens 1 and 3 to 7: a grid, bars, every other dot, every other
+line, a fine check and slanted lines in a white frame. 1: 704 x 240, 16 colours. 2: 352 x 240, all 256 colours in cells. 3: 704 x 240, 4 colours. 4: 352 x 240, 4 colours. 5: 704 x 240, 2 colours.
+6: 352 x 480, 16 colours. 7: 704 x 480, 4 colours.
+Simulation: as described, no late picture read, no bus error. Least margin 1.135 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0xA790). **On Tang 3 (2026-12-31): all seven screens pass,** by eye against the simulated
+pictures.
+
+**T5 with full-border text** (`SET=btext`, two screens; S1 goes to the next step of a screen; `SET=btext python3 enh_sim.py <folder>`). **Bare Tang only.** Red strips left and right, no border above and below.
+
+| No. | What it shows |
+|---|---|
+| 1 | 88 x 60, 88 x 30 and 44 x 30 letters with attributes: every row numbered at both ends, in a colour of its own; the last row, 60 or 30, is whole |
+| 2 | the enhanced font in 88 x 30, 88 x 60 (the page twice) and 44 x 30, in a double line along the very edge |
+
+Simulation: as described, no late picture read, no bus error. Least margin 1.138 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x346F). **On Tang 3 (2026-12-31): both screens pass, every step.**
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

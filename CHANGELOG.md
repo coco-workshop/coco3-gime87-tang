@@ -11,6 +11,9 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
 - For programs made for the GIME-X (2026-12-30): $FFEF reads $21 while unlocked (which value a GIME-X has is not settled), a palette write with bit 7 set takes the extra colour bits whatever bit 6 is, and bit 1 of $FF8A (KEEP) holds the
   control byte through the reset button.
 - The GIME registers and the palette read back what was written while the enhanced modes are on, as on a GIME-X (2026-12-31).
+- Full border: 352 dots in 4, 16 and 256 colours and 704 in 2, 4 and 16, 240 lines, or 480 with rows of up to 176 bytes (2026-12-31).
+- Identification byte $A4: a core with the full-border modes (2026-12-31).
+- Text with the full border: 88 x 60, 88 x 30 and 44 x 30 (2026-12-31).
 - Memory window, $FFE1-$FFE9: any byte of the 8 MB without the MMU, as on a GIME-X and CoCo3FPGA (2026-12-31).
 - Enhanced text font: 256 characters with line graphics, blocks and symbols in all CoCo 3 text, bit 2 of $FF8A (2026-12-31).
 - Text with 450 lines on HDMI: 80 x 50 or 80 x 56, in all CoCo 3 text widths (2026-12-31).

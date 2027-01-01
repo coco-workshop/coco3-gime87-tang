@@ -40,6 +40,8 @@ Read, not verified on hardware. GIME-X: its hardware designer's page (Ed, "Zipps
 | 450 lines, 256 colours, 512 and 640 dots | not built ("Possible experiment", below) | not stated | yes |
 | Semigraphics 8, 12 and 24 | yes | yes | yes |
 | Semigraphics 6 | yes, bit 3 of $FF8A | not stated | yes, a board switch |
+| Full border, 352 and 704 dots, 240 and 480 lines | yes | not stated | not stated |
+| Text with the full border, 88 x 60, 88 x 30 and 44 x 30 | yes | not stated | not stated |
 | Colours to choose from | 4096 (12 bits) | 512 (9 bits) | 4096 (12 bits) |
 
 So of the modes known to be on a GIME-X, 640 x 112 in 256 colours is the only one not here as such; 640 dots in 256 colours at 192 lines and more is.
@@ -192,6 +194,39 @@ reset all read 0 until written. What was written while the bit was off is there 
 **Ours:** a write that sets only the extra colour bits (bit 7, palette and border) is not what is read back, so that writing a saved value again gives the colour and not the extra bits.
 Off, a read gives the byte of the cycle before, as on a GIME87.
 
+### 10. Full border
+**Built 2026-12-31** (owner; ours, no GIME-X or CoCo3FPGA is known to have it). A picture over the border area: 352 or 704 dots across and 240 lines down, all the lines HDMI shows, with 4 dots (of 352) of
+border left on each side. The CPU does nothing for it. On a real 1987 GIME a program can open the side borders by switching $FF99 twice in every line, at a price: the CPU is tied to each line, rows are
+stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
+
+| Mode | Bytes per row | Screen | $FF98 | $FF99 |
+|---|---|---|---|---|
+| 352 x 240, 4 colours | 88 | 21,120 | $C0 | $59 |
+| 352 x 240, 16 colours | 176 | 42,240 | $C0 | $52 |
+| 352 x 240, 256 colours | 352 | 84,480 | $C0 | $57 |
+| 704 x 240, 2 colours | 88 | 21,120 | $C0 | $58 |
+| 704 x 240, 4 colours | 176 | 42,240 | $C0 | $51 |
+| 704 x 240, 16 colours | 352 | 84,480 | $C0 | $56 |
+| 176 x 240, 256 colours | 176 | 42,240 | $C0 | $53 |
+| 352 x 480, 16 colours | 176 | 84,480 | $C0 | $D2 |
+| 704 x 480, 4 colours | 176 | 84,480 | $C0 | $D1 |
+| Text 88 x 60, with attributes; without | 176; 88 | 10,560; 5,280 | $43 | $D1; $D0 |
+| Text 88 x 30, with attributes; without | 176; 88 | 5,280; 2,640 | $43 | $51; $50 |
+| Text 44 x 30, with attributes; without | 88; 48 | 2,640; 1,440 | $43 | $41; $40 |
+
+- **How they are chosen:** $FF98 bits 7 and 6 with $FF99 bits 4-2, while unlocked: 100 = 176 bytes a row (CRES 01, 10, 11), 101 = 352 (CRES 10, 11), 110 = 88 (CRES 00, 01). On a GIME87, and here with any
+  other CRES, bit 6 does nothing with these.
+- **Text (2026-12-31):** $FF98 bit 6 without bit 7, and $FF99 bit 2 = 0: 88 columns with bit 4, 44 without, where a GIME87 has 64 and 32. With bit 2 = 1 (40 and 80 columns), or locked, bit 6 does nothing in text.
+  Both fonts, attributes, underline and blink as in the other widths. 9, 10 and 11 lines a row (the other values of $FF98 bits 2-0) give 26, 24 and 21 whole rows in 240 lines. 44 columns without
+  attributes take 48 bytes a row, the last 4 not shown, since a row starts on a multiple of 8 bytes. 44 x 60 works too ($C1, $C0).
+- **480 lines:** $FF99 bit 7, as for 450 lines, with rows of 88 and 176 bytes in any of their colours. With 352 it does nothing: that needs longer memory reads ("Possible experiment", below).
+- **Height:** $FF99 bits 6-5 = 10 is 240 lines with these rows (raster lines 17 to 256 at 60 Hz, 44 to 283 at 50 Hz) and 210 with all others. 192, 199 and 225 lines work too.
+- **Why 352 and not 360:** the start address counts in steps of 8 bytes; a row of 360 dots has 180.
+- **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
+- **Interrupts:** HBORD comes at the picture's new right edge, 32 fine dots (2.2 us) after that of 320 dots; VBORD after line 240. At 60 Hz only 23 lines are left outside the picture, 38 with 225 lines.
+- **Planned** (owner, 2026-12-31): 704 dots in 256 colours if longer memory reads work.
+- **How a program tests for them:** the identification byte of $FF8A is $A4 or more ([REGISTERS.md](REGISTERS.md)).
+
 ## Decisions
 **Decided (owner, 2026-12-28)**
 1. **Locked until switched on.** All of this is off at power-up, and GIME-TANG is then a GIME87 (requirement 8). A program unlocks it first. A program
@@ -229,6 +264,8 @@ $FF98 bit 6 does nothing with 512 and 640 bytes in 16 colours, nor in 2 and 4 co
 | Enhanced font (2026-12-31): 54 screens against pictures worked out from RAM and the glyphs: every width, with and without attributes, 8 to 11 lines a row, 192 to 450 lines, both scrolls, three speeds, switched on and off, with and without bit 0; graphics and the CoCo 1/2 text screen unchanged by it | all right, no late memory read; right on a bare Tang (Tang 3, 2026-12-31) |
 | 210 lines (2026-12-31): 71 more runs in `enhanced.py`: graphics in 2 to 256 colours, rows of 80 to 640 bytes, 420 lines, lines per row, three speeds, to and from other heights, with a program writing all the time; text and 50 Hz against the 225-line screen. The border interrupt against 192 lines at 60 and 50 Hz (`regs.py height210`). Locked: `programs.py`, `regs.py heights` | all right, no late memory read; right on a bare Tang (Tang 3, 2026-12-31) |
 | Memory window (`fpga/sim/bfm_window.v`, 2026-12-31), at the three speeds: 16 bytes written and 16 read in consecutive cycles, counting and not; each against the same RAM through the MMU, straight after the other; counting across 64 KB and from the last byte of 8 MB to the first; the registers read back; off, and at $FFEA-$FFEE, the ROM's bytes and no RAM write; after the reset button | 22 checks, all right; right on a bare Tang (Tang 3, 2026-12-31) |
+| Full border (`fpga/sim/beam/border.py`, 2026-12-31): 268 runs, every dot, at the three speeds: all rows and colours, 192 to 480 lines, lines per row, both scrolls, 12-bit colours, to and from the other kinds of row, with a program writing all the time; 50 Hz; what must not change. The edges for HBORD (`fpga/sim/bfm_border.v`) and VBORD (`regs.py height210`) | all right, no late memory read; the two modes with 176 bytes in 16 and 256 colours right on a bare Tang (Tang 3, 2026-12-31), and the seven others tried there the same day |
+| Text with the full border (`border.py text`, 2026-12-31): 102 screens and 24 more with a program writing all the time, against pictures worked out from RAM and the fonts: 44 and 88 columns, with and without attributes, 192 to 480 lines, 1 to 11 lines a row, both scrolls, three speeds, both fonts, to and from other modes; 50 Hz; 40 and 80 columns and the locked core unchanged | all right, no late memory read; both test screens right on a bare Tang (Tang 3, 2026-12-31) |
 | Locked, against gime-die's 1987 GIME87 (`stills.py`): 60 modes, 64 SAM V / GM combinations, 80 random | as before: all the same but the known r27 |
 | Locked: raster programs, height, width and border changes within the frame (`programs.py`) | as before: only the known junk at the far left of lines whose border is held open |
 | Locked: timer, interrupts, VBORD and HBORD (`regs.py`, all but its last group, reads of empty registers, whose code is unchanged) | 93 checks, all the same |

@@ -24,7 +24,7 @@ module coco3 #(
     input             cpu_slot_rom, cpu_slot_ext,     // the bus's entry for cpu_addr[15:13]
     output     [79:0] slot_page_tab,                  // RAM page per block, for the bus
     input       [9:0] cpu_page,                       // the bus's entry for cpu_addr[15:13]
-    input             cpu_rw_n, cpu_rw_next,        // the second: the next cycle's, a clock before cpu_rw_n takes it
+    input             cpu_rw_n, cpu_rw_next, cpu_hi_ff_next,        // the second: the next cycle's, a clock before cpu_rw_n takes it
     input       [7:0] cpu_data,
     input             serint_n,
     input             keyint_n,
@@ -211,7 +211,7 @@ module coco3 #(
         .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_fe(cpu_addr_hi_fe),
         .slot_rom_tab(slot_rom_tab), .slot_ext_tab(slot_ext_tab), .cpu_slot_rom(cpu_slot_rom), .cpu_slot_ext(cpu_slot_ext),
         .slot_page_tab(slot_page_tab), .cpu_page(cpu_page),
-        .cpu_rw_n(cpu_rw_n), .cpu_rw_next(cpu_rw_next), .cpu_data(cpu_data),
+        .cpu_rw_n(cpu_rw_n), .cpu_rw_next(cpu_rw_next), .cpu_hi_ff_next(cpu_hi_ff_next), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .blink(text_blink),
         .hs_n(hborder_irq_n), .fs_n(vborder_irq_n),
@@ -549,7 +549,8 @@ module coco3 #(
         .clk(clk),.reset_n(COCO3_SOCKET ? reset_n : core_reset_n),.frame_mark(frame_mark),.video_50hz(video_50hz),
         .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
 `ifndef OLD_RENDERER
-        .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.lines210(enhanced&&!compatibility_mode),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
+        .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.lines210(enhanced&&!compatibility_mode),
+        .live_full(enhanced&&!compatibility_mode&&vmode_live[6]&&(!vmode_live[7]?!vres_live[2]:(vres_live[4:2]==3'b100&&vres_live[1:0]!=0||vres_live[4:2]==3'b101&&vres_live[1]||vres_live[4:2]==3'b110&&!vres_live[1]))),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
 `endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),
