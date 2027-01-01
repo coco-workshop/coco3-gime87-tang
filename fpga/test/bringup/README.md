@@ -186,6 +186,16 @@ Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture rou
 
 Simulation: as described, screen 5's picture the same at all strengths, no late picture read, no bus error. Least margin 0.588 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xCDD4); three other settings gave 0.14 to 0.52 ns. **On Tang 3 (2027-01-01): the owner finds all of it very good, by eye.**
 
+**T5 with rows of 704 bytes** (`SET=long`, three screens; `SET=long python3 enh_sim.py <folder>`). **Bare Tang only.** The first use of four-word reads with a CPU running.
+
+| No. | What it shows |
+|---|---|
+| 1 | 704 x 240 in 256 colours: ten bands of fine patterns in a white frame one dot wide |
+| 2 | the same mode: all 256 colours in 16 x 16 cells |
+| 3 | GTURBO under such a picture. Keys and border as screen 10 of `SET=enhanced` |
+
+Simulation: as described, the black and white bands and the cells right in every dot; 3,744 blocks, 1 wrong, the one on purpose; no late picture read, no turbo RAM cycle over 40 clocks. Least margin 0.934 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xA2E4); 0/1 gave 0.458. Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

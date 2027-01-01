@@ -52,6 +52,7 @@ For the CoCo 3 modes. The next table gives the $FF99 value for 192, 200 and 225 
 <tr><td>32 columns</td><td>Yes</td><td>nothing</td><td>8 + 8</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>000</td><td>01</td><td>01</td><td>21</td><td>61</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>64</td><td>1,536</td><td></td></tr>
 <tr><td>32 columns</td><td>Yes</td><td>nothing</td><td>2</td><td>4C</td><td>0</td><td>0</td><td>011</td><td>03</td><td>000</td><td>00</td><td>00</td><td>20</td><td>60</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>32</td><td>768</td><td></td></tr>
 <tr><th colspan="22" align="left">CoCo 3 graphics</th></tr>
+<tr><td>704 pixels, full border</td><td><b>No</b></td><td>$FF8A bit 0</td><td>256</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>111</td><td>11</td><td>1F</td><td>3F</td><td>7F</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>704</td><td>135,168</td><td></td></tr>
 <tr><td>704 pixels, full border</td><td><b>No</b></td><td>$FF8A bit 0</td><td>16</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>101</td><td>10</td><td>16</td><td>36</td><td>76</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>352</td><td>67,584</td><td></td></tr>
 <tr><td>704 pixels, full border</td><td><b>No</b></td><td>$FF8A bit 0</td><td>4</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>100</td><td>01</td><td>11</td><td>31</td><td>71</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>176</td><td>33,792</td><td></td></tr>
 <tr><td>704 pixels, full border</td><td><b>No</b></td><td>$FF8A bit 0</td><td>2</td><td>4C</td><td>1</td><td>1</td><td>000</td><td>C0</td><td>110</td><td>00</td><td>18</td><td>38</td><td>78</td><td>00</td><td>–</td><td>–</td><td>–</td><td>–</td><td>88</td><td>16,896</td><td></td></tr>
@@ -160,7 +161,7 @@ $4C and $CC are what BASIC writes. A program that uses GIME interrupts adds $20 
 |---|---|---|
 | Bit 7 | DV | **Enhanced:** 1=450 lines, on HDMI only. Unused on a GIME87. The name is ours |
 | Bits 6-5 | LPF | Lines per field: 00=192, 01=200, 10=210 (**Enhanced**; on a GIME87 nothing starts or ends the picture), 11=225 |
-| Bits 4-2 | HRES | Graphics, bytes per row: 000=16, 001=20, 010=32, 011=40, 100=64, 101=80, 110=128, 111=160. With WIDE: 000=256, 001=320, 010=512, 011=640 (both CRES 11 only) |
+| Bits 4-2 | HRES | Graphics, bytes per row: 000=16, 001=20, 010=32, 011=40, 100=64, 101=80, 110=128, 111=160. With WIDE: 000=256, 001=320, 010=512, 011=640 (both CRES 11 only), 100=176, 101=352, 110=88, 111=704 (CRES 11 only) |
 | | | Text, characters per row: 0x0=32, 0x1=40, 1x0=64, 1x1=80 |
 | Bits 1-0 | CRES | Graphics: 00=2 colors, 01=4, 10=16, 11=256 (**Enhanced**; on a GIME87 the whole picture is palette 0) |
 | | | Text: x0=no attributes, x1=attributes |

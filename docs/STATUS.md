@@ -9,6 +9,9 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
+- **704 x 240 in 256 colours (owner, 2027-01-01),** branch `long-704`, way back `dev` b932d79: $FF99 = $5F, rows of 704 bytes, the first mode whose rows are read four words at a time (`gime_sdram.v`'s long reads). Simulated (`sim/beam/border.py long`): 76 runs,
+  every dot, at the three speeds, every start and offset within 16 bytes, to and from other modes, with a program writing all the time: 0 wrong, no late read. GTURBO under it in the bare-Tang test's simulation: 3,744 blocks, only the one wrong on purpose, no turbo RAM
+  cycle over 40 clocks. The identification byte stays $A4. Not run on a Tang; the whole check set follows before a merge.
 - **Artifact colours follow $FF98 (owner, 2027-01-01),** branch `tv-effects`, merged into `dev` 2027-01-01, way back `dev` 1fe078f: bit 5 makes PMODE 4's two colours change places, bit 4 takes them away, as on a GIME87's composite output (Luc Dion's measurements on a
   1986 and a 1987, in gime-die's NOTES.md). XRoar and VCC do the same. The CoCo 3 ROM sets bit 5 when F1 is held at reset (from its code; not tried). `ARTIFACT_MODE` (0 none, 1 blue/orange, 2 the other way round) still gives the order with bit 5
   clear. Only PMODE 4: HDMI is an RGB picture and the palette stays. ASSUMED: a write counts from the next line's colour burst. Simulated (`sim/beam/artifacts.py`, 0 wrong); right on a bare Tang (Tang 3, 2027-01-01, test `SET=tv`, by eye); not run in a CoCo.

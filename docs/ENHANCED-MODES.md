@@ -207,6 +207,7 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 | 704 x 240, 2 colours | 88 | 21,120 | $C0 | $58 |
 | 704 x 240, 4 colours | 176 | 42,240 | $C0 | $51 |
 | 704 x 240, 16 colours | 352 | 84,480 | $C0 | $56 |
+| 704 x 240, 256 colours (2027-01-01) | 704 | 168,960 | $C0 | $5F |
 | 176 x 240, 256 colours | 176 | 42,240 | $C0 | $53 |
 | 352 x 480, 16 colours | 176 | 84,480 | $C0 | $D2 |
 | 704 x 480, 4 colours | 176 | 84,480 | $C0 | $D1 |
@@ -224,7 +225,8 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 - **Why 352 and not 360:** the start address counts in steps of 8 bytes; a row of 360 dots has 180.
 - **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
 - **Interrupts:** HBORD comes at the picture's new right edge, 32 fine dots (2.2 us) after that of 320 dots; VBORD after line 240. At 60 Hz only 23 lines are left outside the picture, 38 with 225 lines.
-- **Planned** (owner, 2026-12-31): 704 dots in 256 colours, 704 x 480 in 16 and 352 x 480 in 256, with longer memory reads: they fit in simulation ("Possible experiment", below).
+- **704 dots in 256 colours (2027-01-01):** rows of 704 bytes, read four words (16 bytes) at a time, the first mode to do so; all others read as before. In turbo such a read may start up to three clocks less late, and no CPU cycle gets longer. $FF99 bit 7 does nothing with these rows, nor does $FF9F bit 7: no ring of 256 bytes (our choice). The offset in $FF9F bits 0-6 works.
+- **Planned** (owner, 2026-12-31): 704 x 480 in 16 colours ($FF99 = $D6) and 352 x 480 in 256 ($D7), the same way.
 - **How a program tests for them:** the identification byte of $FF8A is $A4 or more ([REGISTERS.md](REGISTERS.md)).
 
 ## Decisions

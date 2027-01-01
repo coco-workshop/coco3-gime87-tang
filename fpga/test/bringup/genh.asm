@@ -1,5 +1,5 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2. SC picks the screen.
+* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2, GENH58 and GENH59 with SET=long. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
@@ -113,7 +113,12 @@ W       equ     176             full border: 704 x 480, 4 colours
 V98     equ     $C0
 V99     equ     $D1
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)*(SC-51)*(SC-52)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)
+        ifeq    (SC-58)*(SC-59)
+W       equ     704             full border: 704 dots, 256 colours
+V98     equ     $C0
+V99     equ     $5F
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)*(SC-51)*(SC-52)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)*(SC-58)*(SC-59)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -252,10 +257,10 @@ anim    ldd     frame
         rts
 
 * ---- the picture, line by line
-        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)*(SC-52)
+        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)*(SC-52)*(SC-59)
 mkline  equ     chart
         endc
-        ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31) eight bands of 24 lines: how sharp are single dots?
+        ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31)*(SC-58) eight bands of 24 lines: how sharp are single dots?
 mkline  ldx     #linebuf
         lda     yy
         clrb
@@ -283,7 +288,7 @@ m7      sta     ,x+
         cmpx    #linebuf+W
         bne     m7
 m6      rts
-bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7,b3      the ninth in 210 lines
+bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7,b3,b6   the ninth in 210 lines, the tenth in 240
 b0      tfr     b,a             every other dot
         anda    #1
         bra     bw

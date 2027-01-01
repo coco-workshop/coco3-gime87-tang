@@ -414,8 +414,8 @@ module coco3_memory #(
     reg slot_r=0; always @(posedge clk or negedge reset_n)
         if (!reset_n) slot_r<=0; else slot_r <= !e_fall && !turbo_write_first && video_slot_count >= (turbo ? 5'd23 : 5'd2);
     // A read of four words (rows of 704 bytes) takes three clocks more: in turbo its slot closes three clocks sooner, or a cycle now and then lasts 42 clocks (sim/beam/long_reads.py)
-    reg slot_l=0; always @(posedge clk or negedge reset_n)
-        if (!reset_n) slot_l<=0; else slot_l <= !e_fall && !turbo_write_first && video_slot_count >= (turbo ? 5'd26 : 5'd2);
+    reg slot_v=0; always @(posedge clk or negedge reset_n)     // video's own: as slot_r but for such a read, chosen before the register (timing)
+        if (!reset_n) slot_v<=0; else slot_v <= !e_fall && !turbo_write_first && video_slot_count >= (turbo ? (video_long ? 5'd26 : 5'd23) : 5'd2);
     always @(posedge clk or negedge reset_n)
         if (!reset_n) write_slot<=0;
         else if (e_fall) write_slot<=0;
@@ -433,7 +433,7 @@ module coco3_memory #(
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
         .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
         .video_req(video_req_r),.video_addr(video_addr_r),.video_long(video_long_r),.rd_long(sd_rd_long),
-        .video_slot_open(TURBO_WRITE_SLOT!=0 ? (video_long_r ? slot_l : slot_r) : video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0 || idle_slot),
+        .video_slot_open(TURBO_WRITE_SLOT!=0 ? slot_v : video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0 || idle_slot),
         .refresh_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
         .video_ack(video_ack),.refresh_due(refresh_due),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),
