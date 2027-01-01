@@ -159,6 +159,17 @@ pictures.
 
 Simulation: as described, no late picture read, no bus error. Least margin 1.138 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x346F). **On Tang 3 (2026-12-31): both screens pass, every step.**
 
+**T5 with the setup menu's box** (`SET=menu`, three screens; `SET=menu python3 enh_sim.py <folder>`, docs/proposals/setup-menu.md). **Bare Tang only.** S1 goes through: the message `RELEASE RESET FOR SETUP`, the pages
+Sound, Video and System, no box again. Nothing in the menu works yet. Each card goes away by itself. The picture round the box must not move, flicker or change.
+
+| No. | Behind the box |
+|---|---|
+| 1 | 352 x 240 dots in 256 colours |
+| 2 | tiles scrolling to the left, full border |
+| 3 | 704 x 480 dots in 4 colours |
+
+Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture round it unchanged; no late picture read, no bus error. Least margin 0.877 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x7171). Not yet run on a Tang.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

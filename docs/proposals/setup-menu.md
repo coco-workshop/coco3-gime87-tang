@@ -1,6 +1,6 @@
 # GIME-TANG: on-screen setup menu (proposal)
 
-> **Status:** **Agreed in outline (owner, 2026-12-31), not built.** Order: the overlay after the full-border modes, the rest after the first run in a CoCo.
+> **Status:** **Agreed (owner, 2026-12-31). Step 1, the box on HDMI with fixed pages, is built and simulated;** nothing in the menu works yet. The rest after the first run in a CoCo.
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31.
@@ -237,6 +237,21 @@ Live setup comes after reset setup because it uses the same menu and window and 
 ## Notes from the review (2026-12-31)
 
 - **Decided:** reset setup first, live setup second; F1+F2 held, then again; 2 seconds for reset; sound cards and artifact colours first, with the enhanced modes, the font and semigraphics 6. **Live setup stays off at power-up** until it is proven in a CoCo.
+- **Design agreed (2026-12-31), in place of the single page above:** three pages, chosen with the keys 1 to 3; the basic variant has no Sound page. `fpga/menu/mkmenu.py` holds them as drawn. Rows are 20 HDMI lines high, so the box is 512 x 320.
+
+  | Page | Setting | Choices, the power-up one first |
+  |---|---|---|
+  | Sound | Orchestra-90; CoCo PSG, Game Master, Symphony 12 | on; off |
+  | Sound | Symphony 12 clock | fixed, follows the CPU |
+  | Video | Artifact colors | blue first, red first, off |
+  | Video | Enhanced modes | by program (locked until the key, as now); always on; locked, the key does nothing |
+  | Video | Enhanced font, semigraphics 6 | off, on |
+  | System | Memory | 8 MB, 2 MB, 512K. A GIME87 has no bank bits above 512K; today they always act |
+  | System | Turbo 2.86 MHz | by program (as now), off |
+  | System | Plain GIME87; power-up settings | one key press each: every addition off, or everything as at power-up |
+  | System | Version, ID, results of the RAM and ROM checks | shown only |
+
+  "Always on" is offered but never the default: an old program that sets a bit a GIME87 ignores could get a wrong picture. Left for later: volumes, scanlines, the switch for live setup, keeping the settings.
 - $FF8A has two more bits since (font, semigraphics 6). The menu must leave them alone or show them.
 - **Power-up defaults instead of KEEP:** the menu sets what $FF8A goes back to after a reset. With 0 it is a plain GIME87.
 - **NMI while the menu is open:** answer its vector with a routine that only returns. The program may lose that NMI; it does not crash.
