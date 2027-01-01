@@ -9,7 +9,7 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
-- **Artifact colours follow $FF98 (owner, 2027-01-01),** branch `tv-effects`, way back `dev` 1fe078f: bit 5 makes PMODE 4's two colours change places, bit 4 takes them away, as on a GIME87's composite output (Luc Dion's measurements on a
+- **Artifact colours follow $FF98 (owner, 2027-01-01),** branch `tv-effects`, merged into `dev` 2027-01-01, way back `dev` 1fe078f: bit 5 makes PMODE 4's two colours change places, bit 4 takes them away, as on a GIME87's composite output (Luc Dion's measurements on a
   1986 and a 1987, in gime-die's NOTES.md). XRoar and VCC do the same. The CoCo 3 ROM sets bit 5 when F1 is held at reset (from its code; not tried). `ARTIFACT_MODE` (0 none, 1 blue/orange, 2 the other way round) still gives the order with bit 5
   clear. Only PMODE 4: HDMI is an RGB picture and the palette stays. ASSUMED: a write counts from the next line's colour burst. Simulated (`sim/beam/artifacts.py`, 0 wrong); right on a bare Tang (Tang 3, 2027-01-01, test `SET=tv`, by eye); not run in a CoCo.
 - **Scanlines (owner, 2027-01-01),** same branch: HDMI shows each GIME line in two rows, and the second can be 25, 50 or 75 % darker, border included, the setup menu's box not. `SCANLINES` in `gime_tang_top.v`, 0 (off) in all normal builds. Not in
