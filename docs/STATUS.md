@@ -9,11 +9,11 @@ merged back once verified.
 ## Where things stand
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
-- **The core on the new memory controller (owner, 2026-12-31),** branch `sdram-long`, way back `dev` eb6279c: `rtl/gime_sdram.v` in place of CoCoTANG's `sdram.v`, its reads of four words not used yet, and no new mode. The SDRAM now runs in
+- **The core on the new memory controller (owner, 2026-12-31),** branch `sdram-long`, merged into `dev` 2027-01-01, way back `dev` eb6279c: `rtl/gime_sdram.v` in place of CoCoTANG's `sdram.v`, its reads of four words not used yet, and no new mode. The SDRAM now runs in
   bursts of two words; the commands and their clocks are as before. **Checks on the final core (2027-01-01):** start-up, turbo, gtiming and gwides the same line for line as `dev`; 124 still screens the same as the 1987 chip model, 79 of 80
   random ones (r27 differs, as before); 57 raster programs as before; register timing 0 different; `border.py`, `enhanced.py` (493 screens), semigraphics 0 wrong, no late memory read; the `bfm_` tests 0 failed. The memory model now follows
   the mode register and reports broken rules: none. One timing change beside it: the picture's dot-rate terms come from registers. Ten builds, 0 failing at the real clock; best files 1.148 ns (base) and 1.370 (full). Bare-Tang test
-  `SET=modes` built again with it (0.819 ns, checksum 0x7EBF), not run yet.
+  `SET=modes` built again with it (0.819 ns, checksum 0x7EBF): **all five screens pass on Tang 3 (owner, 2027-01-01);** about 415,800 blocks in turbo, 0 wrong, and the one written wrong on purpose found. Not run in a CoCo.
 - **Longer memory reads (owner, 2026-12-31),** merged into `dev` 2026-12-31, way back `dev` 8ed0237: simulation only, the core unchanged. Four words a read fit at all three speeds without touching the CPU's cycles (ENHANCED-MODES, "Possible
   experiment"). The SDRAM takes that mode: test T6 on Tang 3 (2026-12-31), 1,524 passes, no error.
 - **Setup menu, step 1 (owner, 2026-12-31),** merged into `dev` 2026-12-31, way back `dev` 8ed0237: the box over the finished HDMI picture, fixed pages (`rtl/gime_menu_overlay.v`, `menu/mkmenu.py`). `ENABLE_MENU=0` in normal builds: left out,
