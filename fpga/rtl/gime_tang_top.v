@@ -97,7 +97,7 @@ module gime_tang_top #(
     wire native_hblank,native_vblank;
     wire video_memory_request,video_memory_valid;
     wire [22:0] video_memory_addr;
-    wire [31:0] video_memory_data32;
+    wire [31:0] video_memory_data32; wire video_memory_long; wire [127:0] video_memory_ldata; wire sd_rd_long;
     wire [9:0] hdmi_source_x;
     wire [7:0] hdmi_source_y;
     wire hdmi_source_valid,hdmi_source_picture_active;
@@ -297,7 +297,7 @@ module gime_tang_top #(
         .video_memory_data32(video_memory_data32),
         .video_memory_valid(video_memory_valid),
         .video_memory_request(video_memory_request),
-        .video_memory_addr(video_memory_addr),.active_height(active_height),
+        .video_memory_addr(video_memory_addr),.video_memory_long(video_memory_long),.video_memory_ldata(video_memory_ldata),.active_height(active_height),
         .frame_mark(frame_mark),
         .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
@@ -380,7 +380,7 @@ module gime_tang_top #(
         .SDRAM_nWE(O_sdram_wen_n),.SDRAM_nRAS(O_sdram_ras_n),
         .SDRAM_nCAS(O_sdram_cas_n),.SDRAM_CLK(O_sdram_clk),
         .SDRAM_CKE(O_sdram_cke),.SDRAM_DQM(O_sdram_dqm),
-        .clk(clk108),.clk_sdram(clk108p),.resetn(sdram_reset_n),.long_rd(1'b0),.long_data(),   // long reads: not used yet
+        .clk(clk108),.clk_sdram(clk108p),.resetn(sdram_reset_n),.long_rd(sd_rd_long),.long_data(video_memory_ldata),
         .rd(sd_rd),.wr(sd_wr),.refresh(sd_refresh),.addr(sd_addr),
         .din(sd_din),.wdm(sd_wdm),.dout(sd_dout),.dout32(sd_dout32),
         .data_ready(sd_data_ready),.busy(sd_busy),.enabled(sdram_enabled));
@@ -428,7 +428,7 @@ module gime_tang_top #(
         .cpu_mem_addr(cpu_mem_addr),
         .cpu_wdata(cpu_write_data),.cpu_rdata(memory_rdata),
         .cpu_data_oe(memory_data_oe),.cpu_wait(cpu_memory_wait),
-        .video_req(video_memory_request),.video_addr(video_memory_addr),
+        .video_req(video_memory_request),.video_addr(video_memory_addr),.video_long(video_memory_long),.sd_rd_long(sd_rd_long),
         .video_ack(video_memory_valid),.refresh_due(refresh_due),.video_rdata(video_memory_data32),
         .loader_done(loader_done),
         .flash_vector_done(flash_vector_done),

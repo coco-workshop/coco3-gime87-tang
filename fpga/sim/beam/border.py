@@ -8,10 +8,19 @@ from enhanced import UNLOCK, LOCK, PAL16, POWER_UP, OUT, colour, screen, picture
 G16 = [colour(c) for c in E.S.F.PAL]; bd = colour(0x09); NONE = np.zeros((240, 720, 3), np.uint8)
 def txt(a, b, h=0, vs=0, **k): return E.text(a, b, G16, bd, h, vs, **k)
 def pic(a, b, h=0, vs=0): return picture(a, b, POWER_UP if b & 3 == 3 else G16, bd, b & 3 == 3, h, vs)
+def shifted(p):                                                             # the picture from 8 * p bytes further on, with $FF9F = 1
+    b, E.BASE = E.BASE, E.BASE + 8 * p; r = pic(0xc0, 0x5f, 1); E.BASE = b; return r
 if __name__ == '__main__':
     fast = [(0xffd9, 0)]; F = [(0xffd9, 0), (0xffd9, 0x5a)]; slow = [(0xffd8, 0)]; U = PAL16 + UNLOCK
     T = [('fb%s_%02x' % (t, v), sp + U + screen(0xc0, v)[1:], pic(0xc0, v)) for t, sp in (('', fast), ('_turbo', F), ('_slow', slow)) for v in (0x52, 0x53, 0x72, 0x73, 0x32, 0x12, 0x56, 0x57, 0x76, 0x17, 0x51, 0x59, 0x58, 0x71, 0x18, 0xd2, 0xd1, 0xd3, 0xd8, 0xd9, 0xf2, 0x91)]
     N = len(T)
+    L = [('fb%s_%02x' % (t, v), sp + U + screen(0xc0, v)[1:], pic(0xc0, v)) for t, sp in (('', fast), ('_turbo', F), ('_slow', slow)) for v in (0x5f, 0x7f, 0x3f, 0x1f)]; NL = len(L)      # rows of 704 bytes, read four words at a time
+    L += [('fb_lpr%d_5f' % l, U + screen(0xc0 | l, 0x5f), pic(0xc0 | l, 0x5f)) for l in range(1, 7)] + [('fb_x%02x_5f%s' % (h, t), sp + U + screen(0xc0, 0x5f, hoff=h)[1:], pic(0xc0, 0x5f, h)) for h in (1, 2, 3, 4, 5, 6, 7, 8, 0x7e, 0x7f, 0x81, 0xd5) for t, sp in (('', F), ('_s', slow))]
+    at = lambda p: [x if x[0] != 0xff9e else (0xff9e, x[1] + p) for x in screen(0xc0, 0x5f, hoff=1)]                            # a start that is not on a multiple of 16 bytes
+    L += [('fb_at%d_5f' % p, U + at(p), np.concatenate([shifted(p)], 0)) for p in (1, 2, 3)]
+    L += [('fb_vs%d_5f' % n, U + [x if x[0] != 0xff9c else (0xff9c, n) for x in screen(0xc3, 0x5f)], pic(0xc3, 0x5f, 0, n)) for n in (1, 5)] + [('fb_bit7_5f', U + screen(0xc0, 0xdf), pic(0xc0, 0x5f)), ('fb_lock_5f', LOCK + PAL16 + screen(0xc0, 0x1f), picture(0x80, 0x1f, [G16[0]] * 256, bd, 1)), ('fb_no_bit6_5f', U + screen(0x80, 0x5f), pic(0x80, 0x5f))]
+    L += [('fb_from_%02x%02x_5f' % o, U + screen(*o) + screen(0xc0, 0x5f), pic(0xc0, 0x5f)) for o in ((0x80, 0x1e), (0xc0, 0x07), (0xc0, 0x4f), (0xc0, 0xe7), (0xc0, 0x57), (0xc0, 0x52), (0xc0, 0xd2))] + [('fb_5f_to_%02x%02x' % o, U + screen(0xc0, 0x5f) + screen(*o), pic(*o)) for o in ((0x80, 0x1e), (0xc0, 0x07), (0xc0, 0x4f), (0xc0, 0xe7), (0xc0, 0x57), (0xc0, 0x52), (0xc0, 0xd2))]
+    if 'long' in sys.argv: b = E.shots(L) + E.shots(L[:NL], 'still_busy'); print(b, 'wrong'); sys.exit(b > 0)
     T += [('fb_lpr%d_%02x' % (l, v), U + screen(0xc0 | l, v), pic(0xc0 | l, v)) for l in range(1, 7) for v in (0x52, 0x53, 0x56, 0x57, 0x51, 0x58, 0xd2, 0xd1)]
     T += [('fb_x%02x_%02x' % (h, v), sp + U + screen(0xc0, v, hoff=h)[1:], pic(0xc0, v, h)) for sp in (F,) for h in (1, 6, 0x7f, 0x81, 0xd5) for v in (0x52, 0x53, 0x56, 0x57, 0x51, 0x59, 0x58, 0xd2, 0xd1)]
     T += [('fb_vs%d' % n, U + [x if x[0] != 0xff9c else (0xff9c, n) for x in screen(0xc3, 0x52)], pic(0xc3, 0x52, 0, n)) for n in (1, 5)]
@@ -50,10 +59,10 @@ if __name__ == '__main__':
             if not hit: n += 1; w = np.argwhere((g != full[0]).any(2)) if g.shape == full[0].shape else []; print('%-22s WRONG: %d dots, first at %s' % (name, len(w), w[0] if len(w) else '-'))
         print('text: %d screens, %d wrong, late memory reads %d (%s)' % (len(L), n, E.LATE, bench)); return n
     if 'text' in sys.argv: b = texts(X, 'still_calm') + texts(X[:M], 'still_busy'); print(b, 'wrong'); sys.exit(b > 0)
-    bad = E.shots(T) + E.shots(T[:N], 'still_busy') + texts(X, 'still_calm') + texts(X[:M], 'still_busy')
+    bad = E.shots(T + L) + E.shots(T[:N] + L[:NL], 'still_busy') + texts(X, 'still_calm') + texts(X[:M], 'still_busy')
     # 50 Hz: the same rows, 27 lines lower than at 60 Hz (18 of HDMI's 576, 50 Hz having 27 more above). Each scene twice, as in enhanced.py
-    E.shots([('fb50_%02x' % v, U + screen(0xc8, v), NONE) for v in (0x52, 0x72, 0x53) for _ in (0, 1)], procs=1, quiet=True)
-    for v in (0x52, 0x72, 0x53):
+    E.shots([('fb50_%02x' % v, U + screen(0xc8, v), NONE) for v in (0x52, 0x72, 0x53, 0x5f) for _ in (0, 1)], procs=1, quiet=True)
+    for v in (0x52, 0x72, 0x53, 0x5f):
         a = np.concatenate([np.fromfile(OUT + '/enh/fb50_%02x' % v + e, np.uint8) for e in ('.rgb', '.low')]).reshape(-1, 720, 3); w = pic(0xc0, v); t = np.flatnonzero((a[:, 100:600] != a[0, 0]).any((1, 2))); n = 480 if v & 0x60 == 0x40 else 450
         ok = len(t) and t[-1] - t[0] + 1 == n and (a[t[0]:t[0] + n:2] == w[0 if n == 480 else 9:][:n // 2]).all(); bad += not ok; print('fb50_%02x                %s, on HDMI lines %s' % (v, 'ok' if ok else 'WRONG', (t[0], t[-1]) if len(t) else t))
     E.shots([('fb50t_%02x' % v, U + screen(0x4b, v), NONE) for v in (0x51, 0xd1) for _ in (0, 1)], procs=1, quiet=True)

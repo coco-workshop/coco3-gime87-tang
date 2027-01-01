@@ -52,6 +52,8 @@ module coco3 #(
     input             video_memory_valid,
     output            video_memory_request,
     output     [22:0] video_memory_addr,
+    output            video_memory_long,       // four words, in video_memory_ldata
+    input     [127:0] video_memory_ldata,
     output      [7:0] active_height,
     output            frame_mark,
     input             acc_ready,
@@ -513,7 +515,7 @@ module coco3 #(
         .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
         .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
         .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.sg6(sg6),
-        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),
+        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_long(video_memory_long),.mem_ldata(video_memory_ldata),
         .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late(),.out_bpi(b_bpi),.out_moch(b_moch),.out_two(b_two));
     gime_beam_output beam_output(.clk(clk),.artifact_mode(artifact_mode),
         .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_rgb2(b_rgb2),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),.in_bpi(b_bpi),.in_moch(b_moch),.in_two(b_two),
@@ -550,7 +552,7 @@ module coco3 #(
         .bit_plane(effective_bit_plane),.hres(effective_hres),.cres(effective_cres),.vmode(vmode),.ff99_hr2(vres[4]),
 `ifndef OLD_RENDERER
         .dot_width(beam_dot_width),.live_x5(!compatibility_mode&&vres_live[2]),.live_50hz(vmode_live[3]),.live_lpf(vres_live[6:5]),.lines210(enhanced&&!compatibility_mode),
-        .live_full(enhanced&&!compatibility_mode&&vmode_live[6]&&(!vmode_live[7]?!vres_live[2]:(vres_live[4:2]==3'b100&&vres_live[1:0]!=0||vres_live[4:2]==3'b101&&vres_live[1]||vres_live[4:2]==3'b110&&!vres_live[1]))),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
+        .live_full(enhanced&&!compatibility_mode&&vmode_live[6]&&(!vmode_live[7]?!vres_live[2]:(vres_live[4:2]==3'b100&&vres_live[1:0]!=0||vres_live[4:2]==3'b101&&vres_live[1]||vres_live[4:2]==3'b110&&!vres_live[1]||vres_live[4:0]==5'b11111))),.tick_out(beam_tick),.x_out(beam_x),.last_line_out(beam_last),
 `endif
         .hdmi_frame_start(hdmi_frame_start),
         .hdmi_active_50hz(hdmi_active_50hz),
