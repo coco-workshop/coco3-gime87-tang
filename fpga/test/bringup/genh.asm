@@ -1,5 +1,5 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2, GENH58 and GENH59 with SET=long, GENH71 and GENH72 with SET=double, four of these with a pointer (PTR) with SET=pointer. SC picks the screen.
+* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2, GENH58 and GENH59 with SET=long, GENH71 and GENH72 with SET=double, four of these with a pointer (PTR) with SET=pointer, two with sound (SMP) with SET=samples. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
@@ -14,7 +14,11 @@ LINES   equ     450
         ifgt    SC-20
 PPAGE   equ     $10             the big pictures from physical $20000 on
         else
+        ifdef   SMP
+PPAGE   equ     $10             the samples are on pages $34-$37
+        else
 PPAGE   equ     $30
+        endc
         endc
 CELL    equ     SC/42*3+12      15 on screen 42
 PSTART  equ     0
@@ -163,6 +167,9 @@ start   orcc    #$50
         sta     $FFD9
         endc
         lbsr    draw
+        ifdef   SMP
+        lbsr    sound
+        endc
         clr     $FFD9
         ldd     #240
         std     wait            the card stays 4 seconds more, or until S1
@@ -867,6 +874,10 @@ held    fcb     0
 wait    fdb     0
 frame   fdb     0
         include "genhlib.asm"
+        ifdef   SMP
+        include "genhsnd.asm"
+sine    includebin "sine64.bin"
+        endc
         include "genhtab.asm"
 linebuf rmb     W
         end     start

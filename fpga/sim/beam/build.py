@@ -13,7 +13,7 @@ def rom(name):
     b = open('%s/%s.bin' % (OUT, name), 'rb').read(); assert len(b) == 32768
     open('%s/%s.hex' % (OUT, name), 'w').write('\n'.join('%02x' % x for x in b) + '\n')
 
-def ours(tag, romname, main, artifact=0, scan=0):
+def ours(tag, romname, main, artifact=0, scan=0, more=()):
     """The picture bench sim/pic.sv, quiet, with another ROM and the beam module's output on its ports."""
     s = open(FPGA + '/sim/pic.sv').read()
     i = s.index(' // turbo statistics'); s = re.sub(r'\$(display|write)\(', r'if(0) $\1(', s[:i]) + 'endmodule\n'   # the checks after it look into the old renderer
@@ -28,6 +28,7 @@ def ours(tag, romname, main, artifact=0, scan=0):
     r('module pic(', 'module pic #(parameter [1:0] ART=0, parameter [1:0] SCAN=0) (')
     r(' integer ce=0,lastn=0;', ' assign ben=dut.machine.beam.out_en,bx=dut.machine.beam.out_x,by=dut.machine.beam.out_y,brgb={dut.machine.beam.out_rgb[11],dut.machine.beam.out_rgb[7],dut.machine.beam.out_rgb[3],dut.machine.beam.out_rgb[10],dut.machine.beam.out_rgb[6],dut.machine.beam.out_rgb[2]},bin=dut.machine.beam.out_inside,blate=dut.machine.beam.late;\n'
       ' initial nref=0; always @(posedge clk) if(dut.memory.arbiter.refresh) nref<=nref+1;\n integer tcl=0; initial begin tcn=0; tcmax=0; tcover=0; end always @(posedge clk) begin tcl<=tcl+1; if(Ed&!E) begin tcl<=1; if(nres&&dut.turbo_active&&sd==7&&A<16\'hff00) begin tcn<=tcn+1; if(tcl>tcmax) tcmax<=tcl; if(tcl>40) tcover<=tcover+1; end end end\n integer ce=0,lastn=0;')
+    for a, b in more: r(a, b)                                   # a test's own additions (samples.py)
     open('%s/%s.sv' % (OUT, tag), 'w').write(s)
     sh = open(FPGA + '/sim/files.sh').read(); files = subprocess.run(['sh', '-c', sh + '\necho $FILES'], capture_output=True, text=True, env=dict(os.environ, COCOTANG=COCOTANG)).stdout.split(); f = []
     for x in files:

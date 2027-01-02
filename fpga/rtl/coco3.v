@@ -55,6 +55,7 @@ module coco3 #(
     input             video_memory_valid,
     output            video_memory_request,
     output     [22:0] video_memory_addr,
+    output            video_memory_free,       // gime_beam_video.v, mem_free
     output            video_memory_long,       // four words, each on video_memory_lword with video_memory_lwe
     input             video_memory_lwe, input [31:0] video_memory_lword,
     output      [7:0] active_height,
@@ -425,6 +426,7 @@ module coco3 #(
     wire [2:0] compatibility_capture_code=compatibility_lpr(sam_video_mode,compatibility_row16);
     wire [7:0] compatibility_capture_lpr={6'd0,compatibility_capture_code[1:0]}+8'd1;   // 3, 2 or 1 lines
 `ifdef OLD_RENDERER
+    assign video_memory_free=1'b0;                 // the sample player needs the beam's picture path
     gime_compat_capture compatibility_capture(
         .clk(clk),.reset_n(core_reset_n),
         .enable(compatibility_mode&&compatibility_an_g),
@@ -519,7 +521,7 @@ module coco3 #(
         .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
         .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
         .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.sg6(sg6),
-        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_long(video_memory_long),.mem_lwe(video_memory_lwe),.mem_lword(video_memory_lword),
+        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_free(video_memory_free),.mem_long(video_memory_long),.mem_lwe(video_memory_lwe),.mem_lword(video_memory_lword),
         .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late(),.out_bpi(b_bpi),.out_moch(b_moch),.out_two(b_two));
     // The sprite trial, between the two; without it (POINTER=0) plain wires
     wire s_en,s_in,s_mono,s_p4,s_css,s_bpi,s_moch,s_two; wire [9:0] s_x; wire [8:0] s_y; wire [11:0] s_rgb,s_rgb2;

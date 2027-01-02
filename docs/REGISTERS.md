@@ -16,7 +16,8 @@ Two registers switch everything GIME-TANG adds to a GIME87 and identify the chip
 | Bit 5 | GMC | 0 = off<br>1 = Game Master Cartridge, its sound | 0 | $FF41, write only |
 | Bit 4 | PSG | 0 = off<br>1 = CoCo PSG, its sound | 0 | $FF5D-$FF5F |
 | Bit 3 | O90 | 0 = off<br>1 = Orchestra-90 | **1** | $FF7A-$FF7B, write only |
-| Bits 2-0 | | Free for more devices; read 0 | 0 | |
+| Bit 2 | PCM | 0 = off<br>1 = sample player, **trial** ([proposals/sample-player.md](proposals/sample-player.md)), worked through the function registers $40-$44 | 0 | |
+| Bits 1-0 | | Free for more devices; read 0 | 0 | |
 
 The reset button leaves this register as it is; power-off puts it back to $08.
 
@@ -149,6 +150,9 @@ the second key is a wrong key: everything stays locked.
 | $20 | **trial:** bit 7 shows the sprite pointer; the other bits read 0 | 0, unless KEEP |
 | $2C, $2D | **trial:** the pointer's X, high and low byte, signed: 0 is the left edge of the picture, one step is a dot of a 640-dot screen in every mode | 0, unless KEEP |
 | $2E | **trial:** its Y, in CoCo lines, 0 is the first line of the picture. Writing it makes X and Y count together, from the next frame on | 0, unless KEEP |
+| $40, $41 | **trial:** where the sound starts, / 256 (high, low): 32,768 unsigned samples, played at 32,000 a second over and over | kept |
+| $42 | **trial:** bit 0 written starts it, if $FF89 bit 2 is on; reads 1 while it plays. Switching the device off stops it | 0 |
+| $44 | **trial:** samples that came too late since the start, up to 255; read only | 0 |
 | $21-$2B | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)); not in use | |
 | others | not in use: read 0, ignore writes | |
 

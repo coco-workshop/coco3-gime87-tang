@@ -29,6 +29,7 @@ module gime_beam_video (
     input sg6,                                           // semigraphics 6 on the CoCo 1/2 text screen ($FF8A bit 3; section 5 of that page). 0 = a GIME87
     input enh,                                           // enhanced modes unlocked ($FF8A bit 0; docs/ENHANCED-MODES.md). 0 = a GIME87
     output reg mem_req, output [22:0] mem_addr, input mem_ack, input [31:0] mem_data,
+    output reg mem_free=0,                                // a read by somebody else, started now, makes none of the picture's late (gime_samples.v)
     output mem_long, input mem_lwe, input [31:0] mem_lword,  // a read of four words (16 bytes, from a multiple of 16): each on mem_lword with mem_lwe, the last before mem_ack
     output reg out_en, output reg [9:0] out_x, output reg [8:0] out_y, output reg [11:0] out_rgb, out_rgb2, output reg out_inside,
     output reg out_mono, out_pmode4, out_css,             // the 2-colour dot itself, for artifact colours
@@ -233,7 +234,7 @@ module gime_beam_video (
     assign mem_addr={bank,mem_w?{w_addr[18:4],l_on?2'b00:w_addr[3:2]}:qa[rq_s],2'b00};
     wire push=need && !same, pop=mem_req && mem_ack && !mem_w, w_pop=mem_req && mem_ack && mem_w;
     // What a row starts from: without reset too, as every line sets them. w_len a clock ahead: with full and wide, which are as late
-    reg [7:0] w_lenr=0; always @(posedge clk) w_lenr<=(full ? (x5?(h1?8'd175:8'd87):!graphics?(width==3?8'd43:width==2?8'd21:8'd10):h1?8'd21:8'd43) : wide ? (x5?(h1?8'd159:8'd79):(h1?8'd127:8'd63)) : width==0 ? (x5?8'd4:8'd3) : width==1 ? (x5?8'd9:8'd7) : width==2 ? (x5?8'd19:8'd15) : (x5?8'd39:8'd31))+{7'd0,hoffset[0]};
+    reg [7:0] w_lenr=0; always @(posedge clk) w_lenr<=(full ? (x5r?(h1?8'd175:8'd87):!graphics?(w1r==3?8'd43:w1r==2?8'd21:8'd10):h1?8'd21:8'd43) : wide ? (x5r?(h1?8'd159:8'd79):(h1?8'd127:8'd63)) : w1r==0 ? (x5r?8'd4:8'd3) : w1r==1 ? (x5r?8'd9:8'd7) : w1r==2 ? (x5r?8'd19:8'd15) : (x5r?8'd39:8'd31))+{7'd0,hoffset[0]};   // w1r, x5r: as late as full and wide are (timing, 2027-01-01)
     wire w_second = w_pop && dv_w && !w_sub && !w_stale && (l_on ? l_g==0 : w_n==w_len);    // the first of two rows is read: on to the other
     always @(posedge clk) if (w_flip) begin w_base<=pa; w_0<=hoffset[6:1]; w_hv<=hoffset[7] || !(wide || full); w_odd[!w_bank]<=hoffset[0]; w_len<=w_lenr; end else if (w_second) w_base<=w_b2;
     always @(posedge clk or negedge reset_n)
@@ -282,6 +283,8 @@ module gime_beam_video (
                       e_old,e_old&&!graphics,graphics||h2,e_pair,e_old&&sg6&&gm[0],coco&&!graphics,coco&&graphics&&!gm[0],coco&&graphics&&gm[0],!coco&&!graphics};
     // the last line: what the letters' and blocks' colours need of the mode, put together before the delay, not after it (timing, 2027-01-01). e_pair: the two bits of the byte that a block's line shows
     wire e_old = coco && !ag; wire [3:0] row6 = row + 4'd1; wire [1:0] e_pair = sg6 && gm[0] ? (row6[3] ? 2'd0 : row6[2] ? 2'd1 : 2'd2) : half ? 2'd0 : 2'd1;
+    // Rows read a line ahead: once the line's reading is done. The others, read just in time from count 17 to 110: in between, ending early enough for a read to wait for its turn and be over.
+    always @(posedge clk) mem_free <= ahead ? !w_on && w_st==0 && !w_flip : h>=7'd111 || h<=7'd12 || (vborder_d && h>=7'd24);
     reg need_c=0; always @(posedge clk) if (t && k==3) need_c<=!vborder_d && vis && !ahead;
     always @(posedge clk) begin dt0<=t2; dt<=dt0; if (t2) begin d<=dl[dp]; din_r<=din; end
         if (dt0) begin dl[dp]<=din_r; dp<=dp+5'd1; end end        // write one clock after the read: no read-before-write needed
