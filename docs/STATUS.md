@@ -336,6 +336,11 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 6. Later, once the code runs in a CoCo (owner, 2027-01-02): a small 6809 sound library for the sample player, out of `fpga/test/bringup/modplay.asm`: play a song, play an effect, fade out. To settle then: its tick from the GIME's timer or
    called by the program (split screens use the timer), other interrupts let in during a tick (up to about 5 ms with 8 channels at 1.79 MHz), one voice a channel so that a 4-channel song leaves four for effects, and a check
    that the sample player is there at all.
+7. Possible enhancements, ideas only (owner, 2027-01-02), after the sprites, which may cover most of it. Each would work like the sample player: the program writes a list of jobs in RAM and says go. Sizes are guesses.
+   - **Block copier ("blitter"):** copies, fills and draws images in RAM, with a see-through colour; 3 to 5 % of the chip. For what sprites don't do: backgrounds, tiles, windows, clearing, filled shapes. It would be the first part that
+     writes to RAM beside the CPU and the picture; so far only reads are lent out.
+   - **3D math:** rotates and projects a list of points in RAM; 2 to 4 %. One of the chip's 48 multipliers is in use.
+   - **Decompressor:** 1 to 2 %. Not worth it: single multiplications through the function registers, where getting the numbers in and out would eat most of the gain.
 
 ## Next (boards)
 1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.
