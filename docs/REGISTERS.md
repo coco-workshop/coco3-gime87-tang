@@ -40,7 +40,7 @@ The reset button clears this register, so a reset gives a plain GIME87, unless K
 | 2 | write $47, then $54 ("GT") to $FF8A | The key: both registers are open |
 | 3, if wanted | read or write $FF89 | The devices. Stays open |
 | 4 | write $FF8A | The control byte, then locks |
-| or 4 | read $FF8A twice | First the control byte, then the identification byte $A4; then locks. Changes nothing |
+| or 4 | read $FF8A twice | First the control byte, then the identification byte $A5; then locks. Changes nothing |
 
 - **Always finish with step 4,** one way or the other: until then the registers stay open.
 - **Each write sets all eight bits.** To change one device, read $FF89, change the bit and write the rest back as it was.
@@ -130,17 +130,45 @@ Of $FFE0-$FFFF, eleven addresses work, only while bit 0 of $FF8A is set, because
 palette entry number; $FFE1-$FFE9, the memory window (owner, 2026-12-31); and $FFEF, the version byte, read only (owner, 2026-12-30). Nothing else was found that uses them; the SAM's data sheet
 reserves $FFE0-$FFEF, and no code in the CoCo 3 ROM reads or writes them.
 
-## Reserved: function registers (owner, 2026-12-31; not built)
+## Function registers (owner, 2026-12-31; built 2027-01-01)
 
-For when the 7 free bits run out: the same two addresses, with a second key, give 255 more registers of 8 bits. Nothing above changes, and no new address is used. Until it is built the second
-key is a wrong key: everything stays locked.
+The same two addresses, with a second key, give 256 more registers of 8 bits. Nothing above changes, and no new address is used. A core with them has the identification byte `$A5` or more; on an older one
+the second key is a wrong key: everything stays locked.
 
 - **Key:** read $FF8A, then write $47, $46 ("GF") to it. Function 0 is chosen.
 - **Then:** $FF89 is the function number, read or write; it stays open. $FF8A is that function's data: one read or one write, then everything locks. `STD $FF89` writes both.
-- **Numbers:** 0 the identification byte, read only; 1 and 2 kept for the registers of $FF89 and $FF8A above; the rest free. A number not in use reads 0 and ignores writes.
+- The CoCo's reset locks it. Each function says what a reset does to its own byte.
+
+| Number | Function | Reset |
+|---|---|---|
+| 0 | the identification byte, read only | - |
+| 1 | the devices, the register of $FF89 above: the same bits, not a copy | kept |
+| 2 | the control byte, the register of $FF8A above, the same | as above, KEEP included |
+| $20-$2E | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)) | |
+| others | not in use: read 0, ignore writes | |
+
+Orchestra-90 and Symphony 12 on:
+
+```
+        PSHS  CC
+        ORCC  #$50        no IRQ or FIRQ until done
+        LDA   $FF8A       clears an unfinished sequence
+        LDA   #$47
+        STA   $FF8A
+        LDA   #$46
+        STA   $FF8A       open, function 0
+        LDD   #$0148      function 1, value $48
+        STD   $FF89       number and value; locked again
+        PULS  CC,PC
+```
+
+To read it: `LDA #1`, `STA $FF89`, `LDB $FF8A` in place of `LDD` and `STD`.
+
 - **Interrupts:** mask IRQ and FIRQ from the first read to the data access, for reads too: if a handler uses these registers in between, a write is lost, but a read gives a byte that means
-  nothing, and a program that changes a bit of it and writes it back stores that. The same holds for the key in use now.
-- The version becomes 5 (`$A5`) when it is built. For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
+  nothing, and a program that changes a bit of it and writes it back stores that. The same holds for the first key.
+- **Loads and stores only.** `INC`, `CLR` and the like read $FF8A first; that read is the one access, and their write is lost.
+- For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
+- Checked in simulation (`fpga/sim/bfm_fnreg.v`) at 0.89, 1.79 and 2.86 MHz, every cycle straight after the one before. Not run on a board.
 
 ## Still to settle
 

@@ -16,7 +16,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   4: if(tb_boot.dut.psg_sound!==0) fail(tx[i]); else ok(tx[i]); endcase endtask
  initial begin
   st(N,16'hff5f,0,6,"off: read $FF5F, not driven, /SCS as on a GIME87"); st(NW,16'hff5f,8'h55,6,"off: write $FF5F goes to the slot"); st(NW,16'hff5d,1,6,"off: write $FF5D goes to the slot");
-  knock(8'h10); wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); st(R,16'hff89,8'h10,7,"setting reads back $10"); st(R,16'hff8a,8'h00,7,""); st(R,16'hff8a,8'ha4,7,"identification $A4");
+  knock(8'h10); wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); st(R,16'hff89,8'h10,7,"setting reads back $10"); st(R,16'hff8a,8'h00,7,""); st(R,16'hff8a,8'ha5,7,"identification $A5");
   // the Sierra games' detection
   wr(16'hff5e,8); wr(16'hff5f,15); wr(16'hff5e,9); wr(16'hff5f,0); wr(16'hff5e,8); st(R,16'hff5f,15,7,"detection: register 8 reads 15"); wr(16'hff5e,8); wr(16'hff5f,0);
   for(j=0;j<14;j=j+1) begin wr(16'hff5e,j); wr(16'hff5f,8'h50+j*7); end      // STD $FF5E: two writes in consecutive cycles

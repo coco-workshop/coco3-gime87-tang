@@ -143,37 +143,49 @@ module gime_tang_top #(
     // Locked, both ignore writes and don't answer reads. The key, $47 $54 ("GT") written to $FF8A, opens both:
     //   $FF89 read or write: the devices; stays open.   $FF8A write: the control byte, then locked.
     //   $FF8A read: first the control byte, then the identification byte DEV_ID, then locked.
+    // A second key, $47 $46 ("GF"), opens the function registers instead: $FF89 is then a function's number (read or write, stays open, 0 at first), $FF8A that function's
+    // data: one read or write, then locked. 0: DEV_ID, read only. 1 and 2: the devices and the control byte, the same flip-flops. Numbers not in use read 0 and take nothing.
     // Any other byte at $FF8A drops a key being entered, and so does the CoCo's reset; one read of $FF8A first clears a key left half entered.
     // Accesses anywhere else don't matter, so a BASIC POKE sequence works, and STD $FF89 sets both.
     // Devices: bit 7 the sound clock (1 = E) of cards the CPU clocks, 6 Symphony 12, 5 Game Master, 4 CoCo PSG, 3 Orchestra-90; 2 the dropped SSC and
     // 1 the dropped IDE, if built. Kept through CoCo resets, DEVICES_ON at power-up. Control: bit 0 the enhanced modes, bit 2 the enhanced text font, bit 3 semigraphics 6, bit 1 keep this register through
     // a CoCo reset; without bit 1 a reset makes all of it 0, and power-up always does.
     // Bits of parts not built stay 0.
-    localparam [7:0] DEV_ID=8'hA4;     // version 4: full border (high nibble A = GIME-TANG, low = version)
+    localparam [7:0] DEV_ID=8'hA5;     // version 5: function registers (high nibble A = GIME-TANG, low = version)
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0,ENABLE_IDE!=0,1'b0};
     localparam [7:0] CTL_BITS={4'd0,{4{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
+    reg fn_open=0; reg [7:0] fn_num=0, fn_val=0; wire [7:0] fn_more;    // fn_val: the chosen function's byte, a clock after the number; fn_more: of those outside this block
     // Registered (timing): the address is complete the clock before cycle_open starts, so these equal the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
     reg dev_pre=0, vdev_pre=0;
     always @(posedge clk108) begin dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h8a); vdev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h89); end
     wire dev_access=cycle_open && dev_pre, vdev_access=cycle_open && vdev_pre;
-    wire dev_read=(dev_access || vdev_access) && rw_n && dev_key[1];             // an unlocked read
+    wire dev_read=(dev_access || vdev_access) && rw_n && (dev_key[1] || fn_open);             // an unlocked read
     // Acted on a clock after E falls (timing, 2027-01-01): the byte written is caught from the pins up to the clock before, and stands still until E is high again.
-    reg vdev_go=0, dev_go=0, dev_rw=1, dev_47=0, dev_54=0; always @(posedge clk108) begin vdev_go<=e_fall && vdev_access; dev_go<=e_fall && dev_access; dev_rw<=rw_n; dev_47<=cpu_write_data==8'h47; dev_54<=cpu_write_data==8'h54; end
+    reg vdev_go=0, dev_go=0, dev_rw=1, dev_47=0, dev_54=0, dev_46=0; always @(posedge clk108) begin vdev_go<=e_fall && vdev_access; dev_go<=e_fall && dev_access; dev_rw<=rw_n; dev_47<=cpu_write_data==8'h47; dev_54<=cpu_write_data==8'h54; dev_46<=cpu_write_data==8'h46; end
+    wire fn_write=dev_go && fn_open && !dev_rw;                                 // one clock: cpu_write_data goes to function fn_num
+    always @(posedge clk108) fn_val<=fn_num==8'd0 ? DEV_ID : fn_num==8'd1 ? devices : fn_num==8'd2 ? control : fn_more;
     always @(posedge clk108 or negedge board_reset_n)
-        if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; control<=0; dev_key<=0; end
-        else if (!socket_reset_n) begin if (!control[1]) control<=0; dev_key<=0; end   // a plain GIME87 again unless told to keep; a half-entered key is gone
+        if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; control<=0; dev_key<=0; fn_open<=0; fn_num<=0; end
+        else if (!socket_reset_n) begin if (!control[1]) control<=0; dev_key<=0; fn_open<=0; end   // a plain GIME87 again unless told to keep; a half-entered key is gone
+        else if (fn_open && vdev_go) begin if (!dev_rw) fn_num<=cpu_write_data; end
+        else if (fn_open && dev_go) begin
+            fn_open<=0;
+            if (!dev_rw && fn_num==8'd1) devices<=cpu_write_data & DEV_BITS;
+            if (!dev_rw && fn_num==8'd2) control<=cpu_write_data & CTL_BITS;
+        end
         else if (vdev_go) begin if (!dev_rw && dev_key[1]) devices<=cpu_write_data & DEV_BITS; end
         else if (dev_go) begin
             if (dev_rw) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: control, read 2: ID, then locked
             else case (dev_key)
                 2'd0: dev_key<=dev_47 ? 2'd1 : 2'd0;
-                2'd1: dev_key<=dev_54 ? 2'd2 : dev_47 ? 2'd1 : 2'd0;
+                2'd1: begin dev_key<=dev_54 ? 2'd2 : dev_47 ? 2'd1 : 2'd0; if (dev_46) begin fn_open<=1; fn_num<=0; end end
                 2'd2: begin control<=cpu_write_data & CTL_BITS; dev_key<=0; end
                 default: dev_key<=dev_47 ? 2'd1 : 2'd0;   // after the control read: may start a new key
             endcase
         end
+    assign fn_more=8'd0;
     wire orch_on=devices[3];
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
@@ -505,7 +517,7 @@ module gime_tang_top #(
         // 2.86 MHz (sim/boot_sync.sv).
         core_rdata_r<=core_rdata; core_oe_r<=core_data_oe;
         periph_oe_r<=cycle_open && (core_oe_r || snd_oe_r || ssc_data_oe || ide_oe_r || dev_read || ver_read);
-        periph_rdata_r<=ver_pre?GIMEX_VERSION:dev_read?(vdev_pre ? devices : dev_key==2'd2 ? control : DEV_ID):ide_oe_r?ide_rdata_r:snd_oe_r?snd_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
+        periph_rdata_r<=ver_pre?GIMEX_VERSION:dev_read?(fn_open ? (vdev_pre ? fn_num : fn_val) : vdev_pre ? devices : dev_key==2'd2 ? control : DEV_ID):ide_oe_r?ide_rdata_r:snd_oe_r?snd_rdata_r:ssc_data_oe?ssc_rdata:core_rdata_r;
     end
     wire live=cpu_release && rw_n && cycle_open && e_core && (periph_oe_r || memory_data_oe);
     always @(posedge clk108 or negedge board_reset_n)
