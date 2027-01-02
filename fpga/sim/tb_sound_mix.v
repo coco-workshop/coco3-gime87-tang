@@ -5,8 +5,8 @@
 module tb_sound_mix;
  reg clk=0; always #4.365 clk=~clk; reg rst=0; reg [14:0] acc=0; reg tick=0;
  always @(posedge clk) begin tick<=acc>=26239; acc<=acc>=26239?acc-26239:acc+11; end
- reg signed [15:0] dac=0,ol=0,o2=0,ssc=0; reg [9:0] psg=0; reg signed [10:0] gmc=0; reg [10:0] sl=0,sr=0; wire signed [15:0] l,r;
- gime_sound_mix m(clk,rst,tick,dac,ol,o2,psg,gmc,sl,sr,ssc,l,r);
+ reg signed [15:0] dac=0,ol=0,o2=0; reg signed [17:0] pl=0,pr=0; reg [9:0] psg=0; reg signed [10:0] gmc=0; reg [10:0] sl=0,sr=0; wire signed [15:0] l,r;
+ gime_sound_mix m(clk,rst,tick,dac,ol,o2,psg,gmc,sl,sr,pl,pr,l,r);
  integer bad=0,n=0,lmin,lmax,rmin,rmax,k,at; reg [1:0] mode=0;
  always @(posedge tick) begin n=n+1; if(l<lmin) lmin=l; if(l>lmax) lmax=l; if(r<rmin) rmin=r; if(r>rmax) rmax=r; if((l==32767||l==-32768)) at=at+1; end
  task clr; begin lmin=99999; lmax=-99999; rmin=99999; rmax=-99999; at=0; end endtask
@@ -27,8 +27,10 @@ module tb_sound_mix;
   mode=2; ticks(8000); clr; ticks(480); near(lmax,20400,830,"Game Master at full volume, top"); near(lmin,-20400,830,"Game Master, bottom");
   mode=3; ticks(8000); clr; ticks(480); near(lmax,21420,870,"Symphony 12 left, top"); near(rmax,0,5,"nothing on the right");
   mode=0; dac=0; ticks(8000);
+  pl=18'sd32640; ticks(3); near(l,32640,120,"sample player left step, four full voices"); near(r,0,20,"nothing of it on the right"); pl=0; ticks(8000);
+  pr=-18'sd65280; ticks(3); near(r,-32768,0,"right, eight full voices: limited"); near(l,0,20,"nothing of it on the left"); pr=0; ticks(8000);
   // everything pushed one way at once from rest: limits, does not wrap
-  dac=-16'sd32768; ol=-16'sd16384; o2=-16'sd16384; ssc=-16'sd32768; ticks(3); near(l,-32768,0,"all sources at the bottom: limited"); near(r,-32768,0,"the same, right");
-  dac=16'sd31744; ol=16'sd16256; o2=16'sd16256; ssc=16'sd32767; ticks(3); near(l,32767,0,"all sources at the top: limited"); near(r,32767,0,"the same, right");
+  dac=-16'sd32768; ol=-16'sd16384; o2=-16'sd16384; pl=-18'sd65280; pr=-18'sd65280; ticks(3); near(l,-32768,0,"all sources at the bottom: limited"); near(r,-32768,0,"the same, right");
+  dac=16'sd31744; ol=16'sd16256; o2=16'sd16256; pl=18'sd65280; pr=18'sd65280; ticks(3); near(l,32767,0,"all sources at the top: limited"); near(r,32767,0,"the same, right");
   $display("%0d wrong",bad); $finish; end
 endmodule

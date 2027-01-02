@@ -18,7 +18,7 @@ module gime_tang_top #(
     parameter integer ENABLE_PSG=1,            // virtual CoCo PSG, sound only ($FF5D-$FF5F)
     parameter integer ENABLE_GMC=1,            // virtual Game Master Cartridge, sound only ($FF41, write-only)
     parameter integer ENABLE_SYM12=1,          // virtual Symphony 12 / Philharmonic 12 ($FF60-$FF67)
-    parameter integer ENABLE_SAMPLES=1, SAMPLE_VOICES=1,      // the sample player's trial (docs/proposals/sample-player.md, step 2); more than one voice only to simulate their reads
+    parameter integer ENABLE_SAMPLES=1,        // the sample player (gime_samples.v)
     parameter integer ENABLE_SSC=0,            // virtual Speech/Sound Cartridge ($FF7D-$FF7E): dropped 2026-12-28, code still here
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
     parameter integer ENABLE_IDE=0,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card: dropped 2026-12-28, code still here
@@ -158,7 +158,7 @@ module gime_tang_top #(
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0 || ENABLE_SAMPLES!=0,ENABLE_IDE!=0,1'b0};
     localparam [7:0] CTL_BITS={4'd0,{4{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
-    reg fn_open=0; reg [7:0] fn_num=0, fn_val=0; wire [7:0] fn_ptr, fn_pcm; reg [7:0] fn_more=0; always @(posedge clk108) fn_more<=fn_ptr|fn_pcm;    // fn_val: the chosen function's byte, one or two clocks after the number; fn_more: of those outside this block
+    reg fn_open=0; reg [7:0] fn_num=0, fn_val=0; wire [7:0] fn_ptr, fn_pcm; reg [7:0] fn_more=0; always @(posedge clk108) fn_more<=fn_ptr|fn_pcm_r; reg [7:0] fn_pcm_r=0; always @(posedge clk108) fn_pcm_r<=fn_pcm;    // fn_val: the chosen function's byte, one to three clocks after the number; fn_more: of those outside this block
     // Registered (timing): the address is complete the clock before cycle_open starts, so these equal the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
     reg dev_pre=0, vdev_pre=0;
@@ -208,7 +208,7 @@ module gime_tang_top #(
         assign fn_ptr=fn_num==8'h20 ? {ptr_on,7'd0} : fn_num==8'h2c ? ptr_x[15:8] : fn_num==8'h2d ? ptr_x[7:0] : fn_num==8'h2e ? ptr_y : 8'd0;
     end else assign fn_ptr=8'd0;
     endgenerate
-    wire signed [15:0] sample_sound;
+    wire signed [17:0] sample_left, sample_right;
     wire orch_on=devices[3];
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
@@ -308,7 +308,7 @@ module gime_tang_top #(
     end else begin:sym12_absent assign sym_rdata=8'hff; assign sym_oe=0; assign sym_left=0; assign sym_right=0; end endgenerate
 
     gime_sound_mix sound_mix(.clk(clk108),.reset_n(board_reset_n),.tick48(tick48),.dac(pia1_pcm_sample),
-        .orch_l(orch_left),.orch_r(orch_right),.psg(psg_sound),.gmc(gmc_sound),.sym_l(sym_left),.sym_r(sym_right),.ssc(ENABLE_SSC!=0 ? ssc_audio_pcm : sample_sound),
+        .orch_l(orch_left),.orch_r(orch_right),.psg(psg_sound),.gmc(gmc_sound),.sym_l(sym_left),.sym_r(sym_right),.smp_l(ENABLE_SSC!=0 ? {{2{ssc_audio_pcm[15]}},ssc_audio_pcm} : sample_left),.smp_r(ENABLE_SSC!=0 ? {{2{ssc_audio_pcm[15]}},ssc_audio_pcm} : sample_right),
         .left(hdmi_pcm_left),.right(hdmi_pcm_right));
 `ifndef OLD_RENDERER
     wire [11:0] beam_rd_addr; wire [13:0] beam_rd_data;
@@ -642,22 +642,24 @@ module gime_tang_top #(
         .tmds_clk_n(tmds_clk_n),.tmds_data_p(tmds_data_p),
         .tmds_data_n(tmds_data_n));
 
-    // The sample player's trial: $40 and $41 where the sound starts, / 256; $42 bit 0 starts it, and reads 1 while it plays; $44 samples that came too late. A reset stops it, $FF89 bit 2 off as well.
+    // The sample player: functions $40 and $41 the table's address / 256, $42 start and $43 update the voices whose bits are 1, $44 clears their end flags; read: $42 not read yet, $43 playing, $44 ended,
+    // $45 samples that came too late. A reset stops it, and so does $FF89 bit 2 off.
     generate if (ENABLE_SAMPLES!=0) begin : sample_player
-        reg [14:0] from=0; reg start=0; wire playing; wire [7:0] late_n; wire want,got,got_lwe; wire [22:4] sa;
+        reg [14:0] table_at=0; reg start=0, update=0, clear=0; reg [7:0] which=0; wire [7:0] waiting,playing,ended,late_n; wire want,got,got_lwe,busy; wire [22:4] sa;
         always @(posedge clk108) begin
-            start<=fn_write && fn_num==8'h42 && cpu_write_data[0];
-            if (fn_write && fn_num==8'h40) from[14:8]<=cpu_write_data[6:0];
-            if (fn_write && fn_num==8'h41) from[7:0]<=cpu_write_data;
+            start<=fn_write && fn_num==8'h42; update<=fn_write && fn_num==8'h43; clear<=fn_write && fn_num==8'h44; which<=cpu_write_data;
+            if (fn_write && fn_num==8'h40) table_at[14:8]<=cpu_write_data[6:0];
+            if (fn_write && fn_num==8'h41) table_at[7:0]<=cpu_write_data;
         end
-        reg rn=0; always @(posedge clk108) rn<=machine_reset_n && devices[2];
-        gime_samples #(.VOICES(SAMPLE_VOICES)) samples(.clk(clk108),.reset_n(rn),.tick48(tick48),.start(start),.from(from),.playing(playing),.late(late_n),
-            .want(want),.addr(sa),.got(got),.got_lwe(got_lwe),.data(sd_dout32),.sound(sample_sound));
+        // out of reset only when no read of its former life is under way
+        reg rn=0; always @(posedge clk108) rn<=machine_reset_n && devices[2] && (rn || !busy);
+        gime_samples samples(.clk(clk108),.reset_n(rn),.tick48(tick48),.table_at(table_at),.start(start),.update(update),.clear(clear),.which(which),
+            .waiting(waiting),.playing(playing),.ended(ended),.late(late_n),.want(want),.addr(sa),.got(got),.got_lwe(got_lwe),.data(sd_dout32),.left(sample_left),.right(sample_right));
         gime_mem_share share(.clk(clk108),.reset_n(sdram_reset_n),.pic_req(video_memory_request),.pic_addr(video_memory_addr),.pic_long(video_memory_long),.pic_free(video_memory_free),
-            .pic_ack(video_memory_valid),.pic_lwe(video_memory_lwe),.want(want),.addr(sa),.got(got),.got_lwe(got_lwe),.refresh_due(refresh_due),
+            .pic_ack(video_memory_valid),.pic_lwe(video_memory_lwe),.want(want),.addr(sa),.got(got),.got_lwe(got_lwe),.refresh_due(refresh_due),.busy(busy),
             .req(sh_req),.req_addr(sh_addr),.req_long(sh_long),.ack(sh_ack),.lwe(sh_lwe));
-        assign fn_pcm=fn_num==8'h40 ? {1'b0,from[14:8]} : fn_num==8'h41 ? from[7:0] : fn_num==8'h42 ? {7'd0,playing} : fn_num==8'h44 ? late_n : 8'd0;
+        assign fn_pcm=fn_num==8'h40 ? {1'b0,table_at[14:8]} : fn_num==8'h41 ? table_at[7:0] : fn_num==8'h42 ? waiting : fn_num==8'h43 ? playing : fn_num==8'h44 ? ended : fn_num==8'h45 ? late_n : 8'd0;
     end else begin
-        assign fn_pcm=8'd0, sample_sound=16'd0, sh_req=video_memory_request, sh_addr=video_memory_addr, sh_long=video_memory_long, video_memory_valid=sh_ack, video_memory_lwe=sh_lwe;
+        assign fn_pcm=8'd0, sample_left=18'd0, sample_right=18'd0, sh_req=video_memory_request, sh_addr=video_memory_addr, sh_long=video_memory_long, video_memory_valid=sh_ack, video_memory_lwe=sh_lwe;
     end endgenerate
 endmodule
