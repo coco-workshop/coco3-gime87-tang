@@ -219,7 +219,7 @@ line down a frame, and a little beyond the edges. It has to run smoothly, withou
 | 4 | the scrolling tiles of `SET=border` |
 
 Simulation: the arrow whole and in its colours on all four, at six places each, the picture under it as in those tests, no late picture read, no turbo RAM cycle over 40 clocks. Least margin 1.065 ns at the real clock (0/2, `CLK_NS=7.6`, checksum 0xA89C);
-2/2 gave 0.824, 2/1 0.297. Not run on a board yet.
+2/2 gave 0.824, 2/1 0.297. **On Tang 3 (2027-01-01): very smooth on all four screens** (owner, by eye). That file turned at line 242 on every screen, up to 50 lines below the picture; the source now turns at each picture's own bottom.
 
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.

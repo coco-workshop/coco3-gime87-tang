@@ -258,7 +258,15 @@ pt2     lda     pty
         adda    ptdy
         sta     pty
         beq     pt3
+        ifeq    SC-3            a little below each picture's last line
+        cmpa    #194
+        else
+        ifeq    SC-23
+        cmpa    #227
+        else
         cmpa    #242
+        endc
+        endc
         bne     pt4
 pt3     neg     ptdy
 pt4     lda     #$20

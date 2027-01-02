@@ -268,4 +268,5 @@ Built on branch `sprites`: [gime_sprites.v](../../fpga/rtl/gime_sprites.v), one 
 - **Timing (Gowin, ten builds):** none fails. Best files 1.502 ns base and 1.131 full (1.465 and 1.273 without it); least of the six sign-off builds 0.313 ns (0.316 without it). The first try failed by 0.14 ns on S0-S2, which then
   got a copy of one address register of their own.
 - **Cost:** one memory block (12 of 46 now in use), about 215 LUTs and 184 flip-flops.
-- **Not seen yet:** a real monitor, and a CoCo.
+- **Bare Tang 3 (2027-01-01):** very smooth on all four screens of `SET=pointer` (owner, by eye).
+- **Not run yet** in a CoCo.
