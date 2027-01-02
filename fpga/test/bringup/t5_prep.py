@@ -10,6 +10,7 @@ import math, os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B))
 PROGRAMS = 'GPARITY GRASTER GRASTER2 GPALGAP3 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR6 GVPOS GTURBO'.split()   # GTURBO is ours for T5: gturbo.asm here
 # SET=sound: gsound.asm instead, one program that shows seven screens, with the virtual sound cartridges in the core; SET=match: gmatch.asm the same way
+MOD = os.environ.get('SET') == 'mod'
 SOUND = os.environ.get('SET') in ('sound', 'match')
 if SOUND: PROGRAMS = ['GSOUND'] * 7
 
@@ -24,10 +25,12 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=double: two rows of 352 bytes a line, 704 x 480 in 16 colours and 352 x 480 in 256 (genh.asm), and gturbo.asm under such a picture
 # SET=pointer: the trial of one sprite (docs/proposals/sprites.md, step 2) running over the cards and over four of these pictures
 # SET=samples: the trial of the sample player (docs/proposals/sample-player.md, step 2) under two of these pictures and under gturbo.asm with a 640-dot picture
+# SET=mod: modplay.asm, a player for the MOD song $SONG names. It comes from a memory in the FPGA (up to about 54,000 bytes), or with FLASH=1 from the Tang's flash chip at $200000; no song is part of this project
 # SET=menu: three of the border screens with the setup menu's box over them. S1 is no key here: it goes from no box to the message, the three pages and back
 MENU = os.environ.get('SET') == 'menu'; SAMPLES = os.environ.get('SET') == 'samples'; POINTER = os.environ.get('SET') == 'pointer'; TV = os.environ.get('SET') == 'tv'; DOUBLE = os.environ.get('SET') == 'double'; LONG = os.environ.get('SET') == 'long'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = POINTER or SAMPLES or MODES or LONG or DOUBLE or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
 SCREENS = dict(enumerate([71, 3, 23, 43] if POINTER else [3, 25, 71] if SAMPLES else [21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else [58, 59, 60] if LONG else [71, 72, 73] if DOUBLE else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
+if MOD: PROGRAMS = ['MODPLAY']
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
  2: ('256 COLOURS, 256 DOTS', 'THE SAME CHART AS SCREEN 1, A LITTLE NARROWER: WIDE BORDERS LEFT AND RIGHT.', 'EVERY CELL IS 16 DOTS WIDE.'),
@@ -213,13 +216,24 @@ setv    std     $FF98
         s = sub(s, "        ldd     HW+1\n", "        lbsr    slate\n        stb     smlate\n        clra\n        ldy     #SCR+6*160+86\n        lbsr    p5\n        ldd     HW+1\n")
         s = sub(s, "        tst     over\n        beq     bord\n", "        tst     smlate\n        bne     red\n        tst     over\n        beq     bord\n")
     return s
+def modplay(out):
+    song = open(os.environ['SONG'], 'rb').read()
+    open(out + '/song.hex', 'w').write(''.join('%02x\n' % b for b in song))
+    T = [1712, 1616, 1525, 1440, 1357, 1281, 1209, 1141, 1077, 1017, 961, 907, 856, 808, 762, 720, 678, 640, 604, 570, 538, 508, 480, 453, 428, 404, 381, 360, 339, 320, 302, 285, 269, 254, 240, 226, 214, 202, 190, 180, 170, 160, 151, 143, 135, 127, 120, 113, 107, 101, 95, 90, 85, 80, 76, 71, 67, 64, 60, 57]
+    t = 'finetab equ *\n'                                              # periods of 60 notes at each of the 16 finetunes: 0 to 7, then -8 to -1, in eighths of a half tone
+    for f in range(16):
+        k = f if f < 8 else f - 16; v = T if k == 0 else [round(1712 * 2 ** (-i / 12 - k / 96)) for i in range(60)]
+        t += ''.join(' fdb ' + ','.join(map(str, v[i:i + 12])) + '\n' for i in range(0, 60, 12))
+    open(out + '/modtab.asm', 'w').write(t)
+    subprocess.run(['lwasm', '--format=decb', '-I', out, '-DXSIZE=%d' % len(song), '-DXSUM=%d' % (sum(song) & 65535), '-o', out + '/MODPLAY.BIN', B + '/modplay.asm'], check=True); return len(song)
 def prep(out):
     out = os.path.abspath(out); os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
     if SOUND: open(out + '/sine.bin', 'wb').write(bytes(round(128 + 127 * math.sin(i * math.pi / 32)) for i in range(64)))
     if SOUND:                                                          # GMATCH: a fuller wave, six harmonics
         w = [sum(math.sin(k * i * math.pi / 32) / k for k in range(1, 7)) for i in range(64)]; m = max(map(abs, w))
         open(out + '/organ.bin', 'wb').write(bytes(round(128 + 127 * v / m) for v in w))
-    if ENH:
+    if MOD: songlen = modplay(out)
+    elif ENH:
         vdg = lambda t: ','.join(str(ord(c) | 0x40 if ord(c) < 0x60 else ord(c)) for c in t.ljust(32))   # the CoCo 1/2 screen's codes, dark on light
         open(out + '/genh13t.asm', 'w').write(''.join('%s fcb %s\n' % (l, vdg(t)) for l, t in (('', 'SG8   64 ROWS OF 3 LINES'), ('t12', 'SG12  96 ROWS OF 2 LINES'), ('t24', 'SG24  192 ROWS OF 1 LINE'))))
         if TEXT: open(out + '/gfont.bin', 'wb').write(font_page()); open(out + '/gfont88.bin', 'wb').write(font_page_b(88)); open(out + '/gfont44.bin', 'wb').write(font_page_b(44)); open(out + '/gsg6.asm', 'w').write(''.join(' fcb %d\n' % v for v in sg6_page()))
@@ -239,10 +253,10 @@ def prep(out):
         n = 'GSOUND' if SOUND else 'GTURBO'
         subprocess.run(['lwasm', '--format=decb', '-I', out, '-o', out + '/' + n + '.BIN', B + '/' + ('gmatch' if os.environ.get('SET') == 'match' else n.lower()) + '.asm'], check=True)
     s = open(B + '/t5rom.asm').read() + ''.join(' fdb p%d\n' % PROGRAMS.index(n) for n in PROGRAMS)
-    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if ENH or n in ('GSOUND', 'GTURBO') else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS) if PROGRAMS.index(n) == i)
-    open(out + '/t5rom.asm', 'w').write(s + ' fill $ff,$fff0-*\n fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start\n')
+    s += ''.join('p%d includebin "%s/%s.BIN"\n' % (i, out if ENH or n in ('GSOUND', 'GTURBO', 'MODPLAY') else G + '/test/gtiming', n) for i, n in enumerate(PROGRAMS) if PROGRAMS.index(n) == i)
+    open(out + '/t5rom.asm', 'w').write(s + (' fill $ff,$9ff0-*\n' if MOD else ' fill $ff,$fff0-*\n') + ' fdb start,$feee,$fef1,$fef4,$fef7,$fefa,$fefd,start\n')
     subprocess.run(['lwasm', '--raw', '-o', out + '/t5rom.bin', out + '/t5rom.asm'], check=True)
-    b = open(out + '/t5rom.bin', 'rb').read(); assert len(b) == 32768 and b[0x7fe0] == 0xff
+    b = open(out + '/t5rom.bin', 'rb').read(); assert MOD and len(b) == 8192 or len(b) == 32768 and b[0x7fe0] == 0xff
     open(out + '/t5rom.hex', 'w').write('\n'.join('%02x' % x for x in b) + '\n')
     s = open(os.environ.get('MC6809', '/home/claude/src/mc6809') + '/mc6809i.v').read()
     s = re.sub(r'input\s+E,\s*input\s+Q,', 'input clk, input ce_e, input ce_q,', s, count=1); assert 'ce_e' in s
@@ -266,8 +280,21 @@ def prep(out):
             open(out + '/' + n, 'w').write(s); f.append(out + '/' + n)
         else: f.append(x if x[0] == '/' else G + '/' + x)
     s = sub(open(B + '/t5_top.v').read(), 'PROGRAMS = 11', 'PROGRAMS = %d' % len(PROGRAMS))
-    if ENH and not TEXT:       # the memory window answers at $FFE1-$FFE7 too while the enhanced modes are on (since 2026-12-31): here the test's own counters go first. SET=text tests the window itself
+    if (ENH or MOD) and not TEXT:       # the memory window answers at $FFE1-$FFE7 too while the enhanced modes are on (since 2026-12-31): here the test's own counters go first. SET=text tests the window itself
         s = sub(s, "nsel <= A[14:3] == 12'hffc;", "nsel <= A[15:3] == 13'h1ffc;"); s = sub(s, 'nsel && sd == 0 && RW', 'nsel && RW', 2); s = sub(s, '!RW ? WD : !doe_n ? fd :', '!RW ? WD : nsel ? stat : !doe_n ? fd :')
+    if MOD:                    # 8K of ROM; $FFE1: the song's next byte, $FFE2: not 0 when there is one
+        s = sub(s, 'rom[0:32767]', 'rom[0:8191]'); s = sub(s, 'rom[A[14:0]]', 'rom[A[12:0]]')
+        s = sub(s, "3'd1: stat <= lates[15:8]; 3'd2, 3'd6: stat <= lo;", "3'd1: stat <= song_d; 3'd2: stat <= {8{song_v}}; 3'd6: stat <= lo;")
+        flash = os.environ.get('FLASH') == '1'; t = '    // ---- the song (t5_prep.py, SET=mod)\n    wire song_next = fall && nsel && RW && A[2:0] == 1; wire [7:0] song_d; wire song_v;\n'
+        if flash:
+            s = sub(s, '    input clkin, input s1,', '    output mspi_sclk, output mspi_cs, output mspi_mosi, input mspi_miso,\n    input clkin, input s1,')
+            t += "    reg [1:0] go = 0; always @(posedge clk) go <= !nres ? 2'd0 : go == 2'd3 ? go : go + 2'd1;\n    spi_flash_reader #(.CLK_DIV(8)) flash(.clk(clk), .reset_n(1'b1), .start(go == 2'd1), .stop(!nres), .start_addr(24'h200000), .byte_ready(song_next), .byte_data(song_d), .byte_valid(song_v), .busy(), .mspi_cs(mspi_cs), .mspi_sclk(mspi_sclk), .mspi_miso(mspi_miso), .mspi_mosi(mspi_mosi));\n"
+            if not any('spi_flash_reader' in x for x in f): f.append(C + '/src/memory/spi_flash_reader.v')
+            open(out + '/extra.cst', 'w').write(''.join('IO_LOC "mspi_%s" %d;\nIO_PORT "mspi_%s" IO_TYPE=LVCMOS33 PULL_MODE=UP%s BANK_VCCIO=3.3;\n' % (n, p, n, '' if n == 'miso' else ' DRIVE=8') for n, p in (('sclk', 59), ('cs', 60), ('mosi', 61), ('miso', 62))))
+        else:
+            t += '    reg [7:0] song[0:%d]; initial $readmemh("song.hex", song); reg [15:0] song_at = 0; reg [7:0] song_q = 0, song_r = 0; assign song_d = song_r, song_v = 1\'b1;\n' % (songlen - 1)
+            t += "    always @(posedge clk) begin song_q <= song[song_at]; song_r <= song_q; if (!nres) song_at <= 0; else if (song_next) song_at <= song_at + 16'd1; end\n"
+        s = sub(s, '    // ---- the core as in the socket', t + '\n    // ---- the core as in the socket')
     if MENU:
         s = sub(s, 'wire krow0 = key &&', "wire krow0 = 1'b0 &&")
         s = sub(s, '    assign led_n =', "    reg [2:0] menu = 0; wire [2:0] menu_p = menu - 3'd2; reg keyd = 0; always @(posedge clk) begin keyd <= key; if (key && !keyd) menu <= menu == 4 ? 3'd0 : menu + 3'd1; end   // 0 no box, 1 the message, 2-4 the pages\n    assign led_n =")
