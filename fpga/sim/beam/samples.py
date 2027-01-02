@@ -22,9 +22,9 @@ CHECK = ' integer ce=0,lastn=0;' + r'''
  always @(posedge clk) begin s_clk<=s_clk+1;
   if(PPgot_lwe) begin s_words<=s_words+1; if(dut.sd_dout32!==ram.mem[{PPsa,MMw}]) s_bad<=s_bad+1; end
   s_wait<=PPwant?s_wait+1:0; if(s_wait>s_waitmax) s_waitmax<=s_wait;
-  if(MMst==2&&MMc==23&&!MMupd) s_pos[MMv]<=0;
-  if(MMst==3&&MMc==13&&MMtake) begin s_b=s_mem[8*s_at[1:0]+:8]^{MMv[0],7'd0}; if(MMcur!==s_b) s_wrong<=s_wrong+1; s_pos[MMv]<=s_pos[MMv]+1; s_played<=s_played+1; end
-  if(MMst==3&&MMc==15&&MMstep&&MMlive&&MMsome&&!MMavail&&!MMv_stop) s_late<=s_late+1;
+  if(MMld[23]&&!MMupd) s_pos[MMv]<=0;
+  if(MMpl[13]&&MMtake) begin s_b=s_mem[8*s_at[1:0]+:8]^{MMv[0],7'd0}; if(MMcur!==s_b) s_wrong<=s_wrong+1; s_pos[MMv]<=s_pos[MMv]+1; s_played<=s_played+1; end
+  if(MMpl[15]&&MMstep&&MMlive&&MMsome&&!MMavail&&!MMv_stop) s_late<=s_late+1;
   if(s_clk%100000==0) begin $display("SMP %0d %0d %0d %0d %0d %0d %0d %0d",s_words,s_bad,s_played,s_wrong,s_late,s_waitmax,tcover,nref); s_waitmax<=0; end
  end
 '''.replace('PP', P).replace('MM', M)
