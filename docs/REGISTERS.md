@@ -47,11 +47,13 @@ The reset button clears this register, so a reset gives a plain GIME87, unless K
 - **The bit of a part that is not built in reads 0, whatever is written:** write it, read it back, and you know. In the basic variant $FF89 is all 0.
 - Only accesses to these two addresses count, so other code may run in between, and a BASIC POKE sequence works. `STD $FF89` after the key sets both at once.
 - Any other byte in the key starts over; so does the reset button.
-- **Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of these registers, now 4 (3: before the full-border modes; CARTS takes 3 and up). Test this byte, not a setting: a GIME87 has no register here and
+- **Identification byte:** high nibble `A` = GIME-TANG, low nibble = version of these registers, now 5 (4: before the function registers, 3: before the full-border modes; CARTS takes 3 and up). Test this byte, not a setting: a GIME87 has no register here and
   gives whatever byte was left on its bus.
 
 | Version | Date | Layout |
 |---|---|---|
+| 5 | 2027-01-01 | as above; the function registers behind a second key |
+| 4 | 2026-12-31 | as above; the full-border modes |
 | 3 | 2026-12-30 | as above |
 | 2 | 2026-12-28 | one register, at $FFF0 and from 2026-12-29 at $FF8A: bit 1 Orchestra-90, bit 3 enhanced modes, bits 4-7 PSG, Game Master, Symphony 12 and its clock |
 | 1 | 2026-12-10 | one register at $FFF0, bits 0-2 only |
@@ -144,7 +146,10 @@ the second key is a wrong key: everything stays locked.
 | 0 | the identification byte, read only | - |
 | 1 | the devices, the register of $FF89 above: the same bits, not a copy | kept |
 | 2 | the control byte, the register of $FF8A above, the same | as above, KEEP included |
-| $20-$2E | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)) | |
+| $20 | **trial:** bit 7 shows the sprite pointer; the other bits read 0 | 0, unless KEEP |
+| $2C, $2D | **trial:** the pointer's X, high and low byte, signed: 0 is the left edge of the picture, one step is a dot of a 640-dot screen in every mode | 0, unless KEEP |
+| $2E | **trial:** its Y, in CoCo lines, 0 is the first line of the picture. Writing it makes X and Y count together, from the next frame on | 0, unless KEEP |
+| $21-$2B | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)); not in use | |
 | others | not in use: read 0, ignore writes | |
 
 Orchestra-90 and Symphony 12 on:

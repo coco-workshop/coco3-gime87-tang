@@ -1,5 +1,5 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2, GENH58 and GENH59 with SET=long, GENH71 and GENH72 with SET=double. SC picks the screen.
+* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2, GENH58 and GENH59 with SET=long, GENH71 and GENH72 with SET=double, four of these with a pointer (PTR) with SET=pointer. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
@@ -170,6 +170,9 @@ start   orcc    #$50
 loop    tst     $FF03
         bpl     loop
         lda     $FF02
+        ifdef   PTR
+        lbsr    point
+        endc
         tst     onpic
         beq     lp1
         lbsr    anim
@@ -234,6 +237,55 @@ pic     inc     onpic
         lbra    rg0
         endc
         rts
+
+        ifdef   PTR
+* ---- SET=pointer: the sprite pointer, 2 dots across and 1 line down a frame, turning a little beyond the edges, over the card and the picture
+point   ldd     ptx
+        addd    ptdx
+        std     ptx
+        ifgt    SC-40
+        cmpd    #712            just beyond the right edge
+        else
+        cmpd    #648
+        endc
+        bge     pt1
+        cmpd    #-16
+        bgt     pt2
+pt1     ldd     #0
+        subd    ptdx
+        std     ptdx
+pt2     lda     pty
+        adda    ptdy
+        sta     pty
+        beq     pt3
+        cmpa    #242
+        bne     pt4
+pt3     neg     ptdy
+pt4     lda     #$20
+        ldb     #$80            on
+        bsr     func
+        lda     #$2C
+        ldb     ptx
+        bsr     func
+        lda     #$2D
+        ldb     ptx+1
+        bsr     func
+        lda     #$2E            this one makes the new place count, from the next frame on
+        ldb     pty
+func    pshs    d               B to function register A
+        lda     $FF8A
+        lda     #$47
+        sta     $FF8A
+        lda     #$46
+        sta     $FF8A
+        puls    d
+        std     $FF89
+        rts
+ptx     fdb     100
+ptdx    fdb     2
+pty     fcb     40
+ptdy    fcb     1
+        endc
 
 * ---- what moves, once a frame
 anim    ldd     frame

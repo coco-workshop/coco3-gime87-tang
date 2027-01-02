@@ -22,6 +22,7 @@ module gime_tang_top #(
     parameter integer ENABLE_SSC_SPEECH=1,     // its speech chip and text-to-speech
     parameter integer ENABLE_IDE=0,            // virtual Glenside IDE ($FF50-$FF58) on the Tang's TF card: dropped 2026-12-28, code still here
     parameter integer ENABLE_ENHANCED=1,        // 256 colours and 12-bit palette, locked until $FF8A bit 0 is set (docs/ENHANCED-MODES.md); 0 = left out
+    parameter integer ENABLE_POINTER=1,         // the sprite trial: one sprite, a mouse pointer (docs/proposals/sprites.md, step 2); 0 = left out
     parameter integer ENABLE_MENU=0,            // the setup menu's box on HDMI (docs/proposals/setup-menu.md, step 1): only the bare-Tang test switches it on so far
     parameter [7:0] DEVICES_ON=8'h08           // virtual devices on at power-up ($FF89 bits): Orchestra-90 on, the others off
 ) (
@@ -46,11 +47,11 @@ module gime_tang_top #(
     wire [15:0] address; wire rw_n, rw_next, hi_ff_next, s_load, address_valid, bus_valid, cycle_open;
     wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)
     wire fe_constant; wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
-    wire a_hi_ff, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
+    wire a_hi_ff, a_hi_ffs, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
     wire e_core,q_core,eq_low,e_rise,e_fall,scan_go,turbo_active;
     gime_socket_bus bus(.clk(clk108),.reset_n(board_reset_n),.scan_go(scan_go),
         .e_fall(e_fall),.mp(mp),.rw_pin(rw_pin),.lo_oe_n(mp_lo_oe_n),
-        .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_fe(a_hi_fe),
+        .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_ffs(a_hi_ffs),.addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.addr_slot_rom(a_slot_rom),.addr_slot_ext(a_slot_ext),
         .slot_page_tab(slot_page_tab),.fe_constant(fe_constant),.addr_page(a_page),.rw_n(rw_n),.rw_next(rw_next),.hi_ff_next(hi_ff_next),
         .s_load(s_load),.address_valid(address_valid),.bus_valid(bus_valid),.cycle_open(cycle_open));
@@ -185,7 +186,26 @@ module gime_tang_top #(
                 default: dev_key<=dev_47 ? 2'd1 : 2'd0;   // after the control read: may start a new key
             endcase
         end
-    assign fn_more=8'd0;
+    // The sprite trial's functions (docs/REGISTERS.md): $20 bit 7 the pointer on, $2C and $2D its X, high and low, $2E its Y, which also makes the new place count, from the next frame on.
+    // Shown only while the enhanced modes are on. A reset clears them unless KEEP is set.
+    reg ptr_on=0, ptr_new=0; reg [15:0] ptr_x=0; reg [7:0] ptr_y=0;
+    generate if (ENABLE_POINTER!=0 && ENABLE_ENHANCED!=0) begin : pointer_functions
+        always @(posedge clk108 or negedge board_reset_n)
+            if (!board_reset_n) begin ptr_on<=0; ptr_x<=0; ptr_y<=0; ptr_new<=0; end
+            else if (!socket_reset_n) begin ptr_new<=0; if (!control[1]) begin ptr_on<=0; ptr_x<=0; ptr_y<=0; end end
+            else begin
+                ptr_new<=0;
+                if (fn_write) case (fn_num)
+                    8'h20: ptr_on<=cpu_write_data[7];
+                    8'h2c: ptr_x[15:8]<=cpu_write_data;
+                    8'h2d: ptr_x[7:0]<=cpu_write_data;
+                    8'h2e: begin ptr_y<=cpu_write_data; ptr_new<=1; end
+                    default: ;
+                endcase
+            end
+        assign fn_more=fn_num==8'h20 ? {ptr_on,7'd0} : fn_num==8'h2c ? ptr_x[15:8] : fn_num==8'h2d ? ptr_x[7:0] : fn_num==8'h2e ? ptr_y : 8'd0;
+    end else assign fn_more=8'd0;
+    endgenerate
     wire orch_on=devices[3];
     // Alone here, at half gain (mono input 0); gime_sound_mix.v adds it to the CoCo's sound.
     wire [15:0] orch_left,orch_right,hdmi_pcm_left,hdmi_pcm_right;
@@ -198,7 +218,7 @@ module gime_tang_top #(
     // ver_lo is the low byte's compare, registered like s_lo_vec in gime_registers.v (the low byte comes first, four clocks before S0-S2 load).
     localparam [7:0] GIMEX_VERSION=8'h21;
     // $FFE0-$FFE9, the memory window and its registers, are the FPGA's then too (gime_registers.v).
-    reg ver_lo=0, ver_ef=0, ver_pre=0; wire ver_s_pad=ver_lo && a_hi_ff && rw_n;
+    reg ver_lo=0, ver_ef=0, ver_pre=0; wire ver_s_pad=ver_lo && a_hi_ffs && rw_n;
     always @(posedge clk108) begin ver_ef<=address[7:0]==8'hef; ver_pre<=cpu_release && ver_s_pad && ver_ef;
         ver_lo<=enhanced && address[7:4]==4'he && (!address[3] || address[3:1]==3'd4 || address[3:0]==4'hf); end
     wire ver_read=cycle_open && ver_pre;
@@ -290,13 +310,13 @@ module gime_tang_top #(
 `ifndef OLD_RENDERER
     wire [11:0] beam_rd_addr; wire [13:0] beam_rd_data;
 `endif
-    coco3 #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
+    coco3 #(.POINTER(ENABLE_POINTER!=0 && ENABLE_ENHANCED!=0),.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(1),.GIME87(GIME87),
         .CVBS_REGISTERED_READ_ADDRESS(1)) machine(
         .clk(clk108),.reset_n(board_reset_n),
         .cpu_reset_n(machine_reset_n),
         .s2(1'b0),.artifact_mode(ARTIFACT_MODE),
-        .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_fe(a_hi_fe),
+        .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_ffs(a_hi_ffs),.cpu_addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.cpu_slot_rom(a_slot_rom),.cpu_slot_ext(a_slot_ext),
         .slot_page_tab(slot_page_tab),.fe_constant(fe_constant),.cpu_page(a_page),
         .cpu_rw_n(rw_n),.cpu_rw_next(rw_next),.cpu_hi_ff_next(hi_ff_next),.cpu_data(cpu_write_data),
@@ -368,7 +388,8 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.sg6(ENABLE_ENHANCED!=0 && control[3]),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.sg6(ENABLE_ENHANCED!=0 && control[3]),
+        .pointer_on(ptr_on && enhanced),.pointer_x(ptr_x),.pointer_y(ptr_y),.pointer_new(ptr_new),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
 `endif
         .raster_debug(raster_debug));
     assign irq_drive=gime_irq; assign firq_drive=gime_firq;
@@ -483,10 +504,10 @@ module gime_tang_top #(
     reg s_lo_ff=1, s_lo_5x=0, s_lo_psg=0, s_lo_41=0;
     always @(posedge clk108) begin s_lo_psg<=address[7:2]==6'h17 && address[1:0]!=2'd0; s_lo_41<=address[7:0]==8'h41; end
     always @(posedge clk108) begin s_lo_ff<=address[7:0]==8'hff; s_lo_5x<=address[7:4]==4'h5; end
-    wire idle_cycle_s=rw_n && (a_hi_ff && s_lo_ff) && !last_fffe;
-    wire ide_s_pad=ide_on && (a_hi_ff && s_lo_5x);
+    wire idle_cycle_s=rw_n && (a_hi_ffs && s_lo_ff) && !last_fffe;
+    wire ide_s_pad=ide_on && (a_hi_ffs && s_lo_5x);
     // The virtual PSG's three addresses, read and write, and the Game Master's writes, while they are on
-    wire snd_s_pad=a_hi_ff && ((psg_on && s_lo_psg) || (gmc_on && s_lo_41 && !rw_n));
+    wire snd_s_pad=a_hi_ffs && ((psg_on && s_lo_psg) || (gmc_on && s_lo_41 && !rw_n));
     // S0-S2: released to 7 after every E fall so that a motherboard ROM can
     // not still be driving D0-D7 when the next cycle turns out to be a write.
     reg [2:0] s_hold=0;

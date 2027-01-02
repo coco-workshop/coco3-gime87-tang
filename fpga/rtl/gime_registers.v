@@ -20,7 +20,7 @@ module gime_registers #(
     input [15:0] cpu_addr, input cpu_rw_n, cpu_rw_next, cpu_hi_ff_next, input [7:0] cpu_data,
     // cpu_addr[15:8]==$FF / $FE, registered by the bus with the high byte (timing): the decodes below test these
     // flags and the low byte instead of all 16 bits. Exactly equivalent while the bus keeps them with the address.
-    input cpu_addr_hi_ff, input cpu_addr_hi_fe,
+    input cpu_addr_hi_ff, input cpu_addr_hi_ffs, input cpu_addr_hi_fe,     // the second: the same, for S0-S2
     // ROM decode per 8K CPU block, as tables for the bus (timing): the bus registers the entry for the high byte's
     // block with the high byte, so S0-S2 need no MMU lookup after the high byte arrives.
     output reg [7:0] slot_rom_tab, output reg [7:0] slot_ext_tab,
@@ -302,8 +302,8 @@ module gime_registers #(
     // the timing survey.
     reg s_lo_vec = 1'b1, s_lo_pia = 1'b0, s_lo_scs = 1'b0;
     always @(posedge clk) begin s_lo_vec <= lo >= 8'he0; s_lo_pia <= lo[7:6] == 2'b00; s_lo_scs <= lo[7:5] == 3'b010; end
-    wire rom_selected_s_pad = (cpu_addr_hi_ff && s_lo_vec) || (!cpu_addr_hi_ff && !constant_fe_page && cpu_slot_rom);
-    wire external_rom_selected_s = !cpu_addr_hi_ff && !constant_fe_page && cpu_slot_ext;
+    wire rom_selected_s_pad = (cpu_addr_hi_ffs && s_lo_vec) || (!cpu_addr_hi_ffs && !constant_fe_page && cpu_slot_rom);
+    wire external_rom_selected_s = !cpu_addr_hi_ffs && !constant_fe_page && cpu_slot_ext;
     // The card supplies D7:D6 externally.  It has no GIME MMU-enable input,
     // so those two latched bits remain active over the GIME's fixed $38-$3f
     // compatibility pages when INIT0.MMU is clear.
@@ -392,8 +392,8 @@ module gime_registers #(
             sam_s = 3'd7;
             if (cpu_rw_n && rom_selected_s_pad) sam_s = 3'd0;
             else if (cpu_rw_n && external_rom_selected_s) sam_s = 3'd1;
-            else if (cpu_addr_hi_ff && s_lo_pia) sam_s = 3'd2;
-            else if (cpu_addr_hi_ff && s_lo_scs) sam_s = 3'd6;
+            else if (cpu_addr_hi_ffs && s_lo_pia) sam_s = 3'd2;
+            else if (cpu_addr_hi_ffs && s_lo_scs) sam_s = 3'd6;
         end else if (external_rom_selected)
             sam_s = 3'd3;
         else if (!cpu_addr_hi_ff)

@@ -22,9 +22,10 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=tv: artifact colours in PMODE 4 and $FF98 bits 5 and 4, and scanlines (gtv.asm, two screens of genh.asm). On screens 2-5 S1 is no key: it goes through the four strengths
 # SET=long: rows of 704 bytes, read four words at a time: fine patterns, all the colours (genh.asm), and gturbo.asm under such a picture
 # SET=double: two rows of 352 bytes a line, 704 x 480 in 16 colours and 352 x 480 in 256 (genh.asm), and gturbo.asm under such a picture
+# SET=pointer: the trial of one sprite (docs/proposals/sprites.md, step 2) running over the cards and over four of these pictures
 # SET=menu: three of the border screens with the setup menu's box over them. S1 is no key here: it goes from no box to the message, the three pages and back
-MENU = os.environ.get('SET') == 'menu'; TV = os.environ.get('SET') == 'tv'; DOUBLE = os.environ.get('SET') == 'double'; LONG = os.environ.get('SET') == 'long'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = MODES or LONG or DOUBLE or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else [58, 59, 60] if LONG else [71, 72, 73] if DOUBLE else range(1, 14), 1)) if ENH else {}
+MENU = os.environ.get('SET') == 'menu'; POINTER = os.environ.get('SET') == 'pointer'; TV = os.environ.get('SET') == 'tv'; DOUBLE = os.environ.get('SET') == 'double'; LONG = os.environ.get('SET') == 'long'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = POINTER or MODES or LONG or DOUBLE or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([71, 3, 23, 43] if POINTER else [21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else [58, 59, 60] if LONG else [71, 72, 73] if DOUBLE else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -70,6 +71,10 @@ if LONG: CARDS = {
 if DOUBLE: CARDS = {
  1: ('FULL BORDER: 704 X 480 DOTS, 16 COLOURS', 'RED STRIPS LEFT AND RIGHT, NO BORDER ABOVE AND BELOW.', 'IN A WHITE FRAME: A GRID, BARS, EVERY OTHER DOT, EVERY OTHER LINE, A', 'FINE CHECK, SLANTED LINES; THEN MOST OF IT ONCE MORE.', 'EVERY LINE IS HALF AS HIGH.', 'IT MUST STAND PERFECTLY STILL.'),
  2: ('FULL BORDER: 352 X 480 DOTS, 256 COLOURS', 'THE SAME RED STRIPS. EIGHT BANDS IN A WHITE FRAME, FROM THE TOP:', '1  EVERY OTHER LINE       2  A FINE CHECK         3  SLANTED LINES', '4  A COLOUR FOR EACH LINE                        5, 6  ALL 256 COLOURS', '7, 8  SINGLE DOTS, ONE IN EIGHT', 'EVERY LINE IS HALF AS HIGH. IT MUST STAND PERFECTLY STILL.')}
+if POINTER:
+    SAME = ('A POINTER RUNS OVER THIS CARD AND OVER THE PICTURE, AND OFF THE EDGES:', 'A WHITE ARROW WITH A BLACK EDGE, THE SAME SIZE AND SHAPE EVERYWHERE.', 'IT MUST RUN SMOOTHLY, WITHOUT TEARING, AND LEAVE NOTHING BEHIND.')
+    CARDS = {i: ('A POINTER OVER ' + t,) + SAME + (l,) for i, t, l in ((1, '704 X 480 DOTS, 16 COLOURS', 'THE PICTURE UNDER IT MUST STAND PERFECTLY STILL.'), (2, '320 DOTS, 256 COLOURS', 'THE PICTURE UNDER IT MUST STAND PERFECTLY STILL.'),
+        (3, '640 X 450 DOTS, 16 COLOURS', 'THE PICTURE UNDER IT MUST STAND PERFECTLY STILL.'), (4, 'A SCROLLING PICTURE', 'THE TILES RUN TO THE LEFT, 4 DOTS A FRAME, WITHOUT A GAP OR A JUMP.'))}
 if TV:
     SCAN = 'S1: 25, 50, 75 % AND OFF AGAIN. LEDS 5 AND 6 COUNT ALONG.'
     CARDS = {1: ('ARTIFACT COLOURS: PMODE 4, AS ON A TV', 'S1: NORMAL. TOP BAND ORANGE ON THE LEFT, BLUE ON THE RIGHT.', 'S1: $FF98 BIT 5. BLUE AND ORANGE CHANGE PLACES, EVERYWHERE.', 'S1: $FF98 BIT 4. BLACK AND WHITE, FINE DOTS AND LINES.', 'S1: THIS CARD.', 'BLACK AND WHITE AREAS STAY AS THEY ARE IN ALL THREE.'),
@@ -219,7 +224,7 @@ def prep(out):
         for i, sc in SCREENS.items():
             tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm', 61: '/gtv.asm', 62: '/gtv.asm', 64: '/gtv.asm'}.get(sc, '/genh.asm')
             if sc in (10, 25, 60, 73): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 704 if sc == 60 else 352 if sc == 73 else 640))
-            subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, '-o', out + '/GENH%d.BIN' % i, a], check=True)
+            subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, *(['-DPTR=1'] if POINTER else []), '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:
         n = 'GSOUND' if SOUND else 'GTURBO'
         subprocess.run(['lwasm', '--format=decb', '-I', out, '-o', out + '/' + n + '.BIN', B + '/' + ('gmatch' if os.environ.get('SET') == 'match' else n.lower()) + '.asm'], check=True)

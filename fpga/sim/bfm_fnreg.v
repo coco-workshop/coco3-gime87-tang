@@ -13,7 +13,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
  task fset(input [7:0] n, input [7:0] v); begin gf; wr(16'hff89,n); wr(16'hff8a,v); end endtask                                                           // LDD, STD $FF89
  task fget(input [7:0] n, input [7:0] v, input [8*44-1:0] t); begin gf; wr(16'hff89,n); st(R,16'hff8a,v,7,t); end endtask
  reg good, rst_req=0; always @(posedge rst_req) begin tb_boot.rst_n=0; #200000 tb_boot.rst_n=1; rst_req=0; end
- task check(input [15:0] k); begin good=1; if(k==4) rst_req=1; else good=tb_boot.dut.machine.beam.enh===k[0]; if(!good) fail(tx[i]); else if(tx[i]!="") ok(tx[i]); end endtask
+ task check(input [15:0] k); begin good=1; if(k==4) rst_req=1; else if(k>=10) good=tb_boot.dut.ptr_on===1'b1&&(tb_boot.dut.ptr_on&&tb_boot.dut.enhanced)===k[0]; else good=tb_boot.dut.machine.beam.enh===k[0]; if(!good) fail(tx[i]); else if(tx[i]!="") ok(tx[i]); end endtask
  integer j;
  initial begin
   locked("locked at start"); gf; st(R,16'hff89,0,7,"open: function 0"); st(R,16'hff89,0,7,""); st(R,16'hff8a,ID,7,"function 0 is the identification byte"); locked("locked after a read");
@@ -27,6 +27,10 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   gf; for(j=0;j<256;j=j+15) begin wr(16'hff89,j); st(R,16'hff89,j,7,""); end st(R,16'hff8a,0,7,"the number reads back; 255 reads 0"); locked("locked");
   gf; wr(16'hff89,1); wr(16'hff89,2); wr(16'hff89,0); st(R,16'hff8a,ID,7,"the last number counts");
   for(j=3;j<256;j=j+1) if(j!=8'h20&&(j<8'h2c||j>8'h2e)) begin fset(j,8'hff); fget(j,0,j==255?"numbers not in use: nothing kept, read 0":""); end both(8'h28,0,"and nothing else changed");
+  // the sprite trial's: $20 bit 7, and the place, which counts with the write of Y
+  fset(8'h20,8'hff); fget(8'h20,8'h80,"$20: bit 7 only"); fset(8'h2c,8'h12); fset(8'h2d,8'h34); fset(8'h2e,8'h56); fget(8'h2c,8'h12,"the pointer's place reads back"); fget(8'h2d,8'h34,""); fget(8'h2e,8'h56,"");
+  st(C,10,0,0,"locked modes: not shown"); fset(2,8'h01); st(C,11,0,0,"enhanced modes on: shown"); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h20,0,"a reset clears them"); fget(8'h2c,0,""); fget(8'h2d,0,""); fget(8'h2e,0,"");
+  fset(2,8'h03); fset(8'h20,8'h80); fset(8'h2d,8'h77); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h20,8'h80,"KEEP holds them"); fget(8'h2d,8'h77,""); st(C,11,0,0,""); fset(8'h20,0); fset(8'h2d,0); fset(2,0);
   // key bytes are data here, and the number is 0 at each opening
   fset(1,8'h47); wr(16'hff8a,8'h54); locked("$47 as data starts no key"); both(8'h47&BITS,0,""); gf; wr(16'hff89,1); wr(16'hff8a,8'h28); gf; st(R,16'hff89,0,7,"function 0 at each opening"); st(R,16'hff8a,ID,7,"");
   // wrong and mixed keys

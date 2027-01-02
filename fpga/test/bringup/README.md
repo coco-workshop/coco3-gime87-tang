@@ -208,6 +208,19 @@ pass** (owner, by eye). Screen 3: border green with about 253,000 blocks of 250 
 Simulation: every line and colour as described; screen 3 with 3,600 blocks, 0 wrong, then the one written wrong on purpose found; no late picture read, no turbo RAM cycle over 40 clocks. Least margin 0.875 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0xD71A); 2/1 with 7.93 gave 0.499. **On Tang 3 (2027-01-01): all three screens
 pass** (owner; screens 1 and 2 by eye). Screen 3: border green with 397,248 blocks written and read back, 0 wrong, 1,588,992 times out of turbo and back, no picture read too late, no turbo RAM cycle over 40 clocks; then the one written wrong on purpose found, and no other, after 402,112.
 
+**T5 with the sprite pointer** (`SET=pointer`, four screens; `SET=pointer python3 enh_sim.py <folder>`). **Bare Tang only.** A white arrow with a black edge runs over every card and picture, 2 dots of a 640-dot screen across and one
+line down a frame, and a little beyond the edges. It has to run smoothly, without tearing, and leave nothing behind.
+
+| No. | Picture under it |
+|---|---|
+| 1 | 704 x 480 in 16 colours, screen 1 of `SET=double` |
+| 2 | 320 dots in 256 colours, screen 3 of `SET=enhanced` |
+| 3 | 640 x 450 in 16 colours, screen 3 of `SET=modes` |
+| 4 | the scrolling tiles of `SET=border` |
+
+Simulation: the arrow whole and in its colours on all four, at six places each, the picture under it as in those tests, no late picture read, no turbo RAM cycle over 40 clocks. Least margin 1.065 ns at the real clock (0/2, `CLK_NS=7.6`, checksum 0xA89C);
+2/2 gave 0.824, 2/1 0.297. Not run on a board yet.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

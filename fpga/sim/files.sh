@@ -5,4 +5,4 @@ FILES="rtl/gime_tang_top.v rtl/gime_socket_bus.v rtl/gime_registers.v rtl/coco3.
 # The picture path: rtl/gime_beam_video.v and gime_beam_output.v. OLD_RENDERER=1: the line-cache renderer they replaced, kept as a way
 # back until the new one has run in a CoCo; the tool must then also define OLD_RENDERER ($VDEF for Verilator; gowin/build.sh does it itself).
 if [ -n "$OLD_RENDERER" ]; then VDEF=-DOLD_RENDERER
-else VDEF=; FILES="$(echo $FILES | tr ' ' '\n' | grep -v -E 'rtl/gime_scanline_buffer|coco3_char_rom' | tr '\n' ' ')rtl/gime_beam_video.v rtl/gime_beam_output.v rtl/gime_menu_overlay.v"; fi
+else VDEF=; FILES="$(echo $FILES | tr ' ' '\n' | grep -v -E 'rtl/gime_scanline_buffer|coco3_char_rom' | tr '\n' ' ')rtl/gime_beam_video.v rtl/gime_beam_output.v rtl/gime_sprites.v rtl/gime_menu_overlay.v"; fi
