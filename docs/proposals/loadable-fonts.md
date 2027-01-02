@@ -1,6 +1,6 @@
 # GIME-TANG: fonts loaded by the program (proposal)
 
-> **Status:** **Proposed; the owner's idea and decisions (2027-01-01).** Comes after the 117 columns of the [text modes](text-modes.md). Nothing is built or simulated. [All proposals](README.md)
+> **Status:** **Built (2027-01-02),** before 117 columns (owner, 2027-01-02); function registers $10-$13, see [REGISTERS.md](../REGISTERS.md). Simulated; not yet seen on a Tang. [All proposals](README.md)
 
 2027-01-01.
 

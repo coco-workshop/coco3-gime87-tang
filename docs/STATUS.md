@@ -10,6 +10,8 @@ merged back once verified.
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
 - **Function registers (owner, 2027-01-01),** branch `sprites`, way back `dev` 7ea94e9: the second key at $FF8A, as reserved in REGISTERS.md; the identification byte is $A5. Simulated at three speeds (`sim/bfm_fnreg.v`, 38 checks each), `bfm_devsw.v` unchanged but for the identification. Not run on a board.
+- **Text in 16 colours and loaded fonts (owner, 2027-01-02),** branch `text-modes`, way back `dev` acd76c7: function registers $10-$13 in place of the GIME bits first drafted, so nothing old gets a second meaning. 195 screens, every dot, 0 wrong, also
+  with eight voices playing; two memory blocks. Right on a bare Tang (Tang 3, 2027-01-02: every screen of `SET=text2`); not run in a CoCo. The first Tang build had no font loader: two names used before their declaration, which Gowin takes for new, empty wires and then removes what hangs on them, with only a warning. Every simulation was right. Both build scripts now stop on it. Thirteen timing builds with the loader in pass: best 1.547 ns base, 1.131 full. All 47 checks pass with the final code.
 - **Sample player, finished (owner's picks, 2027-01-01/02),** branch `sample-voices`, way back `dev` e47faad: eight voices with pitch, left and right volume, loops of any length, soft starts and stops. Over a million ticks with random
   sounds against a separate model, 0 wrong; 132 screens with eight voices, nothing late, nothing wrong; thirteen timing builds pass, best 1.387 ns base and 1.038 full. A MOD song player for the bare Tang (`SET=mod`) plays a 4-channel
   song of 1:05 exactly as libxmp does; **on Tang 3: sounds right, no sample late** (owner, by ear, 2027-01-02). An 8-channel song of half a megabyte, read from the Tang's flash chip, plays there too: sounds right (owner, by ear), no sample late. Not run in a CoCo.
@@ -336,6 +338,13 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 6. Later, once the code runs in a CoCo (owner, 2027-01-02): a small 6809 sound library for the sample player, out of `fpga/test/bringup/modplay.asm`: play a song, play an effect, fade out. To settle then: its tick from the GIME's timer or
    called by the program (split screens use the timer), other interrupts let in during a tick (up to about 5 ms with 8 channels at 1.79 MHz), one voice a channel so that a 4-channel song leaves four for effects, and a check
    that the sample player is there at all.
+7. Possible enhancements, ideas only (owner, 2027-01-02), after the sprites, which may cover most of it. Each would work like the sample player: the program writes a list of jobs in RAM and says go. Sizes are guesses.
+   - **Block copier ("blitter"):** copies, fills and draws images in RAM, with a see-through colour; 3 to 5 % of the chip. For what sprites don't do: backgrounds, tiles, windows, clearing, filled shapes. It would be the first part that
+     writes to RAM beside the CPU and the picture; so far only reads are lent out.
+   - **3D math:** rotates and projects a list of points in RAM; 2 to 4 %. One of the chip's 48 multipliers is in use.
+   - **Floating point:** add, subtract, multiply, divide, square root; 5 to 10 %. In Color BASIC's own number format a small patch could make BASIC programs calculate faster unchanged (guess: 1.5 to 2 times overall). Here one
+     calculation at a time through the function registers does pay: the 6809 needs a thousand cycles and more for one.
+   - **Decompressor:** 1 to 2 %. Not worth it: single multiplications through the function registers, where getting the numbers in and out would eat most of the gain.
 
 ## Next (boards)
 1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.

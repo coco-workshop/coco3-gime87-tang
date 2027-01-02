@@ -5,7 +5,7 @@
 import os, random, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from build import OUT, DIE, rundir
+from build import OUT, DIE, SEAT, rundir
 sys.path.insert(0, DIE + '/verilog'); import check_frame86 as F, check_frame87 as G, check_chip87 as K
 F.YEAR = 1987
 def writes(r):
@@ -19,7 +19,7 @@ def die(out, n, r, blink):
     for a, v in w: m[p:p+3] = bytes((a >> 8, a & 255, v)); p += 3
     m[p:p+2] = b'\0\0'; m[0x77e00] = 0; f = out + '/%s.ram' % n; open(f, 'wb').write(m); o = out + '/d%d_%s' % (blink, n); os.makedirs(o, exist_ok=True)
     s = (['W ff91 20'] + ['W ff95 ff', 'W ff94 f', 'N 20', 'W ff94 0', 'N 20'] * 2 + ['W ff91 0'] if blink else []) + ['W %x %x' % x for x in w] + ['CAP pic', 'WAIT']
-    subprocess.run([OUT + '/die/sim', f, K.C.FONT, OUT + '/still.hex', OUT + '/still.hex', o], input='\n'.join(s) + '\n', capture_output=True, text=True, timeout=300, check=True); return np.fromfile(o + '/pic.bin', np.uint8).reshape(-1, 912)
+    subprocess.run(SEAT + [OUT + '/die/sim', f, K.C.FONT, OUT + '/still.hex', OUT + '/still.hex', o], input='\n'.join(s) + '\n', capture_output=True, text=True, timeout=None if SEAT else 300, check=True); return np.fromfile(o + '/pic.bin', np.uint8).reshape(-1, 912)
 def rgb6(f): return ((f >> 5 & 1) * 32 + (f >> 2 & 1) * 16 + (f >> 4 & 1) * 8 + (f >> 1 & 1) * 4 + (f >> 3 & 1) * 2 + (f & 1)).astype(np.uint8)
 def compare(f, o, r):                                               # wrong dots in the picture and in the border
     ins = f >> 6 & 1; ys = np.flatnonzero(ins.any(1)); xs = np.flatnonzero(ins.any(0)); w = len(xs); x0 = (720 - w) // 2; n = len(ys)
@@ -30,7 +30,7 @@ def run(scenes, bench='still_calm'):
     out = OUT + '/s_' + bench; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(F.ram.tobytes()); ps = []; log = {}
     N = 2                               # always two: a few random screens (r5, r27, r41) leave a latch as the screen before had it, so the order matters
     for k in range(N):
-        q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        q = subprocess.Popen(SEAT + [OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in writes(r)) + '\n' for n, r in scenes[k::N])); q.stdin.close(); ps.append(q)
     for q in ps:
         t = q.stdout.read(); assert q.wait() == 0; log.update((l.split()[0], l) for l in t.splitlines())

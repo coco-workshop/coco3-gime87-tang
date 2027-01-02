@@ -7,7 +7,7 @@ volume and mixing: sim/samples_alone.sh."""
 import os, subprocess, sys
 import numpy as np
 import enhanced as E
-from build import FPGA, OUT, ours, rom, rundir
+from build import FPGA, OUT, SEAT, ours, rom, rundir
 from pointer import S, FN, fast, slow, turbo
 A = sys.argv[1:]; V = next((int(a) for a in A if a.isdigit()), 8); QUICK = 'quick' in A; ONLY = [a for a in A if not a.isdigit() and a != 'quick']
 # the table at $60000, the sounds behind it: voice v starts at $61003 + v * $1235, so at another place in its block each, 60,000 samples or more: none ends here
@@ -35,7 +35,7 @@ def build(name, romname):
 def run(bench, J, procs):
     out = OUT + '/smp%d' % V; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(E.RAM); ps = []; R = {}
     for k in range(procs):
-        q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        q = subprocess.Popen(SEAT + [OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in w) + '\n' for s in J[k::procs] for n, w in s)); q.stdin.close(); ps.append(q)
     for q in ps:
         last = [0] * 8; now = last; wmax = 0

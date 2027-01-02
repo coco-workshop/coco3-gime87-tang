@@ -5,7 +5,7 @@ palette. There is no real chip or model to compare with: this checks our core ag
 stands is taken from a 16-colour screen with the same row length (those are checked against gime-die in stills.py)."""
 import os, re, subprocess, sys
 import numpy as np
-from build import FPGA, OUT, rundir
+from build import FPGA, OUT, SEAT, rundir
 import stills as S
 RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
 rng = np.random.default_rng(5); RAM[BASE:BASE + 175000] = rng.integers(0, 256, 175000, dtype=np.uint8).tobytes()
@@ -39,8 +39,8 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
 sys.path.insert(0, FPGA + '/font'); import mkfont
 NEW = mkfont.font(); FONT = 0
 for _w, _h in re.findall(r"(\d+)'h([0-9a-f]+)", open(FPGA + '/rtl/gime87_font.vh').read()): FONT = FONT << int(_w) | int(_h, 16)
-def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
-    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now. new: the enhanced font"""
+def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0, c16=0, fonts=0, F=()):
+    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now. new: the enhanced font. c16: 16 colours. fonts: function $10 bits 3-2, F: the two loaded fonts (text_modes.py)"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     full = v98 & 0xc0 == 0x40 and not v99 & 4                 # full border (border.py): 44 or 88 columns, and 240 lines
     if full and v99 >> 5 & 3 == 2: lines, top = 240 * dv, 0
@@ -51,19 +51,22 @@ def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
         i = np.arange(n) + 2 * (hoff & 127); b = [RAM[a + (int(k) if full and not hoff & 128 else int(k) % 256)] for k in i]
         for c in range(cols):
             ch, t = (b[2 * c], b[2 * c + 1]) if at else (b[c], 0); g = FONT >> ((ch & 127) << 3 | row) * 5 & 31 if row < 8 else 0
-            show = not (t & 128 and hide); bits = [mkfont.dots(NEW, ch, row) >> 7 - j & 1 for j in range(8)] if new else [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
+            show = c16 or not (t & 128 and hide); bits = [mkfont.dots(NEW, ch, row) >> 7 - j & 1 for j in range(8)] if new else [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
+            if fonts and new:                                 # 8 bytes a letter, the first line first; lines 8 and on: $B0-$B2 go on with lines 6 and 7 in turn, $B3-$DF with 7, the others are blank
+                z = F[1 if fonts == 2 or fonts == 3 and at and t & 64 and not c16 else 0]; r = row if row < 8 else 6 + (row & 1) if 0xb0 <= ch <= 0xb2 else 7
+                bits = [z[ch * 8 + r] >> 7 - j & 1 if row < 8 or 0xb0 <= ch <= 0xdf else 0 for j in range(8)]
             for j in range(8):
-                p = show and (bits[j] or (t & 64 and row == ul)); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[(8 | t >> 3 & 7 if p else t & 7) if at else int(bool(p))]
+                p = show and (bits[j] or (t & 64 and row == ul and not c16 and not (fonts == 3 and new))); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[int(bool(p)) if not at else (8 | t >> 3 & 7 if p else t & 7) if not c16 else (t >> 3 & 7 | (t >> 3 & 8 ^ 8) if p else t & 7 | t >> 4 & 8)]
         row = (row + 1) % 16                              # the chip looks at some bits of the counter only, so a start past the end still ends
         if row & ends == ends and code != 7: row = 0; a += 256 if hoff & 128 else 48 if n == 44 else n                # rows start on 8 bytes
     return im
 def shots(scenes, bench='still_calm', procs=int(os.environ.get('PROCS', 2)), quiet=False):
     global LATE; out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
     for k in range(procs):
-        q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        q = subprocess.Popen(SEAT + [OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in w) + '\n' for n, w, _ in scenes[k::procs])); q.stdin.close(); ps.append(q)
     for q in ps:
-        t = q.stdout.read(); assert q.wait() == 0; late += sum(int(l.split('late=')[1].split()[0]) for l in t.splitlines())
+        t = q.stdout.read(); assert q.wait() == 0; late += sum(int(l.split('late=')[1].split()[0]) for l in t.splitlines() if 'late=' in l)
     bad = 0; LATE = late
     for n, w, want in scenes:
         f = np.fromfile(out + '/%s.rgb' % n, np.uint8).reshape(480, 720, 3); d = (f != (want if len(want) == 480 else np.repeat(want, 2, 0))).any(2); k = int(d.sum()); bad += k > 0

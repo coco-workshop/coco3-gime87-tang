@@ -29,11 +29,15 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   // the number: stays open, any of 256, read back
   gf; for(j=0;j<256;j=j+15) begin wr(16'hff89,j); st(R,16'hff89,j,7,""); end st(R,16'hff8a,0,7,"the number reads back; 255 reads 0"); locked("locked");
   gf; wr(16'hff89,1); wr(16'hff89,2); wr(16'hff89,0); st(R,16'hff8a,ID,7,"the last number counts");
-  for(j=3;j<256;j=j+1) if(j!=8'h20&&(j<8'h2c||j>8'h2e)&&(j<8'h40||j>8'h42)&&j!=8'h44) begin fset(j,8'hff); fget(j,0,j==255?"numbers not in use: nothing kept, read 0":""); end both(8'h28,0,"and nothing else changed");
+  for(j=3;j<256;j=j+1) if(j!=8'h20&&(j<8'h10||j>8'h13)&&(j<8'h2c||j>8'h2e)&&(j<8'h40||j>8'h42)&&j!=8'h44) begin fset(j,8'hff); fget(j,0,j==255?"numbers not in use: nothing kept, read 0":""); end both(8'h28,0,"and nothing else changed");
   // the sprite trial's: $20 bit 7, and the place, which counts with the write of Y
   fset(8'h20,8'hff); fget(8'h20,8'h80,"$20: bit 7 only"); fset(8'h2c,8'h12); fset(8'h2d,8'h34); fset(8'h2e,8'h56); fget(8'h2c,8'h12,"the pointer's place reads back"); fget(8'h2d,8'h34,""); fget(8'h2e,8'h56,"");
   st(C,10,0,0,"locked modes: not shown"); fset(2,8'h01); st(C,11,0,0,"enhanced modes on: shown"); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h20,0,"a reset clears them"); fget(8'h2c,0,""); fget(8'h2d,0,""); fget(8'h2e,0,"");
   fset(2,8'h03); fset(8'h20,8'h80); fset(8'h2d,8'h77); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h20,8'h80,"KEEP holds them"); fget(8'h2d,8'h77,""); st(C,11,0,0,""); fset(8'h20,0); fset(8'h2d,0); fset(2,0);
+  // text: $10 colours and fonts, $11 and $12 a font's place, $13 its copy
+  fset(8'h10,8'hff); fget(8'h10,8'h0d,"$10: bits 0, 2 and 3"); fset(8'h11,8'hff); fget(8'h11,8'h7f,"$11: seven bits"); fset(8'h12,8'hff); fget(8'h12,8'hf8,"$12: steps of 2,048"); fget(8'h13,0,"no font on its way");
+  fset(8'h11,8'h07); fset(8'h12,8'h08); fset(8'h13,8'hff); fget(8'h13,8'h03,"$13: two fonts to copy"); st(T,900,0,0,""); fget(8'h13,0,"copied"); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h10,0,"a reset clears $10"); fget(8'h11,8'h07,"and leaves the place");
+  fset(2,8'h03); fset(8'h10,8'h05); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h10,8'h05,"KEEP holds $10"); fset(8'h10,0); fset(2,0);
   // the sample player: $40 and $41 its table, here at $070500; $42 start, $43 change, $44 flags. Voice 0 loops, voice 1 is 32 samples long
   fset(8'h40,8'hff); fget(8'h40,8'h7f,"$40: seven bits"); fset(8'h40,8'h07); fset(8'h41,8'h05); fget(8'h40,8'h07,"the table's place reads back"); fget(8'h41,8'h05,"");
   ent(0,8'hc0,8'd100); ent(1,8'h80,8'd32);

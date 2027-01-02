@@ -147,6 +147,9 @@ the second key is a wrong key: everything stays locked.
 | 0 | the identification byte, read only | - |
 | 1 | the devices, the register of $FF89 above: the same bits, not a copy | kept |
 | 2 | the control byte, the register of $FF8A above, the same | as above, KEEP included |
+| $10 | Text, while the enhanced modes are on. Bit 0: 16 colours. Bits 3-2, with $FF8A bit 2 on: letters from 0 the enhanced font, 1 font 1, 2 font 2, 3 both. Bit 1 is meant for 256 colours, not built; the others read 0 | 0, unless KEEP |
+| $11, $12 | where a font is, / 256 (high 7 bits, low 8; a multiple of 2,048, so the low three bits read 0) | kept |
+| $13 | written: copy the font, bit 0 into font 1, bit 1 into font 2; with both, font 2 is the 2,048 bytes after font 1. Read: what is still to be copied | 0; the fonts stay |
 | $20 | **trial:** bit 7 shows the sprite pointer; the other bits read 0 | 0, unless KEEP |
 | $21-$2B | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)); not in use | |
 | $2C, $2D | **trial:** the pointer's X, high and low byte, signed: 0 is the left edge of the picture, one step is a dot of a 640-dot screen in every mode | 0, unless KEEP |
@@ -180,6 +183,27 @@ To read it: `LDA #1`, `STA $FF89`, `LDB $FF8A` in place of `LDD` and `STD`.
 - **Loads and stores only.** `INC`, `CLR` and the like read $FF8A first; that read is the one access, and their write is lost.
 - For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
 - Checked in simulation (`fpga/sim/bfm_fnreg.v`) at 0.89, 1.79 and 2.86 MHz, every cycle straight after the one before. Not run on a board.
+
+### Text in 16 colours ($10 bit 0)
+
+In CoCo 3 text with attributes, 80 columns or any other width. Blink and underline give way to two more colour bits:
+
+| Attribute bits | Without | With |
+|---|---|---|
+| 7 | blink | 1 = the background is from palette entries 8-15 |
+| 6 | underline | 1 = the letter is from palette entries 0-7 |
+| 5-3 | letter, entries 8-15 | letter, with bit 6 |
+| 2-0 | background, entries 0-7 | background, with bit 7 |
+
+A screen that has bits 7 and 6 at 0 looks the same either way.
+
+### Fonts loaded by the program ($10 bits 3-2, $11-$13)
+
+- **A font** is 2,048 bytes: 8 for each of 256 characters, the top line first, bit 7 the left dot. It can be at any multiple of 2,048 in the 8 MB. After the copy the RAM is free again.
+- **The copy waits for the border** above or below the picture, so no half-changed letters are seen. It is over within a frame, also with both fonts and the sample player at work; a new font for every frame works.
+- **Both on one screen:** bit 6 of a character's attribute chooses font 2, in place of the underline. Not together with 16 colours: that uses the bit, and font 1 shows.
+- **Rows of 9 to 11 lines:** characters $B0-$DF go on below the eighth line, so boxes join up; the others are blank there.
+- Until the first copy the fonts are empty. CoCo 1/2 text never uses them.
 
 ### The sample player's table
 

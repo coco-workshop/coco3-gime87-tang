@@ -15,6 +15,8 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
 - 704 x 240 in 256 colours, full border: $FF98 = $C0, $FF99 = $5F. Its rows are read four words at a time (2027-01-01). Right on a bare Tang; not run in a CoCo.
 - 704 x 480 in 16 colours ($FF98 = $C0, $FF99 = $D6) and 352 x 480 in 256 ($D7), full border (2027-01-01). Right on a bare Tang; not run in a CoCo.
 - Function registers: a second key ($47 $46) at $FF8A makes $FF89 a function number and $FF8A its data, 256 registers on the two addresses we have ([docs/REGISTERS.md](docs/REGISTERS.md)). Identification byte $A5 (2027-01-01). Simulated; not run on a board.
+- Text in 16 colours: letter and background each any of 16, in all CoCo 3 text with attributes; function register $10 bit 0 (2027-01-02). Simulated, and right on a bare Tang (2027-01-02); not run in a CoCo.
+- Two fonts of 256 characters loaded by the program, both on one screen if wanted; function registers $10-$13 (2027-01-02). Simulated, and right on a bare Tang (2027-01-02); not run in a CoCo.
 - Sample player: eight voices of 8-bit samples from RAM, up to 32,000 a second each, with pitch, left and right volume and loops of any length, without the CPU, over HDMI; $FF89 bit 2 and function registers $40-$45. Full version only (2027-01-02). Right on a bare Tang; not run in a CoCo.
 - Trial: a mouse pointer as a hardware sprite, over any screen, placed through function registers $20 and $2C-$2E ([docs/REGISTERS.md](docs/REGISTERS.md); 2027-01-01). Right on a bare Tang; not run in a CoCo.
 - Scanlines on HDMI, off: every second row 25, 50 or 75 % darker, chosen when the file is built (`SCANLINES`) until the setup menu can (2027-01-01). Right on a bare Tang; not run in a CoCo.
