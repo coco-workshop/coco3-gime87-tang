@@ -6,6 +6,7 @@ in sim/, and GIME_DIE= a clone of https://github.com/brazilofmux/gime-die (teste
 import os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); FPGA = os.path.dirname(os.path.dirname(HERE))
 DIE = os.environ.get('GIME_DIE', '/tmp/gime-die'); OUT = os.environ.get('OUT', '/tmp/beam'); COCOTANG = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga/src')
+SEAT = os.environ.get('SEAT', '').split()                                  # a command in front of every simulator process, e.g. one that waits for a free processor thread
 CPU = os.environ.get('MC6809I', '/tmp/mc6809i.v'); FONT = DIE + '/rom/gimecharset.bin'
 
 def rom(name):

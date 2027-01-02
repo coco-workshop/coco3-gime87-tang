@@ -5,7 +5,7 @@ palette. There is no real chip or model to compare with: this checks our core ag
 stands is taken from a 16-colour screen with the same row length (those are checked against gime-die in stills.py)."""
 import os, re, subprocess, sys
 import numpy as np
-from build import FPGA, OUT, rundir
+from build import FPGA, OUT, SEAT, rundir
 import stills as S
 RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
 rng = np.random.default_rng(5); RAM[BASE:BASE + 175000] = rng.integers(0, 256, 175000, dtype=np.uint8).tobytes()
@@ -63,7 +63,7 @@ def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0, c16=0, fonts=0, F=()):
 def shots(scenes, bench='still_calm', procs=int(os.environ.get('PROCS', 2)), quiet=False):
     global LATE; out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
     for k in range(procs):
-        q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        q = subprocess.Popen(SEAT + [OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in w) + '\n' for n, w, _ in scenes[k::procs])); q.stdin.close(); ps.append(q)
     for q in ps:
         t = q.stdout.read(); assert q.wait() == 0; late += sum(int(l.split('late=')[1].split()[0]) for l in t.splitlines() if 'late=' in l)
