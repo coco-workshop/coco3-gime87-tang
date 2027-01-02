@@ -16,7 +16,7 @@ static unsigned char fr[320][1024], hd[628][912][3]; static int pk=0;   // the m
 #include <sys/wait.h>
 #include <iostream>
 int main(int c,char**v){Verilated::commandArgs(c,v);auto*t=new Vpic; auto tick=[&]{t->clk=1;t->eval();t->clk=0;t->eval(); if(!t->pclk&&pk&&t->px<912&&t->py<628){unsigned char*p=hd[t->py][t->px];p[0]=t->prgb>>16;p[1]=t->prgb>>8;p[2]=t->prgb;} pk=t->pclk;};
- for(long i=0;i<300L*114545;i++)tick();
+ for(long i=0;i<20L*114545;i++)tick();   // the machine comes out of reset well before (until 2027-01-02: 300 ms, the same pictures)
  string l; int running=0; while(getline(cin,l)){ if(running>=2){wait(0);running--;} if(fork()){running++;continue;}
   stringstream js(l); string rf,out,kk; int last,keep; js>>rf>>out>>last>>keep>>kk; ifstream f(rf,ios::binary); vector<unsigned char> ram((istreambuf_iterator<char>(f)),{}); vector<int> ks; if(kk!="-"){stringstream s(kk);string x;while(getline(s,x,','))ks.push_back(atoi(x.c_str()));}
   ram[0x77e00]=0; for(unsigned i=0x70000;i<ram.size();i++){t->pa_=i;t->pd=ram[i];t->pwe=1;tick();tick();t->pwe=0;tick();}

@@ -16,8 +16,8 @@ static void poke(unsigned a,int d){t->pa_=a;t->pd=d;t->pwe=1;tick();tick();t->pw
 static int peek(unsigned a){t->rda=a;t->eval();return t->rdd;}
 static void frames(int n){while(n--){frame=false;while(!frame)tick();}}
 int main(int c,char**v){Verilated::commandArgs(c,v);t=new Vpic; ifstream f(v[1],ios::binary); vector<unsigned char> ram((istreambuf_iterator<char>(f)),{}); string out=v[2],l;
- for(long i=0;i<300L*114545;i++)tick();
- frames(8); fprintf(stderr,"A=%04x err=%x\n",t->Ao,t->xerr);
+ for(long i=0;i<20L*114545;i++)tick();   // the machine comes out of reset well before (until 2027-01-02: 300 ms, the same pictures)
+ frames(2); fprintf(stderr,"A=%04x err=%x\n",t->Ao,t->xerr);
  for(unsigned i=0;i<ram.size();i++)poke(i,ram[i]); poke(0x77e00,0);
  while(getline(cin,l)){istringstream s(l);string n;s>>n;unsigned a,d,p=0x77e02; while(s>>hex>>a>>d){poke(p++,a>>8);poke(p++,a&255);poke(p++,d);} poke(p++,0);poke(p++,0);
   while(p<0x78000){poke(p,ram[p]);p++;} poke(0x77e01,ram[0x77e01]); poke(0x77e00,0xa5); int l0=t->blate; frames(2); unsigned r0=t->nref; frames(1); r0=t->nref-r0; int l1=t->blate; int left=peek(0x77e00);
