@@ -1,9 +1,9 @@
 * GENH1-GENH9, GENH11, GENH12: screens for the enhanced modes (docs/ENHANCED-MODES.md), for bring-up test T5 with SET=enhanced; GENH21-GENH24 with
-* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2. SC picks the screen.
+* SET=modes, GENH31 with SET=text, GENH41-GENH43 with SET=border, GENH51-GENH57 with SET=border2, GENH58 and GENH59 with SET=long, GENH71 and GENH72 with SET=double. SC picks the screen.
 * A card first says what to expect; S1 changes between the card and the picture. Copyright (c) 2026 Daniel Spears. GPL-3.0-or-later.
 SCR     equ     $2000           the card, physical $72000
         ifne    (SC-23)*(SC-24)
-        ifne    (SC-56)*(SC-57)
+        ifne    (SC-56)*(SC-57)*(SC-71)*(SC-72)
 LINES   equ     SC/31*18+SC/41*30+192   210 on screen 31, 240 on 41-43 and 51-55
         else
 LINES   equ     480
@@ -113,7 +113,22 @@ W       equ     176             full border: 704 x 480, 4 colours
 V98     equ     $C0
 V99     equ     $D1
         endc
-        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)*(SC-51)*(SC-52)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)
+        ifeq    SC-71
+W       equ     352             full border: 704 x 480, 16 colours
+V98     equ     $C0
+V99     equ     $D6
+        endc
+        ifeq    SC-72
+W       equ     352             full border: 352 x 480, 256 colours
+V98     equ     $C0
+V99     equ     $D7
+        endc
+        ifeq    (SC-58)*(SC-59)
+W       equ     704             full border: 704 dots, 256 colours
+V98     equ     $C0
+V99     equ     $5F
+        endc
+        ifne    (SC-1)*(SC-2)*(SC-7)*(SC-8)*(SC-11)*(SC-12)*(SC-21)*(SC-22)*(SC-23)*(SC-24)*(SC-31)*(SC-41)*(SC-42)*(SC-43)*(SC-51)*(SC-52)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)*(SC-58)*(SC-59)*(SC-71)*(SC-72)
 W       equ     320
 V98     equ     $C0
 V99     equ     $07
@@ -214,7 +229,7 @@ pic     inc     onpic
         lda     #$80
         sta     $FF9F
         endc
-        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)*(SC-51)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)
+        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)*(SC-51)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)*(SC-71)
         ldx     #pal16
         lbra    rg0
         endc
@@ -252,10 +267,10 @@ anim    ldd     frame
         rts
 
 * ---- the picture, line by line
-        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)*(SC-52)
+        ifeq    (SC-1)*(SC-2)*(SC-3)*(SC-7)*(SC-9)*(SC-42)*(SC-52)*(SC-59)
 mkline  equ     chart
         endc
-        ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31) eight bands of 24 lines: how sharp are single dots?
+        ifeq    (SC-4)*(SC-21)*(SC-22)*(SC-31)*(SC-58) eight bands of 24 lines: how sharp are single dots?
 mkline  ldx     #linebuf
         lda     yy
         clrb
@@ -283,7 +298,7 @@ m7      sta     ,x+
         cmpx    #linebuf+W
         bne     m7
 m6      rts
-bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7,b3      the ninth in 210 lines
+bands   fdb     b0,b1,b2,b3,b4,b5,b6,b7,b3,b6   the ninth in 210 lines, the tenth in 240
 b0      tfr     b,a             every other dot
         anda    #1
         bra     bw
@@ -454,7 +469,7 @@ c6      tfr     b,a             slanted lines
 cw      lda     #$FF
         rts
         endc
-        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)*(SC-51)*(SC-56)
+        ifeq    (SC-11)*(SC-12)*(SC-23)*(SC-41)*(SC-43)*(SC-51)*(SC-56)*(SC-71)
 pal16   fcb     $00,$09,$12,$1B,$24,$2D,$36,$38,$07,$01,$02,$03,$04,$05,$06,$3F
         endc
         ifeq    (SC-53)*(SC-54)*(SC-57)
@@ -469,7 +484,7 @@ BARW    equ     11              8 bars: 16 don't fit in 88 bytes
         else
 BARW    equ     W/16
         endc
-        ifeq    (SC-41)*(SC-51)*(SC-56) one dot in the byte's left end, its right end, every other dot, the ones between
+        ifeq    (SC-41)*(SC-51)*(SC-56)*(SC-71) one dot in the byte's left end, its right end, every other dot, the ones between
 EL      equ     $F0
 ER      equ     $0F
 EV      equ     $F0
@@ -487,7 +502,7 @@ ER      equ     $01
 EV      equ     $AA
 OD      equ     $55
         endc
-        ifeq    (SC-41)*(SC-51)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)  a grid of 16 x 16 squares, bars, fine patterns, slanted lines, in a white frame
+        ifeq    (SC-41)*(SC-51)*(SC-53)*(SC-54)*(SC-55)*(SC-56)*(SC-57)*(SC-71)  a grid of 16 x 16 squares, bars, fine patterns, slanted lines, in a white frame
 mkline  ldx     #linebuf
         lda     yy
         cmpa    #48
@@ -621,7 +636,7 @@ e3      sta     ,x+
         rts
         endc
 
-        ifeq    (SC-23)*(SC-24) 450 lines: bands of 64 lines, a function for each
+        ifeq    (SC-23)*(SC-24)*(SC-72) 450 or 480 lines: bands of 64 lines, a function for each
 mkline  lda     yh
         lsla
         lsla
@@ -718,7 +733,7 @@ v6      lda     yy              a check of two dots by two lines
         bra     voff
 tbands  fdb     v0,v1,v2,v7,v4,v5,v6,v6
         endc
-        ifeq    SC-24
+        ifeq    (SC-24)*(SC-72)
 EDGEL   equ     $FF
 EDGER   equ     $FF
         tfr     b,a

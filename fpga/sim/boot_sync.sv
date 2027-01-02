@@ -343,6 +343,8 @@ module boot_sync(input clk, output reg [31:0] xerr, output reg [31:0] cont, outp
  wire [5:0] tf_live={dut.machine.timing.t>=dut.machine.timing.T_Q, dut.machine.timing.t>=dut.machine.timing.T_E,
    dut.machine.timing.t>=dut.machine.timing.T_QF, dut.machine.timing.t>=dut.machine.timing.T_EF-1,
    dut.machine.timing.t>=dut.machine.timing.T_LIMIT, dut.machine.timing.t==dut.machine.timing.T_SCAN};
+ always @(posedge clk) if(dut.machine.registers.reset_n&&{dut.machine.registers.age[3]||dut.machine.registers.e_fall,dut.machine.registers.age[2]||dut.machine.registers.e_fall,dut.machine.registers.age[1]||dut.machine.registers.e_fall,dut.machine.registers.age[0]||dut.machine.registers.e_fall}!=({4{dut.machine.registers.e_fall}}|(dut.machine.registers.e?{dut.machine.registers.e_age>=9,dut.machine.registers.e_age>=8,dut.machine.registers.e_age>=6,dut.machine.registers.e_age>=5}:4'd0))) begin $display("ERROR: age flags"); $finish; end
+ always @(posedge clk) if(dut.machine.timing.both_low!=(!dut.machine.timing.e&&!dut.machine.timing.q)) begin $display("ERROR: both_low is not !e && !q"); $finish; end
  always @(posedge clk) if({dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan}!=tf_live) begin
   if(tf_err<5) $display("TFERR at %0d: t=%0d flags %b live %b",now,dut.machine.timing.t,
     {dut.machine.timing.ge_q,dut.machine.timing.ge_e,dut.machine.timing.ge_qf,dut.machine.timing.ge_ef,dut.machine.timing.ge_lim,dut.machine.timing.eq_scan},tf_live);

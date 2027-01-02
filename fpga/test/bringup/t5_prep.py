@@ -20,9 +20,11 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=text: those of 2026-12-31: 210 lines (genh.asm), 450-line text, the enhanced font, semigraphics 6, and the registers read back with the memory window (gtext.asm)
 # SET=border, SET=border2: the full-border modes (genh.asm); SET=btext: its text (gtext.asm)
 # SET=tv: artifact colours in PMODE 4 and $FF98 bits 5 and 4, and scanlines (gtv.asm, two screens of genh.asm). On screens 2-5 S1 is no key: it goes through the four strengths
+# SET=long: rows of 704 bytes, read four words at a time: fine patterns, all the colours (genh.asm), and gturbo.asm under such a picture
+# SET=double: two rows of 352 bytes a line, 704 x 480 in 16 colours and 352 x 480 in 256 (genh.asm), and gturbo.asm under such a picture
 # SET=menu: three of the border screens with the setup menu's box over them. S1 is no key here: it goes from no box to the message, the three pages and back
-MENU = os.environ.get('SET') == 'menu'; TV = os.environ.get('SET') == 'tv'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = MODES or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else range(1, 14), 1)) if ENH else {}
+MENU = os.environ.get('SET') == 'menu'; TV = os.environ.get('SET') == 'tv'; DOUBLE = os.environ.get('SET') == 'double'; LONG = os.environ.get('SET') == 'long'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = MODES or LONG or DOUBLE or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else [58, 59, 60] if LONG else [71, 72, 73] if DOUBLE else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 CARDS = {                                   # what each card says: title, then lines
  1: ('256 COLOURS, 160 DOTS', '16 X 16 CELLS, ONE FOR EACH COLOUR, IN THE COLOURS THE CORE STARTS WITH.', 'DOWN: MORE AND MORE RED. ACROSS: FOUR STEPS OF GREEN, FOUR OF BLUE IN EACH.', 'EVERY SECOND ROW HAS MORE GREEN THAN THE ONE ABOVE IT.', 'TOP LEFT BLACK, BOTTOM RIGHT WHITE.'),
@@ -62,6 +64,12 @@ if BORDER2:
     CARDS.update({i: ('FULL BORDER: ' + t,) + SAME[:2] + ('FINE CHECK, SLANTED LINES; THEN MOST OF IT ONCE MORE.', 'EVERY LINE IS HALF AS HIGH.') + SAME[3:] for i, t in ((6, '352 X 480 DOTS, 16 COLOURS'), (7, '704 X 480 DOTS, 4 COLOURS'))})
 if MENU: CARDS = {i: ('THE SETUP MENU OVER ' + t, 'THIS CARD GOES AWAY BY ITSELF. S1, AT ANY TIME, GOES THROUGH:', 'THE MESSAGE, THE PAGES SOUND, VIDEO AND SYSTEM, AND NO BOX AGAIN.', 'THE PICTURE ROUND THE BOX MUST NOT MOVE, FLICKER OR CHANGE.', 'NOTHING IN THE MENU WORKS YET.')
     for i, t in ((1, '256 COLOURS'), (2, 'A SCROLLING PICTURE'), (3, '480 LINES'))}
+if LONG: CARDS = {
+ 1: ('FULL BORDER: 704 X 240 DOTS, 256 COLOURS', 'RED STRIPS LEFT AND RIGHT, NO BORDER ABOVE AND BELOW.', 'TEN BANDS IN A WHITE FRAME ONE DOT WIDE, FROM THE TOP:', '1  BLACK AND WHITE DOTS IN TURN          2  TWO AND TWO', '3  BLACK AND WHITE LINES IN TURN         4, 9  A FINE CHECK', '5  ONE WHITE DOT IN EIGHT                6  RED, GREEN, BLUE AND WHITE DOTS', '7, 10  SLANTED LINES                     8  ALL 256 COLOURS', 'IT MUST STAND PERFECTLY STILL.'),
+ 2: ('FULL BORDER: 704 X 240 DOTS, 256 COLOURS', 'THE SAME RED STRIPS LEFT AND RIGHT.', '16 X 16 CELLS, ONE FOR EACH COLOUR, BLACK TOP LEFT, WHITE BOTTOM RIGHT.', 'EVERY CELL IS 44 DOTS WIDE.')}
+if DOUBLE: CARDS = {
+ 1: ('FULL BORDER: 704 X 480 DOTS, 16 COLOURS', 'RED STRIPS LEFT AND RIGHT, NO BORDER ABOVE AND BELOW.', 'IN A WHITE FRAME: A GRID, BARS, EVERY OTHER DOT, EVERY OTHER LINE, A', 'FINE CHECK, SLANTED LINES; THEN MOST OF IT ONCE MORE.', 'EVERY LINE IS HALF AS HIGH.', 'IT MUST STAND PERFECTLY STILL.'),
+ 2: ('FULL BORDER: 352 X 480 DOTS, 256 COLOURS', 'THE SAME RED STRIPS. EIGHT BANDS IN A WHITE FRAME, FROM THE TOP:', '1  EVERY OTHER LINE       2  A FINE CHECK         3  SLANTED LINES', '4  A COLOUR FOR EACH LINE                        5, 6  ALL 256 COLOURS', '7, 8  SINGLE DOTS, ONE IN EIGHT', 'EVERY LINE IS HALF AS HIGH. IT MUST STAND PERFECTLY STILL.')}
 if TV:
     SCAN = 'S1: 25, 50, 75 % AND OFF AGAIN. LEDS 5 AND 6 COUNT ALONG.'
     CARDS = {1: ('ARTIFACT COLOURS: PMODE 4, AS ON A TV', 'S1: NORMAL. TOP BAND ORANGE ON THE LEFT, BLUE ON THE RIGHT.', 'S1: $FF98 BIT 5. BLUE AND ORANGE CHANGE PLACES, EVERYWHERE.', 'S1: $FF98 BIT 4. BLACK AND WHITE, FINE DOTS AND LINES.', 'S1: THIS CARD.', 'BLACK AND WHITE AREAS STAY AS THEY ARE IN ALL THREE.'),
@@ -155,7 +163,7 @@ def sub(s, a, b, n=1):
     assert s.count(a) == n, (s.count(a), a); return s.replace(a, b)
 
 def stress(s, w=320):
-    """GTURBO under a 320-dot picture in 256 colours, or one of 640 dots: the picture shows first; S1: the results; S1: a wrong byte on purpose; S1: from 0, the picture"""
+    """GTURBO under a 320-dot picture in 256 colours, or one of 640, of 704 or of 352 x 480: the picture shows first; S1: the results; S1: a wrong byte on purpose; S1: from 0, the picture"""
     s = sub(s, "        cmpa    #$38\n        blo     pg", "        cmpa    #$%02X            the picture lives from this page on\n        blo     pg" % (0x30 if w == 320 else 0x20))
     s = sub(s, "        lda     #$03            text, 8 lines a row\n", "        lbsr    unlock\n        ldu     #deftab\n        clrb\n        lbsr    load256\n        clr     $FFB0\n        lbsr    draw\n        lda     #$03            text, 8 lines a row\n")
     s = sub(s, "again   ldx     #blocks", "        lbsr    pict\nagain   ldx     #blocks")
@@ -188,8 +196,8 @@ setv    std     $FF98
         rts
 
 """ + s[j:]
-    s = sub(s, 'fcn     "GTURBO  RAM AND SPEED SWITCHES IN TURBO, UNDER A FULL PICTURE"', 'fcn     "RAM IN TURBO UNDER A %d-DOT PICTURE, 256 COLOURS"' % w).replace('$PICMODE', '$C007' if w == 320 else '$C00F').replace('$PICPAGE', '$C000' if w == 320 else '$8000')
-    s = sub(s, "zend    equ     *\n", "zend    equ     *\nW       equ     %d\nPPAGE   equ     $%02X\nLINES   equ     192\nCELL    equ     12\nPSTART  equ     0\nmkline  equ     chart\n        include \"genhlib.asm\"\n        include \"genhtab.asm\"\nlinebuf rmb     W\n" % (w, 0x30 if w == 320 else 0x20))
+    s = sub(s, 'fcn     "GTURBO  RAM AND SPEED SWITCHES IN TURBO, UNDER A FULL PICTURE"', 'fcn     "RAM IN TURBO UNDER A %d-DOT PICTURE, 256 COLOURS"' % w).replace('$PICMODE', '$C007' if w == 320 else '$C05F' if w == 704 else '$C0D7' if w == 352 else '$C00F').replace('$PICPAGE', '$C000' if w == 320 else '$8000')
+    s = sub(s, "zend    equ     *\n", "zend    equ     *\nW       equ     %d\nPPAGE   equ     $%02X\nLINES   equ     %d\nCELL    equ     %d\nPSTART  equ     0\nmkline  equ     chart\n        include \"genhlib.asm\"\n        include \"genhtab.asm\"\nlinebuf rmb     W\n" % (w, 0x30 if w == 320 else 0x20, *((240, 15) if w == 704 else (480, 16) if w == 352 else (192, 12))))
     return s
 def prep(out):
     out = os.path.abspath(out); os.makedirs(out, exist_ok=True); C = os.environ.get('COCOTANG', '/home/claude/src/CoCoTANG/fpga'); C = C[:-4] if C.endswith('/src') else C
@@ -210,7 +218,7 @@ def prep(out):
             open(out + '/gtvpic.asm', 'w').write('runs equ *\n' + ''.join(' fcb %d\n' % n + f(r) for n, r in R) + ' fcb 0\n ifeq SC-61\nlabels equ *\n' + ''.join(f(r) for p in P[1:] for r in p) + ' endc\n')
         for i, sc in SCREENS.items():
             tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm', 61: '/gtv.asm', 62: '/gtv.asm', 64: '/gtv.asm'}.get(sc, '/genh.asm')
-            if sc in (10, 25): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 640))
+            if sc in (10, 25, 60, 73): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 704 if sc == 60 else 352 if sc == 73 else 640))
             subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:
         n = 'GSOUND' if SOUND else 'GTURBO'

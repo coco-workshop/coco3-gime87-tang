@@ -14,7 +14,7 @@ module coco3_memory #(
 ) (
     input clk, input reset_n, input loader_start,
     input cpu_access_enable, input cpu_bus_valid, input cpu_address_valid,
-    input e, input q, input e_fall,
+    input e, input q, input both_low, input e_fall,
     input turbo,   // turbo E/Q timing in force (write-first rule below)
     input slow_row640,   // 0.89 MHz and the picture has rows of 640 bytes (idle_slot below)
     input cpu_mem_read, input cpu_mem_write, input cpu_mem_is_rom, input cpu_mem_window,   // the last: a RAM cycle although the address is $FFE8 or $FFE9
@@ -22,7 +22,7 @@ module coco3_memory #(
     input [22:0] cpu_mem_addr, input [7:0] cpu_wdata,
     output [7:0] cpu_rdata, output cpu_data_oe, output cpu_wait,
 
-    input video_req, input [22:0] video_addr,
+    input video_req, input [22:0] video_addr, input video_long, output sd_rd_long,   // video_long: this read brings four words
     output video_ack, output refresh_due, output [31:0] video_rdata,
     output loader_done,
     output flash_vector_done, output flash_vector_pass,
@@ -401,8 +401,8 @@ module coco3_memory #(
     // request-drop wait lasts one clock longer. At 0.89/1.79 MHz the CPU's read data is still ready 25+ clocks early.
     // In turbo the early background slot closes one clock sooner (turbo_slot_ok), so a video or refresh operation
     // still finishes before the CPU read starts; sim/pic.sv measures every turbo RAM cycle (all must be 40 clocks).
-    reg video_req_r=0; reg [22:0] video_addr_r=0;
-    always @(posedge clk) begin video_req_r<=video_req; video_addr_r<=video_addr; end
+    reg video_req_r=0, video_long_r=0; reg [22:0] video_addr_r=0;
+    always @(posedge clk) begin video_req_r<=video_req; video_addr_r<=video_addr; video_long_r<=video_long; end
     // The slot count is 31 on the clock after E falls and counts down by one per clock.
     wire turbo_slot_ok = !turbo || video_slot_count >= 5'd22;
     // Turbo write cycles (2026-12-26): a run of writes takes every early E-low slot (above), so video got none and a 160-byte row
@@ -413,6 +413,9 @@ module coco3_memory #(
     // The early E-low slot from a register (timing): it opens one clock later and closes at the same clock as without it.
     reg slot_r=0; always @(posedge clk or negedge reset_n)
         if (!reset_n) slot_r<=0; else slot_r <= !e_fall && !turbo_write_first && video_slot_count >= (turbo ? 5'd23 : 5'd2);
+    // A read of four words (rows of 704 bytes) takes three clocks more: in turbo its slot closes three clocks sooner, or a cycle now and then lasts 42 clocks (sim/beam/long_reads.py)
+    reg slot_v=0; always @(posedge clk or negedge reset_n)     // video's own: as slot_r but for such a read, chosen before the register (timing)
+        if (!reset_n) slot_v<=0; else slot_v <= !e_fall && !turbo_write_first && video_slot_count >= (turbo ? (video_long ? 5'd26 : 5'd23) : 5'd2);
     always @(posedge clk or negedge reset_n)
         if (!reset_n) write_slot<=0;
         else if (e_fall) write_slot<=0;
@@ -425,12 +428,12 @@ module coco3_memory #(
         if (!reset_n) idle_slot<=0;
         else idle_slot<=slow_row640 && e && q && cycle_snapshot_seen && !cpu_req && !pending_read_valid && !write_nonempty && (!cycle_read || current_read_ready);
     cpu_sdram_arbiter arbiter(
-        .clk(clk),.reset_n(reset_n),.e(e),.q(q),
+        .clk(clk),.reset_n(reset_n),.e(e),.q(q),.both_low(both_low),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
         .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),
-        .video_req(video_req_r),.video_addr(video_addr_r),
-        .video_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0 || idle_slot),
+        .video_req(video_req_r),.video_addr(video_addr_r),.video_long(video_long_r),.rd_long(sd_rd_long),
+        .video_slot_open(TURBO_WRITE_SLOT!=0 ? slot_v : video_slot_count!=0 && !turbo_write_first && turbo_slot_ok),.video_extra_slot(write_slot!=0 || idle_slot),
         .refresh_slot_open(TURBO_WRITE_SLOT!=0 ? slot_r : refresh_slot_count!=0 && !turbo_write_first && turbo_slot_ok),
         .video_ack(video_ack),.refresh_due(refresh_due),.video_rdata(video_rdata),
         .loader_req(loader_req),.loader_wr(loader_wr),.loader_addr(loader_addr),

@@ -26,7 +26,7 @@ module gime_registers #(
     output reg [7:0] slot_rom_tab, output reg [7:0] slot_ext_tab,
     input cpu_slot_rom, input cpu_slot_ext,
     // RAM page (address bits 22:13) per 8K CPU block, as a table for the bus in the same way (memory timing).
-    output reg [79:0] slot_page_tab, input [9:0] cpu_page,
+    output reg [79:0] slot_page_tab, input [9:0] cpu_page, output fe_constant,
     input serint_n, input keyint_n, input cart_n,
     // Text blink (attribute bit 7), 1 = characters hidden. GIME87 (GBLINK, 2026-12-23): it changes on every second timer
     // expiry, on either timer clock, whether or not the timer interrupt is enabled, and stops with the timer.
@@ -107,9 +107,9 @@ module gime_registers #(
     // The E-fall register writes (and the read-acknowledge of $FF92/$FF93) use a registered copy of the address
     // decode and R/W (timing, Gowin 2026-12-11). The bus holds the address and R/W from the high-byte capture until
     // after E falls, so at E fall these copies equal the live values (sim/boot_sync.sv checks this at every E fall).
-    reg w_ff = 1'b1, w_gime = 1'b0, w_rw_n = 1'b1; reg [7:0] w_lo = 8'hff;
+    reg w_ff = 1'b1, w_gime = 1'b0, w_rw_n = 1'b1; reg [7:0] w_lo = 8'hff; reg w_rd92 = 1'b0, w_rd93 = 1'b0;   // the last two: w_ff, a read, w_lo = $92, $93 (timing)
     wire gime_selected = cpu_addr_hi_ff && lo >= 8'h90 && lo <= 8'hbf;
-    always @(posedge clk) begin w_ff <= cpu_addr_hi_ff; w_gime <= gime_selected; w_rw_n <= cpu_rw_n; w_lo <= lo; end
+    always @(posedge clk) begin w_ff <= cpu_addr_hi_ff; w_gime <= gime_selected; w_rw_n <= cpu_rw_n; w_lo <= lo; w_rd92 <= cpu_addr_hi_ff && cpu_rw_n && lo == 8'h92; w_rd93 <= cpu_addr_hi_ff && cpu_rw_n && lo == 8'h93; end
     // One bit per register the timer, interrupts and picture latches look at, decoded with the same copy (timing): w_at[k] is
     // w_ff && w_lo == 8'h9k && R/W low.
     reg [9:1] w_at = 9'd0; integer wk;
@@ -172,7 +172,7 @@ module gime_registers #(
     // always physical block $3F, independent of the selected MMU task and
     // block-7 register.  NitrOS-9 relies on this for its direct-page kernel
     // globals while switching tasks.
-    wire constant_fe_page = init0[3] && cpu_addr_hi_fe;
+    wire constant_fe_page = init0[3] && cpu_addr_hi_fe; assign fe_constant = init0[3];
     // In MMU RAM/ROM mode, $3C-$3F in any MMU slot select ROM.  The two
     // low page bits are supplied by the destination slot, not by the value
     // written to the MMU register.  Consequently a RAM page such as $00
@@ -206,13 +206,15 @@ module gime_registers #(
     // Not in turbo, which a GIME87 does not have: there a write acts at the E fall.
     reg [5:0] e_age = 6'd0;                 // clocks since E rose: E is high for 32 at 1.79 MHz, 64 at 0.89
     always @(posedge clk) e_age <= !e ? 6'd0 : e_age == 6'd63 ? e_age : e_age + 1'b1;
-    wire w_live = ((e && e_age >= 6'd6) || e_fall) && !turbo, w_live_late = ((e && e_age >= 6'd9) || e_fall) && !turbo;
+    // e_age >= 5, 6, 8, 9 from registers (timing, 2027-01-01). E itself need not be looked at below: in the one clock after it fell, before e_age is 0 again, e_fall is set anyway
+    reg [3:0] age = 0; always @(posedge clk) age <= {e && e_age >= 6'd8, e && e_age >= 6'd7, e && e_age >= 6'd5, e && e_age >= 6'd4};
+    wire w_live = (age[1] || e_fall) && !turbo, w_live_late = (age[3] || e_fall) && !turbo;
     wire live91 = w_live && w_at[1], live94 = w_live && w_at[4], live95 = w_live && w_at[5];
     // The write data's way to the interrupt flags (timer clock select, expiry, enable, flag) was the longest in the full variant. So the
     // timer's clock select and the interrupt enables are taken a clock ahead: the live forms (*_live, unused in the chip) one clock earlier
     // in E, with the data of that clock, which has long been steady. Equal at every clock, in turbo too: sim/boot_sync.sv checks it.
     wire tins_live = live91 ? cpu_data[5] : init1[5];
-    wire w_pre = e && e_age >= 6'd5 && !turbo || e_fall, w_pre_late = e && e_age >= 6'd8 && !turbo || e_fall;
+    wire w_pre = age[0] && !turbo || e_fall, w_pre_late = age[2] && !turbo || e_fall;
     reg tins = 1'b0, d5_r = 1'b0; reg [5:0] irq_en = 6'd0, firq_en = 6'd0;
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin tins <= 1'b0; irq_en <= 6'd0; firq_en <= 6'd0; end
@@ -265,7 +267,7 @@ module gime_registers #(
     // output is high.
     wire [5:0] int_level = {timer_event, COCO3_SOCKET ? hborder_level : !hs_n, COCO3_SOCKET ? vborder_level : !fs_n,
                             !serint_n, !keyint_n, !cart_n};
-    wire rd92 = e_fall && !turbo && w_rw_n && w_ff && w_lo == 8'h92, rd93 = e_fall && !turbo && w_rw_n && w_ff && w_lo == 8'h93;
+    wire rd92 = e_fall && !turbo && w_rd92, rd93 = e_fall && !turbo && w_rd93;
     wire [5:0] irq_en_live = w_live_late && w_at[2] ? cpu_data[5:0] : irq_enable, firq_en_live = w_live_late && w_at[3] ? cpu_data[5:0] : firq_enable;
     wire [5:0] irq_and = int_level & irq_en, firq_and = int_level & firq_en;
     wire [5:0] irq_set  = (irq_and & ~irq_gate)   | {timer_expiry && irq_en[5], 5'd0};
@@ -323,9 +325,8 @@ module gime_registers #(
         for (page_k = 0; page_k < 8; page_k = page_k + 1)
             slot_page_tab[10*page_k +: 10] <= {(DISTO_2MB ? disto_mmu[{init1[0],page_k[2:0]}] : 4'b0000),
                                                (mmu_enabled ? mmu[{init1[0],page_k[2:0]}] : {3'b111,page_k[2:0]})};
-    wire [22:0] ram_address = cpu_mem_window ? win_addr : constant_fe_page ?
-                              (23'h07fe00 + {15'd0,cpu_addr[7:0]}) :
-                              {cpu_page,cpu_addr[12:0]};
+    // The constant page $FE00-$FEFF is $07FE00-$07FEFF, page $03F with the address's own low 13 bits: the bus puts that page there (timing, 2027-01-01).
+    wire [22:0] ram_address = cpu_mem_window ? win_addr : {cpu_page,cpu_addr[12:0]};
 
     assign cpu_mem_read = cpu_rw_n && !gime_selected &&
                           (!io_selected || vector_selected) &&
@@ -512,9 +513,9 @@ module gime_registers #(
             // at once). In turbo, which a GIME87 does not have, none is lost.
             for (k = 0; k < 6; k = k + 1) begin
                 if (irq_set[k] && !rd92 && clr92 == 0) irq_pending[k] <= 1'b1;
-                else if (e_fall && w_rw_n && (w_ff && w_lo == 8'h92) && irq_shown[k]) irq_pending[k] <= 1'b0;
+                else if (e_fall && w_rd92 && irq_shown[k]) irq_pending[k] <= 1'b0;
                 if (firq_set[k] && !rd93 && clr93 == 0) firq_pending[k] <= 1'b1;
-                else if (e_fall && w_rw_n && (w_ff && w_lo == 8'h93) && firq_shown[k]) firq_pending[k] <= 1'b0;
+                else if (e_fall && w_rd93 && firq_shown[k]) firq_pending[k] <= 1'b0;
             end
 
             if (e_fall && !w_rw_n) begin

@@ -14,6 +14,7 @@ module cpu_sdram_arbiter #(
     input reset_n,
     input e,
     input q,
+    input both_low,                 // !e && !q, registered (gime_timing.v)
 
     input cpu_req,
     input cpu_wr,
@@ -29,6 +30,8 @@ module cpu_sdram_arbiter #(
     input video_req,
     input [22:0] video_addr,
     input video_slot_open,
+    input video_long,            // GIME-TANG (2027-01-01): four words, which gime_sdram.v gives beside dout32
+    output reg rd_long,
     input video_extra_slot,      // turbo write cycles (coco3_memory.v): video may start now, whatever E and Q are
     input refresh_slot_open,
     output reg video_ack,
@@ -73,12 +76,12 @@ module cpu_sdram_arbiter #(
     // deliberately shorter than the complete E-low/Q-low quadrant so an
     // SDRAM operation can never be launched immediately before Q announces
     // the next CPU address.
-    wire video_background_slot = (!e && !q && video_slot_open) || video_extra_slot;
+    wire video_background_slot = (both_low && video_slot_open) || video_extra_slot;
     // Refresh must remain available while the VDG is held in reset.  In
     // particular, the ROM sits in SDRAM during the post-load CPU reset hold,
     // so tying refresh eligibility to video_enable loses the boot image
     // before the CPU can fetch its reset vector.
-    wire refresh_background_slot = !e && !q && refresh_slot_open;
+    wire refresh_background_slot = both_low && refresh_slot_open;
 
     assign refresh_due=refresh_count==REFRESH_CYCLES;
     assign cpu_read_now = state==ACTIVE_READ && owner==OWNER_CPU && data_ready;
@@ -107,7 +110,7 @@ module cpu_sdram_arbiter #(
             addr <= {1'b0,byte_address[22:2],byte_address[1]};
             din <= {write_data,write_data};
             wdm <= byte_address[0] ? 2'b01 : 2'b10;
-            rd <= !selected_write;
+            rd <= !selected_write; rd_long <= selected_owner==OWNER_VIDEO && video_long;
             wr <= selected_write;
             saw_busy <= 1'b0;
             recovery_count <= 8'd0;
@@ -122,7 +125,7 @@ module cpu_sdram_arbiter #(
             byte_lane <= 1'b0;
             saw_busy <= 1'b0;
             recovery_count <= 8'd0;
-            rd <= 1'b0;
+            rd <= 1'b0; rd_long <= 1'b0;
             wr <= 1'b0;
             refresh <= 1'b0;
             addr <= 23'd0;

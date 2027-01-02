@@ -8,7 +8,7 @@ import numpy as np
 from build import FPGA, OUT, rundir
 import stills as S
 RAM = bytearray(S.F.ram.tobytes()); BASE = 0x20000                       # the picture: $20000 on, clear of the test ROM's mailbox
-rng = np.random.default_rng(5); RAM[BASE:BASE + 150000] = rng.integers(0, 256, 150000, dtype=np.uint8).tobytes()
+rng = np.random.default_rng(5); RAM[BASE:BASE + 175000] = rng.integers(0, 256, 175000, dtype=np.uint8).tobytes()
 spread3 = [0, 2, 4, 6, 9, 11, 13, 15]
 POWER_UP = [(spread3[i >> 5], spread3[i >> 2 & 7], (i & 3) * 5) for i in range(256)]
 KNOCK = lambda v: [(0xff8a, 0x47), (0xff8a, 0x54), (0xff8a, v)]
@@ -25,11 +25,12 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
     """240 raster lines of 720 dots, or 480 with $FF99 bit 7 (450 lines: everything down the picture counts half lines). deep: 1 = a byte a dot, 0 = by CRES;
     pal is indexed by it. vs: $FF9C, the first row's start"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; n = bytes_row(v99, v98 if deep or v99 & 3 == 2 else 0); w = 640 if v99 & 4 else 512
-    full = {0x11: 176, 0x12: 176, 0x13: 176, 0x16: 352, 0x17: 352, 0x18: 88, 0x19: 88}.get(v99 & 0x1f, 0) if v98 & 0xc0 == 0xc0 else 0      # full border (border.py): bytes a row; 704 half dots, and 240 lines
-    if full: n, w = full, 704; lines, top = (240, 0) if v99 >> 5 & 3 == 2 else (lines, top); v99 &= 0xff if full < 352 else 0x7f      # no 480 lines with rows of 352 bytes
+    full = {0x11: 176, 0x12: 176, 0x13: 176, 0x16: 352, 0x17: 352, 0x18: 88, 0x19: 88, 0x1f: 704}.get(v99 & 0x1f, 0) if v98 & 0xc0 == 0xc0 else 0      # full border (border.py): bytes a row; 704 half dots, and 240 lines
+    if full: n, w = full, 704; lines, top = (240, 0) if v99 >> 5 & 3 == 2 else (lines, top); v99 &= 0xff if full < 704 else 0x7f      # no 480 lines with rows of 704 bytes
     rep = (1, 1, 2, 8, 9, 10, 11)[v98 & 7]                      # as the GIME87 does it
     dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     im = np.empty((240 * dv, 720, 3), np.uint8); im[:] = [x * 17 for x in bd]; P = np.array(pal, np.uint8) * 17; mem = np.frombuffer(bytes(RAM), np.uint8)
+    if n == 704 or n == 352 and dv == 2 and full: hoff &= 127   # no ring of 256 bytes with these
     step = 256 if hoff & 128 else 16 if n == 20 else n         # 20-byte rows are 16 apart, a GIME87 fault kept here
     for y in range(lines):
         a = BASE + (y + vs) // rep * step; i = np.arange(n) + 2 * (hoff & 127); i = i % 256 if hoff & 128 or n < 256 and not full else i; b = mem[a + i]
@@ -56,7 +57,7 @@ def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
         row = (row + 1) % 16                              # the chip looks at some bits of the counter only, so a start past the end still ends
         if row & ends == ends and code != 7: row = 0; a += 256 if hoff & 128 else 48 if n == 44 else n                # rows start on 8 bytes
     return im
-def shots(scenes, bench='still_calm', procs=2, quiet=False):
+def shots(scenes, bench='still_calm', procs=int(os.environ.get('PROCS', 2)), quiet=False):
     global LATE; out = OUT + '/enh'; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(RAM); ps = []; late = 0
     for k in range(procs):
         q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)

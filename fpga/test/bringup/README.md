@@ -186,6 +186,28 @@ Simulation: the box as `menu/mkmenu.py` draws it, every dot, and the picture rou
 
 Simulation: as described, screen 5's picture the same at all strengths, no late picture read, no bus error. Least margin 0.588 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xCDD4); three other settings gave 0.14 to 0.52 ns. **On Tang 3 (2027-01-01): the owner finds all of it very good, by eye.**
 
+**T5 with rows of 704 bytes** (`SET=long`, three screens; `SET=long python3 enh_sim.py <folder>`). **Bare Tang only.** The first use of four-word reads with a CPU running.
+
+| No. | What it shows |
+|---|---|
+| 1 | 704 x 240 in 256 colours: ten bands of fine patterns in a white frame one dot wide |
+| 2 | the same mode: all 256 colours in 16 x 16 cells |
+| 3 | GTURBO under such a picture. Keys and border as screen 10 of `SET=enhanced` |
+
+Simulation: as described, the black and white bands and the cells right in every dot; 3,744 blocks, 1 wrong, the one on purpose; no late picture read, no turbo RAM cycle over 40 clocks. Least margin 0.934 ns at the real clock (2/2, `CLK_NS=7.8`, checksum 0xA2E4); 0/1 gave 0.458. **On Tang 3 (2027-01-01): all three screens
+pass** (owner, by eye). Screen 3: border green with about 253,000 blocks of 250 bytes written and read back, 0 wrong, about 1,012,000 times out of turbo and back, no picture read too late, no turbo RAM cycle over 40 clocks; then the one written wrong on purpose found.
+
+**T5 with two rows of 352 bytes a line** (`SET=double`, three screens; `SET=double python3 enh_sim.py <folder>`). **Bare Tang only.**
+
+| No. | What it shows |
+|---|---|
+| 1 | 704 x 480 in 16 colours: a grid, bars, fine patterns and slanted lines in a white frame one dot wide, most of it twice |
+| 2 | 352 x 480 in 256 colours: eight bands, every other line, a fine check, slanted lines, a colour for each line, all 256 colours, single dots |
+| 3 | GTURBO under a 352 x 480 picture in 256 colours. Keys and border as screen 10 of `SET=enhanced` |
+
+Simulation: every line and colour as described; screen 3 with 3,600 blocks, 0 wrong, then the one written wrong on purpose found; no late picture read, no turbo RAM cycle over 40 clocks. Least margin 0.875 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0xD71A); 2/1 with 7.93 gave 0.499. **On Tang 3 (2027-01-01): all three screens
+pass** (owner; screens 1 and 2 by eye). Screen 3: border green with 397,248 blocks written and read back, 0 wrong, 1,588,992 times out of turbo and back, no picture read too late, no turbo RAM cycle over 40 clocks; then the one written wrong on purpose found, and no other, after 402,112.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 
