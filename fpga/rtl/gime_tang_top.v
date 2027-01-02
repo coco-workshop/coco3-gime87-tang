@@ -5,6 +5,7 @@
 // Clocks: clkin is 28.63636 MHz from the module's MS5351 (pin 10).
 // 'clk108' = x4 (114.545 MHz), 'clk27' = the 28.63636 MHz pixel clock.
 // Derived from CoCoTANG (lfantoniosi) top_coco3.v at 5ae5314.
+`default_nettype none   // an undeclared name is an error: Gowin made new, empty wires of two names used before their declaration, and every simulation was right (2027-01-02)
 module gime_tang_top #(
     parameter integer RESET_HOLD_CYCLES=10800000,
     parameter integer GIME87=1,
@@ -27,20 +28,19 @@ module gime_tang_top #(
     parameter integer ENABLE_MENU=0,            // the setup menu's box on HDMI (docs/proposals/setup-menu.md, step 1): only the bare-Tang test switches it on so far
     parameter [7:0] DEVICES_ON=8'h08           // virtual devices on at power-up ($FF89 bits): Orchestra-90 on, the others off
 ) (
-    input clkin, input s1,
-    input [7:0] mp, output mp_lo_oe_n, mp_hi_oe_n,
-    inout [7:0] cpu_data, output data_oe_n,  // 74LVC245, direction = R/W
-    input rw_pin, reset_pin, input [2:0] il_n,
-    output e_out, q_out, output reg [2:0] sam_s, output hs_n, fs_n,
-    output irq_drive, firq_drive, reset_drive, // high = pull the line low
-    output tmds_clk_p, tmds_clk_n, output [2:0] tmds_data_p, tmds_data_n,
-    output sd_sclk, sd_cmd, sd_dat3, input sd_dat0,   // Tang TF card, SPI mode (Glenside IDE); DAT1/DAT2 are /IL1, /IL2
-    output O_sdram_clk, O_sdram_cke, O_sdram_cs_n, O_sdram_cas_n,
-    output O_sdram_ras_n, O_sdram_wen_n,
-    inout [31:0] IO_sdram_dq, output [10:0] O_sdram_addr,
-    output [1:0] O_sdram_ba, output [3:0] O_sdram_dqm
+    input wire clkin, input wire s1,
+    input wire [7:0] mp, output wire mp_lo_oe_n, mp_hi_oe_n,
+    inout wire [7:0] cpu_data, output wire data_oe_n,  // 74LVC245, direction = R/W
+    input wire rw_pin, reset_pin, input wire [2:0] il_n,
+    output wire e_out, q_out, output reg [2:0] sam_s, output wire hs_n, fs_n,
+    output wire irq_drive, firq_drive, reset_drive, // high = pull the line low
+    output wire tmds_clk_p, tmds_clk_n, output wire [2:0] tmds_data_p, tmds_data_n,
+    output wire sd_sclk, sd_cmd, sd_dat3, input wire sd_dat0,   // Tang TF card, SPI mode (Glenside IDE); DAT1/DAT2 are /IL1, /IL2
+    output wire O_sdram_clk, O_sdram_cke, O_sdram_cs_n, O_sdram_cas_n,
+    output wire O_sdram_ras_n, O_sdram_wen_n,
+    inout wire [31:0] IO_sdram_dq, output wire [10:0] O_sdram_addr,
+    output wire [1:0] O_sdram_ba, output wire [3:0] O_sdram_dqm
 );
-`default_nettype none   // an undeclared name is an error: Gowin made new, empty wires of two names used before their declaration, and every simulation was right (2027-01-02)
     wire clk108,clk108p,clk270,clk135,clk27,board_reset_n,clocks_locked;
     coco_clocks clocks(.clkin(clkin),.button_reset(s1),.clk108(clk108),
         .clk108p(clk108p),.clk270(clk270),.clk135(clk135),.clk27(clk27),

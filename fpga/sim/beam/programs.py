@@ -5,7 +5,7 @@ HDMI shows. `python3 programs.py [name ...]`: ours (GRASTER ...), or luc, pulses
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from build import OUT, FPGA, FONT, rundir
+from build import OUT, FPGA, FONT, SEAT, rundir
 T = FPGA + '/test/gtiming'
 OURS = 'GLATE GRASTER GRASTER2 GPALGAP GPALGAP3 GPALGAP5 GPALGAP6 GPALGAP7 GSCR1 GSCR2 GSCR3 GSCR4 GSCR6 GVPOS'.split()
 
@@ -18,8 +18,14 @@ def run(jobs, frames, keep=3):                                      # jobs: name
     for t, f in jobs.items():
         d = OUT + '/o_' + t; subprocess.run(['rm', '-rf', d]); os.makedirs(d); open(d + '/ram', 'wb').write(image(f))
         js.append('%s/ram %s %d %d -' % (d, d, frames, keep)); ps.append([OUT + '/die_program/sim', OUT + '/stub.bin', FONT, d + '/ram', d, str(frames), '-', str(keep)])
-    p = subprocess.run([OUT + '/program/bench'], cwd=rundir(), input='\n'.join(js) + '\n', capture_output=True, text=True); late = dict(re.findall(r'o_(\S+) late=(\d+)', p.stdout))
-    with ThreadPoolExecutor(2) as e: list(e.map(lambda a: subprocess.run(a, check=True), ps))
+    n = min(len(js), int(os.environ.get('PROCS', 2)) if SEAT else 1)       # with SEAT: several of our simulators, and the model beside them
+    ours = lambda k: subprocess.run(SEAT + [OUT + '/program/bench'], cwd=rundir(), input='\n'.join(js[k::n]) + '\n', capture_output=True, text=True, check=bool(SEAT)).stdout
+    die = lambda a: subprocess.run(SEAT + a, check=True)
+    with ThreadPoolExecutor(n + (8 if SEAT else 0)) as e:
+        a = [e.submit(ours, k) for k in range(n)]; b = [e.submit(die, x) for x in ps] if SEAT else []
+        late = dict(x for q in a for x in re.findall(r'o_(\S+) late=(\d+)', q.result())); [x.result() for x in b]
+    if not SEAT:
+        with ThreadPoolExecutor(2) as e: list(e.map(die, ps))
     return late
 def load(f):                                                        # lines from one /HS to the next, 1024 wide
     b = np.fromfile(f, np.uint8)
