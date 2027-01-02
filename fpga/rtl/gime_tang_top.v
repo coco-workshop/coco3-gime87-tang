@@ -40,6 +40,7 @@ module gime_tang_top #(
     inout [31:0] IO_sdram_dq, output [10:0] O_sdram_addr,
     output [1:0] O_sdram_ba, output [3:0] O_sdram_dqm
 );
+`default_nettype none   // an undeclared name is an error: Gowin made new, empty wires of two names used before their declaration, and every simulation was right (2027-01-02)
     wire clk108,clk108p,clk270,clk135,clk27,board_reset_n,clocks_locked;
     coco_clocks clocks(.clkin(clkin),.button_reset(s1),.clk108(clk108),
         .clk108p(clk108p),.clk270(clk270),.clk135(clk135),.clk27(clk27),
@@ -99,6 +100,7 @@ module gime_tang_top #(
     wire native_hblank,native_vblank;
     wire video_memory_request,video_memory_valid;
     wire [22:0] video_memory_addr;
+    wire [31:0] sd_dout32;                                                          // up here, before its first use: Gowin takes a name used before its declaration for a new wire of one bit, and inside a generate block it stays one
     wire video_memory_free; wire sh_req,sh_long,sh_ack,sh_lwe; wire [22:0] sh_addr;      // the shared entrance to the memory (gime_samples.v)
     wire [31:0] video_memory_data32; wire video_memory_long; wire video_memory_lwe; wire sd_rd_long;
     wire [9:0] hdmi_source_x;
@@ -211,21 +213,20 @@ module gime_tang_top #(
     // Text in the enhanced modes (docs/REGISTERS.md): $10 bit 0: 16 colours for letter and background; bits 3-2: whose letters, with $FF8A bit 2 on. $11 and $12: a font's address / 256, a multiple of
     // 2,048; $13: copy it, bit 0 into font 1, bit 1 into font 2; read: still to be copied. A reset clears $10 unless KEEP is set; the fonts stay.
     reg [7:0] text_ctl=0; reg [11:0] font_from=0; wire [1:0] fl_we; wire [8:0] fl_wa; wire [31:0] fl_wd; wire fl_open;
-    wire f_want, f_got, f_lwe; wire [22:4] f_addr;
+    reg font_go=0; reg [1:0] font_which=0; wire [1:0] font_left; wire f_want, f_got, f_lwe; wire [22:4] f_addr;
     generate if (ENABLE_ENHANCED!=0) begin : text_functions
-        localparam [7:0] TEXT_BITS=8'h0d; reg go=0; reg [1:0] which=0; wire [1:0] left;
+        localparam [7:0] TEXT_BITS=8'h0d;
         always @(posedge clk108 or negedge board_reset_n)
             if (!board_reset_n) text_ctl<=0;
             else if (!socket_reset_n) begin if (!control[1]) text_ctl<=0; end
             else if (fn_write && fn_num==8'h10) text_ctl<=cpu_write_data & TEXT_BITS;
         always @(posedge clk108) begin
-            go<=fn_write && fn_num==8'h13; which<=cpu_write_data[1:0];
+            font_go<=fn_write && fn_num==8'h13; font_which<=cpu_write_data[1:0];
             if (fn_write && fn_num==8'h11) font_from[11:5]<=cpu_write_data[6:0];
             if (fn_write && fn_num==8'h12) font_from[4:0]<=cpu_write_data[7:3];
         end
-        gime_font_copy fonts(.clk(clk108),.reset_n(sdram_reset_n),.from(font_from),.go(go),.which(which),.left(left),.open(fl_open),.want(f_want),.addr(f_addr),.got(f_got),.got_lwe(f_lwe),.data(sd_dout32),.we(fl_we),.wa(fl_wa),.wd(fl_wd));
-        assign fn_txt=fn_num==8'h10 ? text_ctl : fn_num==8'h11 ? {1'b0,font_from[11:5]} : fn_num==8'h12 ? {font_from[4:0],3'd0} : fn_num==8'h13 ? {6'd0,left} : 8'd0;
-    end else assign fn_txt=8'd0, fl_we=2'd0, fl_wa=9'd0, fl_wd=32'd0, f_want=1'b0, f_addr=19'd0;
+        assign fn_txt=fn_num==8'h10 ? text_ctl : fn_num==8'h11 ? {1'b0,font_from[11:5]} : fn_num==8'h12 ? {font_from[4:0],3'd0} : fn_num==8'h13 ? {6'd0,font_left} : 8'd0;
+    end else assign fn_txt=8'd0;
     endgenerate
     wire signed [17:0] sample_left, sample_right;
     wire orch_on=devices[3];
@@ -430,7 +431,7 @@ module gime_tang_top #(
         .system_ready(system_ready));
     wire sd_rd,sd_wr,sd_refresh,sd_data_ready,sd_busy;
     wire [22:0] sd_addr; wire [15:0] sd_din,sd_dout;
-    wire [31:0] sd_dout32; wire [1:0] sd_wdm;
+    wire [1:0] sd_wdm;
     // clk108 now runs at 114.545 MHz; SDRAM waits rounded up to suit.
     gime_sdram #(.FREQ(114_545_000),.T_RCD(5'd3),.T_RP(5'd3),.T_RC(5'd8)) sdram_controller(.SDRAM_DQ(IO_sdram_dq),.SDRAM_A(O_sdram_addr),
         .SDRAM_BA(O_sdram_ba),.SDRAM_nCS(O_sdram_cs_n),
@@ -679,6 +680,10 @@ module gime_tang_top #(
     end else begin
         assign fn_pcm=8'd0, sample_left=18'd0, sample_right=18'd0, s_want=1'b0, s_addr=19'd0;
     end endgenerate
+    generate if (ENABLE_ENHANCED!=0) begin : font_loader
+        gime_font_copy fonts(.clk(clk108),.reset_n(sdram_reset_n),.from(font_from),.go(font_go),.which(font_which),.left(font_left),.open(fl_open),.want(f_want),.addr(f_addr),.got(f_got),.got_lwe(f_lwe),.data(sd_dout32),.we(fl_we),.wa(fl_wa),.wd(fl_wd));
+    end else assign fl_we=2'd0, fl_wa=9'd0, fl_wd=32'd0, f_want=1'b0, f_addr=19'd0, font_left=2'd0;
+    endgenerate
     // The picture's entrance to the memory, lent to the sample player and to the font copy
     wire sh_want, sh_got, sh_glwe; wire [22:4] sh_from;
     generate if (ENABLE_SAMPLES!=0 || ENABLE_ENHANCED!=0) begin : lent
@@ -689,3 +694,4 @@ module gime_tang_top #(
     end else assign sh_req=video_memory_request, sh_addr=video_memory_addr, sh_long=video_memory_long, video_memory_valid=sh_ack, video_memory_lwe=sh_lwe, sh_busy=1'b0, s_got=1'b0, s_lwe=1'b0, f_got=1'b0, f_lwe=1'b0;
     endgenerate
 endmodule
+`default_nettype wire

@@ -41,4 +41,8 @@ T=$O/build.tcl
   echo "set_option -gen_text_timing_rpt 1"
   [ -n "$GW_OPTS" ] && printf '%s\n' "$GW_OPTS"   # extra set_option lines, e.g. GW_OPTS="set_option -replicate_resources 1"
   echo "run all"; } > $T
-cd $O && QT_QPA_PLATFORM=offscreen $GW/bin/gw_sh $T
+cd $O && QT_QPA_PLATFORM=offscreen $GW/bin/gw_sh $T 2>&1 | tee $O/gowin.log
+# A name used before its declaration is a new, empty wire to Gowin and only a warning (2027-01-02: loaded fonts came out blank on the Tang, right in every simulation)
+if grep "implicitly declared" $O/gowin.log; then echo "STOPPED: a name is used before its declaration (above)"; rm -f $(find $O -name "*.fs"); exit 1; fi
+# The same for a module of ours that Gowin removed as useless (gime_mode_debug is meant to go: its outputs are not connected)
+if grep "swept in optimizing" $O/gowin.log | grep "module \"gime_" | grep -v gime_mode_debug; then echo "STOPPED: a module of ours was removed (above)"; rm -f $(find $O -name "*.fs"); exit 1; fi
