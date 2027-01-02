@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Daniel Spears (coco-workshop, https://github.com/coco-workshop/coco3-gime87-tang)
-"""Runs T5 with SET=enhanced, SET=modes, SET=text, SET=border, SET=border2, SET=btext, SET=menu, SET=tv, SET=long, SET=double or SET=pointer (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
+"""Runs T5 with SET=enhanced, SET=modes, SET=text, SET=border, SET=border2, SET=btext, SET=menu, SET=tv, SET=long, SET=double, SET=pointer or SET=samples (t5_prep.py) in Verilator, buttons included, and saves what HDMI shows of every screen as PNG: the card, the picture, and
 for screens that move a second frame. Usage: SET=enhanced enh_sim.py <folder>. Also prints late picture reads and bus errors."""
 import os, re, subprocess, sys
 B = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(os.path.dirname(B)); os.environ.setdefault('SET', 'enhanced'); sys.path[:0] = [B]
@@ -30,15 +30,20 @@ if t5_prep.MODES:                                       # its fifth screen is th
     s2 = open(O + '/tb.cpp').read()
     for a, b in (('prog==8', 'prog==88'), ('prog==13', 'prog==88'), ('prog==9', 'prog==88'), ('prog==10', 'prog==5'), ('frames(150)', 'frames(330)'), ('frames(170)', 'frames(330)')): assert a in s2; s2 = s2.replace(a, b)
     open(O + '/tb.cpp', 'w').write(s2)
-if t5_prep.LONG or t5_prep.DOUBLE or t5_prep.POINTER:                                        # its third screen is the memory test
+if t5_prep.LONG or t5_prep.DOUBLE or t5_prep.POINTER or t5_prep.SAMPLES:                                        # its third screen is the memory test
     s2 = open(O + '/tb.cpp').read()
-    for a, b in (('prog==8', 'prog==88'), ('prog==13', 'prog==88'), ('prog==9', 'prog==88'), ('prog==10', 'prog==88' if t5_prep.POINTER else 'prog==3'), ('frames(150); press(1); frames(3);', 'frames(463);'), ('frames(170)', 'frames(460)')): assert a in s2; s2 = s2.replace(a, b)
+    for a, b in (('prog==8', 'prog==88'), ('prog==13', 'prog==88'), ('prog==9', 'prog==88'), ('prog==10', 'prog==88' if t5_prep.POINTER else 'prog==2' if t5_prep.SAMPLES else 'prog==3'), ('frames(150); press(1); frames(3);', 'frames(463);'), ('frames(170)', 'frames(460)')): assert a in s2; s2 = s2.replace(a, b)
     open(O + '/tb.cpp', 'w').write(s2)
 if t5_prep.POINTER:                                     # the pointer is there from the end of the drawing on: the picture at six places, then the card
     s2 = open(O + '/tb.cpp').read(); a, b = s2.index('  else { frames(20); shot("card");'), s2.index('  printf(')
     s2 = s2[:a] + '''  else { frames(20); shot("card"); frames(420); for(int k=1;k<7;k++){ char n[9]; snprintf(n,9,"place%d",k); shot(n); frames(37); } press(1); frames(3); shot("back"); }
 ''' + s2[b:]
     open(O + '/tb.cpp', 'w').write(s2)
+if t5_prep.SAMPLES:                                     # what the player gives, 48,000 a second, in sN.raw (16 bits)
+    s2 = open(O + '/tb.cpp').read(); a = 'auto tick=[&]{t->clk=1;t->eval();'; assert a in s2
+    s2 = s2.replace(a, 'static FILE*sf=0; static int sp=0; static int sq=0; ' + a + ' if(t->stick&&!sp){ if(sq!=prog){ if(sf)fclose(sf); sprintf(p,"%s/s%d.raw",v[1],sq=prog); sf=fopen(p,"wb"); } short x=t->snd; fwrite(&x,2,1,sf); } sp=t->stick;').replace(' _exit(0);', ' if(sf)fclose(sf); _exit(0);').replace('frames(463);', 'frames(463); frames(70);')
+    open(O + '/tb.cpp', 'w').write(s2); p2 = O + '/tb.sv'; s2 = open(p2).read()
+    s2 = s2.replace('output reg [31:0] cyc,', 'output [15:0] snd, output stick, output reg [31:0] cyc,').replace(' assign pclk=', ' assign snd=dut.core.sample_sound, stick=dut.core.tick48;\n assign pclk=', 1); open(p2, 'w').write(s2)
 if t5_prep.BORDER:
     s2 = open(O + '/tb.cpp').read()
     for a, b in (('prog==8', 'prog==88'), ('prog==13', 'prog==88'), ('prog==9', 'prog==88'), ('prog==10', 'prog==88'), ('frames(150)', 'frames(230)')): assert a in s2; s2 = s2.replace(a, b)
@@ -62,5 +67,5 @@ if t5_prep.TV:                                          # screen 1: the program'
     open(O + '/tb.cpp', 'w').write(s2)
 src = [x for x in f if not any(k in x for k in ('startup_test', 'gime_tang_ide', 'glenside', 'sd_spi'))]
 s = s[s.index("p = subprocess.run(['verilator'"):]; exec(s[:s.index("for i in range(N)")])
-ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([(str(k), str(k)) for k in range(1, 5)] if t5_prep.POINTER else [('1', '1'), ('2', '2')] if t5_prep.BTEXT else [('1', '2'), ('3', '5')] if t5_prep.MODES or t5_prep.TEXT else [('1', '2'), ('3', '3')] if t5_prep.LONG or t5_prep.DOUBLE else [('1', '3'), ('4', '5')] if t5_prep.TV else [('1', '1'), ('2', '3')] if t5_prep.MENU else [('1', '4'), ('5', '7')] if t5_prep.BORDER2 else [('1', '3')] if t5_prep.BORDER else [('1', '7'), ('8', '13')]))]
+ps = [subprocess.Popen([O + '/obj/bench', O, a, b], cwd=O, stdout=subprocess.PIPE, text=True) for a, b in (sys.argv[2:4] and [sys.argv[2:4]] or ([(str(k), str(k)) for k in range(1, 5 if t5_prep.POINTER else 4)] if t5_prep.POINTER or t5_prep.SAMPLES else [('1', '1'), ('2', '2')] if t5_prep.BTEXT else [('1', '2'), ('3', '5')] if t5_prep.MODES or t5_prep.TEXT else [('1', '2'), ('3', '3')] if t5_prep.LONG or t5_prep.DOUBLE else [('1', '3'), ('4', '5')] if t5_prep.TV else [('1', '1'), ('2', '3')] if t5_prep.MENU else [('1', '4'), ('5', '7')] if t5_prep.BORDER2 else [('1', '3')] if t5_prep.BORDER else [('1', '7'), ('8', '13')]))]
 for q in ps: print(q.communicate()[0], end='')

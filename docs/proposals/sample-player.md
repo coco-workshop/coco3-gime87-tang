@@ -1,7 +1,7 @@
 # GIME-TANG: sample player (proposal)
 
-> **Status:** **Proposed.** Reviewed with the owner on 2027-01-01, who agreed the limit of 32,000 samples a second, the three changes in the notes at the end, and the place in the order: after the sprite pointer trial.
-> Nothing is built or simulated. [All proposals](README.md)
+> **Status:** **Agreed (owner, 2027-01-01); steps 1 and 2, the one-voice trial, are built** (see "The trial" at the end). Reviewed with the owner on 2027-01-01, who agreed the limit of 32,000 samples a second, the three changes in the notes at the end, and the place in the order: after the sprite pointer trial.
+> The text below is from before the work. [All proposals](README.md)
 
 2027-01-01. Written against `dev` at [1fe078f](https://github.com/coco-workshop/coco3-gime87-tang/commit/1fe078fef72c3508ce5b1c2e3119bac5fdda631e).
 
@@ -184,9 +184,10 @@ place of about two. Short and long reads side by side have not been simulated.
 |---|---|
 | Highest rate | **32,000 (owner, 2027-01-01)** |
 | Place in the order | **after the sprite pointer trial (owner, 2027-01-01);** the longer memory reads come before both |
-| 8 voices or 4 | suggested: 8 |
-| Which variant | suggested: full only, with the other sound devices |
-| Smoothing between samples | suggested: leave out at first, compare by ear later |
+| 8 voices or 4 | **8 (owner, 2027-01-01)** |
+| Which variant | **full only,** with the other sound devices (owner, 2027-01-01) |
+| Smoothing between samples | **left out at first,** compared by ear later (owner, 2027-01-01) |
+| Shortest loop | **none: any length (owner, 2027-01-01).** A program must not have to know about it; the player keeps a short loop in its own buffer |
 | Name | suggested: PCM for the bit, "sample player" in the documents |
 
 ## What this rests on
@@ -205,3 +206,53 @@ What changed from the first draft, all agreed by the owner:
 - **A waiting sound starts at the end or at the loop.** The draft did not say what happens after a sound that loops, which never ends.
 - **32,000 a second instead of 48,000:** enough for an octave and a half above 11,025, and a third less to read.
 - Also: the end flags are cleared by writing, a stopped voice fades, the steady level is taken out, and the trial starts with the hardest case.
+
+## Second review, before the trial (2027-01-01)
+
+Against `dev` [2ea6344](https://github.com/coco-workshop/coco3-gime87-tang/commit/2ea6344386154ba0f8ce1ca8dc453a88c3259c39), which has the function registers, the reads of four words and the sprite pointer. Read in the source and calculated; nothing simulated.
+
+**Holds:** functions $40-$44 and bit 2 of $FF89 are free. (Bit 2 is also the dropped speech cartridge's, in builds that still have it: one or the other, never both.)
+
+**Simpler than thought**
+
+- **A voice's entry is exactly one read of four words,** if the table starts at a multiple of 256, as the address register has it.
+- **The arbiter may not need a third asker.** Sound can use the picture's own entrance while neither the picture nor refresh asks, and the answer is steered to whoever asked. The part that decides between CPU and picture then stays as it is.
+  To be tried first.
+
+**Has to be settled**
+
+1. **Short loops cost too much.** A read of four words brings 16 bytes. A loop of 1 or 2 bytes needs a read for each time round: 16 reads a line for eight voices at 32,000, where three are free.
+
+   | Loop, bytes | Reads a line, 8 voices at 32,000, worst alignment |
+   |---|---|
+   | 1 or 2 | 16.3 |
+   | 8 | 4.1 |
+   | 16 | 2.0 |
+   | **32** | **1.5** |
+   | 64 | 1.3 |
+   | none | 1.0 |
+
+   **Decided (owner, 2027-01-01): no shortest length;** the player deals with it. Each voice gets a buffer of 64 samples, four reads, instead of 32. A loop that lies in four blocks of 16, which every one of up to 49 bytes does, stays
+   there and is not read again. A longer one costs at most about 1.3 times the reads of a sound without a loop. 8 x 64 bytes still fit in the one memory block (calculated; to be built with the loops, step 4).
+2. **Less time than stated.** With 32 samples held and 16 fetched at a time, a voice at full rate has 16 left when it asks: about 8 lines, not 15. Still ample if sound gets a turn in every line.
+3. **640 dots in 256 colours in turbo is tight:** three turns free, one to one and a half wanted. If the trial shows it does not fit, that mode can read four words at a time, as 704 dots do: about 41 reads a line instead of 161. That changes a
+   mode that works, so only then, and as a change of its own.
+
+**Figures now:** 12 of 46 memory blocks in use; 29 % of the logic basic, 42 % full; best files 1.502 and 1.131 ns.
+
+## The trial (step 2, 2027-01-01)
+
+Built on branch `sample-player`: [gime_samples.v](../../fpga/rtl/gime_samples.v). One voice plays 32,768 unsigned samples at 32,000 a second from RAM, over and over. Registers: $FF89 bit 2 and functions $40-$44 in [REGISTERS.md](../REGISTERS.md).
+
+- **Memory:** the player uses the picture's own entrance, and only when `gime_beam_video.v` says that it can wait: for rows read a line ahead once that reading is done, for the others between the picture of one line and the next. The arbiter
+  between CPU and picture is unchanged.
+- **Simulated** (`sim/beam/samples.py`): 22 kinds of screen, three speeds, a calm and a busy memory, 132 runs, **with eight voices at 32,000 at once.** Every picture the same with and without the sound, no picture read late, no sample late, every word
+  and every sample right, no turbo cycle over 40 clocks. Longest wait for a read: 0.98 lines, of the 7.8 there is time for. Refreshes: at most 0.1 % fewer, as one may wait for a sound's read.
+- **The sound itself:** about 300,000 values in the bare-Tang test's simulation, each the one worked out separately.
+- **Timing (Gowin, thirteen builds):** none fails. Best files 1.180 ns base and 1.158 full; least of the six sign-off builds 0.210 ns. It took shortening some paths first: the full version's best had dropped to 0.539.
+  The address compares in `coco3_memory.v` are kept in two halves, the wide rows' length is worked out from registered values, and the reset no longer holds the sprite's and the player's data.
+- **Cost:** one memory block (13 of 46 in use in the full version). The basic version leaves the player out.
+- **On a bare Tang 3 (2027-01-01):** all three screens of `SET=samples` sound right (owner, by ear). Under 640 dots in 256 colours in turbo, with the memory test running: 12,352 blocks, 0 wrong, no sample and no picture read too late, no turbo RAM cycle over 40 clocks.
+- **Not run yet** in a CoCo.
+
+Found on the way: after the first shortening, a sound started while another played could begin some samples in. Screen after screen with a restart in each showed it; a few screens did not.

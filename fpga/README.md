@@ -59,7 +59,7 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 - `sim/run_boot.sh 600` boots BASIC in Verilator (set `COCOTANG` to CoCoTANG/fpga/src and `MC6809I` to the CPU core).
 - `sim/build_pic.sh` builds the simulator that renders HDMI frames; run it with `sim/run_pic.sh <script>` (finds the font). `sim/tb_boot.sv` is the nanosecond-timing version (Icarus).
 - Compile (sign-off): `gowin/build.sh <out dir>` with Gowin EDA 1.9.11.03 for Linux (`GOWIN` = its IDE folder,
-  `COCOTANG` = CoCoTANG/fpga). `PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0"` builds the base variant. Timing
+  `COCOTANG` = CoCoTANG/fpga). `PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0 ENABLE_SAMPLES=0"` builds the base variant. Timing
   report: `<out>/gime_tang/impl/pnr/gime_tang.tr` (200 paths). Gowin's placement differs run to run by a few percent.
 - The open-source flow (`syn.sh`, `pnr.sh`, `gowin_pack`) is no longer used for sign-off: its timing was optimistic.
 - Our released bitstreams are built with the free Gowin EDA Education edition, which Gowin allows for education,
@@ -69,7 +69,7 @@ CoCo 3 BASIC ROM (as hex, one byte a line, at `/tmp/coco3.hex`).
 
 Timing sign-off (2026-12-12; revised 2026-12-16): Gowin, 0 failing paths in each of three placement/routing option
 sets (place 2 / route 1 = default, place 2 / route 2, place 0 / route 1) for the base variant
-(`PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0"`), which must pass for every change. The full variant (default
+(`PARAMS="ENABLE_ORCHESTRA90=0 ENABLE_PSG=0 ENABLE_GMC=0 ENABLE_SYM12=0 ENABLE_SAMPLES=0"`), which must pass for every change. The full variant (default
 parameters: Orchestra-90, CoCo PSG, Game Master and Symphony 12) is built in the same three sets for every change and its result reported; it
 does not block a change, but nothing goes to `main` or is tagged until it also passes all three (one exception, 2026-12-23: `docs/STATUS.md`). The earlier 5 % margin target is set aside: the
 design sits near the 8.73 ns limit almost everywhere, and placement decides which paths end up closest (the same

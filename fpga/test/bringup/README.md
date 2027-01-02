@@ -221,6 +221,17 @@ line down a frame, and a little beyond the edges. It has to run smoothly, withou
 Simulation: the arrow whole and in its colours on all four, at six places each, the picture under it as in those tests, no late picture read, no turbo RAM cycle over 40 clocks. Least margin 1.065 ns at the real clock (0/2, `CLK_NS=7.6`, checksum 0xA89C);
 2/2 gave 0.824, 2/1 0.297. **On Tang 3 (2027-01-01): very smooth on all four screens** (owner, by eye). That file turned at line 242 on every screen, up to 50 lines below the picture; the source now turns at each picture's own bottom.
 
+**T5 with the sample player's trial** (`SET=samples`, three screens; `SET=samples python3 enh_sim.py <folder>`, which also writes the sound of each as `sN.raw`, 16 bits, 48,000 a second). **Bare Tang only.** Over HDMI; the tone is fairly loud.
+
+| No. | Sound | Picture |
+|---|---|---|
+| 1 | eight notes, each dying away, about one second a round | 320 dots in 256 colours |
+| 2 | a steady tone of 500 Hz | GTURBO under 640 dots in 256 colours, screen 5 of `SET=modes`, with SAMPLES TOO LATE among its results |
+| 3 | the eight notes | 704 x 480 in 16 colours |
+
+Simulation: every value of the sound right on all three, no sample and no picture read late, no turbo RAM cycle over 40 clocks. Least margin 1.115 ns at the real clock (2/2, `CLK_NS=7.6`, checksum 0x38B7, which does not count the program's memory);
+0/2 gave 0.602. **On Tang 3 (2027-01-01): all three sound right** (owner, by ear). Screen 2: border green, 12,352 blocks written and read back, 0 wrong, 49,408 times out of turbo and back, no sample and no picture read too late, longest turbo RAM cycle 40 clocks; then the one written wrong on purpose found, still no sample late.
+
 T5's 6809 is Greg Miller's [mc6809](https://github.com/cavnex/mc6809) (BSD licence, `MC6809_LICENSE.txt`), changed by `t5_prep.py` to run
 from the core's clock. The files T5 needs from elsewhere are made by that script; none is copied into the repo.
 

@@ -6,7 +6,7 @@
 module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,input E,Q,output BS,BA,input nIRQ,nFIRQ,nNMI,output AVMA,BUSY,LIC,input nHALT,nRESET,nDMABREQ);
 `include "bfm_sound.vh"
  // BITS: what this build has (tb_boot's defaults: Orchestra-90, PSG, Game Master, Symphony 12; enhanced modes in the control byte)
- localparam [7:0] BITS=8'hf8;
+ localparam [7:0] BITS=8'hfc;      // the devices built: bit 2 is the sample player's trial since 2027-01-01
  task key; begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); end endtask
  task locked(input [8*44-1:0] t); begin st(N,16'hff89,0,7,""); st(N,16'hff8a,0,7,""); st(N,16'hff89,0,7,t); end endtask
  task dev(input [7:0] v); begin key; wr(16'hff89,v); st(R,16'hff8a,8'h00,7,""); st(R,16'hff8a,8'ha5,7,""); end endtask    // as CARTS does it
