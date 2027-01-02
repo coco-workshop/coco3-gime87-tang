@@ -63,7 +63,7 @@ bit in text. If one does, a bit of $FF8A instead.
 |---|---|---|---|
 | 80 x 24 | 3,840 | 5,760 | 60 |
 | 88 x 60 | 10,560 | 15,840 | 132: fits reads of one word, with little left |
-| 117 x 60 | 14,400 | 21,120 | 176: **needs reads of four words,** as 704 dots in 256 colours has them |
+| 117 x 60 | 14,400 | 21,120 | 176: **needs reads of four words** |
 
 - Needs a way in of its own: a bit still to be found.
 
