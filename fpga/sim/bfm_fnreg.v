@@ -37,7 +37,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   // the sample player: $40 and $41 its table, here at $070500; $42 start, $43 change, $44 flags. Voice 0 loops, voice 1 is 32 samples long
   fset(8'h40,8'hff); fget(8'h40,8'h7f,"$40: seven bits"); fset(8'h40,8'h07); fset(8'h41,8'h05); fget(8'h40,8'h07,"the table's place reads back"); fget(8'h41,8'h05,"");
   ent(0,8'hc0,8'd100); ent(1,8'h80,8'd32);
-  fset(8'h42,8'h03); fget(8'h42,0,"no start while the device is off"); fset(1,8'h2c); fget(8'h42,0,"nor when it comes on"); fget(8'h43,0,""); fset(8'h42,8'h03); st(T,80,0,0,""); fget(8'h42,0,"start: the entries are read"); fget(8'h43,8'h01,"voice 0 plays, voice 1 is over");
+  fset(8'h42,8'h03); fget(8'h42,0,"no start while the device is off"); fset(1,8'h2c); fget(8'h42,0,"nor when it comes on"); fget(8'h43,0,""); fset(8'h42,8'h03); st(T,90,0,0,""); fget(8'h42,0,"start: the entries are read"); fget(8'h43,8'h01,"voice 0 plays, voice 1 is over");
   fget(8'h44,8'h02,"and has its flag"); fset(8'h44,8'h01); fget(8'h44,8'h02,"cleared only by its own bit"); fset(8'h44,8'h02); fget(8'h44,0,""); wr(16'h0500,8'h00); fset(8'h43,8'h01); st(T,50,0,0,""); fget(8'h43,0,"a change with bit 7 off stops it"); fget(8'h44,0,"without a flag"); fget(8'h45,0,"none too late");
   wr(16'h0500,8'hc0); fset(8'h42,8'h01); st(T,4,0,0,""); fget(8'h43,8'h01,"again"); fset(1,8'h28); fget(8'h43,0,"device off: stopped"); fset(1,8'h2c); fset(8'h42,8'h01); st(T,4,0,0,""); fget(8'h43,8'h01,""); st(C,4,0,0,""); st(T,40,0,0,""); fget(8'h43,0,"a reset stops it"); fget(1,8'h2c,"and keeps the device"); fget(8'h40,8'h07,"and the table's place"); fset(1,8'h28);
   // key bytes are data here, and the number is 0 at each opening
