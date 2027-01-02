@@ -1,11 +1,11 @@
 # GIME-TANG: hardware sprites (proposal)
 
-> **Status:** **Proposed, not agreed.** Order (owner, 2026-12-31): after the full-border modes and the setup menu, first a trial with one sprite as a pointer. The load list is in [sprites-load-list.md](sprites-load-list.md).
+> **Status:** **Proposed, not agreed; steps 1 and 2 are built** (2027-01-01, see "The trial" at the end). Order (owner, 2026-12-31): after the full-border modes and the setup menu, first a trial with one sprite as a pointer. The load list is in [sprites-load-list.md](sprites-load-list.md).
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31.
 
-**State:** an idea to evaluate. **Nothing here is built, simulated or approved.**
+**State when written:** an idea to evaluate, nothing built.
 
 Written against `dev` at [dc130fe](https://github.com/coco-workshop/coco3-gime87-tang/commit/dc130fe), from reading
 [gime_beam_video.v](../../fpga/rtl/gime_beam_video.v),
@@ -256,3 +256,17 @@ A and E go well together: a tilemap could take its settings through the same fun
 - Size and timing now (`dev` dc130fe): 27 % of the logic basic, 40 % full; best files 1.453 and 0.778 ns.
 - With 240 lines about 115 of the 128 images can be loaded in one frame (calculated).
 - In 450 and 480 lines the picture path carries two colours a dot, one for each row; the mixing stage has to treat both.
+
+## The trial (step 2, 2027-01-01)
+
+Built on branch `sprites`: [gime_sprites.v](../../fpga/rtl/gime_sprites.v), one fine sprite of 16 x 16 dots with a fixed image, a white arrow with a black edge ([mkpointer.py](../../fpga/menu/mkpointer.py)). It goes through the parts
+32 sprites would use: a buffer of two lines, 9 bits a dot, drawn a line ahead, and the mixing stage between the beam and HDMI. Registers: $20 and $2C-$2E in [REGISTERS.md](../REGISTERS.md). It shows only while the enhanced modes are on.
+
+- **Simulated, every dot** (`sim/beam/pointer.py`): 792 screens, 22 kinds of screen from CoCo text to 704 x 480, 18 places each, over all edges, at three speeds, with and without a busy memory: each is the screen without the
+  pointer with the pointer laid over it. 0 wrong, no late picture read.
+- **Simulated, moving** (`sim/sprites_move.sh`, the module alone): 3,000 frames, 11,308 moves at any moment: every frame shows one whole pointer. A version made to tear on purpose was found out.
+- **Timing (Gowin, ten builds):** none fails. Best files 1.502 ns base and 1.131 full (1.465 and 1.273 without it); least of the six sign-off builds 0.313 ns (0.316 without it). The first try failed by 0.14 ns on S0-S2, which then
+  got a copy of one address register of their own.
+- **Cost:** one memory block (12 of 46 now in use), about 215 LUTs and 184 flip-flops.
+- **Bare Tang 3 (2027-01-01):** very smooth on all four screens of `SET=pointer` (owner, by eye).
+- **Not run yet** in a CoCo.

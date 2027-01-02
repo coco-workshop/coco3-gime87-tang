@@ -9,8 +9,8 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
  localparam [7:0] BITS=8'hf8;
  task key; begin wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); end endtask
  task locked(input [8*44-1:0] t); begin st(N,16'hff89,0,7,""); st(N,16'hff8a,0,7,""); st(N,16'hff89,0,7,t); end endtask
- task dev(input [7:0] v); begin key; wr(16'hff89,v); st(R,16'hff8a,8'h00,7,""); st(R,16'hff8a,8'ha4,7,""); end endtask    // as CARTS does it
- task setting(input [7:0] v, input [7:0] k, input [8*44-1:0] t); begin key; st(R,16'hff89,v,7,t); st(R,16'hff8a,k,7,""); st(R,16'hff89,v,7,""); st(R,16'hff8a,8'ha4,7,""); end endtask
+ task dev(input [7:0] v); begin key; wr(16'hff89,v); st(R,16'hff8a,8'h00,7,""); st(R,16'hff8a,8'ha5,7,""); end endtask    // as CARTS does it
+ task setting(input [7:0] v, input [7:0] k, input [8*44-1:0] t); begin key; st(R,16'hff89,v,7,t); st(R,16'hff8a,k,7,""); st(R,16'hff89,v,7,""); st(R,16'hff8a,8'ha5,7,""); end endtask
  reg good, rst_req=0; always @(posedge rst_req) begin tb_boot.rst_n=0; #200000 tb_boot.rst_n=1; rst_req=0; end
  task check(input [15:0] k); begin
   case(k) 0: good=$signed(tb_boot.dut.hdmi_pcm_left)>=3900; 1: good=tb_boot.dut.orch_left===0; 2: good=tb_boot.dut.machine.beam.enh===1'b0;
@@ -32,7 +32,7 @@ module mc6809i(input [7:0] D,output [7:0] DOut,output [15:0] ADDR,output RnW,inp
   wr(16'hff8a,8'h47); wr(16'hff8a,8'h47); wr(16'hff8a,8'h54); st(R,16'hff8a,0,7,"first key byte twice"); wr(16'hff8a,8'h01); locked("a $FF8A write after the read only locks"); setting(BITS,0,"and changes nothing");
   // the control byte: each write leaves the devices alone, and the other way round
   st(C,2,0,0,"enhanced modes locked in the picture path"); key; wr(16'hff8a,8'hff); locked("locked after a control byte"); setting(BITS,8'h0f,"control: bits 0 to 3 on, others 0; devices kept");
-  key; wr(16'hff89,8'h08); st(R,16'hff8a,8'h0f,7,"devices written, control kept"); st(R,16'hff8a,8'ha4,7,""); setting(8'h08,8'h0f,"");
+  key; wr(16'hff89,8'h08); st(R,16'hff8a,8'h0f,7,"devices written, control kept"); st(R,16'hff8a,8'ha5,7,""); setting(8'h08,8'h0f,"");
   key; wr(16'hff89,8'h30); wr(16'hff8a,8'h00); locked("both at once, as STD $FF89"); setting(8'h30,8'h00,"both set"); st(C,2,0,0,"");
   key; wr(16'hff89,8'h08); wr(16'hff8a,8'h01); setting(8'h08,8'h01,""); st(C,3,0,0,"unlocked in the picture path; reset button"); st(T,40,0,0,"");
   setting(8'h08,8'h00,"after the reset: control 0, devices kept"); st(C,2,0,0,"locked in the picture path");

@@ -11,6 +11,7 @@ module coco3 #(
     parameter integer NOCAN3_8MB = 0,
     parameter integer COCO3_SOCKET = 0,
     parameter integer GIME87 = 0,
+    parameter integer POINTER = 0,           // the sprite trial (gime_sprites.v) is built in
     parameter integer CVBS_REGISTERED_READ_ADDRESS = 0
 ) (
     input             clk,
@@ -19,7 +20,7 @@ module coco3 #(
     input             s2,
     input       [1:0] artifact_mode,
     input      [15:0] cpu_addr,
-    input             cpu_addr_hi_ff, cpu_addr_hi_fe,   // cpu_addr[15:8]==$FF / $FE, registered with it
+    input             cpu_addr_hi_ff, cpu_addr_hi_ffs, cpu_addr_hi_fe,   // cpu_addr[15:8]==$FF / $FE, registered with it
     output      [7:0] slot_rom_tab, slot_ext_tab,     // per-block ROM decode tables for the bus
     input             cpu_slot_rom, cpu_slot_ext,     // the bus's entry for cpu_addr[15:13]
     output            fe_constant,
@@ -127,7 +128,8 @@ module coco3 #(
     output     [3:0]   gime_trace_dma_line,
     output     [95:0] mmu_register_debug,
 `ifndef OLD_RENDERER
-    input [11:0] beam_rd_addr, output [13:0] beam_rd_data, input enhanced, text_font, sg6, refresh_due, output row640, cpu_slow,
+    input [11:0] beam_rd_addr, output [13:0] beam_rd_data, input enhanced, text_font, sg6, refresh_due,
+    input pointer_on, input [15:0] pointer_x, input [7:0] pointer_y, input pointer_new, output row640, cpu_slow,
 `endif
     output reg [31:0] raster_debug
 );
@@ -212,7 +214,7 @@ module coco3 #(
     gime_registers #(.DISTO_2MB(DISTO_2MB),.NOCAN3_8MB(NOCAN3_8MB),
         .COCO3_SOCKET(COCO3_SOCKET),.GIME87(GIME87)) registers (
         .clk(clk), .reset_n(core_reset_n), .e(e), .e_fall(e_fall),
-        .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_fe(cpu_addr_hi_fe),
+        .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_ffs(cpu_addr_hi_ffs), .cpu_addr_hi_fe(cpu_addr_hi_fe),
         .slot_rom_tab(slot_rom_tab), .slot_ext_tab(slot_ext_tab), .cpu_slot_rom(cpu_slot_rom), .cpu_slot_ext(cpu_slot_ext),
         .slot_page_tab(slot_page_tab), .cpu_page(cpu_page), .fe_constant(fe_constant),
         .cpu_rw_n(cpu_rw_n), .cpu_rw_next(cpu_rw_next), .cpu_hi_ff_next(cpu_hi_ff_next), .cpu_data(cpu_data),
@@ -519,8 +521,16 @@ module coco3 #(
         .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.sg6(sg6),
         .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_long(video_memory_long),.mem_lwe(video_memory_lwe),.mem_lword(video_memory_lword),
         .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late(),.out_bpi(b_bpi),.out_moch(b_moch),.out_two(b_two));
+    // The sprite trial, between the two; without it (POINTER=0) plain wires
+    wire s_en,s_in,s_mono,s_p4,s_css,s_bpi,s_moch,s_two; wire [9:0] s_x; wire [8:0] s_y; wire [11:0] s_rgb,s_rgb2;
+    generate if (POINTER) begin : sprite_stage
+        gime_sprites sprites(.clk(clk),.reset_n(core_reset_n),.on(pointer_on),.new_x(pointer_x),.new_y(pointer_y),.new_xy(pointer_new),
+            .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_rgb2(b_rgb2),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),.in_bpi(b_bpi),.in_moch(b_moch),.in_two(b_two),
+            .out_en(s_en),.out_x(s_x),.out_y(s_y),.out_rgb(s_rgb),.out_rgb2(s_rgb2),.out_inside(s_in),.out_mono(s_mono),.out_pmode4(s_p4),.out_css(s_css),.out_bpi(s_bpi),.out_moch(s_moch),.out_two(s_two));
+    end else assign {s_en,s_x,s_y,s_rgb,s_rgb2,s_in,s_mono,s_p4,s_css,s_bpi,s_moch,s_two}={b_en,b_x,b_y,b_rgb,b_rgb2,b_in,b_mono,b_p4,b_css,b_bpi,b_moch,b_two};
+    endgenerate
     gime_beam_output beam_output(.clk(clk),.artifact_mode(artifact_mode),
-        .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_rgb2(b_rgb2),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),.in_bpi(b_bpi),.in_moch(b_moch),.in_two(b_two),
+        .in_en(s_en),.in_x(s_x),.in_y(s_y),.in_rgb(s_rgb),.in_rgb2(s_rgb2),.in_inside(s_in),.in_mono(s_mono),.in_pmode4(s_p4),.in_css(s_css),.in_bpi(s_bpi),.in_moch(s_moch),.in_two(s_two),
         .rd_clk(hdmi_read_clk),.rd_addr(beam_rd_addr),.rd_data(beam_rd_data));
     // Outputs of the old renderer that nothing uses in this build
     assign {hdmi_pixel_data,hdmi_left_border_data,hdmi_right_border_data,hdmi_border_valid,hdmi_vertical_left_border_data,

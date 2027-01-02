@@ -1,6 +1,6 @@
 # GIME-TANG: function registers behind $FF89/$FF8A (proposal)
 
-> **Status:** **Agreed and reserved, not built.** The format is in [REGISTERS.md](../REGISTERS.md), with $47 $46 ("GF") as the second key in place of the $58 below. First needed by the sprites.
+> **Status:** **Built, 2027-01-01** ([REGISTERS.md](../REGISTERS.md)), with $47 $46 ("GF") as the second key in place of the $58 below.
 > The text below is from before the work, less a few parts ([why](README.md)); the notes at the end say what has changed. [All proposals](README.md)
 
 2026-12-31, second draft: function mode now locks after each data access; the first draft stayed open until closed. **Nothing here is built, simulated or approved.**
