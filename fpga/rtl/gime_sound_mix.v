@@ -5,7 +5,7 @@
 // Each source is averaged over most of a sample period (256 looks, 8 clocks apart, of the 298 there is time for): the sound chips switch far faster
 // than 48 kHz, and single looks would fold that back as noise. Then its steady level is taken out (corner about 7.5 Hz), so a DAC
 // parked at one end leaves the others their full range, and all are added. The sum is limited once, at the very end.
-// One adder does all of it, a source at a time, so nothing here is near a critical path.
+// PSG and Game Master, both the same left and right, are added first and count as one source. One adder does all of it, a source at a time, so nothing here is near a critical path.
 //
 // Levels set by ear (Daniel Spears, bare Tang, 2026-12-28): each cartridge matched the CoCo's DAC when that was 6 dB softer. Largest steady swings at the
 // output (of 32767): CoCo DAC 10080; Orchestra-90 20480 a side, PSG 21420, Game Master 20400, Symphony 12 21420 a side. The DAC and any one cartridge
@@ -17,7 +17,7 @@ module gime_sound_mix (
     input [9:0] psg,                            // CoCo PSG: 0 to 765, three voices
     input signed [10:0] gmc,                    // Game Master: +-1020, three voices and noise
     input [10:0] sym_l, sym_r,                  // Symphony 12: 0 to 1530, two chips a side
-    input signed [15:0] ssc,                    // Speech/Sound Cartridge, in builds that still have it
+    input signed [17:0] smp_l, smp_r,           // the sample player: a voice at full volume +-8160, eight of them; or the Speech/Sound Cartridge on both, in builds that still have it
     output reg signed [15:0] left=0, right=0
 );
     // Each source to the output's scale, 18 bits, in registers of its own (timing: these inputs change slowly, a clock more is nothing)
@@ -32,6 +32,7 @@ module gime_sound_mix (
         pk<={1'b0,p0,6'd0}-{4'd0,p0,3'd0};                                         // x 56
         yl<={1'b0,y0,5'd0}-{4'd0,y0,2'd0}; yr<={1'b0,y1,5'd0}-{4'd0,y1,2'd0};      // x 28
     end
+    reg signed [17:0] pg=0, sl=0, sr_=0; always @(posedge clk) begin pg<=$signed({1'b0,pk})+g; sl<=smp_l; sr_<=smp_r; end
     reg [2:0] s=0; reg signed [17:0] x=0; reg [2:0] s1=0;
     always @(posedge clk) begin
         s1<=s;
@@ -39,11 +40,11 @@ module gime_sound_mix (
             3'd0: x <= d;
             3'd1: x <= ol;
             3'd2: x <= o2;
-            3'd3: x <= {1'b0,pk};
-            3'd4: x <= g;
+            3'd3: x <= pg;
+            3'd4: x <= sr_;
             3'd5: x <= {1'b0,yl};
             3'd6: x <= {1'b0,yr};
-            default: x <= {{2{ssc[15]}},ssc};
+            default: x <= sl;
         endcase
     end
     // ---- phase 1: 256 rounds of the eight sources
@@ -72,8 +73,8 @@ module gime_sound_mix (
                     2'd1: err<=$signed({{2{sr[25]}},sr})-$signed({dr[26],dr});
                     2'd2: dc[n]<=dr+(err>>>10);
                     default: begin
-                        if (n!=2 && n!=6) al<=al+{{3{err[27]}},err};
-                        if (n!=1 && n!=5) ar<=ar+{{3{err[27]}},err};
+                        if (n!=2 && n!=6 && n!=4) al<=al+{{3{err[27]}},err};
+                        if (n!=1 && n!=5 && n!=7) ar<=ar+{{3{err[27]}},err};
                     end
                 endcase
             end

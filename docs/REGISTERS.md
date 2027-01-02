@@ -16,7 +16,7 @@ Two registers switch everything GIME-TANG adds to a GIME87 and identify the chip
 | Bit 5 | GMC | 0 = off<br>1 = Game Master Cartridge, its sound | 0 | $FF41, write only |
 | Bit 4 | PSG | 0 = off<br>1 = CoCo PSG, its sound | 0 | $FF5D-$FF5F |
 | Bit 3 | O90 | 0 = off<br>1 = Orchestra-90 | **1** | $FF7A-$FF7B, write only |
-| Bit 2 | PCM | 0 = off<br>1 = sample player, **trial** ([proposals/sample-player.md](proposals/sample-player.md)), worked through the function registers $40-$44 | 0 | |
+| Bit 2 | PCM | 0 = off<br>1 = sample player, eight voices ([proposals/sample-player.md](proposals/sample-player.md)), worked through the function registers $40-$45; full version only | 0 | |
 | Bits 1-0 | | Free for more devices; read 0 | 0 | |
 
 The reset button leaves this register as it is; power-off puts it back to $08.
@@ -148,12 +148,14 @@ the second key is a wrong key: everything stays locked.
 | 1 | the devices, the register of $FF89 above: the same bits, not a copy | kept |
 | 2 | the control byte, the register of $FF8A above, the same | as above, KEEP included |
 | $20 | **trial:** bit 7 shows the sprite pointer; the other bits read 0 | 0, unless KEEP |
+| $21-$2B | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)); not in use | |
 | $2C, $2D | **trial:** the pointer's X, high and low byte, signed: 0 is the left edge of the picture, one step is a dot of a 640-dot screen in every mode | 0, unless KEEP |
 | $2E | **trial:** its Y, in CoCo lines, 0 is the first line of the picture. Writing it makes X and Y count together, from the next frame on | 0, unless KEEP |
-| $40, $41 | **trial:** where the sound starts, / 256 (high, low): 32,768 unsigned samples, played at 32,000 a second over and over | kept |
-| $42 | **trial:** bit 0 written starts it, if $FF89 bit 2 is on; reads 1 while it plays. Switching the device off stops it | 0 |
-| $44 | **trial:** samples that came too late since the start, up to 255; read only | 0 |
-| $21-$2B | drafted for sprites ([proposals/sprites.md](proposals/sprites.md)); not in use | |
+| $40, $41 | Sample player: where its table is, / 256 (high 7 bits, low 8) | kept |
+| $42 | written: **start** the voices whose bits are 1. Read: voices whose entry is still to be read | 0 |
+| $43 | written: **change** the voices whose bits are 1: pitch and volumes from their entries, or stop if bit 7 of byte 0 is 0. Read: voices that play | 0 |
+| $44 | read: voices that reached their end. Written: bits to clear | 0 |
+| $45 | samples that came too late, up to 255, since the device was switched on; read only | 0 |
 | others | not in use: read 0, ignore writes | |
 
 Orchestra-90 and Symphony 12 on:
@@ -178,6 +180,25 @@ To read it: `LDA #1`, `STA $FF89`, `LDB $FF8A` in place of `LDD` and `STD`.
 - **Loads and stores only.** `INC`, `CLR` and the like read $FF8A first; that read is the one access, and their write is lost.
 - For settings that change rarely; what a program changes within a line, or what GIME-X programs look for, keeps its own address.
 - Checked in simulation (`fpga/sim/bfm_fnreg.v`) at 0.89, 1.79 and 2.86 MHz, every cycle straight after the one before. Not run on a board.
+
+### The sample player's table
+
+16 bytes a voice, voice 0 first, all numbers high byte first. It can be anywhere in the 8 MB at a multiple of 256. The player reads an entry only when told to ($42, $43), usually within 0.1 ms; until its bit in
+$42 is 0 again, leave the entry alone. All of it goes to 0 with a reset, and with $FF89 bit 2 off, except $40 and $41.
+
+| Byte | What |
+|---|---|
+| 0 | bit 7: on. Bit 6: loop. Bit 5: unsigned samples (128 = silence) instead of signed ones. Bits 4-0: 0. (Bit 4 is meant for "wait for the sound before this one"; **not built**) |
+| 1 | 0 |
+| 2, 3 | pitch: samples a second x 65,536 / 48,000. At most 43,691, that is 32,000 a second; more is taken as that |
+| 4, 5 | volume left, right: 0 to 255 |
+| 6, 7 | 8K page where the sound starts, 0 to 1023 |
+| 8, 9 | place from that page's start, 0 to 65,535 |
+| 10-12 | length in samples |
+| 13-15 | loop: where it begins, counted from the sound's start. It ends with the sound. Any length, down to one sample |
+
+- **Loud and soft never click:** volumes move to a new value by 4 every 1/48,000 s, 1.3 ms from full to nothing. A stop, and a start over a sound that still plays, fade the old sound out that way first.
+- **Sound over HDMI only.** One voice at full volume is a quarter of full scale; the sum of everything is limited once, at the very end.
 
 ## Still to settle
 

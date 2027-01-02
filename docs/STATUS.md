@@ -10,6 +10,9 @@ merged back once verified.
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
 - **Function registers (owner, 2027-01-01),** branch `sprites`, way back `dev` 7ea94e9: the second key at $FF8A, as reserved in REGISTERS.md; the identification byte is $A5. Simulated at three speeds (`sim/bfm_fnreg.v`, 38 checks each), `bfm_devsw.v` unchanged but for the identification. Not run on a board.
+- **Sample player, finished (owner's picks, 2027-01-01/02),** branch `sample-voices`, way back `dev` e47faad: eight voices with pitch, left and right volume, loops of any length, soft starts and stops. Over a million ticks with random
+  sounds against a separate model, 0 wrong; 132 screens with eight voices, nothing late, nothing wrong; thirteen timing builds pass, best 1.387 ns base and 1.038 full. A MOD song player for the bare Tang (`SET=mod`) plays a 4-channel
+  song of 1:05 exactly as libxmp does; **on Tang 3: sounds right, no sample late** (owner, by ear, 2027-01-02). An 8-channel song of half a megabyte, read from the Tang's flash chip, plays there too: sounds right (owner, by ear), no sample late. Not run in a CoCo.
 - **Sample player trial (owner, 2027-01-01),** branch `sample-player`, way back `dev` 2ea6344: one voice of 8-bit samples from RAM, 32,000 a second, without the CPU (`rtl/gime_samples.v`; $FF89 bit 2, functions $40-$44; full version only). With eight such readers 132 screens simulated, nothing late, nothing wrong; thirteen builds pass, best 1.180 ns base and 1.158 full. **Sounds right on a bare Tang (Tang 3, 2027-01-01,** test `SET=samples`, by ear). Figures in [proposals/sample-player.md](proposals/sample-player.md). Not run in a CoCo.
 - **Sprite pointer trial (owner, 2027-01-01),** same branch: one sprite over any screen, placed through function registers $20 and $2C-$2E (`rtl/gime_sprites.v`). 792 screens and 3,000 frames of movement simulated, 0 wrong; ten builds pass, best 1.502 ns base and 1.131 full. Figures in [proposals/sprites.md](proposals/sprites.md). **Smooth on a bare Tang (Tang 3, 2027-01-01,** test `SET=pointer`, by eye). Not run in a CoCo.
 - **704 x 240 in 256 colours (owner, 2027-01-01),** branch `long-704`, way back `dev` b932d79: $FF99 = $5F, rows of 704 bytes, the first mode whose rows are read four words at a time (`gime_sdram.v`'s long reads). Simulated (`sim/beam/border.py long`): 76 runs,
@@ -325,6 +328,14 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 3. ~~When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.~~ Done 2026-12-18
    (T1; Tang bring-up above).
 4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
+5. Later, to research first (owner, 2027-01-02): several FPGA images in the Tang's flash chip and what that allows for starting, loading and dividing up
+   the flash. Read so far, in Gowin's UG290-2.7.6E, section 7.5.4 (MULTI BOOT) and the pin table: power-on always loads the image at address 0; each image
+   holds the address of the next; a low pulse of at least 25 ns on RECONFIG_N loads that one; the FPGA's own logic may give the pulse. An image is about
+   0.9 MB, the chip 8 MB. Ideas: a known-good image to fall back to, parts that do not fit into one image, and the rest of the flash for data. Not known
+   yet: whether the Tang Nano 20K brings RECONFIG_N out in a usable way, how long a load takes, and how the CoCo must be held while there is no GIME.
+6. Later, once the code runs in a CoCo (owner, 2027-01-02): a small 6809 sound library for the sample player, out of `fpga/test/bringup/modplay.asm`: play a song, play an effect, fade out. To settle then: its tick from the GIME's timer or
+   called by the program (split screens use the timer), other interrupts let in during a tick (up to about 5 ms with 8 channels at 1.79 MHz), one voice a channel so that a 4-channel song leaves four for effects, and a check
+   that the sample player is there at all.
 
 ## Next (boards)
 1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.

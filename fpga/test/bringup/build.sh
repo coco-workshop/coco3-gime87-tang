@@ -22,7 +22,7 @@ case $T in
 esac
 { echo "create_project -name $T -dir $O -pn GW2AR-LV18QN88C8/I7 -device_version C -force"
   for f in $FILES; do echo "add_file $f"; done
-  echo "add_file $B/$T.cst"; cp $B/$T.sdc $O/$T.sdc
+  cat $B/$T.cst $O/extra.cst > $O/$T.cst 2>/dev/null; echo "add_file $O/$T.cst"; cp $B/$T.sdc $O/$T.sdc
   # CLK_NS=7.93: as in gowin/build.sh, a faster core clock asked for than the real one (T5)
   [ -n "$CLK_NS" ] && sed -i "s/-name clk108 -period 8.730/-name clk108 -period $CLK_NS/; s/-name clk108p -period 8.730 -waveform {4.365 8.730}/-name clk108p -period $CLK_NS -waveform {$(awk "BEGIN{printf \"%.3f\",$CLK_NS/2}") $CLK_NS}/" $O/$T.sdc
   echo "report_timing -setup -max_paths 50 -max_common_paths 1" >> $O/$T.sdc
