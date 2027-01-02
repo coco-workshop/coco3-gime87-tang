@@ -43,7 +43,7 @@ if t5_prep.SAMPLES:                                     # what the player gives,
     s2 = open(O + '/tb.cpp').read(); a = 'auto tick=[&]{t->clk=1;t->eval();'; assert a in s2
     s2 = s2.replace(a, 'static FILE*sf=0; static int sp=0; static int sq=0; ' + a + ' if(t->stick&&!sp){ if(sq!=prog){ if(sf)fclose(sf); sprintf(p,"%s/s%d.raw",v[1],sq=prog); sf=fopen(p,"wb"); } short x=t->snd; fwrite(&x,2,1,sf); } sp=t->stick;').replace(' _exit(0);', ' if(sf)fclose(sf); _exit(0);').replace('frames(463);', 'frames(463); frames(70);')
     open(O + '/tb.cpp', 'w').write(s2); p2 = O + '/tb.sv'; s2 = open(p2).read()
-    s2 = s2.replace('output reg [31:0] cyc,', 'output [15:0] snd, output stick, output reg [31:0] cyc,').replace(' assign pclk=', ' assign snd=dut.core.sample_sound, stick=dut.core.tick48;\n assign pclk=', 1); open(p2, 'w').write(s2)
+    s2 = s2.replace('output reg [31:0] cyc,', 'output [15:0] snd, output stick, output reg [31:0] cyc,').replace(' assign pclk=', ' assign snd=dut.core.sample_left[17:2], stick=dut.core.tick48;\n assign pclk=', 1); open(p2, 'w').write(s2)
 if t5_prep.BORDER:
     s2 = open(O + '/tb.cpp').read()
     for a, b in (('prog==8', 'prog==88'), ('prog==13', 'prog==88'), ('prog==9', 'prog==88'), ('prog==10', 'prog==88'), ('frames(150)', 'frames(230)')): assert a in s2; s2 = s2.replace(a, b)

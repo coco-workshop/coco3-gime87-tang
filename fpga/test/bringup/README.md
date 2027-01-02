@@ -221,7 +221,12 @@ line down a frame, and a little beyond the edges. It has to run smoothly, withou
 Simulation: the arrow whole and in its colours on all four, at six places each, the picture under it as in those tests, no late picture read, no turbo RAM cycle over 40 clocks. Least margin 1.065 ns at the real clock (0/2, `CLK_NS=7.6`, checksum 0xA89C);
 2/2 gave 0.824, 2/1 0.297. **On Tang 3 (2027-01-01): very smooth on all four screens** (owner, by eye). That file turned at line 242 on every screen, up to 50 lines below the picture; the source now turns at each picture's own bottom.
 
-**T5 with the sample player's trial** (`SET=samples`, three screens; `SET=samples python3 enh_sim.py <folder>`, which also writes the sound of each as `sN.raw`, 16 bits, 48,000 a second). **Bare Tang only.** Over HDMI; the tone is fairly loud.
+**T5 as a MOD song player** (`SET=mod SONG=<file.mod>`, `modplay.asm`; `mod_sim.py <folder> [frames]` for the whole machine in Verilator). **Bare Tang only.** Songs of 4, 6 or 8 channels; none is part of this project. A song of up to about
+54,000 bytes goes into the FPGA's own memory; with `FLASH=1` the program reads it from the Tang's flash chip at $200000 and says so if it is missing or damaged. S1: next position. S2: from the start. LATE must stay 000.
+All effects of ProTracker but 8, E0, E3, E4, E7, E8 and EF. Simulated: all 3,265 ticks of a 4-channel song as in libxmp (pitch, volume, start); in the whole machine 620 frames, nothing late. Least margin 1.078 ns (0/2, `CLK_NS=7.6`, checksum 0x2D79,
+song in the FPGA: 46 of 46 memory blocks). **On Tang 3 (2027-01-02): sounds right, LATE 000** (owner).
+
+**T5 with the sample player under three screens** (`SET=samples`, three screens; `SET=samples python3 enh_sim.py <folder>`, which also writes the sound of each as `sN.raw`, 16 bits, 48,000 a second). **Bare Tang only.** Over HDMI; the tone is fairly loud.
 
 | No. | Sound | Picture |
 |---|---|---|

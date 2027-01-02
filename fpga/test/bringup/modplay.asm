@@ -1678,7 +1678,7 @@ pal     fcb     0,1,0,0,0,0,0,0,63,18,54,27,56,38,11,0
 sine    fcb     0,24,49,74,97,120,141,161,180,197,212,224,235,244,250,253,255,253,250,244,235,224,212,197,180,161,141,120,97,74,49,24
 tx0     fdb     SCR+160*0
         fcb     $01
-        fcn     " GIME-TANG SAMPLE PLAYER                          MOD SONGS FROM RAM, OVER HDMI"
+        fcn     " GIME-TANG SAMPLE PLAYER                          MOD SONGS FROM RAM, OVER HDMI "
         fdb     0
 tx1     fdb     SCR+10*160+48
         fcb     $00
@@ -1709,7 +1709,7 @@ tx3     fdb     SCR+13*160+40
         fdb     0
 tx4     fdb     SCR
         fcb     $01
-        fcn     " GIME-TANG SAMPLE PLAYER                          MOD SONGS FROM RAM, OVER HDMI"
+        fcn     " GIME-TANG SAMPLE PLAYER                          MOD SONGS FROM RAM, OVER HDMI "
         fdb     SCR+2*160+4
         fcb     $20
         fcn     "SONG"

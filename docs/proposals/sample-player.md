@@ -1,6 +1,6 @@
 # GIME-TANG: sample player (proposal)
 
-> **Status:** **Agreed (owner, 2027-01-01); steps 1 and 2, the one-voice trial, are built** (see "The trial" at the end). Reviewed with the owner on 2027-01-01, who agreed the limit of 32,000 samples a second, the three changes in the notes at the end, and the place in the order: after the sprite pointer trial.
+> **Status:** **Agreed (owner, 2027-01-01) and built (2027-01-02),** see "The player" at the end. What counts for a program is in [REGISTERS.md](../REGISTERS.md). Reviewed with the owner on 2027-01-01, who agreed the limit of 32,000 samples a second, the three changes in the notes at the end, and the place in the order: after the sprite pointer trial.
 > The text below is from before the work. [All proposals](README.md)
 
 2027-01-01. Written against `dev` at [1fe078f](https://github.com/coco-workshop/coco3-gime87-tang/commit/1fe078fef72c3508ce5b1c2e3119bac5fdda631e).
@@ -256,3 +256,16 @@ Built on branch `sample-player`: [gime_samples.v](../../fpga/rtl/gime_samples.v)
 - **Not run yet** in a CoCo.
 
 Found on the way: after the first shortening, a sound started while another played could begin some samples in. Screen after screen with a restart in each showed it; a few screens did not.
+
+## The player (step 4, 2027-01-02)
+
+Branch `sample-voices`. Eight voices; table and functions as in [REGISTERS.md](../REGISTERS.md). Different from the proposal above:
+
+- **Loops of any length,** wherever they begin (owner: a program should not have to care). A loop that fits into the voice's four blocks of 16 stays there; the same holds for loops of one sample.
+- **The fade is 1.3 ms,** and a voice begins when its second block has come, so eight starts at once are not late.
+- **Not built:** "wait for the sound before this one" (bit 4 of byte 0). A ProTracker song that changes a sample without a note needs something like it; the MOD player uses two voices a channel for that.
+
+**Checked:** `sim/samples_alone.sh` holds every sample, volume and address against a model of its own: over a million ticks with random starts, changes, stops, lengths and loops, and a second run with a memory far too slow, 0 wrong. `sim/beam/samples.py`:
+132 runs with eight real voices, nothing late, every picture unchanged. Registers: `sim/bfm_fnreg.v`. Thirteen builds pass; best files 1.387 ns base, 1.038 full.
+
+**In use:** `SET=mod` of bring-up test T5 plays MOD songs of 4, 6 and 8 channels. Its interrupt takes 2,245 CPU cycles a tick on average with a busy 4-channel song, 6.3 % of the time at 1.79 MHz. On a bare Tang 3: sounds right, no sample late (owner, 2027-01-02).
