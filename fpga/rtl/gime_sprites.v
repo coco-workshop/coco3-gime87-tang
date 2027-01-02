@@ -39,19 +39,22 @@ module gime_sprites (
     reg [1:0] st=0; reg [9:0] n=0; reg [8:0] r=0; reg [16:0] at=0;
     reg we=0; reg [10:0] wa=0; reg [8:0] wd=0;
     wire [1:0] dot;
+    // Two blocks: the values without a reset stand apart, or the reset would hold them through their clock enables (timing, 2027-01-01)
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin st<=0; we<=0; end
         else begin
-            we<=0;
+            we<= st==2'd1 || (st[1] && n!=0 && dot!=0 && at<{7'd0,WIDTH});
             case (st)
-                2'd0: if (go) begin st<=2'd1; n<=0; r<=next-{1'b0,y}; end
-                2'd1: begin we<=1; wa<={!bank,n}; wd<=0; n<=n+10'd1; if (n==WIDTH-10'd1) begin n<=0; at<={x[15],x}; st<=on && r<9'd16 ? 2'd2 : 2'd0; end end
-                default: begin                               // 16 dots; dot is the image's, a clock behind n
-                    n<=n+10'd1; if (n!=0) begin at<=at+17'd1; we<=dot!=0 && at<{7'd0,WIDTH}; wa<={!bank,at[9:0]}; wd<={7'd0,dot}; end
-                    if (n==10'd16) st<=2'd0;
-                end
+                2'd0: if (go) st<=2'd1;
+                2'd1: if (n==WIDTH-10'd1) st<=on && r<9'd16 ? 2'd2 : 2'd0;
+                default: if (n==10'd16) st<=2'd0;            // 16 dots; dot is the image's, a clock behind n
             endcase
         end
+    always @(posedge clk) case (st)
+        2'd0: if (go) begin n<=0; r<=next-{1'b0,y}; end
+        2'd1: begin wa<={!bank,n}; wd<=0; n<=n+10'd1; if (n==WIDTH-10'd1) begin n<=0; at<={x[15],x}; end end
+        default: begin n<=n+10'd1; if (n!=0) at<=at+17'd1; wa<={!bank,at[9:0]}; wd<={7'd0,dot}; end
+    endcase
     gime_pointer_image image(.clk(clk),.row(r[3:0]),.col(n[3:0]),.dot(dot));
     (* syn_ramstyle = "block_ram", ram_style = "block" *) reg [8:0] buffer[0:2047]; reg [8:0] rd=0; reg [10:0] ra=0;
     always @(posedge clk) begin if (we) buffer[wa]<=wd; rd<=buffer[ra]; end
