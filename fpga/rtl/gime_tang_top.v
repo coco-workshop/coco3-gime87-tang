@@ -158,7 +158,7 @@ module gime_tang_top #(
     localparam [7:0] DEV_BITS={{2{ENABLE_SYM12!=0}},ENABLE_GMC!=0,ENABLE_PSG!=0,ENABLE_ORCHESTRA90!=0,ENABLE_SSC!=0 || ENABLE_SAMPLES!=0,ENABLE_IDE!=0,1'b0};
     localparam [7:0] CTL_BITS={4'd0,{4{ENABLE_ENHANCED!=0}}};
     reg [7:0] devices=DEVICES_ON & DEV_BITS, control=0; reg [1:0] dev_key=0;
-    reg fn_open=0; reg [7:0] fn_num=0, fn_val=0; wire [7:0] fn_ptr, fn_pcm; reg [7:0] fn_more=0; always @(posedge clk108) fn_more<=fn_ptr|fn_pcm_r; reg [7:0] fn_pcm_r=0; always @(posedge clk108) fn_pcm_r<=fn_pcm;    // fn_val: the chosen function's byte, one to three clocks after the number; fn_more: of those outside this block
+    reg fn_open=0; reg [7:0] fn_num=0, fn_val=0; wire [7:0] fn_ptr, fn_pcm; reg [7:0] fn_more=0; wire [7:0] fn_txt; reg [7:0] fn_txt_r=0; always @(posedge clk108) begin fn_more<=fn_ptr|fn_pcm_r|fn_txt_r; fn_txt_r<=fn_txt; end reg [7:0] fn_pcm_r=0; always @(posedge clk108) fn_pcm_r<=fn_pcm;    // fn_val: the chosen function's byte, one to three clocks after the number; fn_more: of those outside this block
     // Registered (timing): the address is complete the clock before cycle_open starts, so these equal the live decode
     // whenever cycle_open is set (sim/boot_sync.sv checks the registered selects).
     reg dev_pre=0, vdev_pre=0;
@@ -207,6 +207,17 @@ module gime_tang_top #(
             end
         assign fn_ptr=fn_num==8'h20 ? {ptr_on,7'd0} : fn_num==8'h2c ? ptr_x[15:8] : fn_num==8'h2d ? ptr_x[7:0] : fn_num==8'h2e ? ptr_y : 8'd0;
     end else assign fn_ptr=8'd0;
+    endgenerate
+    // Text in the enhanced modes (docs/REGISTERS.md): $10 bit 0: 16 colours for letter and background. A reset clears it unless KEEP is set.
+    reg [7:0] text_ctl=0;
+    generate if (ENABLE_ENHANCED!=0) begin : text_functions
+        localparam [7:0] TEXT_BITS=8'h01;
+        always @(posedge clk108 or negedge board_reset_n)
+            if (!board_reset_n) text_ctl<=0;
+            else if (!socket_reset_n) begin if (!control[1]) text_ctl<=0; end
+            else if (fn_write && fn_num==8'h10) text_ctl<=cpu_write_data & TEXT_BITS;
+        assign fn_txt=fn_num==8'h10 ? text_ctl : 8'd0;
+    end else assign fn_txt=8'd0;
     endgenerate
     wire signed [17:0] sample_left, sample_right;
     wire orch_on=devices[3];
@@ -391,7 +402,7 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.sg6(ENABLE_ENHANCED!=0 && control[3]),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.text_16(text_ctl[0]),.sg6(ENABLE_ENHANCED!=0 && control[3]),
         .pointer_on(ptr_on && enhanced),.pointer_x(ptr_x),.pointer_y(ptr_y),.pointer_new(ptr_new),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
 `endif
         .raster_debug(raster_debug));

@@ -129,7 +129,7 @@ module coco3 #(
     output     [3:0]   gime_trace_dma_line,
     output     [95:0] mmu_register_debug,
 `ifndef OLD_RENDERER
-    input [11:0] beam_rd_addr, output [13:0] beam_rd_data, input enhanced, text_font, sg6, refresh_due,
+    input [11:0] beam_rd_addr, output [13:0] beam_rd_data, input enhanced, text_font, text_16, sg6, refresh_due,
     input pointer_on, input [15:0] pointer_x, input [7:0] pointer_y, input pointer_new, output row640, cpu_slow,
 `endif
     output reg [31:0] raster_debug
@@ -520,7 +520,7 @@ module coco3 #(
     gime_beam_video beam(
         .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
         .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
-        .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.sg6(sg6),
+        .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.t16(text_16),.sg6(sg6),
         .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_free(video_memory_free),.mem_long(video_memory_long),.mem_lwe(video_memory_lwe),.mem_lword(video_memory_lword),
         .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late(),.out_bpi(b_bpi),.out_moch(b_moch),.out_two(b_two));
     // The sprite trial, between the two; without it (POINTER=0) plain wires

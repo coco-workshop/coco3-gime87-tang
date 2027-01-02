@@ -39,8 +39,8 @@ def picture(v98, v99, pal, bd, deep, hoff=0, vs=0):
 sys.path.insert(0, FPGA + '/font'); import mkfont
 NEW = mkfont.font(); FONT = 0
 for _w, _h in re.findall(r"(\d+)'h([0-9a-f]+)", open(FPGA + '/rtl/gime87_font.vh').read()): FONT = FONT << int(_w) | int(_h, 16)
-def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
-    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now. new: the enhanced font"""
+def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0, c16=0):
+    """CoCo 3 text, worked out from RAM and the font; lines as in picture(). hide: letters with the blink bit are hidden now. new: the enhanced font. c16: 16 colours (text_modes.py)"""
     lines, top = {0: (192, 26), 1: (199, 24), 2: (210, 18), 3: (225, 9)}[v99 >> 5 & 3]; dv = 2 if v99 & 0x80 else 1; lines *= dv; top *= dv
     full = v98 & 0xc0 == 0x40 and not v99 & 4                 # full border (border.py): 44 or 88 columns, and 240 lines
     if full and v99 >> 5 & 3 == 2: lines, top = 240 * dv, 0
@@ -51,9 +51,9 @@ def text(v98, v99, pal, bd, hoff=0, vs=0, hide=0, new=0):
         i = np.arange(n) + 2 * (hoff & 127); b = [RAM[a + (int(k) if full and not hoff & 128 else int(k) % 256)] for k in i]
         for c in range(cols):
             ch, t = (b[2 * c], b[2 * c + 1]) if at else (b[c], 0); g = FONT >> ((ch & 127) << 3 | row) * 5 & 31 if row < 8 else 0
-            show = not (t & 128 and hide); bits = [mkfont.dots(NEW, ch, row) >> 7 - j & 1 for j in range(8)] if new else [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
+            show = c16 or not (t & 128 and hide); bits = [mkfont.dots(NEW, ch, row) >> 7 - j & 1 for j in range(8)] if new else [0] + [g >> 4 - j & 1 for j in range(5)] + [0, 0]
             for j in range(8):
-                p = show and (bits[j] or (t & 64 and row == ul)); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[(8 | t >> 3 & 7 if p else t & 7) if at else int(bool(p))]
+                p = show and (bits[j] or (t & 64 and row == ul and not c16)); im[top + y, 360 - w // 2 + (c * 8 + j) * wd // 8:][:wd // 8] = P[int(bool(p)) if not at else (8 | t >> 3 & 7 if p else t & 7) if not c16 else (t >> 3 & 7 | (t >> 3 & 8 ^ 8) if p else t & 7 | t >> 4 & 8)]
         row = (row + 1) % 16                              # the chip looks at some bits of the counter only, so a start past the end still ends
         if row & ends == ends and code != 7: row = 0; a += 256 if hoff & 128 else 48 if n == 44 else n                # rows start on 8 bytes
     return im
