@@ -205,3 +205,35 @@ What changed from the first draft, all agreed by the owner:
 - **A waiting sound starts at the end or at the loop.** The draft did not say what happens after a sound that loops, which never ends.
 - **32,000 a second instead of 48,000:** enough for an octave and a half above 11,025, and a third less to read.
 - Also: the end flags are cleared by writing, a stopped voice fades, the steady level is taken out, and the trial starts with the hardest case.
+
+## Second review, before the trial (2027-01-01)
+
+Against `dev` [2ea6344](https://github.com/coco-workshop/coco3-gime87-tang/commit/2ea6344386154ba0f8ce1ca8dc453a88c3259c39), which has the function registers, the reads of four words and the sprite pointer. Read in the source and calculated; nothing simulated.
+
+**Holds:** functions $40-$44 and bit 2 of $FF89 are free. (Bit 2 is also the dropped speech cartridge's, in builds that still have it: one or the other, never both.)
+
+**Simpler than thought**
+
+- **A voice's entry is exactly one read of four words,** if the table starts at a multiple of 256, as the address register has it.
+- **The arbiter may not need a third asker.** Sound can use the picture's own entrance while neither the picture nor refresh asks, and the answer is steered to whoever asked. The part that decides between CPU and picture then stays as it is.
+  To be tried first.
+
+**Has to be settled**
+
+1. **Short loops cost too much.** A read of four words brings 16 bytes. A loop of 1 or 2 bytes needs a read for each time round: 16 reads a line for eight voices at 32,000, where three are free.
+
+   | Loop, bytes | Reads a line, 8 voices at 32,000, worst alignment |
+   |---|---|
+   | 1 or 2 | 16.3 |
+   | 8 | 4.1 |
+   | 16 | 2.0 |
+   | **32** | **1.5** |
+   | 64 | 1.3 |
+   | none | 1.0 |
+
+   Suggested: a loop has at least 32 bytes. A program writes a shorter waveform out more than once.
+2. **Less time than stated.** With 32 samples held and 16 fetched at a time, a voice at full rate has 16 left when it asks: about 8 lines, not 15. Still ample if sound gets a turn in every line.
+3. **640 dots in 256 colours in turbo is tight:** three turns free, one to one and a half wanted. If the trial shows it does not fit, that mode can read four words at a time, as 704 dots do: about 41 reads a line instead of 161. That changes a
+   mode that works, so only then, and as a change of its own.
+
+**Figures now:** 12 of 46 memory blocks in use; 29 % of the logic basic, 42 % full; best files 1.502 and 1.131 ns.
