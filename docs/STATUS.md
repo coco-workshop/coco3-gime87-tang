@@ -325,6 +325,11 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
 3. ~~When the Tang arrives: first bitstream on hardware, HDMI at 60 and 50 Hz on a real display.~~ Done 2026-12-18
    (T1; Tang bring-up above).
 4. Later, to discuss first: line-timed $FF9F, palette and border effects at 50 Hz (60 Hz only now).
+5. Later, to research first (owner, 2027-01-02): several FPGA images in the Tang's flash chip and what that allows for starting, loading and dividing up
+   the flash. Read so far, in Gowin's UG290-2.7.6E, section 7.5.4 (MULTI BOOT) and the pin table: power-on always loads the image at address 0; each image
+   holds the address of the next; a low pulse of at least 25 ns on RECONFIG_N loads that one; the FPGA's own logic may give the pulse. An image is about
+   0.9 MB, the chip 8 MB. Ideas: a known-good image to fall back to, parts that do not fit into one image, and the rest of the flash for data. Not known
+   yet: whether the Tang Nano 20K brings RECONFIG_N out in a usable way, how long a load takes, and how the CoCo must be held while there is no GIME.
 
 ## Next (boards)
 1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.
