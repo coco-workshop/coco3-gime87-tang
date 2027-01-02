@@ -151,7 +151,7 @@ def font_page_b(w):
         put(20, 4, '44 x 30, 16 dots a letter', 0x10); put(22, 4, '░▒▓█' * 9, 0x28); put(23, 4, '░▒▓█' * 9, 0x28); put(25, 4, '┌──┬──┐ ╔══╦══╗', 0x08); put(26, 4, '└──┴──┘ ╚══╩══╝', 0x08)
     return bytes(v for r in P for c, a in r for v in (c, a))
 def text2_pages(out):
-    """80 x 25: t2page1 for each screen, t2page2, and two fonts made from the enhanced font: bold, and slanted with a band of 16 characters ($80-$8F) that holds one line of text"""
+    """80 x 25: t2page1 for each screen, t2page2, and two fonts made from the enhanced font: bold, and slanted; t2band: 16 letters that the last screen puts at $80-$8F of the slanted one, and the characters that belong there"""
     sys.path.insert(0, G + '/font'); import mkfont; N = mkfont.font(); F = [[mkfont.dots(N, c, r) for r in range(8)] for c in range(256)]
     def page(): return [[(32, 0)] * 80 for _ in range(50)]
     def put(P, y, x, t, a=0):
@@ -181,7 +181,7 @@ def text2_pages(out):
         for k in range(5): put(P, y, 16 * k, [0x80 + i for i in range(16)], 0x40 | 8 * ((y - 15) // 2 + 1))
     put(P, 22, 4, 'This line must not move.', 0x20); save('t2page2.bin', P, 25)
     low = range(128); bold = [[v | v >> 1 if c in low else v for v in F[c]] for c in range(256)]; slant = [[(v >> 1 if r < 3 else v << 1 & 255 if r > 4 else v) if c in low else v for r, v in enumerate(F[c])] for c in range(256)]
-    for i, c in enumerate(b'GIME-TANG FONTS '): slant[0x80 + i] = F[c]
+    open(out + '/t2band.bin', 'wb').write(bytes(v for c in b'GIME-TANG FONTS ' for v in F[c]) + bytes(v for c in range(0x80, 0x90) for v in slant[c]))
     open(out + '/t2fonts.bin', 'wb').write(bytes(v for f in (bold, slant) for c in f for v in c))
 def sg6_page():
     vdg = lambda t: [ord(c) - 96 if 'a' <= c <= 'z' else ord(c) & 63 | 64 for c in t.ljust(32)]

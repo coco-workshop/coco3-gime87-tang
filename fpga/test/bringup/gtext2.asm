@@ -130,28 +130,39 @@ STEPS   equ     4
 steps   fdb     card,one,two,both
 one     ldd     #$1004
         bra     on1
-two     ldd     #$1008
+two     ldx     #band+128       the characters that belong there, after the last screen used them
+        lbsr    put
+        ldd     #$1008
 on1     lda     #$E8
 on2     pshs    a
         lda     #$10
-        bsr     fn
-        bsr     load
+        lbsr    fn
+        lbsr    load
         lda     #$05            the font bit as well
-        bsr     knock
+        lbsr    knock
         ldx     #tpal
         ldy     #$0475
         puls    a
-        bra     scrn
+        lbra    scrn
 both    inc     moving
+        ldx     #band
+        lbsr    put
         ldb     #$0C
         lda     #$EA
         bra     on2
+* 16 characters from X to $80-$8F of font 2, in RAM
+put     ldy     #ROLL
+pu1     ldd     ,x++
+        std     ,y++
+        cmpy    #ROLL+128
+        bne     pu1
+        rts
 load    ldd     #$1107          both fonts: from $076000
-        bsr     fn
+        lbsr    fn
         ldd     #$1260
-        bsr     fn
+        lbsr    fn
         ldd     #$1303
-        bra     fn
+        lbra    fn
 * the band one dot to the left, in RAM; then font 2 again from there. The FPGA copies it below the picture, so no half-moved letters
 roll    ldx     #ROLL
         ldb     #8
@@ -169,7 +180,7 @@ ro2     rol     -8,y
         bne     ro1
         puls    b
         ldd     #$1268
-        bsr     fn
+        lbsr    fn
         ldd     #$1302          font 2 alone, 2,048 bytes further
         lbra    fn
         endc
@@ -184,6 +195,9 @@ cpal    fcb     9,0,0,0,0,0,0,0,63,0,0,0,0,0,0,0
 step    fcb     0
 held    fcb     0
 moving  fcb     0
+        ifeq    SC-92
+band    includebin "t2band.bin"
+        endc
 texts   include "genhtext.asm"
         fdb     0
         org     PIC
