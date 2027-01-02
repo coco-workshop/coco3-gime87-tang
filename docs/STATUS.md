@@ -333,6 +333,9 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
    holds the address of the next; a low pulse of at least 25 ns on RECONFIG_N loads that one; the FPGA's own logic may give the pulse. An image is about
    0.9 MB, the chip 8 MB. Ideas: a known-good image to fall back to, parts that do not fit into one image, and the rest of the flash for data. Not known
    yet: whether the Tang Nano 20K brings RECONFIG_N out in a usable way, how long a load takes, and how the CoCo must be held while there is no GIME.
+6. Later, once the code runs in a CoCo (owner, 2027-01-02): a small 6809 sound library for the sample player, out of `fpga/test/bringup/modplay.asm`: play a song, play an effect, fade out. To settle then: its tick from the GIME's timer or
+   called by the program (split screens use the timer), other interrupts let in during a tick (up to about 5 ms with 8 channels at 1.79 MHz), one voice a channel so that a 4-channel song leaves four for effects, and a check
+   that the sample player is there at all.
 
 ## Next (boards)
 1. ~~Fit template in the computer, paper strips for the cables, test print of the plug, the Tang alone.~~ Done by 2026-12-28.
