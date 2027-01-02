@@ -211,6 +211,7 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 | 176 x 240, 256 colours | 176 | 42,240 | $C0 | $53 |
 | 352 x 480, 16 colours | 176 | 84,480 | $C0 | $D2 |
 | 704 x 480, 4 colours | 176 | 84,480 | $C0 | $D1 |
+| 704 x 480, 16 colours (2027-01-01) | 352 | 168,960 | $C0 | $D6 |
 | Text 88 x 60, with attributes; without | 176; 88 | 10,560; 5,280 | $43 | $D1; $D0 |
 | Text 88 x 30, with attributes; without | 176; 88 | 5,280; 2,640 | $43 | $51; $50 |
 | Text 44 x 30, with attributes; without | 88; 48 | 2,640; 1,440 | $43 | $41; $40 |
@@ -220,13 +221,13 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 - **Text (2026-12-31):** $FF98 bit 6 without bit 7, and $FF99 bit 2 = 0: 88 columns with bit 4, 44 without, where a GIME87 has 64 and 32. With bit 2 = 1 (40 and 80 columns), or locked, bit 6 does nothing in text.
   Both fonts, attributes, underline and blink as in the other widths. 9, 10 and 11 lines a row (the other values of $FF98 bits 2-0) give 26, 24 and 21 whole rows in 240 lines. 44 columns without
   attributes take 48 bytes a row, the last 4 not shown, since a row starts on a multiple of 8 bytes. 44 x 60 works too ($C1, $C0).
-- **480 lines:** $FF99 bit 7, as for 450 lines, with rows of 88 and 176 bytes in any of their colours. With 352 it does nothing: that needs longer memory reads ("Possible experiment", below).
+- **480 lines:** $FF99 bit 7, as for 450 lines, with rows of 88 and 176 bytes in any of their colours. With 352 in 16 colours too (2027-01-01): both rows of a line are then read four words at a time, and $FF9F bit 7 does nothing in them (our choice; with 240 lines it does). With 704 bytes bit 7 does nothing.
 - **Height:** $FF99 bits 6-5 = 10 is 240 lines with these rows (raster lines 17 to 256 at 60 Hz, 44 to 283 at 50 Hz) and 210 with all others. 192, 199 and 225 lines work too.
 - **Why 352 and not 360:** the start address counts in steps of 8 bytes; a row of 360 dots has 180.
 - **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
 - **Interrupts:** HBORD comes at the picture's new right edge, 32 fine dots (2.2 us) after that of 320 dots; VBORD after line 240. At 60 Hz only 23 lines are left outside the picture, 38 with 225 lines.
 - **704 dots in 256 colours (2027-01-01):** rows of 704 bytes, read four words (16 bytes) at a time, the first mode to do so; all others read as before. In turbo such a read may start up to three clocks less late, and no CPU cycle gets longer. $FF99 bit 7 does nothing with these rows, nor does $FF9F bit 7: no ring of 256 bytes (our choice). The offset in $FF9F bits 0-6 works.
-- **Planned** (owner, 2026-12-31): 704 x 480 in 16 colours ($FF99 = $D6) and 352 x 480 in 256 ($D7), the same way. **Then (owner, 2027-01-01):** 704 x 480 in 256 colours ($DF), with 640 x 450 in 256: both need a row buffer twice as large. CALCULATED: 704 x 480 takes about 90 reads of four words a line of the 102 there are at 1.79 MHz at worst, the tightest of all; a picture is 337,920 bytes. To be simulated before it is promised.
+- **Planned (owner, 2027-01-01):** 704 x 480 in 256 colours ($DF), with 640 x 450 in 256: both need a row buffer twice as large. CALCULATED: 704 x 480 takes about 90 reads of four words a line of the 102 there are at 1.79 MHz at worst, the tightest of all; a picture is 337,920 bytes. To be simulated before it is promised.
 - **How a program tests for them:** the identification byte of $FF8A is $A4 or more ([REGISTERS.md](REGISTERS.md)).
 
 ## Decisions
