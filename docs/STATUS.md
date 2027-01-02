@@ -340,6 +340,8 @@ paths; lowest clk108 Fmax 114.57 MHz against 114.55 MHz, worst slack 0.001 ns.
    - **Block copier ("blitter"):** copies, fills and draws images in RAM, with a see-through colour; 3 to 5 % of the chip. For what sprites don't do: backgrounds, tiles, windows, clearing, filled shapes. It would be the first part that
      writes to RAM beside the CPU and the picture; so far only reads are lent out.
    - **3D math:** rotates and projects a list of points in RAM; 2 to 4 %. One of the chip's 48 multipliers is in use.
+   - **Floating point:** add, subtract, multiply, divide, square root; 5 to 10 %. In Color BASIC's own number format a small patch could make BASIC programs calculate faster unchanged (guess: 1.5 to 2 times overall). Here one
+     calculation at a time through the function registers does pay: the 6809 needs a thousand cycles and more for one.
    - **Decompressor:** 1 to 2 %. Not worth it: single multiplications through the function registers, where getting the numbers in and out would eat most of the gain.
 
 ## Next (boards)
