@@ -10,6 +10,8 @@ merged back once verified.
 - **`dev` holds everything again (owner, 2026-12-29):** the virtual sound cartridges and the enhanced modes were merged into it before the first run in a CoCo; `main` still
   waits for that run. Way back: `dev` 064ba24, the last without them, is also what the file for the first carrier test is built from.
 - **Function registers (owner, 2027-01-01),** branch `sprites`, way back `dev` 7ea94e9: the second key at $FF8A, as reserved in REGISTERS.md; the identification byte is $A5. Simulated at three speeds (`sim/bfm_fnreg.v`, 38 checks each), `bfm_devsw.v` unchanged but for the identification. Not run on a board.
+- **Text in 16 colours and loaded fonts (owner, 2027-01-02),** branch `text-modes`, way back `dev` acd76c7: function registers $10-$13 in place of the GIME bits first drafted, so nothing old gets a second meaning. 195 screens, every dot, 0 wrong, also
+  with eight voices playing; thirteen timing builds pass, best 1.145 ns base and 0.874 full; two memory blocks. Not yet seen on a Tang.
 - **Sample player, finished (owner's picks, 2027-01-01/02),** branch `sample-voices`, way back `dev` e47faad: eight voices with pitch, left and right volume, loops of any length, soft starts and stops. Over a million ticks with random
   sounds against a separate model, 0 wrong; 132 screens with eight voices, nothing late, nothing wrong; thirteen timing builds pass, best 1.387 ns base and 1.038 full. A MOD song player for the bare Tang (`SET=mod`) plays a 4-channel
   song of 1:05 exactly as libxmp does; **on Tang 3: sounds right, no sample late** (owner, by ear, 2027-01-02). An 8-channel song of half a megabyte, read from the Tang's flash chip, plays there too: sounds right (owner, by ear), no sample late. Not run in a CoCo.

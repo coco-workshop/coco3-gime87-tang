@@ -14,8 +14,8 @@ the review's notes at the end. Left out here: comparisons with other machines an
 | [Sprites: load list](sprites-load-list.md) | animation; one layout in RAM for sprites and tiles | proposed |
 | [Tilemap backgrounds](tilemap.md) | one or two scrolling layers | proposed |
 | [Sample player](sample-player.md) | 8 voices of sampled sound from RAM, over HDMI | **agreed;** **built** 2027-01-02, except one option: lining up the next sound of a voice to follow without a gap |
-| [More columns and colours in text](text-modes.md) | 117 x 60, then 16 colours, then 256 colours | proposed, **low priority** |
-| [Fonts loaded by the program](loadable-fonts.md) | two fonts of 256 characters of the program's own, copied from RAM | proposed, after 117 columns |
+| [More columns and colours in text](text-modes.md) | 117 x 60, 16 colours, 256 colours | 16 colours **built** 2027-01-02; the rest proposed, **low priority** |
+| [Fonts loaded by the program](loadable-fonts.md) | two fonts of 256 characters of the program's own, copied from RAM | **built** 2027-01-02 |
 
 Also on file, in [ENHANCED-MODES.md](../ENHANCED-MODES.md): 640 x 450 in 256 colours (longer memory reads), palette bank and colour cells.
 

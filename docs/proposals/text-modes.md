@@ -1,6 +1,6 @@
 # GIME-TANG: more columns and more colours in text (proposal)
 
-> **Status:** **Proposed, low priority (owner, 2027-01-01).** The owner has seen the mock-ups and likes them. Nothing is built or simulated. [All proposals](README.md)
+> **Status:** **Phase 2, 16 colours, is built (2027-01-02),** switched by function register $10 instead of a bit of $FF99; see [REGISTERS.md](../REGISTERS.md). Phases 1 and 3 are proposed; their bits: 117 columns as drafted below, 256 colours $10 bit 1. [All proposals](README.md)
 
 2027-01-01.
 
