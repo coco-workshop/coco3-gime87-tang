@@ -208,16 +208,24 @@ module gime_tang_top #(
         assign fn_ptr=fn_num==8'h20 ? {ptr_on,7'd0} : fn_num==8'h2c ? ptr_x[15:8] : fn_num==8'h2d ? ptr_x[7:0] : fn_num==8'h2e ? ptr_y : 8'd0;
     end else assign fn_ptr=8'd0;
     endgenerate
-    // Text in the enhanced modes (docs/REGISTERS.md): $10 bit 0: 16 colours for letter and background. A reset clears it unless KEEP is set.
-    reg [7:0] text_ctl=0;
+    // Text in the enhanced modes (docs/REGISTERS.md): $10 bit 0: 16 colours for letter and background; bits 3-2: whose letters, with $FF8A bit 2 on. $11 and $12: a font's address / 256, a multiple of
+    // 2,048; $13: copy it, bit 0 into font 1, bit 1 into font 2; read: still to be copied. A reset clears $10 unless KEEP is set; the fonts stay.
+    reg [7:0] text_ctl=0; reg [11:0] font_from=0; wire [1:0] fl_we; wire [8:0] fl_wa; wire [31:0] fl_wd; wire fl_open;
+    wire f_want, f_got, f_lwe; wire [22:4] f_addr;
     generate if (ENABLE_ENHANCED!=0) begin : text_functions
-        localparam [7:0] TEXT_BITS=8'h01;
+        localparam [7:0] TEXT_BITS=8'h0d; reg go=0; reg [1:0] which=0; wire [1:0] left;
         always @(posedge clk108 or negedge board_reset_n)
             if (!board_reset_n) text_ctl<=0;
             else if (!socket_reset_n) begin if (!control[1]) text_ctl<=0; end
             else if (fn_write && fn_num==8'h10) text_ctl<=cpu_write_data & TEXT_BITS;
-        assign fn_txt=fn_num==8'h10 ? text_ctl : 8'd0;
-    end else assign fn_txt=8'd0;
+        always @(posedge clk108) begin
+            go<=fn_write && fn_num==8'h13; which<=cpu_write_data[1:0];
+            if (fn_write && fn_num==8'h11) font_from[11:5]<=cpu_write_data[6:0];
+            if (fn_write && fn_num==8'h12) font_from[4:0]<=cpu_write_data[7:3];
+        end
+        gime_font_copy fonts(.clk(clk108),.reset_n(sdram_reset_n),.from(font_from),.go(go),.which(which),.left(left),.open(fl_open),.want(f_want),.addr(f_addr),.got(f_got),.got_lwe(f_lwe),.data(sd_dout32),.we(fl_we),.wa(fl_wa),.wd(fl_wd));
+        assign fn_txt=fn_num==8'h10 ? text_ctl : fn_num==8'h11 ? {1'b0,font_from[11:5]} : fn_num==8'h12 ? {font_from[4:0],3'd0} : fn_num==8'h13 ? {6'd0,left} : 8'd0;
+    end else assign fn_txt=8'd0, fl_we=2'd0, fl_wa=9'd0, fl_wd=32'd0, f_want=1'b0, f_addr=19'd0;
     endgenerate
     wire signed [17:0] sample_left, sample_right;
     wire orch_on=devices[3];
@@ -402,7 +410,7 @@ module gime_tang_top #(
         .gime_trace_dma_line(gime_trace_dma_line),
         .mmu_register_debug(mmu_register_debug),
 `ifndef OLD_RENDERER
-        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.text_16(text_ctl[0]),.sg6(ENABLE_ENHANCED!=0 && control[3]),
+        .beam_rd_addr(beam_rd_addr),.beam_rd_data(beam_rd_data),.enhanced(enhanced),.text_font(ENABLE_ENHANCED!=0 && control[2]),.text_16(text_ctl[0]),.text_fonts(text_ctl[3:2]),.fl_we(fl_we),.fl_wa(fl_wa),.fl_wd(fl_wd),.fl_open(fl_open),.sg6(ENABLE_ENHANCED!=0 && control[3]),
         .pointer_on(ptr_on && enhanced),.pointer_x(ptr_x),.pointer_y(ptr_y),.pointer_new(ptr_new),.refresh_due(refresh_due),.row640(row640),.cpu_slow(cpu_slow),
 `endif
         .raster_debug(raster_debug));
@@ -653,10 +661,11 @@ module gime_tang_top #(
         .tmds_clk_n(tmds_clk_n),.tmds_data_p(tmds_data_p),
         .tmds_data_n(tmds_data_n));
 
+    wire s_want, s_got, s_lwe, sh_busy; wire [22:4] s_addr;
     // The sample player: functions $40 and $41 the table's address / 256, $42 start and $43 update the voices whose bits are 1, $44 clears their end flags; read: $42 not read yet, $43 playing, $44 ended,
     // $45 samples that came too late. A reset stops it, and so does $FF89 bit 2 off.
     generate if (ENABLE_SAMPLES!=0) begin : sample_player
-        reg [14:0] table_at=0; reg start=0, update=0, clear=0; reg [7:0] which=0; wire [7:0] waiting,playing,ended,late_n; wire want,got,got_lwe,busy; wire [22:4] sa;
+        reg [14:0] table_at=0; reg start=0, update=0, clear=0; reg [7:0] which=0; wire [7:0] waiting,playing,ended,late_n; wire want, got=s_got, got_lwe=s_lwe, busy=sh_busy; wire [22:4] sa; assign s_want=want, s_addr=sa;
         always @(posedge clk108) begin
             start<=fn_write && fn_num==8'h42; update<=fn_write && fn_num==8'h43; clear<=fn_write && fn_num==8'h44; which<=cpu_write_data;
             if (fn_write && fn_num==8'h40) table_at[14:8]<=cpu_write_data[6:0];
@@ -666,11 +675,17 @@ module gime_tang_top #(
         reg rn=0; always @(posedge clk108) rn<=machine_reset_n && devices[2] && (rn || !busy);
         gime_samples samples(.clk(clk108),.reset_n(rn),.tick48(tick48),.table_at(table_at),.start(start),.update(update),.clear(clear),.which(which),
             .waiting(waiting),.playing(playing),.ended(ended),.late(late_n),.want(want),.addr(sa),.got(got),.got_lwe(got_lwe),.data(sd_dout32),.left(sample_left),.right(sample_right));
-        gime_mem_share share(.clk(clk108),.reset_n(sdram_reset_n),.pic_req(video_memory_request),.pic_addr(video_memory_addr),.pic_long(video_memory_long),.pic_free(video_memory_free),
-            .pic_ack(video_memory_valid),.pic_lwe(video_memory_lwe),.want(want),.addr(sa),.got(got),.got_lwe(got_lwe),.refresh_due(refresh_due),.busy(busy),
-            .req(sh_req),.req_addr(sh_addr),.req_long(sh_long),.ack(sh_ack),.lwe(sh_lwe));
         assign fn_pcm=fn_num==8'h40 ? {1'b0,table_at[14:8]} : fn_num==8'h41 ? table_at[7:0] : fn_num==8'h42 ? waiting : fn_num==8'h43 ? playing : fn_num==8'h44 ? ended : fn_num==8'h45 ? late_n : 8'd0;
     end else begin
-        assign fn_pcm=8'd0, sample_left=18'd0, sample_right=18'd0, sh_req=video_memory_request, sh_addr=video_memory_addr, sh_long=video_memory_long, video_memory_valid=sh_ack, video_memory_lwe=sh_lwe;
+        assign fn_pcm=8'd0, sample_left=18'd0, sample_right=18'd0, s_want=1'b0, s_addr=19'd0;
     end endgenerate
+    // The picture's entrance to the memory, lent to the sample player and to the font copy
+    wire sh_want, sh_got, sh_glwe; wire [22:4] sh_from;
+    generate if (ENABLE_SAMPLES!=0 || ENABLE_ENHANCED!=0) begin : lent
+        gime_mem_two two(.clk(clk108),.busy(sh_busy),.a_want(s_want),.a_addr(s_addr),.a_got(s_got),.a_lwe(s_lwe),.b_want(f_want),.b_addr(f_addr),.b_got(f_got),.b_lwe(f_lwe),.want(sh_want),.addr(sh_from),.got(sh_got),.lwe(sh_glwe));
+        gime_mem_share share(.clk(clk108),.reset_n(sdram_reset_n),.pic_req(video_memory_request),.pic_addr(video_memory_addr),.pic_long(video_memory_long),.pic_free(video_memory_free),
+            .pic_ack(video_memory_valid),.pic_lwe(video_memory_lwe),.want(sh_want),.addr(sh_from),.got(sh_got),.got_lwe(sh_glwe),.refresh_due(refresh_due),.busy(sh_busy),
+            .req(sh_req),.req_addr(sh_addr),.req_long(sh_long),.ack(sh_ack),.lwe(sh_lwe));
+    end else assign sh_req=video_memory_request, sh_addr=video_memory_addr, sh_long=video_memory_long, video_memory_valid=sh_ack, video_memory_lwe=sh_lwe, sh_busy=1'b0, s_got=1'b0, s_lwe=1'b0, f_got=1'b0, f_lwe=1'b0;
+    endgenerate
 endmodule
