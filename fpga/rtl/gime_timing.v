@@ -15,6 +15,7 @@ module gime_timing #(
     input clk, reset_n, fast_mode, turbo,
     input acc_ready,
     output reg e, q, output e_pin, q_pin,
+    output reg both_low=1,                               // !e && !q, from one register (timing, 2027-01-01)
     output reg e_rise, e_fall, video_tick, video_e_fall,
     output reg scan_go, output reg turbo_active
 );
@@ -31,11 +32,12 @@ module gime_timing #(
     wire q_clr=fast_mode ? phase[3:0]==10 : phase==22;
     wire e_clr=fast_mode ? phase[3:0]==14 : phase==30;
     // Change mode only just after E falls, with both clocks low.
-    wire may_switch=!e && !q && t<8;
-    task qs; begin q<=1; q_pad<=1; end endtask
-    task qc; begin q<=0; q_pad<=0; end endtask
-    task es; begin e<=1; e_pad<=1; e_rise<=1; end endtask
-    task ec; begin e<=0; e_pad<=0; e_fall<=1; t<=1; ec_now=1; end endtask
+    wire may_switch=both_low && t<8;
+    reg e_n, q_n;      // what e and q become at this edge
+    task qs; begin q<=1; q_n=1; q_pad<=1; end endtask
+    task qc; begin q<=0; q_n=0; q_pad<=0; end endtask
+    task es; begin e<=1; e_n=1; e_pad<=1; e_rise<=1; end endtask
+    task ec; begin e<=0; e_n=0; e_pad<=0; e_fall<=1; t<=1; ec_now=1; end endtask
     // Turbo threshold compares kept as registers (timing, Gowin 2026-12-12): each flag is the compare below for the
     // value t takes at the next edge (t+1, or t=1 after ec), so the flags equal the live compares at every clock
     // (sim/boot_sync.sv checks this). Live forms:
@@ -49,12 +51,12 @@ module gime_timing #(
     wire [6:0] f_inc = flags(t_next_inc), f_ec = flags(9'd1);
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin
-            step<=0; phase<=0; t<=0; e<=0; q<=0; e_pad<=0; q_pad<=0;
+            step<=0; phase<=0; t<=0; e<=0; q<=0; both_low<=1; e_pad<=0; q_pad<=0;
             e_rise<=0; e_fall<=0; video_tick<=0; video_e_fall<=0;
             scan_go<=0; turbo_active<=0;
             {ge_q,ge_e,ge_qf,ge_ef,ge_lim,eq_scan,ge_scan}<=flags(9'd0);
         end else begin
-            ec_now=0;
+            ec_now=0; e_n=e; q_n=q;
             step<=step+1'b1; if (t!=255) t<=t+1'b1;
             e_rise<=0; e_fall<=0; video_tick<=0; video_e_fall<=0; scan_go<=0;
             if (master) begin
@@ -78,6 +80,7 @@ module gime_timing #(
                 if (q_clr && e) qc;
                 if (e_clr && e) ec;
             end
+            both_low<=!e_n && !q_n;
             // Next flags: after ec, t=1; otherwise t+1.
             {ge_q,ge_e,ge_qf,ge_ef,ge_lim,eq_scan,ge_scan} <= ec_now ? f_ec : f_inc;
         end

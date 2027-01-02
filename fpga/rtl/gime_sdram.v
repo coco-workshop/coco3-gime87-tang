@@ -68,7 +68,8 @@ module gime_sdram
     input             resetn,
     input             rd,           // command: read
     input             long_rd,      // with rd: four words
-    output reg [127:0] long_data,   // valid with data_ready, until the next long read
+    output reg [127:0] long_data,   // valid with data_ready, until the next long read (test T6; the core takes the words from dout32 as they come)
+    output reg        long_we,      // in a long read, for each of the four words: it is on dout32 in this clock
     input             wr,           // command: write
     input             refresh,      // command: auto refresh. 4096 refresh cycles in 64ms. Once per 15us.
     input      [22:0] addr,         // byte address
@@ -117,13 +118,15 @@ assign SDRAM_DQM = FF_SDRAM_DQM;
 assign busy = ff_busy;
 assign data_ready = ff_data_ready;
 
-reg [2:0] state;
-localparam INIT = 3'd0;
-localparam CONFIG = 3'd1;
-localparam IDLE = 3'd2;
-localparam READ = 3'd3;
-localparam WRITE = 3'd4;
-localparam REFRESH = 3'd5;
+// What the controller is doing. An operation's clocks are counted by one bit moving along rs (read), ws (write) or fs (refresh): bit n is clock n of the drawings below. nand2mario's controller, and
+// this one until 2027-01-01, compared a state and a five-bit counter instead, the longest path of some builds. Same commands at the same clocks: proved in fpga/sim/sdram_same.sh.
+reg [1:0] state;
+localparam INIT = 2'd0;
+localparam CONFIG = 2'd1;
+localparam IDLE = 2'd2;
+localparam OPERATION = 2'd3;
+localparam integer RL = T_RCD+CAS+5, WL = T_RCD+T_WR+T_RP, FL = T_RC;
+reg [RL:1] rs; reg [WL:1] ws; reg [FL:1] fs;
 
 // RAS# CAS# WE#
 localparam CMD_SetModeReg=3'b000;
@@ -138,7 +141,7 @@ localparam [2:0] BURST_LEN = 3'b1;      // burst length 2
 localparam BURST_MODE = 1'b0;           // sequential
 localparam [10:0] MODE_REG = {2'b01, 2'b0, CAS[2:0], BURST_MODE, BURST_LEN};   // bit 9: single writes
 
-reg is_long; initial long_data = 0;
+reg is_long; initial long_data = 0; initial long_we = 0;
 reg cfg_now;            // pulse for configuration
 reg [4:0] cycle;
 
@@ -158,13 +161,14 @@ always @(posedge clk or negedge resetn) begin
         FF_SDRAM_A <= {ROW_WIDTH{1'b0}};
         FF_SDRAM_BA <= {BANK_WIDTH{1'b0}};
         {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_NOP;
-        state <= INIT; is_long <= 1'b0;
+        state <= INIT; is_long <= 1'b0; rs <= 0; ws <= 0; fs <= 0;
         cycle <= 5'd0;
     end else
     begin
         cycle <= cycle == 5'd31 ? 5'd31 : cycle + 5'd1;
         // defaults
         {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_NOP;
+        rs <= rs << 1; ws <= ws << 1; fs <= fs << 1;
         casex ({state, cycle})
             // wait 200 us on power-on
             {INIT, 5'bxxxxx} : if (cfg_now) begin
@@ -198,24 +202,24 @@ always @(posedge clk or negedge resetn) begin
                 state <= IDLE;
                 ff_busy <= 1'b0;              // init&config is done
             end
-            
+            default: ;
+        endcase
+
             // read/write/refresh
-            {IDLE, 5'bxxxxx}: if (rd | wr) begin
+            if (state == IDLE) begin if (rd | wr) begin
                 // bank activate
                 {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_BankActivate;
                 FF_SDRAM_BA <= addr[ROW_WIDTH+COL_WIDTH+BANK_WIDTH-1+1 : ROW_WIDTH+COL_WIDTH+1];    // bank id
                 FF_SDRAM_A <= addr[ROW_WIDTH+COL_WIDTH-1+1:COL_WIDTH+1];      // 12-bit row address
-                state <= rd ? READ : WRITE; is_long <= rd && long_rd;
-                cycle <= 5'd1;
+                state <= OPERATION; rs[1] <= rd; ws[1] <= !rd; is_long <= rd && long_rd;
                 ff_busy <= 1'b1;
             end else if (refresh) begin
                 // auto-refresh
                 // no need for precharge-all b/c all our r/w are done with auto-precharge.
                 {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_AutoRefresh;
-                state <= REFRESH;
-                cycle <= 5'd1;
+                state <= OPERATION; fs[1] <= 1'b1;
                 ff_busy <= 1'b1;
-            end
+            end end
 
             // read sequence
             //  cycle  / 0 \___/ 1 \___/ 2 \___/ 3 \___/ 4 \___/ 5 \___
@@ -227,33 +231,34 @@ always @(posedge clk or negedge resetn) begin
             //                 `-T_RCD-'------CAS------'
             // Pre-drive column address and DQM a complete controller clock
             // before the phase-shifted SDRAM samples the READ command.
-            {READ, T_RCD-5'd1}: begin
+            if (rs[T_RCD-1]) begin
                 FF_SDRAM_A[10] <= !is_long;    // set auto precharge, in a long read with the second command
                 FF_SDRAM_A[9:0] <= {1'b0, addr[COL_WIDTH-1+1:1]};  // column address
                 FF_SDRAM_DQM <= 4'b0;
                 off <= addr[0];
             end
-            {READ, T_RCD}: begin
+            if (rs[T_RCD]) begin
                 {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_Read;
             end
-            {READ, T_RCD+5'd1}: if (is_long) begin
+            if (rs[T_RCD+1]) if (is_long) begin
                 FF_SDRAM_A[10] <= 1'b1;
                 FF_SDRAM_A[9:0] <= {2'b0, addr[COL_WIDTH-1+1:3], 2'b10};
             end
-            {READ, T_RCD+5'd2}: if (is_long) {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_Read;
-            {READ, T_RCD+CAS+5'd1}: begin
-                read_data <= dq_in; if (is_long) long_data[31:0] <= dq_in;
+            if (rs[T_RCD+2]) if (is_long) {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_Read;
+            if (rs[T_RCD+CAS+1]) begin
+                read_data <= dq_in; long_we <= is_long; if (is_long) long_data[31:0] <= dq_in;
                 ff_data_ready <= !is_long;
             end
-            {READ, T_RCD+CAS+5'd2}: if (is_long) long_data[63:32] <= dq_in;
+            if (rs[T_RCD+CAS+2]) if (is_long) begin long_data[63:32] <= dq_in; read_data <= dq_in; end
             else begin
                 ff_data_ready <= 1'b0;
                 ff_busy <= 0;
-                state <= IDLE;
+                state <= IDLE; rs <= 0;
             end
-            {READ, T_RCD+CAS+5'd3}: long_data[95:64] <= dq_in;
-            {READ, T_RCD+CAS+5'd4}: begin long_data[127:96] <= dq_in; ff_data_ready <= 1'b1; end
-            {READ, T_RCD+CAS+5'd5}: begin
+            if (rs[T_RCD+CAS+3]) begin long_data[95:64] <= dq_in; read_data <= dq_in; end
+            if (rs[T_RCD+CAS+4]) begin long_data[127:96] <= dq_in; read_data <= dq_in; ff_data_ready <= 1'b1; end
+            if (rs[T_RCD+CAS+5]) begin
+                long_we <= 1'b0;
                 ff_data_ready <= 1'b0;
                 ff_busy <= 0;
                 state <= IDLE;
@@ -269,7 +274,7 @@ always @(posedge clk or negedge resetn) begin
             // Pre-drive address, mask and DQ one full clock before WRITE.
             // Previously they changed on the command edge and had only the
             // half-cycle clk108/clk108p phase interval to settle at the RAM.
-            {WRITE, T_RCD-5'd1}: begin
+            if (ws[T_RCD-1]) begin
                 FF_SDRAM_A[10] <= 1'b1;        // set auto precharge
                 FF_SDRAM_A[9:0] <= {1'b0, addr[COL_WIDTH-1+1:1]};  // column address
                 FF_SDRAM_DQM <= addr[0] == 1'd0 ? { 2'b11, wdm } : { wdm, 2'b11 } ;     // only write the correct byte
@@ -277,13 +282,13 @@ always @(posedge clk or negedge resetn) begin
                 dq_out <= {din,din};
                 dq_oen <= 1'b0;                 // DQ output on
             end
-            {WRITE, T_RCD}: begin
+            if (ws[T_RCD]) begin
                 {FF_SDRAM_nRAS, FF_SDRAM_nCAS, FF_SDRAM_nWE} <= CMD_Write;
             end
-            {WRITE, T_RCD+5'd1}: begin
+            if (ws[T_RCD+1]) begin
                 dq_oen <= 1'b1;
             end
-            {WRITE, T_RCD+T_WR+T_RP}: begin  // 2+2+1
+            if (ws[T_RCD+T_WR+T_RP]) begin  // 2+2+1
                 ff_busy <= 0;
                 state <= IDLE;
             end
@@ -294,11 +299,10 @@ always @(posedge clk or negedge resetn) begin
             //  cmd             |Refresh|  NOP  |  NOP  |  NOP  | _Next_
             //  ff_busy     _______/                               \_______
             //                  `------------- T_RC ------------'
-            {REFRESH, T_RC}: begin
+            if (fs[T_RC]) begin
                 state <= IDLE;
                 ff_busy <= 0;
             end
-        endcase
     end
 end
 

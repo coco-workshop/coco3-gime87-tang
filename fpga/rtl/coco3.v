@@ -22,6 +22,7 @@ module coco3 #(
     input             cpu_addr_hi_ff, cpu_addr_hi_fe,   // cpu_addr[15:8]==$FF / $FE, registered with it
     output      [7:0] slot_rom_tab, slot_ext_tab,     // per-block ROM decode tables for the bus
     input             cpu_slot_rom, cpu_slot_ext,     // the bus's entry for cpu_addr[15:13]
+    output            fe_constant,
     output     [79:0] slot_page_tab,                  // RAM page per block, for the bus
     input       [9:0] cpu_page,                       // the bus's entry for cpu_addr[15:13]
     input             cpu_rw_n, cpu_rw_next, cpu_hi_ff_next,        // the second: the next cycle's, a clock before cpu_rw_n takes it
@@ -34,6 +35,7 @@ module coco3 #(
     output      [2:0] sam_s,
     output            e,
     output            q,
+    output            both_low,        // !e && !q
     output            e_pin,
     output            q_pin,
     output            e_rise,
@@ -52,8 +54,8 @@ module coco3 #(
     input             video_memory_valid,
     output            video_memory_request,
     output     [22:0] video_memory_addr,
-    output            video_memory_long,       // four words, in video_memory_ldata
-    input     [127:0] video_memory_ldata,
+    output            video_memory_long,       // four words, each on video_memory_lword with video_memory_lwe
+    input             video_memory_lwe, input [31:0] video_memory_lword,
     output      [7:0] active_height,
     output            frame_mark,
     input             acc_ready,
@@ -145,7 +147,7 @@ module coco3 #(
         .clk(clk), .reset_n(reset_n), .fast_mode(fast_mode), .turbo(turbo),
         .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
-        .e(e), .q(q),
+        .e(e), .q(q), .both_low(both_low),
         .e_pin(e_pin), .q_pin(q_pin),
         .e_rise(e_rise), .e_fall(e_fall),
         .video_tick(compatibility_clock_tick),.video_e_fall(compatibility_clock_sync)
@@ -212,7 +214,7 @@ module coco3 #(
         .clk(clk), .reset_n(core_reset_n), .e(e), .e_fall(e_fall),
         .cpu_addr(cpu_addr), .cpu_addr_hi_ff(cpu_addr_hi_ff), .cpu_addr_hi_fe(cpu_addr_hi_fe),
         .slot_rom_tab(slot_rom_tab), .slot_ext_tab(slot_ext_tab), .cpu_slot_rom(cpu_slot_rom), .cpu_slot_ext(cpu_slot_ext),
-        .slot_page_tab(slot_page_tab), .cpu_page(cpu_page),
+        .slot_page_tab(slot_page_tab), .cpu_page(cpu_page), .fe_constant(fe_constant),
         .cpu_rw_n(cpu_rw_n), .cpu_rw_next(cpu_rw_next), .cpu_hi_ff_next(cpu_hi_ff_next), .cpu_data(cpu_data),
         .serint_n(serint_n), .keyint_n(keyint_n), .cart_n(cart_n),
         .blink(text_blink),
@@ -515,7 +517,7 @@ module coco3 #(
         .clk(clk),.reset_n(core_reset_n),.tick(beam_tick),.x(beam_x),.y(debug_native_y),.last_line(beam_last),.fifty(video_50hz),
         .e(e),.q_in(q),.e_fall(e_fall),.io_page(cpu_addr_hi_ff),.rw_n(cpu_rw_n),.io_addr(cpu_addr[7:0]),.io_data(cpu_data),
         .bank(video_bank),.blink(text_blink),.rdue(refresh_due),.row640(row640),.enh(enhanced),.fnt(text_font),.sg6(sg6),
-        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_long(video_memory_long),.mem_ldata(video_memory_ldata),
+        .mem_req(video_memory_request),.mem_addr(video_memory_addr),.mem_ack(video_memory_valid),.mem_data(video_memory_data32),.mem_long(video_memory_long),.mem_lwe(video_memory_lwe),.mem_lword(video_memory_lword),
         .out_en(b_en),.out_x(b_x),.out_y(b_y),.out_rgb(b_rgb),.out_rgb2(b_rgb2),.out_inside(b_in),.out_mono(b_mono),.out_pmode4(b_p4),.out_css(b_css),.late(),.out_bpi(b_bpi),.out_moch(b_moch),.out_two(b_two));
     gime_beam_output beam_output(.clk(clk),.artifact_mode(artifact_mode),
         .in_en(b_en),.in_x(b_x),.in_y(b_y),.in_rgb(b_rgb),.in_rgb2(b_rgb2),.in_inside(b_in),.in_mono(b_mono),.in_pmode4(b_p4),.in_css(b_css),.in_bpi(b_bpi),.in_moch(b_moch),.in_two(b_two),

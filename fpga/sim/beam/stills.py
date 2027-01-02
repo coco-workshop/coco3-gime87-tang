@@ -28,12 +28,13 @@ def compare(f, o, r):                                               # wrong dots
     full = c[ys[0]-top:][:240, xs[0]-x0:xs[0]-x0+720]; m = np.ones(full.shape, bool); m[top:top+n, x0:x0+w] = 0; return wrong, int(((full != o[:len(full)]) & m).sum()), w * n
 def run(scenes, bench='still_calm'):
     out = OUT + '/s_' + bench; os.makedirs(out, exist_ok=True); open(out + '/ram', 'wb').write(F.ram.tobytes()); ps = []; log = {}
-    for k in range(2):
+    N = 2                               # always two: a few random screens (r5, r27, r41) leave a latch as the screen before had it, so the order matters
+    for k in range(N):
         q = subprocess.Popen([OUT + '/%s/bench' % bench, out + '/ram', out], cwd=rundir(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in writes(r)) + '\n' for n, r in scenes[k::2])); q.stdin.close(); ps.append(q)
+        q.stdin.write(''.join(n + ' ' + ' '.join('%x %x' % x for x in writes(r)) + '\n' for n, r in scenes[k::N])); q.stdin.close(); ps.append(q)
     for q in ps:
         t = q.stdout.read(); assert q.wait() == 0; log.update((l.split()[0], l) for l in t.splitlines())
-    with ThreadPoolExecutor(2) as e: H = list(e.map(lambda s: die(out, *s, 0), scenes))
+    with ThreadPoolExecutor(int(os.environ.get('PROCS', 2))) as e: H = list(e.map(lambda s: die(out, *s, 0), scenes))
     res = []
     for (n, r), f in zip(scenes, H):
         a = np.fromfile(out + '/%s.rgb' % n, np.uint8).reshape(480, 720, 3)[::2] >> 6; o = (a[..., 0] << 4 | a[..., 1] << 2 | a[..., 2]).astype(np.uint8); c = compare(f, o, r)

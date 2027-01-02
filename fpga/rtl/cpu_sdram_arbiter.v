@@ -14,6 +14,7 @@ module cpu_sdram_arbiter #(
     input reset_n,
     input e,
     input q,
+    input both_low,                 // !e && !q, registered (gime_timing.v)
 
     input cpu_req,
     input cpu_wr,
@@ -75,12 +76,12 @@ module cpu_sdram_arbiter #(
     // deliberately shorter than the complete E-low/Q-low quadrant so an
     // SDRAM operation can never be launched immediately before Q announces
     // the next CPU address.
-    wire video_background_slot = (!e && !q && video_slot_open) || video_extra_slot;
+    wire video_background_slot = (both_low && video_slot_open) || video_extra_slot;
     // Refresh must remain available while the VDG is held in reset.  In
     // particular, the ROM sits in SDRAM during the post-load CPU reset hold,
     // so tying refresh eligibility to video_enable loses the boot image
     // before the CPU can fetch its reset vector.
-    wire refresh_background_slot = !e && !q && refresh_slot_open;
+    wire refresh_background_slot = both_low && refresh_slot_open;
 
     assign refresh_due=refresh_count==REFRESH_CYCLES;
     assign cpu_read_now = state==ACTIVE_READ && owner==OWNER_CPU && data_ready;

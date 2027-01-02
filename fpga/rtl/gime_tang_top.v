@@ -45,14 +45,14 @@ module gime_tang_top #(
     reg cpu_release=0;
     wire [15:0] address; wire rw_n, rw_next, hi_ff_next, s_load, address_valid, bus_valid, cycle_open;
     wire [7:0] slot_rom_tab, slot_ext_tab; wire a_slot_rom, a_slot_ext;   // ROM decode per 8K block (S0-S2 timing)
-    wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
+    wire fe_constant; wire [79:0] slot_page_tab; wire [9:0] a_page;                         // RAM page per 8K block (memory timing)
     wire a_hi_ff, a_hi_fe;   // address[15:8]==$FF / $FE from the bus, registered with the address (decode timing)
-    wire e_core,q_core,e_rise,e_fall,scan_go,turbo_active;
+    wire e_core,q_core,eq_low,e_rise,e_fall,scan_go,turbo_active;
     gime_socket_bus bus(.clk(clk108),.reset_n(board_reset_n),.scan_go(scan_go),
         .e_fall(e_fall),.mp(mp),.rw_pin(rw_pin),.lo_oe_n(mp_lo_oe_n),
         .hi_oe_n(mp_hi_oe_n),.addr(address),.addr_hi_ff(a_hi_ff),.addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.addr_slot_rom(a_slot_rom),.addr_slot_ext(a_slot_ext),
-        .slot_page_tab(slot_page_tab),.addr_page(a_page),.rw_n(rw_n),.rw_next(rw_next),.hi_ff_next(hi_ff_next),
+        .slot_page_tab(slot_page_tab),.fe_constant(fe_constant),.addr_page(a_page),.rw_n(rw_n),.rw_next(rw_next),.hi_ff_next(hi_ff_next),
         .s_load(s_load),.address_valid(address_valid),.bus_valid(bus_valid),.cycle_open(cycle_open));
 
     // IL0=/CART, IL1=keyboard, IL2=serial; already active low at the socket.
@@ -97,7 +97,7 @@ module gime_tang_top #(
     wire native_hblank,native_vblank;
     wire video_memory_request,video_memory_valid;
     wire [22:0] video_memory_addr;
-    wire [31:0] video_memory_data32; wire video_memory_long; wire [127:0] video_memory_ldata; wire sd_rd_long;
+    wire [31:0] video_memory_data32; wire video_memory_long; wire video_memory_lwe; wire sd_rd_long;
     wire [9:0] hdmi_source_x;
     wire [7:0] hdmi_source_y;
     wire hdmi_source_valid,hdmi_source_picture_active;
@@ -159,17 +159,19 @@ module gime_tang_top #(
     always @(posedge clk108) begin dev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h8a); vdev_pre<=cpu_release && (a_hi_ff && address[7:0]==8'h89); end
     wire dev_access=cycle_open && dev_pre, vdev_access=cycle_open && vdev_pre;
     wire dev_read=(dev_access || vdev_access) && rw_n && dev_key[1];             // an unlocked read
+    // Acted on a clock after E falls (timing, 2027-01-01): the byte written is caught from the pins up to the clock before, and stands still until E is high again.
+    reg vdev_go=0, dev_go=0, dev_rw=1, dev_47=0, dev_54=0; always @(posedge clk108) begin vdev_go<=e_fall && vdev_access; dev_go<=e_fall && dev_access; dev_rw<=rw_n; dev_47<=cpu_write_data==8'h47; dev_54<=cpu_write_data==8'h54; end
     always @(posedge clk108 or negedge board_reset_n)
         if (!board_reset_n) begin devices<=DEVICES_ON & DEV_BITS; control<=0; dev_key<=0; end
         else if (!socket_reset_n) begin if (!control[1]) control<=0; dev_key<=0; end   // a plain GIME87 again unless told to keep; a half-entered key is gone
-        else if (e_fall && vdev_access) begin if (!rw_n && dev_key[1]) devices<=cpu_write_data & DEV_BITS; end
-        else if (e_fall && dev_access) begin
-            if (rw_n) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: control, read 2: ID, then locked
+        else if (vdev_go) begin if (!dev_rw && dev_key[1]) devices<=cpu_write_data & DEV_BITS; end
+        else if (dev_go) begin
+            if (dev_rw) dev_key<=(dev_key==2'd2) ? 2'd3 : 2'd0;       // read 1: control, read 2: ID, then locked
             else case (dev_key)
-                2'd0: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;
-                2'd1: dev_key<=(cpu_write_data==8'h54) ? 2'd2 : (cpu_write_data==8'h47) ? 2'd1 : 2'd0;
+                2'd0: dev_key<=dev_47 ? 2'd1 : 2'd0;
+                2'd1: dev_key<=dev_54 ? 2'd2 : dev_47 ? 2'd1 : 2'd0;
                 2'd2: begin control<=cpu_write_data & CTL_BITS; dev_key<=0; end
-                default: dev_key<=(cpu_write_data==8'h47) ? 2'd1 : 2'd0;   // after the control read: may start a new key
+                default: dev_key<=dev_47 ? 2'd1 : 2'd0;   // after the control read: may start a new key
             endcase
         end
     wire orch_on=devices[3];
@@ -284,11 +286,11 @@ module gime_tang_top #(
         .s2(1'b0),.artifact_mode(ARTIFACT_MODE),
         .cpu_addr(address),.cpu_addr_hi_ff(a_hi_ff),.cpu_addr_hi_fe(a_hi_fe),
         .slot_rom_tab(slot_rom_tab),.slot_ext_tab(slot_ext_tab),.cpu_slot_rom(a_slot_rom),.cpu_slot_ext(a_slot_ext),
-        .slot_page_tab(slot_page_tab),.cpu_page(a_page),
+        .slot_page_tab(slot_page_tab),.fe_constant(fe_constant),.cpu_page(a_page),
         .cpu_rw_n(rw_n),.cpu_rw_next(rw_next),.cpu_hi_ff_next(hi_ff_next),.cpu_data(cpu_write_data),
         .serint_n(il_s[2]),.keyint_n(il_s[1]),.cart_n(il_s[0]),
         .irq_assert(gime_irq),.firq_assert(gime_firq),.sam_s(machine_sam_s),
-        .e(e_core),.q(q_core),.e_pin(e_out),.q_pin(q_out),
+        .e(e_core),.q(q_core),.both_low(eq_low),.e_pin(e_out),.q_pin(q_out),
         .e_rise(e_rise),.e_fall(e_fall),
         .cpu_mem_read(cpu_mem_read),.cpu_mem_write(cpu_mem_write),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_window(cpu_mem_window),.cpu_mem_addr(cpu_mem_addr),
@@ -297,7 +299,7 @@ module gime_tang_top #(
         .video_memory_data32(video_memory_data32),
         .video_memory_valid(video_memory_valid),
         .video_memory_request(video_memory_request),
-        .video_memory_addr(video_memory_addr),.video_memory_long(video_memory_long),.video_memory_ldata(video_memory_ldata),.active_height(active_height),
+        .video_memory_addr(video_memory_addr),.video_memory_long(video_memory_long),.video_memory_lwe(video_memory_lwe),.video_memory_lword(sd_dout32),.active_height(active_height),
         .frame_mark(frame_mark),
         .acc_ready(acc_ready),
         .scan_go(scan_go),.turbo_active(turbo_active),
@@ -380,7 +382,7 @@ module gime_tang_top #(
         .SDRAM_nWE(O_sdram_wen_n),.SDRAM_nRAS(O_sdram_ras_n),
         .SDRAM_nCAS(O_sdram_cas_n),.SDRAM_CLK(O_sdram_clk),
         .SDRAM_CKE(O_sdram_cke),.SDRAM_DQM(O_sdram_dqm),
-        .clk(clk108),.clk_sdram(clk108p),.resetn(sdram_reset_n),.long_rd(sd_rd_long),.long_data(video_memory_ldata),
+        .clk(clk108),.clk_sdram(clk108p),.resetn(sdram_reset_n),.long_rd(sd_rd_long),.long_data(),.long_we(video_memory_lwe),
         .rd(sd_rd),.wr(sd_wr),.refresh(sd_refresh),.addr(sd_addr),
         .din(sd_din),.wdm(sd_wdm),.dout(sd_dout),.dout32(sd_dout32),
         .data_ready(sd_data_ready),.busy(sd_busy),.enabled(sdram_enabled));
@@ -421,7 +423,7 @@ module gime_tang_top #(
         ) memory(.clk(clk108),.reset_n(sdram_reset_n),
         .loader_start(loader_start),.cpu_access_enable(cpu_memory_service),
         .cpu_bus_valid(bus_valid),.cpu_address_valid(address_valid),
-        .e(e_core),.q(q_core),.e_fall(e_fall),.turbo(turbo_active),.slow_row640(cpu_slow && row640),
+        .e(e_core),.q(q_core),.both_low(eq_low),.e_fall(e_fall),.turbo(turbo_active),.slow_row640(cpu_slow && row640),
         .cpu_mem_read(cpu_mem_read),
         .cpu_mem_write(cpu_mem_write && cpu_bus_active),
         .cpu_mem_is_rom(cpu_mem_is_rom),.cpu_mem_window(cpu_mem_window),.cpu_logical_addr(address),

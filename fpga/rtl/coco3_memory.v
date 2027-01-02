@@ -14,7 +14,7 @@ module coco3_memory #(
 ) (
     input clk, input reset_n, input loader_start,
     input cpu_access_enable, input cpu_bus_valid, input cpu_address_valid,
-    input e, input q, input e_fall,
+    input e, input q, input both_low, input e_fall,
     input turbo,   // turbo E/Q timing in force (write-first rule below)
     input slow_row640,   // 0.89 MHz and the picture has rows of 640 bytes (idle_slot below)
     input cpu_mem_read, input cpu_mem_write, input cpu_mem_is_rom, input cpu_mem_window,   // the last: a RAM cycle although the address is $FFE8 or $FFE9
@@ -428,7 +428,7 @@ module coco3_memory #(
         if (!reset_n) idle_slot<=0;
         else idle_slot<=slow_row640 && e && q && cycle_snapshot_seen && !cpu_req && !pending_read_valid && !write_nonempty && (!cycle_read || current_read_ready);
     cpu_sdram_arbiter arbiter(
-        .clk(clk),.reset_n(reset_n),.e(e),.q(q),
+        .clk(clk),.reset_n(reset_n),.e(e),.q(q),.both_low(both_low),
         .cpu_req(cpu_req),.cpu_wr(cpu_wr),.cpu_addr(request_addr),
         .cpu_wdata(request_wdata),.cpu_ack(cpu_ack),.cpu_rdata(cpu_read_value),
         .cpu_read_now(cpu_read_now),.cpu_read_now_data(cpu_read_now_data),

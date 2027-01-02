@@ -18,6 +18,7 @@ module gime_socket_bus #(
     input       [7:0] slot_rom_tab, slot_ext_tab,  // per-8K-block ROM decode from the registers
     output reg        addr_slot_rom, addr_slot_ext, // the entry for addr[15:13], registered with it (decode timing)
     input      [79:0] slot_page_tab,                 // RAM page per 8K block from the registers
+    input             fe_constant,                   // INIT0 MC3: $FE00-$FEFF is always in page $03F
     output reg  [9:0] addr_page,                     // the entry for addr[15:13], registered with it (memory timing)
     output reg        rw_n,
     output            hi_ff_next,       // what addr_hi_ff takes on this clock
@@ -45,7 +46,7 @@ module gime_socket_bus #(
             if (t == 1) begin addr[7:0] <= mp_iob; hi_oe_n <= 0; end
             if (t == T_HI) begin addr[15:8] <= mp_iob; addr_hi_ff <= mp_iob == 8'hff; addr_hi_fe <= mp_iob == 8'hfe;
                                 addr_slot_rom <= slot_rom_tab[mp_iob[7:5]]; addr_slot_ext <= slot_ext_tab[mp_iob[7:5]];
-                                addr_page <= slot_page_tab[10*mp_iob[7:5] +: 10];
+                                addr_page <= fe_constant && mp_iob == 8'hfe ? 10'h03f : slot_page_tab[10*mp_iob[7:5] +: 10];
                                 rw_n <= rw_s; hi_oe_n <= 1; end
             if (t == T_HI + 1) lo_oe_n <= 0;
             if (t == 31) lo_oe_n <= scan_go;

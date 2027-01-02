@@ -203,7 +203,8 @@ module gime_native_video #(
     // the picture: no HBORD while a width change holds the borders open, no picture or no border at all with LPF 10 set at the
     // right time (measured on a 1987, Luc Dion, gime-measurements section 13). These are the latches of gime_beam_video.v once
     // more (from gime-die), at the chip's own time: that module draws 16 dots later. h = count, k = dot of 8, as there.
-    wire [9:0] pp = compatibility_x>=10'd11 ? compatibility_x-10'd11 : compatibility_x+10'd901;
+    // pp follows compatibility_x a clock late (timing): that moves only with a raster tick, and pp is looked at with the next one
+    reg [9:0] pp=10'd901; always @(posedge clk) pp <= compatibility_x>=10'd11 ? compatibility_x-10'd11 : compatibility_x+10'd901;
     wire [6:0] ph = pp[9:3]; wire [2:0] pk = pp[2:0];
     reg p_open=0, p_s1=0, p_s2=0; reg [3:0] hb_age=15;
     // The line number is compared with all six places first, one clock ahead (timing): it changes at x = 0, count 112, far from the

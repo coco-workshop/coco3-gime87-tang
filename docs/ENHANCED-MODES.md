@@ -226,7 +226,7 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 - **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
 - **Interrupts:** HBORD comes at the picture's new right edge, 32 fine dots (2.2 us) after that of 320 dots; VBORD after line 240. At 60 Hz only 23 lines are left outside the picture, 38 with 225 lines.
 - **704 dots in 256 colours (2027-01-01):** rows of 704 bytes, read four words (16 bytes) at a time, the first mode to do so; all others read as before. In turbo such a read may start up to three clocks less late, and no CPU cycle gets longer. $FF99 bit 7 does nothing with these rows, nor does $FF9F bit 7: no ring of 256 bytes (our choice). The offset in $FF9F bits 0-6 works.
-- **Planned** (owner, 2026-12-31): 704 x 480 in 16 colours ($FF99 = $D6) and 352 x 480 in 256 ($D7), the same way.
+- **Planned** (owner, 2026-12-31): 704 x 480 in 16 colours ($FF99 = $D6) and 352 x 480 in 256 ($D7), the same way. **Then (owner, 2027-01-01):** 704 x 480 in 256 colours ($DF), with 640 x 450 in 256: both need a row buffer twice as large. CALCULATED: 704 x 480 takes about 90 reads of four words a line of the 102 there are at 1.79 MHz at worst, the tightest of all; a picture is 337,920 bytes. To be simulated before it is promised.
 - **How a program tests for them:** the identification byte of $FF8A is $A4 or more ([REGISTERS.md](REGISTERS.md)).
 
 ## Decisions
