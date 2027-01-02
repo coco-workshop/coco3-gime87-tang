@@ -665,7 +665,7 @@ module gime_tang_top #(
     // The sample player: functions $40 and $41 the table's address / 256, $42 start and $43 update the voices whose bits are 1, $44 clears their end flags; read: $42 not read yet, $43 playing, $44 ended,
     // $45 samples that came too late. A reset stops it, and so does $FF89 bit 2 off.
     generate if (ENABLE_SAMPLES!=0) begin : sample_player
-        reg [14:0] table_at=0; reg start=0, update=0, clear=0; reg [7:0] which=0; wire [7:0] waiting,playing,ended,late_n; wire want, got=s_got, got_lwe=s_lwe, busy=sh_busy; wire [22:4] sa; assign s_want=want, s_addr=sa;
+        reg [14:0] table_at=0; reg start=0, update=0, clear=0; reg [7:0] which=0; wire [7:0] waiting,playing,ended,late_n; wire want,got,got_lwe,busy; wire [22:4] sa; assign s_want=want, s_addr=sa, got=s_got, got_lwe=s_lwe, busy=sh_busy;
         always @(posedge clk108) begin
             start<=fn_write && fn_num==8'h42; update<=fn_write && fn_num==8'h43; clear<=fn_write && fn_num==8'h44; which<=cpu_write_data;
             if (fn_write && fn_num==8'h40) table_at[14:8]<=cpu_write_data[6:0];

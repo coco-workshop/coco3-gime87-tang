@@ -25,10 +25,11 @@ NOCARTS = '.ENABLE_ORCHESTRA90(0), .ENABLE_PSG(0), .ENABLE_GMC(0), .ENABLE_SYM12
 # SET=double: two rows of 352 bytes a line, 704 x 480 in 16 colours and 352 x 480 in 256 (genh.asm), and gturbo.asm under such a picture
 # SET=pointer: the trial of one sprite (docs/proposals/sprites.md, step 2) running over the cards and over four of these pictures
 # SET=samples: the trial of the sample player (docs/proposals/sample-player.md, step 2) under two of these pictures and under gturbo.asm with a 640-dot picture
+# SET=text2: text in 16 colours, and fonts loaded by the program (gtext2.asm)
 # SET=mod: modplay.asm, a player for the MOD song $SONG names. It comes from a memory in the FPGA (up to about 54,000 bytes), or with FLASH=1 from the Tang's flash chip at $200000; no song is part of this project
 # SET=menu: three of the border screens with the setup menu's box over them. S1 is no key here: it goes from no box to the message, the three pages and back
-MENU = os.environ.get('SET') == 'menu'; SAMPLES = os.environ.get('SET') == 'samples'; POINTER = os.environ.get('SET') == 'pointer'; TV = os.environ.get('SET') == 'tv'; DOUBLE = os.environ.get('SET') == 'double'; LONG = os.environ.get('SET') == 'long'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = POINTER or SAMPLES or MODES or LONG or DOUBLE or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
-SCREENS = dict(enumerate([71, 3, 23, 43] if POINTER else [3, 25, 71] if SAMPLES else [21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else [58, 59, 60] if LONG else [71, 72, 73] if DOUBLE else range(1, 14), 1)) if ENH else {}
+TEXT2 = os.environ.get('SET') == 'text2'; MENU = os.environ.get('SET') == 'menu'; SAMPLES = os.environ.get('SET') == 'samples'; POINTER = os.environ.get('SET') == 'pointer'; TV = os.environ.get('SET') == 'tv'; DOUBLE = os.environ.get('SET') == 'double'; LONG = os.environ.get('SET') == 'long'; MODES = os.environ.get('SET') == 'modes'; BTEXT = os.environ.get('SET') == 'btext'; TEXT = BTEXT or os.environ.get('SET') == 'text'; BORDER2 = os.environ.get('SET') == 'border2'; BORDER = BORDER2 or MENU or os.environ.get('SET') == 'border'; ENH = TEXT2 or POINTER or SAMPLES or MODES or LONG or DOUBLE or TV or TEXT or BORDER or os.environ.get('SET') == 'enhanced'
+SCREENS = dict(enumerate([91, 92] if TEXT2 else [71, 3, 23, 43] if POINTER else [3, 25, 71] if SAMPLES else [21, 22, 23, 24, 25] if MODES else [36, 37] if BTEXT else [31, 32, 33, 34, 35] if TEXT else list(range(51, 58)) if BORDER2 else [52, 43, 57] if MENU else [41, 42, 43] if BORDER else [61, 62, 3, 64, 23] if TV else [58, 59, 60] if LONG else [71, 72, 73] if DOUBLE else range(1, 14), 1)) if ENH else {}
 if ENH: PROGRAMS = ['GENH%d' % i for i in SCREENS]
 if MOD: PROGRAMS = ['MODPLAY']
 CARDS = {                                   # what each card says: title, then lines
@@ -77,6 +78,9 @@ if DOUBLE: CARDS = {
  2: ('FULL BORDER: 352 X 480 DOTS, 256 COLOURS', 'THE SAME RED STRIPS. EIGHT BANDS IN A WHITE FRAME, FROM THE TOP:', '1  EVERY OTHER LINE       2  A FINE CHECK         3  SLANTED LINES', '4  A COLOUR FOR EACH LINE                        5, 6  ALL 256 COLOURS', '7, 8  SINGLE DOTS, ONE IN EIGHT', 'EVERY LINE IS HALF AS HIGH. IT MUST STAND PERFECTLY STILL.')}
 if SAMPLES: CARDS = {i: ('SAMPLES FROM RAM, UNDER ' + t, 'EIGHT NOTES OVER AND OVER, ABOUT ONE SECOND A ROUND, OVER HDMI.', 'GIME-TANG PLAYS THEM BY ITSELF: 32,000 SAMPLES A SECOND FROM RAM.', 'NO CRACKLE, NO GAP, THE SAME ON THE CARD AND ON THE PICTURE.', 'THE PICTURE MUST STAND PERFECTLY STILL.')
     for i, t in ((1, '320 DOTS, 256 COLOURS'), (3, '704 X 480 DOTS, 16 COLOURS'))}
+if TEXT2: CARDS = {
+ 1: ('TEXT IN 16 COLOURS', 'S1: 16 LETTER COLOURS ACROSS, 16 BACKGROUNDS DOWN, EVERY PAIR.', 'WHERE BOTH ARE THE SAME THE LETTERS CANNOT BE SEEN. NO LINES UNDER LETTERS.', 'S1: THE SAME BYTES WITHOUT IT: 8 AND 8 COLOURS, HALF OF THE LETTERS', 'UNDERLINED. S1: IN 16 COLOURS AGAIN, 50 ROWS, HALF AS HIGH.'),
+ 2: ('FONTS LOADED BY THE PROGRAM', 'S1: FONT 1, BOLD. S1: FONT 2, SLANTED. THE SAME PAGE.', 'S1: BOTH ON ONE SCREEN, AND A BAND OF LETTERS MOVING TO THE LEFT,', 'ONE DOT A FRAME: FONT 2 IS LOADED AGAIN FOR EVERY FRAME.', 'THE BAND MUST RUN SMOOTHLY, WITHOUT TORN OR HALF LETTERS.', 'NOTHING ELSE MAY MOVE OR FLICKER.')}
 if POINTER:
     SAME = ('A POINTER RUNS OVER THIS CARD AND OVER THE PICTURE, AND OFF THE EDGES:', 'A WHITE ARROW WITH A BLACK EDGE, THE SAME SIZE AND SHAPE EVERYWHERE.', 'IT MUST RUN SMOOTHLY, WITHOUT TEARING, AND LEAVE NOTHING BEHIND.')
     CARDS = {i: ('A POINTER OVER ' + t,) + SAME + (l,) for i, t, l in ((1, '704 X 480 DOTS, 16 COLOURS', 'THE PICTURE UNDER IT MUST STAND PERFECTLY STILL.'), (2, '320 DOTS, 256 COLOURS', 'THE PICTURE UNDER IT MUST STAND PERFECTLY STILL.'),
@@ -146,6 +150,39 @@ def font_page_b(w):
             for x in range(36): P[y + 2][x + 3] = (f[(y * 80 + x) * 2], f[(y * 80 + x) * 2 + 1])
         put(20, 4, '44 x 30, 16 dots a letter', 0x10); put(22, 4, '░▒▓█' * 9, 0x28); put(23, 4, '░▒▓█' * 9, 0x28); put(25, 4, '┌──┬──┐ ╔══╦══╗', 0x08); put(26, 4, '└──┴──┘ ╚══╩══╝', 0x08)
     return bytes(v for r in P for c, a in r for v in (c, a))
+def text2_pages(out):
+    """80 x 25: t2page1 for each screen, t2page2, and two fonts made from the enhanced font: bold, and slanted with a band of 16 characters ($80-$8F) that holds one line of text"""
+    sys.path.insert(0, G + '/font'); import mkfont; N = mkfont.font(); F = [[mkfont.dots(N, c, r) for r in range(8)] for c in range(256)]
+    def page(): return [[(32, 0)] * 80 for _ in range(50)]
+    def put(P, y, x, t, a=0):
+        for i, c in enumerate(t if isinstance(t, (bytes, list)) else t.encode('cp437')): P[y][x + i] = (c, a)
+    save = lambda n, P, r: open(out + '/' + n, 'wb').write(bytes(v for q in P[:r] for c, a in q for v in (c, a)))
+    at = lambda l, b: (b >> 3) << 7 | (l < 8) << 6 | (l & 7) << 3 | b & 7
+    P = page(); W = at(15, 0); put(P, 0, 2, 'LETTER', W); put(P, 1, 2, 'BACK', W)
+    for l in range(16): put(P, 1, 12 + 4 * l, '%X' % l, W)
+    for b in range(16):
+        put(P, 2 + b, 4, '%X' % b, W)
+        for l in range(16): put(P, 2 + b, 10 + 4 * l, 'Agy%X' % l, at(l, b))
+    for i, t in enumerate(('The quick brown fox jumps over the lazy dog. 0123456789',) * 5): put(P, 19 + i, 10, t, at(15 - i, 1 + i))
+    for y in range(25): P[25 + y] = P[y]
+    if SCREENS and 91 in SCREENS.values(): save('t2a.bin', P, 50)
+    P = page()
+    for r in range(16):
+        put(P, r + 1, 1, '%X' % r, 0x18)
+        for c in range(16): put(P, r + 1, 4 + 2 * c, [r * 16 + c])
+    put(P, 0, 4, '0 1 2 3 4 5 6 7 8 9 A B C D E F', 0x18)
+    T = ('The quick brown fox jumps', 'over the lazy dog.', '', 'PACK MY BOX WITH FIVE', 'DOZEN LIQUOR JUGS.', '', '0123456789 + - * / = ( )', '', '╔════════════════════╗', '║ Lines still join   ║', '╚════════════════════╝')
+    for i, t in enumerate(T): put(P, 2 + i, 42, t, 8 * (i % 6))
+    save('t2b.bin', P, 25); P = page()
+    for i in range(9): put(P, 1 + i, 4, 'This line is in font 1.', 8 * (i % 6)); put(P, 1 + i, 40, 'And this one is in font 2.', 0x40 | 8 * (i % 6))
+    put(P, 12, 4, 'Both in one line: ', 0x08)
+    for i, t in enumerate('one two one two one two one two'.split()): put(P, 12, 24 + 4 * i, t, 0x40 if i % 2 else 0)
+    for y in (15, 17, 19):
+        for k in range(5): put(P, y, 16 * k, [0x80 + i for i in range(16)], 0x40 | 8 * ((y - 15) // 2 + 1))
+    put(P, 22, 4, 'This line must not move.', 0x20); save('t2page2.bin', P, 25)
+    low = range(128); bold = [[v | v >> 1 if c in low else v for v in F[c]] for c in range(256)]; slant = [[(v >> 1 if r < 3 else v << 1 & 255 if r > 4 else v) if c in low else v for r, v in enumerate(F[c])] for c in range(256)]
+    for i, c in enumerate(b'GIME-TANG FONTS '): slant[0x80 + i] = F[c]
+    open(out + '/t2fonts.bin', 'wb').write(bytes(v for f in (bold, slant) for c in f for v in c))
 def sg6_page():
     vdg = lambda t: [ord(c) - 96 if 'a' <= c <= 'z' else ord(c) & 63 | 64 for c in t.ljust(32)]
     b = [v for t in ('SEMIGRAPHICS 6: 64 X 48 BLOCKS', 'letters stay, lower case too') for v in vdg(t)]; b += [0x80 | i for i in range(64)] + [0xc0 | i for i in range(64)]
@@ -167,6 +204,7 @@ def tables(out, n, sc):
         if sc == 13: L[-1] = (21, 'S2: NEXT SCREEN     S1: SG8, SG12, SG24, THIS CARD')
         if MENU: L[-1] = (21, 'S2: NEXT SCREEN     S1: THE MENU')
         if TV: L[-1] = (21, 'S2: NEXT SCREEN     S1: ' + ('NEXT STEP' if sc == 61 else 'SCANLINES'))
+        if TEXT2: L[-1] = (21, 'S2: NEXT SCREEN     S1: NEXT STEP')
         if TEXT and sc != 31: L[-1] = (21, 'S2: NEXT SCREEN' + ('     S1: NEXT STEP' if sc != 35 else ''))
         assert all(len(l) <= 77 for _, l in L), n; open(out + '/genhtext.asm', 'w').write(''.join(' fdb SCR+%d*160+4\n fcn "%s"\n' % l for l in L))
 
@@ -245,8 +283,10 @@ def prep(out):
             f = lambda b: ' fcb ' + ','.join(map(str, b)) + '\n'
             open(out + '/gtvpic.asm', 'w').write('runs equ *\n' + ''.join(' fcb %d\n' % n + f(r) for n, r in R) + ' fcb 0\n ifeq SC-61\nlabels equ *\n' + ''.join(f(r) for p in P[1:] for r in p) + ' endc\n')
         if SAMPLES: open(out + '/sine64.bin', 'wb').write(bytes(round(127 + 127 * math.sin(i * math.pi / 32)) for i in range(64)))
+        if TEXT2: text2_pages(out)
         for i, sc in SCREENS.items():
-            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm', 61: '/gtv.asm', 62: '/gtv.asm', 64: '/gtv.asm'}.get(sc, '/genh.asm')
+            if TEXT2: open(out + '/t2page1.bin', 'wb').write(open(out + ('/t2a.bin' if sc == 91 else '/t2b.bin'), 'rb').read()[:8000])
+            tables(out, i, sc); a = B + {8: '/genh8.asm', 13: '/genh13.asm', 32: '/gtext.asm', 33: '/gtext.asm', 34: '/gtext.asm', 35: '/gtext.asm', 36: '/gtext.asm', 37: '/gtext.asm', 91: '/gtext2.asm', 92: '/gtext2.asm', 61: '/gtv.asm', 62: '/gtv.asm', 64: '/gtv.asm'}.get(sc, '/genh.asm')
             if sc in (10, 25, 60, 73): a = out + '/genh10.asm'; open(a, 'w').write(stress(open(B + '/gturbo.asm').read(), 320 if sc == 10 else 704 if sc == 60 else 352 if sc == 73 else 640))
             subprocess.run(['lwasm', '--format=decb', '-I', B, '-I', out, '-DSC=%d' % sc, *(['-DPTR=1'] if POINTER else ['-DSMP=1'] + (['-DTONE=1'] if sc == 25 else []) if SAMPLES else []), '-o', out + '/GENH%d.BIN' % i, a], check=True)
     else:
