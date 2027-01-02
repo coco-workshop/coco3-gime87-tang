@@ -13,7 +13,7 @@ Enhanced modes (prototype, 2026-12-28), in both variants, off until bit 0 of $FF
 - The GIME registers and the palette read back what was written while the enhanced modes are on, as on a GIME-X (2026-12-31).
 - Full border: 352 dots in 4, 16 and 256 colours and 704 in 2, 4 and 16, 240 lines, or 480 with rows of up to 176 bytes (2026-12-31).
 - 704 x 240 in 256 colours, full border: $FF98 = $C0, $FF99 = $5F. Its rows are read four words at a time (2027-01-01). Right on a bare Tang; not run in a CoCo.
-- 704 x 480 in 16 colours, full border: $FF98 = $C0, $FF99 = $D6 (2027-01-01). Simulated; not run on a board.
+- 704 x 480 in 16 colours ($FF98 = $C0, $FF99 = $D6) and 352 x 480 in 256 ($D7), full border (2027-01-01). Simulated; not run on a board.
 - Scanlines on HDMI, off: every second row 25, 50 or 75 % darker, chosen when the file is built (`SCANLINES`) until the setup menu can (2027-01-01). Right on a bare Tang; not run in a CoCo.
 - Setup menu, step 1: its box on HDMI with fixed pages. In the bare-Tang test only; normal builds leave it out (2026-12-31).
 - Identification byte $A4: a core with the full-border modes (2026-12-31).

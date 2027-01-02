@@ -110,8 +110,8 @@ module gime_beam_video (
     // come from the buffer, by the way of the 450-line text. 44 columns without attributes take 48 bytes a row, 4 of them not shown: again the 8-byte steps.
     wire full_c = enh && !coco && vmode[6] && (!vmode[7] ? !vres[2] : (vres[4:2]==3'b100 && vres[1:0]!=0 || vres[4:2]==3'b101 && vres[1] || vres[4:2]==3'b110 && !vres[1] || vres[4:0]==5'b11111)); reg full=0; always @(posedge clk) full<=full_c;
     // 111 with CRES 11, rows of 704 bytes: 256 colours, 704 dots (2027-01-01). One word a read is too slow for it, so its rows are read four words at a time. $FF9F bit 7 does nothing in it: no ring of 256 bytes
-    // Rows of 352 bytes with bit 7, two a line (2027-01-01): 704 x 480 in 16 colours (CRES 10). Read four words at a time too, and bit 7 of $FF9F does nothing in them either; in rows of 352 bytes, one a line, it does
-    wire w352_2 = full_c && vmode[7] && vres[7] && vres[4:2]==3'b101 && !vres[0];
+    // Rows of 352 bytes with bit 7, two a line (2027-01-01): 704 x 480 in 16 colours (CRES 10), 352 x 480 in 256 (11). Read four words at a time too, and bit 7 of $FF9F does nothing in them either; in rows of 352 bytes, one a line, it does
+    wire w352_2 = full_c && vmode[7] && vres[7] && vres[4:2]==3'b101;
     reg w_long=0; always @(posedge clk) w_long <= full_c && vmode[7] && vres[3:2]==2'b11 || w352_2;      // rows read four words at a time
     reg dv=0; always @(posedge clk) dv <= enh && !coco && vres[7] && (full_c ? !vres[2] || w352_2 : !vmode[7] || ((vmode[6] && !vres[4] && vres[1] && (!vres[3] || vres[0])) ? !vres[3] : !(vres[4:3]==2'b11 && vres[1:0]==0)));
     wire ahead = wide || dv || full;                               // rows come from the buffer

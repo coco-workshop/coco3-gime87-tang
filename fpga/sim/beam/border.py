@@ -20,6 +20,15 @@ if __name__ == '__main__':
     L += [('fb_at%d_5f' % p, U + at(p), np.concatenate([shifted(p)], 0)) for p in (1, 2, 3)]
     L += [('fb_vs%d_5f' % n, U + [x if x[0] != 0xff9c else (0xff9c, n) for x in screen(0xc3, 0x5f)], pic(0xc3, 0x5f, 0, n)) for n in (1, 5)] + [('fb_bit7_5f', U + screen(0xc0, 0xdf), pic(0xc0, 0x5f)), ('fb_lock_5f', LOCK + PAL16 + screen(0xc0, 0x1f), picture(0x80, 0x1f, [G16[0]] * 256, bd, 1)), ('fb_no_bit6_5f', U + screen(0x80, 0x5f), pic(0x80, 0x5f))]
     L += [('fb_from_%02x%02x_5f' % o, U + screen(*o) + screen(0xc0, 0x5f), pic(0xc0, 0x5f)) for o in ((0x80, 0x1e), (0xc0, 0x07), (0xc0, 0x4f), (0xc0, 0xe7), (0xc0, 0x57), (0xc0, 0x52), (0xc0, 0xd2))] + [('fb_5f_to_%02x%02x' % o, U + screen(0xc0, 0x5f) + screen(*o), pic(*o)) for o in ((0x80, 0x1e), (0xc0, 0x07), (0xc0, 0x4f), (0xc0, 0xe7), (0xc0, 0x57), (0xc0, 0x52), (0xc0, 0xd2))]
+    # two rows of 352 bytes a line, read four words at a time: 704 x 480 in 16 colours, 352 x 480 in 256
+    D = [('fb%s_%02x' % (t, v), sp + U + screen(0xc0, v)[1:], pic(0xc0, v)) for t, sp in (('', fast), ('_turbo', F), ('_slow', slow)) for v in (0xd6, 0xd7, 0xf6, 0xf7, 0xb6, 0x97)]; ND = len(D)
+    D += [('fb_lpr%d_%02x' % (l, v), U + screen(0xc0 | l, v), pic(0xc0 | l, v)) for l in range(1, 7) for v in (0xd6, 0xd7)]
+    D += [('fb_x%02x_%02x%s' % (h, v, t), sp + U + screen(0xc0, v, hoff=h)[1:], pic(0xc0, v, h)) for h in (1, 2, 3, 4, 5, 6, 7, 8, 0x7f, 0x81, 0xd5) for v, t, sp in ((0xd6, '', F), (0xd7, '_s', slow))]
+    D += [('fb_vs%d_%02x' % (n, v), U + [x if x[0] != 0xff9c else (0xff9c, n) for x in screen(0xc3, v)], pic(0xc3, v, 0, n)) for n in (1, 2, 5) for v in (0xd6, 0xd7)]
+    D += [('fb_from_%02x%02x_%02x' % (o + (v,)), U + screen(*o) + screen(0xc0, v), pic(0xc0, v)) for o in ((0x80, 0x1e), (0xc0, 0x4f), (0xc0, 0x87), (0xc0, 0x5f), (0xc0, 0x56), (0xc0, 0xd2)) for v in (0xd6, 0xd7)]
+    D += [('fb_%02x_to_%02x%02x' % ((v,) + o), U + screen(0xc0, v) + screen(*o), pic(*o)) for o in ((0x80, 0x1e), (0xc0, 0x4f), (0xc0, 0x87), (0xc0, 0x5f), (0xc0, 0x56), (0xc0, 0xd2)) for v in (0xd6, 0xd7)]
+    if 'double' in sys.argv: b = E.shots(D) + E.shots(D[:ND], 'still_busy'); print(b, 'wrong'); sys.exit(b > 0)
+    L += D
     if 'long' in sys.argv: b = E.shots(L) + E.shots(L[:NL], 'still_busy'); print(b, 'wrong'); sys.exit(b > 0)
     T += [('fb_lpr%d_%02x' % (l, v), U + screen(0xc0 | l, v), pic(0xc0 | l, v)) for l in range(1, 7) for v in (0x52, 0x53, 0x56, 0x57, 0x51, 0x58, 0xd2, 0xd1)]
     T += [('fb_x%02x_%02x' % (h, v), sp + U + screen(0xc0, v, hoff=h)[1:], pic(0xc0, v, h)) for sp in (F,) for h in (1, 6, 0x7f, 0x81, 0xd5) for v in (0x52, 0x53, 0x56, 0x57, 0x51, 0x59, 0x58, 0xd2, 0xd1)]
@@ -31,7 +40,7 @@ if __name__ == '__main__':
     T += [('fb_from_%02x%02x' % o, U + screen(*o) + screen(0xc0, 0x52), pic(0xc0, 0x52)) for o in O] + [('fb_to_%02x%02x' % o, U + screen(0xc0, 0x52) + screen(*o), pic(*o)) for o in O]
     # what must not change: without bit 6, with CRES 00 and 01, and locked. $FF99 bit 7 does nothing with these rows
     T += [('fb_no_bit6', U + screen(0x80, 0x52), pic(0x80, 0x52)), ('fb_2col', U + screen(0xc0, 0x50), pic(0x80, 0x50)), ('fb_352_4col', U + screen(0xc0, 0x55), pic(0x80, 0x55)), ('fb_160', U + screen(0xc0, 0x5e), pic(0x80, 0x5e)),
-          ('fb_80', U + screen(0xc0, 0x55), pic(0x80, 0x55)), ('fb_128', U + screen(0xc0, 0x5a), pic(0x80, 0x5a)), ('fb_locked', LOCK + PAL16 + screen(0xc0, 0x12), pic(0x80, 0x12)), ('fb_bit7_352', U + screen(0xc0, 0xd6), pic(0xc0, 0x56))]
+          ('fb_80', U + screen(0xc0, 0x55), pic(0x80, 0x55)), ('fb_128', U + screen(0xc0, 0x5a), pic(0x80, 0x5a)), ('fb_locked', LOCK + PAL16 + screen(0xc0, 0x12), pic(0x80, 0x12))]
     # text, 44 and 88 columns: $FF98 bit 6 without bit 7. Attribute bytes with the blink bit are compared with both states
     X = []; tx = lambda n, a, b, sp=fast, h=0, vs=0, k=1, **o: X.append((n, sp + PAL16 + E.KNOCK(k) + [x if x[0] != 0xff9c else (0xff9c, vs) for x in screen(a, b, hoff=h)[1:]], [txt(a, b, h, vs, hide=q, new=k >> 2 & 1, **o) for q in ((0, 1) if b & 1 else (0,))]))
     for t, sp in (('', fast), ('_turbo', F), ('_slow', slow)):

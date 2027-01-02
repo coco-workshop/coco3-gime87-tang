@@ -212,6 +212,7 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 | 352 x 480, 16 colours | 176 | 84,480 | $C0 | $D2 |
 | 704 x 480, 4 colours | 176 | 84,480 | $C0 | $D1 |
 | 704 x 480, 16 colours (2027-01-01) | 352 | 168,960 | $C0 | $D6 |
+| 352 x 480, 256 colours (2027-01-01) | 352 | 168,960 | $C0 | $D7 |
 | Text 88 x 60, with attributes; without | 176; 88 | 10,560; 5,280 | $43 | $D1; $D0 |
 | Text 88 x 30, with attributes; without | 176; 88 | 5,280; 2,640 | $43 | $51; $50 |
 | Text 44 x 30, with attributes; without | 88; 48 | 2,640; 1,440 | $43 | $41; $40 |
@@ -221,7 +222,7 @@ stored turned, and there is junk at the left edge (gime-die, `hwtest/overscan`).
 - **Text (2026-12-31):** $FF98 bit 6 without bit 7, and $FF99 bit 2 = 0: 88 columns with bit 4, 44 without, where a GIME87 has 64 and 32. With bit 2 = 1 (40 and 80 columns), or locked, bit 6 does nothing in text.
   Both fonts, attributes, underline and blink as in the other widths. 9, 10 and 11 lines a row (the other values of $FF98 bits 2-0) give 26, 24 and 21 whole rows in 240 lines. 44 columns without
   attributes take 48 bytes a row, the last 4 not shown, since a row starts on a multiple of 8 bytes. 44 x 60 works too ($C1, $C0).
-- **480 lines:** $FF99 bit 7, as for 450 lines, with rows of 88 and 176 bytes in any of their colours. With 352 in 16 colours too (2027-01-01): both rows of a line are then read four words at a time, and $FF9F bit 7 does nothing in them (our choice; with 240 lines it does). With 704 bytes bit 7 does nothing.
+- **480 lines:** $FF99 bit 7, as for 450 lines, with rows of 88 and 176 bytes in any of their colours. With 352 too (2027-01-01): both rows of a line are then read four words at a time, and $FF9F bit 7 does nothing in them (our choice; with 240 lines it does). With 704 bytes bit 7 does nothing.
 - **Height:** $FF99 bits 6-5 = 10 is 240 lines with these rows (raster lines 17 to 256 at 60 Hz, 44 to 283 at 50 Hz) and 210 with all others. 192, 199 and 225 lines work too.
 - **Why 352 and not 360:** the start address counts in steps of 8 bytes; a row of 360 dots has 180.
 - **Rows** are read a line ahead like the other wide ones: changes of mode and $FF9F act as there. With $FF9F bit 7 rows are 256 bytes apart, so a ring for scrolling: with 88- and 176-byte rows; 352 don't fit.
